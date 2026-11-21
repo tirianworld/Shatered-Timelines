@@ -1,0 +1,1875 @@
+@import "tailwindcss";
+
+/* Respiración de los sprites de combate (reposo y ataque), como la de Cryovain o la
+   Araña Acorazada. Anima `transform` (no `scale`/`translate`), que los sprites de héroe
+   usan como propiedades independientes, así que se compone con su escala y posición.
+   `--breath-amp` y `--breath-dur` los pone cada sprite; el retardo negativo los desfasa. */
+@keyframes combatSpriteBreath {
+  0%,
+  100% {
+    transform: scaleY(1) scaleX(1);
+  }
+  50% {
+    transform: scaleY(calc(1 - var(--breath-amp, 0.014))) scaleX(calc(1 + var(--breath-amp, 0.014)));
+  }
+}
+
+.combat-sprite-breath {
+  transform-origin: bottom center;
+  animation: combatSpriteBreath var(--breath-dur, 3.4s) ease-in-out
+    calc(var(--breath-dur, 3.4s) * -0.37) infinite;
+}
+
+/* Acento de las poses de ataque: en vez de respirar, el sprite carga, se estira hacia el rival
+   (--atk-lunge: positivo si ataca hacia la derecha, negativo si hacia la izquierda) y se asienta.
+   Amplitudes mínimas (≤6 px y ~2,5 % de escala) para que acompañe al dibujo sin taparlo. */
+@keyframes combatSpriteAttack {
+  0% {
+    transform: translate3d(0, 0, 0) scaleY(1) scaleX(1);
+  }
+  16% {
+    transform: translate3d(calc(var(--atk-lunge, 5px) * 0.45), 2px, 0) scaleY(1.028) scaleX(0.984);
+  }
+  34% {
+    transform: translate3d(var(--atk-lunge, 5px), -2px, 0) scaleY(0.976) scaleX(1.024);
+  }
+  54% {
+    transform: translate3d(calc(var(--atk-lunge, 5px) * 0.34), 0, 0) scaleY(1.014) scaleX(0.992);
+  }
+  74% {
+    transform: translate3d(calc(var(--atk-lunge, 5px) * 0.1), 0, 0) scaleY(0.996) scaleX(1.003);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scaleY(1) scaleX(1);
+  }
+}
+
+.combat-sprite-attack {
+  transform-origin: bottom center;
+  animation: combatSpriteAttack var(--atk-dur, 0.54s) cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+
+@keyframes combatSpriteAttackRigid {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  20% {
+    transform: translate3d(calc(var(--atk-lunge, 5px) * 0.45), 1px, 0);
+  }
+  38% {
+    transform: translate3d(var(--atk-lunge, 5px), -2px, 0);
+  }
+  62% {
+    transform: translate3d(calc(var(--atk-lunge, 5px) * 0.3), 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.combat-sprite-attack-rigid {
+  transform-origin: bottom center;
+  animation: combatSpriteAttackRigid var(--atk-dur, 0.54s) cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+
+/* Paso del héroe al atacar: arranca en 0 (la pose aparece donde está el idle, sin salto) y avanza
+   hacia el enemigo, que siempre está a su derecha, para volver a su sitio. */
+@keyframes heroAttackStep {
+  0% {
+    transform: translateX(0);
+  }
+  40% {
+    transform: translateX(34px);
+  }
+  64% {
+    transform: translateX(29px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .combat-sprite-attack,
+  .combat-sprite-attack-rigid {
+    animation: none;
+  }
+}
+
+/* PvP: números de daño/curación flotando sobre el sprite. */
+@keyframes pvpFloat {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.8);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -38px) scale(1);
+  }
+}
+
+/* PvP: paso del combatiente hacia el rival al lanzar una carta (y su versión espejada). */
+@keyframes pvpAttackStepRight {
+  0% {
+    transform: translateX(0);
+  }
+  38% {
+    transform: translateX(52px);
+  }
+  62% {
+    transform: translateX(44px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes pvpAttackStepLeft {
+  0% {
+    transform: translateX(0);
+  }
+  38% {
+    transform: translateX(-52px);
+  }
+  62% {
+    transform: translateX(-44px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.pvp-attack-right {
+  transform-origin: bottom center;
+  animation: pvpAttackStepRight 0.6s cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+
+.pvp-attack-left {
+  transform-origin: bottom center;
+  animation: pvpAttackStepLeft 0.6s cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pvp-attack-right,
+  .pvp-attack-left {
+    animation: none;
+  }
+}
+
+/* Inspección de enemigos: emblema con relleno radial en sentido horario (--hold va de 0deg a 360deg). */
+@property --hold {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* Envoltorio desenfocado: al aplicar el blur al contenedor, el desenfoque tambien suaviza el
+   borde de la mascara (si se aplicara al propio img lo haria antes del recorte y seguiria duro). */
+.enemy-scan-fill-wrap {
+  filter: blur(1.6px);
+}
+
+.enemy-scan-fill {
+  --hold: 0deg;
+  /* Ademas de la mascara, se recorta en circulo para que la caja cuadrada del sprite nunca asome. */
+  border-radius: 50%;
+  /* El borde de avance se funde hacia delante (~90°) para que el relleno no quede cortado a cuchillo. */
+  -webkit-mask-image: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(0, 0, 0, 0.35) 6deg,
+    rgba(0, 0, 0, 0.75) 11deg,
+    #000 17deg,
+    #000 var(--hold),
+    rgba(0, 0, 0, 0.78) calc(var(--hold) + 24deg),
+    rgba(0, 0, 0, 0.5) calc(var(--hold) + 48deg),
+    rgba(0, 0, 0, 0.22) calc(var(--hold) + 70deg),
+    transparent calc(var(--hold) + 90deg)
+  );
+  mask-image: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(0, 0, 0, 0.35) 6deg,
+    rgba(0, 0, 0, 0.75) 11deg,
+    #000 17deg,
+    #000 var(--hold),
+    rgba(0, 0, 0, 0.78) calc(var(--hold) + 24deg),
+    rgba(0, 0, 0, 0.5) calc(var(--hold) + 48deg),
+    rgba(0, 0, 0, 0.22) calc(var(--hold) + 70deg),
+    transparent calc(var(--hold) + 90deg)
+  );
+  filter: drop-shadow(0 0 9px rgba(56, 189, 248, 0.9)) drop-shadow(0 0 20px rgba(125, 211, 252, 0.55));
+}
+
+/* Juice de la inspección: entrada con rebote, pulso, barrido de escáner, carga y estallido final. */
+.enemy-scan-shell {
+  transform-origin: 50% 50%;
+}
+
+.enemy-scan-shell--in {
+  animation: inspectPop 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    inspectJitter 90ms linear 4 calc(var(--hold-ms, 900ms) - 360ms);
+}
+
+@keyframes inspectPop {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.14);
+    opacity: 1;
+  }
+  78% {
+    transform: scale(0.95);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes inspectJitter {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  25% {
+    transform: translate(1.5px, -1px) scale(1.02);
+  }
+  50% {
+    transform: translate(-1.5px, 1px) scale(1.02);
+  }
+  75% {
+    transform: translate(1px, 1.5px) scale(1.02);
+  }
+}
+
+.enemy-scan-ghost {
+  border-radius: 50%;
+  animation: inspectPulse 1.15s ease-in-out infinite;
+}
+
+@keyframes inspectPulse {
+  0%,
+  100% {
+    opacity: 0.16;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.34;
+    transform: scale(1.035);
+  }
+}
+
+.enemy-scan-charge {
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(56, 189, 248, 0.65) 0%,
+    rgba(56, 189, 248, 0.34) 42%,
+    rgba(56, 189, 248, 0.12) 62%,
+    rgba(56, 189, 248, 0) 74%
+  );
+  animation: inspectCharge var(--hold-ms, 900ms) linear forwards;
+}
+
+@keyframes inspectCharge {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  55% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 0.9;
+    transform: scale(1.08);
+  }
+}
+
+.enemy-scan-ring {
+  mix-blend-mode: screen;
+  background: conic-gradient(
+    from 0deg,
+    rgba(56, 189, 248, 0) 0deg,
+    rgba(56, 189, 248, 0) 190deg,
+    rgba(125, 211, 252, 0.95) 300deg,
+    rgba(186, 230, 253, 0.7) 336deg,
+    rgba(56, 189, 248, 0) 360deg
+  );
+  -webkit-mask-image: radial-gradient(circle, transparent 55%, #000 64%, #000 73%, transparent 82%);
+  mask-image: radial-gradient(circle, transparent 55%, #000 64%, #000 73%, transparent 82%);
+  animation: inspectSweep 1.15s linear infinite;
+  opacity: 0.85;
+}
+
+@keyframes inspectSweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.enemy-scan-burst {
+  border: 4px solid rgba(186, 230, 253, 0.95);
+  box-shadow: 0 0 26px rgba(56, 189, 248, 0.9), inset 0 0 26px rgba(56, 189, 248, 0.6);
+  animation: inspectBurst 420ms cubic-bezier(0.2, 0.75, 0.3, 1) forwards;
+}
+
+.enemy-scan-burst--late {
+  border-color: rgba(56, 189, 248, 0.85);
+  animation-delay: 90ms;
+}
+
+@keyframes inspectBurst {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.9;
+  }
+  60% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(2.5);
+    opacity: 0;
+  }
+}
+
+@keyframes dossierIn {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ===== Ambiente de los escenarios de combate (nieve, lluvia, niebla, polvo, viento, brasas) ===== */
+.stage-fx__p {
+  position: absolute;
+  display: block;
+  border-radius: 9999px;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.stage-fx--snow .stage-fx__p {
+  background: #f4faff;
+  box-shadow: 0 0 4px rgba(224, 242, 254, 0.85);
+  animation-name: stageFxSnowfall;
+  animation-timing-function: linear;
+}
+@keyframes stageFxSnowfall {
+  from {
+    transform: translate3d(0, -14vh, 0);
+  }
+  to {
+    transform: translate3d(var(--fx-drift, 20px), 112vh, 0);
+  }
+}
+
+.stage-fx--rain .stage-fx__p {
+  background: linear-gradient(to bottom, rgba(214, 236, 255, 0) 0%, rgba(214, 236, 255, 0.9) 100%);
+  animation-name: stageFxRainfall;
+  animation-timing-function: linear;
+}
+@keyframes stageFxRainfall {
+  from {
+    transform: translate3d(0, -18vh, 0) rotate(6deg);
+  }
+  to {
+    transform: translate3d(calc(var(--fx-drift, 20px) * 0.25), 114vh, 0) rotate(6deg);
+  }
+}
+
+.stage-fx--fog .stage-fx__p {
+  border-radius: 50%;
+  filter: blur(26px);
+  background: radial-gradient(circle, rgba(226, 240, 255, 0.6) 0%, rgba(226, 240, 255, 0) 72%);
+  animation-name: stageFxFog;
+  animation-timing-function: ease-in-out;
+  animation-direction: alternate;
+}
+@keyframes stageFxFog {
+  from {
+    transform: translate3d(-5%, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(7%, -4%, 0) scale(1.14);
+  }
+}
+
+.stage-fx--dust .stage-fx__p {
+  background: #ffe7bd;
+  box-shadow: 0 0 6px rgba(255, 214, 150, 0.55);
+  animation-name: stageFxDust;
+  animation-timing-function: ease-in-out;
+  animation-direction: alternate;
+}
+@keyframes stageFxDust {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(var(--fx-drift, 20px), -13vh, 0);
+  }
+}
+
+.stage-fx--wind .stage-fx__p {
+  background: linear-gradient(
+    90deg,
+    rgba(240, 249, 255, 0) 0%,
+    rgba(240, 249, 255, 0.75) 55%,
+    rgba(240, 249, 255, 0) 100%
+  );
+  animation-name: stageFxWind;
+  animation-timing-function: linear;
+}
+@keyframes stageFxWind {
+  from {
+    transform: translate3d(-22vw, 0, 0);
+  }
+  to {
+    transform: translate3d(122vw, var(--fx-drift, 20px), 0);
+  }
+}
+
+.stage-fx--embers .stage-fx__p {
+  background: #ffb15c;
+  box-shadow: 0 0 8px rgba(255, 138, 56, 0.85);
+  animation-name: stageFxEmbers;
+  animation-timing-function: ease-in;
+}
+@keyframes stageFxEmbers {
+  from {
+    transform: translate3d(0, 8vh, 0) scale(0.5);
+  }
+  to {
+    transform: translate3d(var(--fx-drift, 20px), -95vh, 0) scale(1.1);
+  }
+}
+
+.stage-fx--feywild .stage-fx__p {
+  background: radial-gradient(circle, #f9a8d4 0%, #c084fc 55%, #34d399 100%);
+  box-shadow: 0 0 12px rgba(232, 121, 249, 0.9), 0 0 18px rgba(52, 211, 153, 0.55);
+  animation-name: stageFxEmbers;
+  animation-timing-function: ease-in-out;
+}
+
+.stage-fx--gold-dust .stage-fx__p {
+  background: radial-gradient(circle, #fef08a 0%, #fbbf24 60%, #d97706 100%);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.95), 0 0 22px rgba(253, 224, 71, 0.65);
+  animation-name: stageFxEmbers;
+  animation-timing-function: ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-fx__p {
+    animation: none !important;
+  }
+}
+
+@layer utilities {
+  /* Hide scrollbar for Chrome, Safari and Opera */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  /* Hide scrollbar for IE, Edge and Firefox */
+  .no-scrollbar {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
+  }
+
+  /* Custom carved wood frame styling */
+  .wood-frame {
+    background-color: #2b1107;
+    background-image: 
+      radial-gradient(ellipse at top, rgba(74, 29, 13, 0.4) 0%, transparent 70%),
+      linear-gradient(to bottom, #3d1708, #260d05);
+    border: 3px solid #5a230c;
+    box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.8), 0 8px 24px rgba(0, 0, 0, 0.9);
+  }
+
+  .wood-panel {
+    background-color: #3b170c;
+    border: 2px solid #6b2e12;
+    box-shadow: inset 1px 1px 2px rgba(255, 200, 100, 0.15), inset -1px -1px 3px rgba(0, 0, 0, 0.7);
+  }
+
+  .parchment-sheet {
+    background-color: #dfc89d;
+    background-image: 
+      radial-gradient(circle at 50% 50%, #edd8b4 0%, #dbbf91 100%);
+    box-shadow: inset 0 0 8px rgba(90, 50, 15, 0.35);
+  }
+}
+
+@keyframes mapBobSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes mapBobMid {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes mapGlowPulse {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.10);
+  }
+}
+
+.animate-map-bob-slow {
+  animation: mapBobSlow 3.6s ease-in-out infinite;
+}
+
+.animate-map-bob-mid {
+  animation: mapBobMid 2.9s ease-in-out infinite;
+}
+
+.animate-map-glow {
+  animation: mapGlowPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes lanternFlicker {
+  0%, 100% {
+    opacity: 0.85;
+    filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.75)) drop-shadow(0 0 16px rgba(245, 158, 11, 0.5));
+    transform: scale(1);
+  }
+  25% {
+    opacity: 0.7;
+    filter: drop-shadow(0 0 5px rgba(251, 191, 36, 0.55)) drop-shadow(0 0 12px rgba(245, 158, 11, 0.35));
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 12px rgba(251, 191, 36, 0.95)) drop-shadow(0 0 22px rgba(245, 158, 11, 0.7));
+    transform: scale(1.05);
+  }
+  75% {
+    opacity: 0.78;
+    filter: drop-shadow(0 0 7px rgba(251, 191, 36, 0.65)) drop-shadow(0 0 14px rgba(245, 158, 11, 0.45));
+    transform: scale(0.98);
+  }
+}
+
+@keyframes windowGlowPulse {
+  0%, 100% {
+    opacity: 0.75;
+    filter: drop-shadow(0 0 6px rgba(252, 211, 77, 0.65));
+  }
+  50% {
+    opacity: 0.98;
+    filter: drop-shadow(0 0 12px rgba(252, 211, 77, 0.95)) drop-shadow(0 0 20px rgba(245, 158, 11, 0.5));
+  }
+}
+
+@keyframes emberRise {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.5);
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-40px) translateX(6px) scale(0.2);
+  }
+}
+
+.animate-lantern-flicker {
+  animation: lanternFlicker 2.2s ease-in-out infinite;
+}
+
+.animate-window-glow {
+  animation: windowGlowPulse 3.2s ease-in-out infinite;
+}
+
+.animate-ember-1 {
+  animation: emberRise 2.8s linear infinite;
+}
+.animate-ember-2 {
+  animation: emberRise 3.4s linear 1.1s infinite;
+}
+.animate-ember-3 {
+  animation: emberRise 2.5s linear 1.7s infinite;
+}
+
+/* ========================================================================= */
+/* COMBAT & GACHA ANIMATIONS & CAMERA SHAKE KEYFRAMES                       */
+/* ========================================================================= */
+
+@keyframes heroHitShake {
+  0% { transform: translateX(0) scale(1); filter: brightness(1); }
+  15% { transform: translateX(-16px) rotate(-3deg) scale(0.97); filter: brightness(2.2) drop-shadow(0 0 16px #ef4444); }
+  35% { transform: translateX(10px) rotate(2deg) scale(0.99); filter: brightness(1.6); }
+  55% { transform: translateX(-6px) rotate(-1deg); filter: brightness(1.2); }
+  75% { transform: translateX(3px) rotate(0.5deg); filter: brightness(1.05); }
+  100% { transform: translateX(0) rotate(0deg) scale(1); filter: brightness(1); }
+}
+
+@keyframes enemyHitShake {
+  0% { transform: translateX(0); filter: brightness(1); }
+  15% { transform: translateX(18px); filter: brightness(2.4) drop-shadow(0 0 20px #ef4444); }
+  35% { transform: translateX(-12px); filter: brightness(1.6); }
+  55% { transform: translateX(6px); filter: brightness(1.2); }
+  75% { transform: translateX(-2px); filter: brightness(1.05); }
+  100% { transform: translateX(0); filter: brightness(1); }
+}
+
+@keyframes gachaCameraShakeHeavy {
+  0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  12% { transform: translate(-13px, 9px) rotate(-1.8deg) scale(1.035); }
+  26% { transform: translate(12px, -9px) rotate(1.8deg) scale(1.032); }
+  40% { transform: translate(-10px, 7px) rotate(-1.3deg) scale(1.026); }
+  55% { transform: translate(9px, -6px) rotate(1.1deg) scale(1.02); }
+  70% { transform: translate(-6px, 4px) rotate(-0.7deg) scale(1.014); }
+  85% { transform: translate(4px, -3px) rotate(0.4deg) scale(1.008); }
+}
+
+@keyframes gachaCameraShakeMedium {
+  0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  15% { transform: translate(-8px, 5px) rotate(-1deg) scale(1.025); }
+  32% { transform: translate(7px, -6px) rotate(1deg) scale(1.025); }
+  50% { transform: translate(-6px, -4px) rotate(-0.6deg) scale(1.018); }
+  70% { transform: translate(5px, 4px) rotate(0.5deg) scale(1.012); }
+  86% { transform: translate(-2px, 2px) rotate(-0.2deg) scale(1.006); }
+}
+
+@keyframes gachaCameraShakeLight {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  20% { transform: translate(-4px, 3px) scale(1.015); }
+  45% { transform: translate(4px, -3px) scale(1.015); }
+  70% { transform: translate(-2px, 2px) scale(1.008); }
+}
+
+@keyframes pokemonParalysisTwitch {
+  0%, 100% { transform: translateX(0); filter: drop-shadow(0 4px 12px rgba(0,0,0,0.85)); }
+  10% { transform: translateX(-5px) skewX(-2deg); filter: drop-shadow(0 0 12px #38bdf8) brightness(1.3); }
+  20% { transform: translateX(5px) skewX(2deg); filter: drop-shadow(0 0 8px #facc15) brightness(1.4); }
+  30% { transform: translateX(-4px); filter: drop-shadow(0 0 10px #38bdf8); }
+  40% { transform: translateX(3px); }
+  50% { transform: translateX(0); }
+  70% { transform: translateX(-3px) skewX(-1deg); filter: drop-shadow(0 0 10px #facc15); }
+  85% { transform: translateX(3px); }
+}
+
+@keyframes pokemonSlideIn {
+  0% { transform: translateX(120px) scale(0.8); opacity: 0; }
+  65% { transform: translateX(-10px) scale(1.05); opacity: 1; }
+  85% { transform: translateX(4px) scale(0.98); }
+  100% { transform: translateX(0) scale(1); opacity: 1; }
+}
+
+@keyframes pokemonSwitchOut {
+  0% { transform: translateX(0) scale(1); opacity: 1; }
+  100% { transform: translateX(140px) scale(0.7); opacity: 0; }
+}
+
+@keyframes medusaHoverFloat {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  30% { transform: translateY(-7px) rotate(-1deg); }
+  70% { transform: translateY(4px) rotate(1deg); }
+}
+
+@keyframes iceDaggerFall {
+  0% { transform: translateY(-160px) rotate(135deg) scale(1.4); opacity: 0; filter: drop-shadow(0 0 8px #38bdf8); }
+  30% { opacity: 1; filter: drop-shadow(0 0 28px #38bdf8) brightness(1.6); }
+  85% { transform: translateY(35px) rotate(135deg) scale(1.1); opacity: 1; filter: drop-shadow(0 0 35px #00f7ff) brightness(2); }
+  100% { transform: translateY(50px) rotate(135deg) scale(0.9); opacity: 0; }
+}
+
+@keyframes spriteAshCrumble {
+  0% { filter: brightness(2) contrast(1.5); opacity: 1; transform: scale(1); }
+  20% { filter: brightness(1.5) sepia(0.8) hue-rotate(-20deg); opacity: 0.9; }
+  50% { filter: brightness(0.6) contrast(2) grayscale(0.8); opacity: 0.65; transform: scale(0.95) translateY(-5px); }
+  80% { filter: brightness(0.2) grayscale(1) blur(2px); opacity: 0.3; transform: scale(0.88) translateY(-14px); }
+  100% { filter: brightness(0) blur(4px); opacity: 0; transform: scale(0.8) translateY(-25px); }
+}
+
+@keyframes cfxrEmberDrift1 {
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.45; }
+  35% { transform: translate(12px, -18px) scale(1.15); opacity: 0.75; }
+  70% { transform: translate(-8px, -32px) scale(0.9); opacity: 0.55; }
+}
+
+@keyframes cfxrEmberDrift2 {
+  0%, 100% { transform: translate(0, 0) scale(0.9); opacity: 0.4; }
+  45% { transform: translate(-14px, -24px) scale(1.2); opacity: 0.8; }
+  80% { transform: translate(10px, -40px) scale(0.95); opacity: 0.5; }
+}
+
+@keyframes gachaScreenFlash {
+  0% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+
+@keyframes statusToastEnter {
+  0% { opacity: 0; transform: translate(-50%, -60%) scale(0.85); }
+  15% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+  25% { transform: translate(-50%, -50%) scale(1); }
+  80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -40%) scale(0.95); }
+}
+
+@keyframes orbChargePop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.5); filter: drop-shadow(0 0 16px #fde047); }
+  100% { transform: scale(1.1); }
+}
+
+@keyframes celestialRuneSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes cfxrExpandingRing {
+  0% { transform: scale(0.1); opacity: 1; }
+  100% { transform: scale(1.4); opacity: 0; }
+}
+
+@keyframes cfxrImpactBurst {
+  0% { transform: scale(0.3) rotate(0deg); opacity: 1; }
+  50% { transform: scale(1.1) rotate(15deg); opacity: 0.9; }
+  100% { transform: scale(1.3) rotate(30deg); opacity: 0; }
+}
+
+@keyframes fgoBeamBlast {
+  0% { transform: scaleY(0.1); opacity: 0; }
+  20% { transform: scaleY(1.4); opacity: 1; }
+  60% { transform: scaleY(1); opacity: 0.95; }
+  100% { transform: scaleY(0.2); opacity: 0; }
+}
+
+@keyframes fgoHitSlam {
+  0% { transform: scale(2.2); opacity: 0; }
+  60% { transform: scale(0.9); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes fgoTotalDamagePop {
+  0% { transform: scale(0.4); opacity: 0; }
+  70% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes fgoOverkillPulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 20px #ef4444); }
+  50% { transform: scale(1.08); filter: drop-shadow(0 0 35px #f59e0b); }
+}
+
+@keyframes fgoLetterboxBottom {
+  0% { transform: translateY(100%); }
+  100% { transform: translateY(0); }
+}
+
+/* ========================================================================= */
+/* FATE/GRAND ORDER (FGO) DIALOGUE SYSTEM ANIMATIONS                         */
+/* ========================================================================= */
+
+@keyframes fgoSpriteHop {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-14px) scale(1.03); }
+  65% { transform: translateY(2px) scale(0.99); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes fgoSlideInLeft {
+  0% { transform: translateX(-90px) scale(0.92); opacity: 0; filter: blur(4px); }
+  100% { transform: translateX(0) scale(1); opacity: 1; filter: blur(0px); }
+}
+
+@keyframes fgoSlideInRight {
+  0% { transform: translateX(90px) scale(0.92); opacity: 0; filter: blur(4px); }
+  100% { transform: translateX(0) scale(1); opacity: 1; filter: blur(0px); }
+}
+
+@keyframes fgoSlideInBottom {
+  0% { transform: translateY(80px) scale(0.95); opacity: 0; filter: blur(3px); }
+  100% { transform: translateY(0) scale(1); opacity: 1; filter: blur(0px); }
+}
+
+@keyframes fgoSlideOutBottom {
+  0% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(80px) scale(0.9); opacity: 0; }
+}
+
+@keyframes fgoEmotionPop {
+  0% { transform: scale(0) translateY(12px); opacity: 0; }
+  60% { transform: scale(1.25) translateY(-4px); opacity: 1; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+@keyframes fgoCursorPrompt {
+  0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 4px #f59e0b); }
+  50% { transform: translateY(4px) scale(1.15); filter: drop-shadow(0 0 10px #fbbf24); }
+}
+
+@keyframes fgoScreenHeavyShake {
+  0%, 100% { transform: translate(0, 0); }
+  15% { transform: translate(-10px, 8px) rotate(-1deg); }
+  30% { transform: translate(8px, -10px) rotate(1deg); }
+  45% { transform: translate(-8px, -6px) rotate(-0.5deg); }
+  60% { transform: translate(6px, 8px) rotate(0.5deg); }
+  75% { transform: translate(-4px, 4px); }
+  90% { transform: translate(3px, -2px); }
+}
+
+.animate-fgo-hop {
+  animation: fgoSpriteHop 0.45s ease-out forwards;
+}
+
+.animate-fgo-slide-in-left {
+  animation: fgoSlideInLeft 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fgo-slide-in-right {
+  animation: fgoSlideInRight 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fgo-slide-in-bottom {
+  animation: fgoSlideInBottom 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fgo-slide-out-bottom {
+  animation: fgoSlideOutBottom 0.4s ease-in forwards;
+}
+
+.animate-fgo-emotion {
+  animation: fgoEmotionPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+.animate-fgo-cursor {
+  animation: fgoCursorPrompt 1.4s ease-in-out infinite;
+}
+
+.animate-fgo-shake {
+  animation: fgoScreenHeavyShake 0.45s ease-out;
+}
+
+/* Offscreen Slide-In & Slide-Out Transitions for Active Speakers */
+@keyframes fgoSlideInOffscreenLeft {
+  0% { transform: translateX(-130%) scale(0.92); opacity: 0; filter: blur(4px); }
+  100% { transform: translateX(0) scale(1); opacity: 1; filter: blur(0px); }
+}
+
+@keyframes fgoSlideOutOffscreenLeft {
+  0% { transform: translateX(0) scale(1); opacity: 1; filter: blur(0px); }
+  100% { transform: translateX(-130%) scale(0.92); opacity: 0; filter: blur(4px); }
+}
+
+@keyframes fgoSlideInOffscreenRight {
+  0% { transform: translateX(130%) scale(0.92); opacity: 0; filter: blur(4px); }
+  100% { transform: translateX(0) scale(1); opacity: 1; filter: blur(0px); }
+}
+
+@keyframes fgoSlideOutOffscreenRight {
+  0% { transform: translateX(0) scale(1); opacity: 1; filter: blur(0px); }
+  100% { transform: translateX(130%) scale(0.92); opacity: 0; filter: blur(4px); }
+}
+
+@keyframes fgoSlideInOffscreenCenter {
+  0% { transform: translate(-50%, 80px) scale(0.92); opacity: 0; filter: blur(3px); }
+  100% { transform: translate(-50%, 0) scale(1.02); opacity: 1; filter: blur(0px); }
+}
+
+@keyframes fgoSlideOutOffscreenCenter {
+  0% { transform: translate(-50%, 0) scale(1.02); opacity: 1; filter: blur(0px); }
+  100% { transform: translate(-50%, 80px) scale(0.92); opacity: 0; filter: blur(3px); }
+}
+
+.animate-fgo-enter-left {
+  animation: fgoSlideInOffscreenLeft 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fgo-exit-left {
+  animation: fgoSlideOutOffscreenLeft 0.35s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+}
+
+.animate-fgo-enter-right {
+  animation: fgoSlideInOffscreenRight 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fgo-exit-right {
+  animation: fgoSlideOutOffscreenRight 0.35s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+}
+
+.animate-fgo-enter-center {
+  animation: fgoSlideInOffscreenCenter 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fgo-exit-center {
+  animation: fgoSlideOutOffscreenCenter 0.35s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+}
+
+
+/* Rueda del Fogón: aparición con un giro y una escala sutiles. */
+@keyframes wheelOrbitIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) rotate(-12deg);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes wheelPlateIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6) rotate(-14deg);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+}
+
+.animate-wheel-orbit-in {
+  animation: wheelOrbitIn 620ms cubic-bezier(0.22, 0.9, 0.3, 1) backwards;
+}
+
+.animate-wheel-plate-in {
+  animation: wheelPlateIn 520ms cubic-bezier(0.22, 0.9, 0.3, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-wheel-orbit-in,
+  .animate-wheel-plate-in {
+    animation: none;
+  }
+}
+
+/* Botin de combate: el saquito nace sobre el enemigo, cae a su sombra y se vuelve ceniza */
+@keyframes lootSackFall {
+  0% { opacity: 0; transform: translateY(calc(var(--loot-fall, 90px) * -1)) scale(0.5) rotate(-8deg); }
+  15% { opacity: 1; }
+  55% { opacity: 1; transform: translateY(0) scale(1.08) rotate(3deg); }
+  70% { transform: translateY(-5px) scale(1) rotate(0deg); }
+  80%, 100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+}
+
+.animate-loot-fall {
+  animation: lootSackFall 0.62s cubic-bezier(0.33, 1.3, 0.62, 1) forwards;
+}
+
+@keyframes lootSackAsh {
+  0% { opacity: 1; filter: none; transform: translateY(0) scale(1); }
+  35% { opacity: 0.85; filter: grayscale(1) brightness(1.35); transform: translateY(-2px) scale(0.98); }
+  100% { opacity: 0; filter: grayscale(1) brightness(0.65) blur(2px); transform: translateY(8px) scale(0.9); }
+}
+
+.animate-loot-ash {
+  animation: lootSackAsh 0.25s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-loot-fall,
+  .animate-loot-ash {
+    animation-duration: 0.01s;
+  }
+}
+
+/* --- Recompensas diarias: escena del portador y brillo del botón --- */
+@keyframes presenterFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.animate-presenter-float {
+  animation: presenterFloat 4.2s ease-in-out infinite;
+}
+
+@keyframes goldShine {
+  0% { transform: translateX(0%); }
+  55%, 100% { transform: translateX(420%); }
+}
+
+.animate-gold-shine {
+  animation: goldShine 3.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-presenter-float,
+  .animate-gold-shine {
+    animation: none;
+  }
+}
+
+/* Línea de la Velada Encantadora (Roxanne): brillo sutil del vínculo */
+@keyframes charmLineGlow {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+/* Shader rosa de Roxanne (Velada Encantadora / Inspiración Bárdica): pulso del tinte */
+@keyframes roxannePinkShaderPulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+/* Cinemática Midas V2: transformación repentina de Capítulo I -> Capítulo II */
+@keyframes midasGlitchTear {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+    filter: contrast(1.1) saturate(1.2);
+    clip-path: inset(0% 0% 0% 0%);
+  }
+  18% {
+    opacity: 0.95;
+    transform: translate(-10px, 2px) scale(1.03);
+    filter: hue-rotate(45deg) contrast(1.7) brightness(1.4);
+    clip-path: inset(8% 0% 18% 0%);
+  }
+  36% {
+    opacity: 0.85;
+    transform: translate(12px, -4px) scale(1.05);
+    filter: hue-rotate(155deg) contrast(2) brightness(1.7);
+    clip-path: inset(28% 0% 10% 0%);
+  }
+  58% {
+    opacity: 0.65;
+    transform: translate(-14px, 3px) scale(1.08);
+    filter: hue-rotate(190deg) saturate(2) brightness(1.9);
+    clip-path: inset(45% 0% 25% 0%);
+  }
+  82% {
+    opacity: 0.25;
+    transform: translate(8px, -2px) scale(1.1);
+    filter: brightness(2.4) blur(2px);
+    clip-path: inset(72% 0% 5% 0%);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1.12);
+    clip-path: inset(100% 0% 0% 0%);
+  }
+}
+
+@keyframes midasTundraBurstIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.14);
+    filter: brightness(2.4) saturate(1.7) blur(4px);
+  }
+  35% {
+    opacity: 0.92;
+    transform: scale(1.04);
+    filter: brightness(1.55) contrast(1.25) blur(1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1) contrast(1) blur(0px);
+  }
+}
+
+@keyframes midasScanlineSweep {
+  0% { transform: translateY(-25%); }
+  100% { transform: translateY(125%); }
+}
+
+@keyframes midasVoiceBar {
+  0%, 100% { transform: scaleY(0.24); opacity: 0.55; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+
+@keyframes midasSavanaBurstIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.14);
+    filter: brightness(2.5) saturate(1.9) sepia(0.35) blur(4px);
+  }
+  35% {
+    opacity: 0.94;
+    transform: scale(1.04);
+    filter: brightness(1.6) contrast(1.28) blur(1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1) contrast(1) blur(0px);
+  }
+}
+
+@keyframes midasJunglaBurstIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.14);
+    filter: brightness(2.5) hue-rotate(40deg) saturate(1.8) blur(4px);
+  }
+  35% {
+    opacity: 0.94;
+    transform: scale(1.04);
+    filter: brightness(1.55) contrast(1.25) blur(1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1) contrast(1) blur(0px);
+  }
+}
+
+@keyframes midasDizzySway {
+  0%, 100% {
+    transform: translateX(0px) rotate(0deg);
+  }
+  22% {
+    transform: translateX(-5px) translateY(3px) rotate(-1.8deg);
+  }
+  50% {
+    transform: translateX(3px) translateY(-2px) rotate(1.1deg);
+  }
+  78% {
+    transform: translateX(5px) translateY(2px) rotate(1.9deg);
+  }
+}
+
+@keyframes midasSeatedRest {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+@keyframes midasFeywildBurstIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.16);
+    filter: brightness(2.6) hue-rotate(-35deg) saturate(1.9) blur(5px);
+  }
+  35% {
+    opacity: 0.95;
+    transform: scale(1.04);
+    filter: brightness(1.6) contrast(1.25) blur(1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1) contrast(1) blur(0px);
+  }
+}
+
+@keyframes midasScreamCollapse {
+  0% {
+    transform: translateY(-18px) scale(1.04);
+    opacity: 1;
+  }
+  18% {
+    transform: translate(-4px, -12px) scale(1.02);
+    opacity: 1;
+  }
+  36% {
+    transform: translate(4px, -4px) scale(1);
+    opacity: 0.96;
+  }
+  70% {
+    transform: translate(0px, 4px) scale(0.99);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate(0px, 6px) scale(0.98);
+    opacity: 0.9;
+  }
+}
+
+@keyframes midasGoldenBeamVanish {
+  0% {
+    transform: translateY(12px) scale(0.96);
+    opacity: 0.95;
+    filter: brightness(1) saturate(0.95) drop-shadow(0 0 18px rgba(251, 191, 36, 0.65));
+  }
+  28% {
+    transform: translateY(-6px) scale(1);
+    opacity: 1;
+    filter: brightness(1.45) sepia(0.55) saturate(2) drop-shadow(0 0 32px rgba(253, 224, 71, 0.95));
+  }
+  62% {
+    transform: translateY(-28px) scale(1.03);
+    opacity: 0.72;
+    filter: brightness(2.2) sepia(0.85) saturate(2.4) blur(1px) drop-shadow(0 0 42px rgba(251, 191, 36, 1));
+  }
+  100% {
+    transform: translateY(-54px) scale(0.86);
+    opacity: 0;
+    filter: brightness(2.8) sepia(1) saturate(2.6) blur(6px);
+  }
+}
+
+@keyframes midasGoldenPillarPulse {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.35);
+  }
+  25% {
+    opacity: 0.95;
+    transform: scaleX(1.12);
+  }
+  70% {
+    opacity: 0.85;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0.45;
+    transform: scaleX(0.82);
+  }
+}
+
+@keyframes midasNucleoBurstIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.18);
+    filter: brightness(2.8) sepia(0.65) saturate(2.2) blur(6px);
+  }
+  35% {
+    opacity: 0.95;
+    transform: scale(1.05);
+    filter: brightness(1.75) sepia(0.3) contrast(1.25) blur(1.5px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1) contrast(1) blur(0px);
+  }
+}
+
+@keyframes midasFloatGold {
+  0%, 100% {
+    transform: translateY(-28px) scale(1);
+  }
+  50% {
+    transform: translateY(-44px) scale(1.025);
+  }
+}
+
+.animate-midas-glitch-tear {
+  animation: midasGlitchTear 0.95s steps(5, end) forwards;
+}
+
+.animate-midas-tundra-burst {
+  animation: midasTundraBurstIn 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-midas-savana-burst {
+  animation: midasSavanaBurstIn 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-midas-jungla-burst {
+  animation: midasJunglaBurstIn 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-midas-feywild-burst {
+  animation: midasFeywildBurstIn 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-midas-nucleo-burst {
+  animation: midasNucleoBurstIn 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-midas-float-gold {
+  animation: midasFloatGold 3.4s ease-in-out infinite;
+}
+
+.animate-midas-dizzy {
+  animation: midasDizzySway 2.8s ease-in-out infinite;
+}
+
+.animate-midas-seated {
+  animation: midasSeatedRest 3.2s ease-in-out infinite;
+}
+
+.animate-midas-collapse {
+  animation: midasScreamCollapse 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-midas-golden-vanish {
+  animation: midasGoldenBeamVanish 2.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-midas-golden-pillar {
+  animation: midasGoldenPillarPulse 2.35s ease-in-out forwards;
+}
+
+.animate-midas-scanline {
+  animation: midasScanlineSweep 1.6s linear infinite;
+}
+
+.animate-midas-voice-bar {
+  transform-origin: bottom center;
+  animation: midasVoiceBar 0.42s ease-in-out infinite;
+}
+
+@keyframes midasCorruptionPossess {
+  0% {
+    filter: brightness(1) drop-shadow(0 0 18px rgba(251, 191, 36, 0.75));
+    transform: scale(0.96);
+  }
+  35% {
+    filter: brightness(1.85) hue-rotate(-32deg) saturate(1.9) drop-shadow(0 0 38px rgba(239, 68, 68, 0.95));
+    transform: scale(1.04) translate(-3px, 2px);
+  }
+  65% {
+    filter: brightness(1.4) contrast(1.25) saturate(1.5) drop-shadow(0 0 36px rgba(168, 85, 247, 0.9));
+    transform: scale(1.02) translate(3px, -2px);
+  }
+  100% {
+    filter: brightness(1.05) drop-shadow(0 0 28px rgba(245, 158, 11, 0.8));
+    transform: scale(1) translate(0, 0);
+  }
+}
+
+@keyframes midasSoulEmerge {
+  0% {
+    opacity: 0;
+    transform: translateY(45px) scale(0.5);
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1.1);
+  }
+  100% {
+    opacity: 0.92;
+    transform: translateY(-78px) scale(1);
+  }
+}
+
+@keyframes midasHellDrag {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  25% {
+    transform: translate(-3px, 4px) rotate(-0.8deg);
+  }
+  50% {
+    transform: translate(2px, 8px) rotate(0.7deg);
+  }
+  75% {
+    transform: translate(-2px, 5px) rotate(-0.5deg);
+  }
+}
+
+.animate-midas-corruption-possess {
+  animation: midasCorruptionPossess 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-midas-soul-emerge {
+  animation: midasSoulEmerge 2.2s ease-out infinite;
+}
+
+.animate-midas-hell-drag {
+  animation: midasHellDrag 1.6s ease-in-out infinite;
+}
+
+@keyframes midasVenenoBurstIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.14);
+    filter: brightness(2.4) hue-rotate(-25deg) saturate(1.85) blur(4px);
+  }
+  35% {
+    opacity: 0.94;
+    transform: scale(1.04);
+    filter: brightness(1.55) contrast(1.25) blur(1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1) contrast(1) blur(0px);
+  }
+}
+
+.animate-midas-veneno-burst {
+  animation: midasVenenoBurstIn 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes midasValkyrieHover {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+.animate-midas-valkyrie-hover {
+  animation: midasValkyrieHover 3.1s ease-in-out infinite;
+}
+
+@keyframes midasHoverGentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-midas-hover-gentle {
+  animation: midasHoverGentle 3.2s ease-in-out infinite;
+}
+
+@keyframes midasColossusHover {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.animate-midas-colossus-hover {
+  animation: midasColossusHover 3.8s ease-in-out infinite;
+}
+
+/* Glitch digital dorado y morado para la transición entre fases de Midas */
+@keyframes midasGoldPurpleGlitch {
+  0% {
+    transform: translate3d(0, 0, 0) skewX(0deg);
+    filter: brightness(1.1) contrast(1.2) drop-shadow(-3px 0 12px rgba(250, 204, 21, 0.95)) drop-shadow(3px 0 12px rgba(168, 85, 247, 0.95));
+  }
+  16% {
+    transform: translate3d(-8px, 2px, 0) skewX(-6deg) scale(1.03);
+    filter: brightness(1.75) contrast(1.65) saturate(1.8) drop-shadow(-8px 0 18px rgba(250, 204, 21, 1)) drop-shadow(8px 0 18px rgba(192, 132, 252, 1));
+    clip-path: inset(4% 0% 10% 0%);
+  }
+  32% {
+    transform: translate3d(9px, -3px, 0) skewX(7deg) scale(0.98);
+    filter: brightness(1.9) hue-rotate(-14deg) contrast(1.8) drop-shadow(10px 0 20px rgba(250, 204, 21, 1)) drop-shadow(-10px 0 20px rgba(147, 51, 234, 1));
+    clip-path: inset(14% 0% 3% 0%);
+  }
+  48% {
+    transform: translate3d(-6px, -2px, 0) skewX(-4deg) scale(1.04);
+    filter: brightness(2.1) contrast(1.9) saturate(2) drop-shadow(-6px 0 22px rgba(253, 224, 71, 1)) drop-shadow(6px 0 22px rgba(168, 85, 247, 1));
+    clip-path: inset(0% 0% 0% 0%);
+  }
+  64% {
+    transform: translate3d(7px, 3px, 0) skewX(5deg) scale(1.01);
+    filter: brightness(1.65) hue-rotate(12deg) contrast(1.6) drop-shadow(8px 0 18px rgba(250, 204, 21, 0.95)) drop-shadow(-8px 0 18px rgba(168, 85, 247, 0.95));
+    clip-path: inset(8% 0% 18% 0%);
+  }
+  82% {
+    transform: translate3d(-5px, 1px, 0) skewX(-3deg) scale(1.02);
+    filter: brightness(1.85) contrast(1.7) drop-shadow(-5px 0 18px rgba(250, 204, 21, 1)) drop-shadow(5px 0 18px rgba(192, 132, 252, 1));
+    clip-path: inset(2% 0% 6% 0%);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) skewX(0deg) scale(1);
+    filter: brightness(1.35) contrast(1.3) drop-shadow(-4px 0 16px rgba(250, 204, 21, 0.95)) drop-shadow(4px 0 16px rgba(168, 85, 247, 0.95));
+    clip-path: inset(0% 0% 0% 0%);
+  }
+}
+
+@keyframes midasDigitalBarShift {
+  0% {
+    transform: translateX(-16px) scaleX(0.92);
+    opacity: 0.9;
+  }
+  33% {
+    transform: translateX(18px) scaleX(1.08);
+    opacity: 0.45;
+  }
+  66% {
+    transform: translateX(-12px) scaleX(1.04);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(14px) scaleX(0.96);
+    opacity: 0.65;
+  }
+}
+
+.animate-midas-gold-purple-glitch {
+  animation: midasGoldPurpleGlitch 0.44s steps(4, end) infinite;
+}
+
+.animate-midas-digital-bar {
+  animation: midasDigitalBarShift 0.28s steps(3, end) infinite;
+}
+
+/* Animaciones independientes para alas, brazos extras y cadenas de Midas */
+@keyframes midasWingFlapL {
+  0%, 100% {
+    transform: rotate(0deg) scaleX(1) translate3d(0, 0, 0);
+  }
+  40% {
+    transform: rotate(5.5deg) scaleX(0.95) translate3d(2px, -3px, 0);
+  }
+  75% {
+    transform: rotate(-4deg) scaleX(1.03) translate3d(-2px, 2px, 0);
+  }
+}
+
+@keyframes midasWingFlapR {
+  0%, 100% {
+    transform: rotate(0deg) scaleX(1) translate3d(0, 0, 0);
+  }
+  40% {
+    transform: rotate(-5.5deg) scaleX(0.95) translate3d(-2px, -3px, 0);
+  }
+  75% {
+    transform: rotate(4deg) scaleX(1.03) translate3d(2px, 2px, 0);
+  }
+}
+
+@keyframes midasGiantArmReach {
+  0%, 100% {
+    transform: rotate(-2.5deg) translate3d(0, 1px, 0);
+  }
+  50% {
+    transform: rotate(3.8deg) translate3d(-3px, -3px, 0);
+  }
+}
+
+@keyframes midasArmReachL {
+  0%, 100% {
+    transform: rotate(-4.5deg) translate3d(-1px, 1px, 0);
+  }
+  50% {
+    transform: rotate(4.5deg) translate3d(2px, -3px, 0);
+  }
+}
+
+@keyframes midasArmReachR {
+  0%, 100% {
+    transform: rotate(4.5deg) translate3d(1px, 1px, 0);
+  }
+  50% {
+    transform: rotate(-4.5deg) translate3d(-2px, -3px, 0);
+  }
+}
+
+@keyframes midasChainSwayL {
+  0%, 100% {
+    transform: rotate(-3.5deg) translate3d(-2px, -2px, 0);
+  }
+  50% {
+    transform: rotate(3.8deg) translate3d(2px, 3px, 0);
+  }
+}
+
+@keyframes midasChainSwayR {
+  0%, 100% {
+    transform: rotate(3.8deg) translate3d(2px, -2px, 0);
+  }
+  50% {
+    transform: rotate(-3.5deg) translate3d(-2px, 3px, 0);
+  }
+}
+
+@keyframes midasChainWhipLow {
+  0%, 100% {
+    transform: rotate(-2.4deg) translate3d(-2px, 2px, 0) scale(0.99);
+  }
+  50% {
+    transform: rotate(2.6deg) translate3d(2px, -3px, 0) scale(1.015);
+  }
+}
+
+@keyframes midasGauntletFloatL {
+  0%, 100% {
+    transform: translate3d(0, 4px, 0) rotate(-4deg);
+  }
+  50% {
+    transform: translate3d(-3px, -8px, 0) rotate(4.5deg);
+  }
+}
+
+@keyframes midasGauntletFloatR {
+  0%, 100% {
+    transform: translate3d(0, -6px, 0) rotate(4deg);
+  }
+  50% {
+    transform: translate3d(3px, 6px, 0) rotate(-4.5deg);
+  }
+}
+
+@keyframes midasHaloPulse {
+  0%, 100% {
+    transform: rotate(-4deg) scale(0.97);
+  }
+  50% {
+    transform: rotate(4deg) scale(1.04);
+  }
+}
+
+.animate-midas-wing-l {
+  animation: midasWingFlapL 2.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-midas-wing-r {
+  animation: midasWingFlapR 2.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-midas-wing-ll {
+  animation: midasWingFlapL 2.1s ease-in-out -0.55s infinite;
+  will-change: transform;
+}
+
+.animate-midas-wing-lr {
+  animation: midasWingFlapR 2.1s ease-in-out -0.55s infinite;
+  will-change: transform;
+}
+
+.animate-midas-giant-arm {
+  animation: midasGiantArmReach 2.9s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-midas-arm-l {
+  animation: midasArmReachL 2.5s ease-in-out -0.35s infinite;
+  will-change: transform;
+}
+
+.animate-midas-arm-r {
+  animation: midasArmReachR 2.7s ease-in-out -0.8s infinite;
+  will-change: transform;
+}
+
+.animate-midas-arm-mr {
+  animation: midasArmReachR 2.3s ease-in-out -1.2s infinite;
+  will-change: transform;
+}
+
+.animate-midas-chain-l {
+  animation: midasChainSwayL 2.8s ease-in-out -0.4s infinite;
+  will-change: transform;
+}
+
+.animate-midas-chain-r {
+  animation: midasChainSwayR 3.1s ease-in-out -0.9s infinite;
+  will-change: transform;
+}
+
+.animate-midas-chain-low {
+  animation: midasChainWhipLow 2.4s ease-in-out -0.2s infinite;
+  will-change: transform;
+}
+
+.animate-midas-gauntlet-l {
+  animation: midasGauntletFloatL 2.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-midas-gauntlet-r {
+  animation: midasGauntletFloatR 2.2s ease-in-out -0.5s infinite;
+  will-change: transform;
+}
+
+.animate-midas-halo {
+  animation: midasHaloPulse 2.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* ========================================================================= */
+/* GACHA AAA FLYING REVEAL OVER LIVE EXPLODING PORTAL VIDEO                 */
+/* ========================================================================= */
+
+@keyframes gachaPortalFlash {
+  0% {
+    opacity: 0.96;
+    transform: scale(0.85);
+  }
+  30% {
+    opacity: 0.85;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes gachaShockwaveRing {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.25);
+  }
+  65% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+@keyframes gachaTrayFlyUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--fly-x, 0px), var(--fly-y, 340px), 0) scale(0.18) rotate(var(--fly-rot, -14deg));
+    filter: brightness(2.8) saturate(1.5);
+  }
+  42% {
+    opacity: 1;
+    transform: translate3d(calc(var(--fly-x, 0px) * 0.16), -18px, 0) scale(1.13) rotate(3deg);
+    filter: brightness(1.55) saturate(1.25);
+  }
+  72% {
+    transform: translate3d(0, 4px, 0) scale(0.96) rotate(-1deg);
+    filter: brightness(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+    filter: brightness(1);
+  }
+}
+
+@keyframes gachaAaaCardFlip {
+  0% {
+    transform: perspective(700px) rotateY(165deg) scale(0.85);
+  }
+  58% {
+    transform: perspective(700px) rotateY(-12deg) scale(1.06);
+  }
+  82% {
+    transform: perspective(700px) rotateY(4deg) scale(0.99);
+  }
+  100% {
+    transform: perspective(700px) rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes gachaBeamAscend {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 260px, 0) scaleY(1.8) scaleX(0.35);
+  }
+  28% {
+    opacity: 1;
+  }
+  68% {
+    opacity: 0.85;
+    transform: translate3d(0, -18px, 0) scaleY(1.2) scaleX(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -48px, 0) scaleY(0.5) scaleX(1.35);
+  }
+}
+
+@keyframes gachaLightMaskDissolve {
+  0% {
+    opacity: 0.98;
+    transform: translate3d(0, 20%, 0) scale(0.94);
+  }
+  44% {
+    opacity: 0.94;
+    transform: translate3d(0, 0, 0) scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -50%, 0) scale(1.15);
+  }
+}
+
+@keyframes gachaRainbowAuraSpin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes gachaHeroFloatIdle {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.animate-gacha-portal-flash {
+  animation: gachaPortalFlash 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-gacha-shockwave {
+  animation: gachaShockwaveRing 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-gacha-tray-fly {
+  animation: gachaTrayFlyUp 0.72s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-gacha-card-flip {
+  animation: gachaAaaCardFlip 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+.animate-gacha-beam-ascend {
+  animation: gachaBeamAscend 0.78s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-gacha-mask-dissolve {
+  animation: gachaLightMaskDissolve 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-gacha-aura-spin {
+  animation: gachaRainbowAuraSpin 9s linear infinite;
+  will-change: transform;
+}
+
+.animate-gacha-float-idle {
+  animation: gachaHeroFloatIdle 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-gacha-portal-flash,
+  .animate-gacha-shockwave,
+  .animate-gacha-tray-fly,
+  .animate-gacha-card-flip,
+  .animate-gacha-beam-ascend,
+  .animate-gacha-mask-dissolve,
+  .animate-gacha-aura-spin,
+  .animate-gacha-float-idle {
+    animation: none !important;
+  }
+}
+
+
+
+
