@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
 import { safeStorage } from '../utils/storage';
-import { X, Sparkles, Clock, RefreshCw, PackageCheck, Coins } from 'lucide-react';
+import { X, Sparkles, PackageCheck } from 'lucide-react';
 
 type ShopCategory = 'oro' | 'mejora' | 'fabricacion' | 'comida';
 
@@ -431,11 +431,11 @@ function pickDailyItems<T>(pool: T[], seed: number, count: number): T[] {
   return result;
 }
 
-// Reusable Ornate Golden Shelf Divider matching the container lines in the reference
+// Carved Roasted-Wood Shop Shelf Divider with Antique Brass Center Stud
 const OrnateShelfDivider: React.FC = () => (
-  <div className="relative w-full flex items-center justify-center my-1 shrink-0 pointer-events-none select-none">
-    <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-[#d97706]/70 to-transparent" />
-    <div className="absolute w-2 h-2 rotate-45 border border-amber-400 bg-[#78350f] shadow-[0_0_4px_rgba(245,158,11,0.8)]" />
+  <div className="relative w-full h-3 my-1.5 shrink-0 flex items-center justify-center pointer-events-none select-none">
+    <div className="w-full h-[6px] rounded-full bg-gradient-to-b from-[#7a3918] via-[#4d200a] to-[#230c03] border-y border-[#140602] shadow-[0_3px_5px_rgba(0,0,0,0.8)]" />
+    <div className="absolute w-2.5 h-2.5 rotate-45 rounded-[2px] border border-[#b47b34] bg-[#5c2c12] shadow-[0_1px_3px_rgba(0,0,0,0.9)]" />
   </div>
 );
 
@@ -465,11 +465,18 @@ export const ShopView: React.FC = () => {
     [sellableItems]
   );
 
-  const handleSellOne = (item: (typeof sellableItems)[number]) => {
-    const ok = sellShelfItem(item.id);
+  const totalSellableValue = useMemo(
+    () => sellableItems.reduce((sum, it) => sum + it.count * it.priceGold, 0),
+    [sellableItems]
+  );
+
+  const handleSellQuantity = (item: (typeof sellableItems)[number], qty: number) => {
+    const sellCount = Math.max(1, Math.min(item.count, qty));
+    const ok = sellShelfItem(item.id, sellCount);
     if (ok) {
+      const earned = item.priceGold * sellCount;
       setPurchaseToast({
-        message: `¡Vendida 1x ${item.name} por +${item.priceGold.toLocaleString()} Oro!`,
+        message: `¡Vendido ${sellCount}x ${item.name} por +${earned.toLocaleString()} Oro!`,
         success: true,
       });
       setTimeout(() => setPurchaseToast(null), 2500);
@@ -861,55 +868,76 @@ export const ShopView: React.FC = () => {
   };
 
   return (
-    <div className="relative w-full h-full flex-1 flex flex-col justify-start bg-transparent select-none overflow-hidden overscroll-none">
-      {/* 1. TOP APOTHECARY SHELF WITH INTEGRATED CARVED PLAQUE & 24H TIMER */}
-      <div className="relative w-full aspect-[887/290] shrink-0 select-none overflow-hidden">
-        {/* Authentic apothecary shelf artwork (bottles, lantern, skull, potion, chest, beam) */}
+    <div className="relative w-full h-full flex-1 flex flex-col justify-start bg-[#160d08] select-none overflow-hidden overscroll-none">
+      {/* Cohesive Roasted-Wood Guild Merchant Counter Backdrop */}
+      <img
+        src="/assets/items/shop_screen_bg.webp"
+        alt=""
+        referrerPolicy="no-referrer"
+        className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-0"
+      />
+
+      {/* 1. TOP CARVED WOOD HEADER WITH OCTAGONAL PLAQUE, 24H TIMER & SELL BUTTON */}
+      <div className="relative z-10 w-full aspect-[1120/192] shrink-0 select-none overflow-hidden shadow-[0_4px_12px_rgba(0,0,0,0.8)]">
+        {/* Hand-Drawn Cartoony Carved Wood Header Plaque */}
         <img
-          src="/assets/backgrounds/tienda_apothecary_shelf.webp"
-          alt="Estantería Tienda"
+          src="/assets/items/shop_top_header_plaque.webp"
+          alt="Cabecera Tienda"
+          referrerPolicy="no-referrer"
           className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-0"
         />
 
         {/* Integrated Octagonal Plaque with Title & 24h Countdown */}
-        <div className="absolute top-[12.5%] -translate-y-[5px] left-1/2 -translate-x-1/2 w-[46%] max-w-[195px] z-10 flex flex-col items-center justify-center pointer-events-auto">
-          {/* Carved Wood Plaque Title */}
-          <h1 className="relative -top-[2%] font-serif font-black text-amber-100 text-[10px] sm:text-[11px] tracking-[0.2em] uppercase leading-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
+        <div className="absolute top-[11%] left-1/2 -translate-x-1/2 w-[38%] h-[78%] z-10 flex flex-col items-center justify-center pointer-events-auto px-1">
+          <h1 className="font-serif font-black text-[#f6e3c2] text-[10.5px] sm:text-[11.5px] tracking-[0.2em] uppercase leading-none drop-shadow-[0_1.5px_2px_rgba(12,4,1,0.98)]">
             TIENDA
           </h1>
-
-          {/* 24-Hour Reset Countdown Text */}
-          <div className="flex items-center justify-center mt-[1%]">
-            <span className="text-[7.2px] sm:text-[7.6px] font-bold text-[#facc15] tracking-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] leading-none text-center">
-              La tienda se resetea en{' '}
-              <span className="font-mono text-amber-200 font-bold">{formatRemainingTime(timeRemaining)}</span>
+          <div className="flex items-center justify-center mt-[3px]">
+            <span className="text-[7px] sm:text-[7.5px] font-bold text-[#e8be6b] tracking-tight drop-shadow-[0_1px_1.5px_rgba(12,4,1,0.98)] leading-none text-center whitespace-nowrap">
+              Reseteo:{' '}
+              <span className="font-mono tabular-nums text-[#f6e3c2] font-black">{formatRemainingTime(timeRemaining)}</span>
             </span>
           </div>
         </div>
 
-        {/* Sell Loot / Carne Áurea Counter Button */}
+        {/* Hand-Drawn Cartoony Sell Loot / Carne Áurea Button */}
         <button
           type="button"
           onClick={() => {
             sound.playSFX('click');
             setIsSellModalOpen(true);
           }}
-          className="absolute top-2 right-2.5 z-20 flex items-center gap-1 px-2 py-1 rounded-lg bg-[#2b1206]/90 hover:bg-[#3f1a09] border border-amber-400/80 text-amber-100 text-[9.5px] font-black shadow-[0_3px_10px_rgba(0,0,0,0.85)] cursor-pointer active:scale-95 transition-all"
+          className="absolute right-[2.2%] top-1/2 -translate-y-1/2 w-[26.5%] h-[58%] z-20 flex items-center justify-center cursor-pointer hover:brightness-110 active:scale-95 transition-all group"
           title="Vender botín y Carne Áurea"
         >
-          <Coins className="w-3 h-3 text-amber-400" />
-          <span>Vender</span>
+          <img
+            src="/assets/items/shop_sell_btn.webp"
+            alt=""
+            referrerPolicy="no-referrer"
+            className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none drop-shadow-[0_3px_6px_rgba(0,0,0,0.9)]"
+          />
+          <div className="relative z-10 flex items-center justify-center gap-1 px-1.5">
+            <img
+              src="/assets/items/shop_sell_icon.webp"
+              alt="Vender"
+              referrerPolicy="no-referrer"
+              className="w-4 h-4 sm:w-[18px] sm:h-[18px] object-contain drop-shadow-[0_1.5px_2px_rgba(0,0,0,0.95)] shrink-0 group-hover:scale-105 transition-transform"
+            />
+            <span className="font-serif font-black text-[9.5px] sm:text-[10px] tracking-wider uppercase text-[#f6e3c2] drop-shadow-[0_1.5px_1.5px_rgba(0,0,0,0.98)] leading-none">
+              Vender
+            </span>
+          </div>
           {totalSellableCount > 0 && (
-            <span className="px-1 rounded-full bg-amber-500 text-[#1a0802] font-mono text-[8.5px] leading-tight">
+            <span className="absolute -top-1 -right-0.5 z-30 min-w-[15px] h-[15px] px-1 flex items-center justify-center rounded-full bg-[#e8b44c] border border-[#2a1004] text-[#1a0802] font-mono tabular-nums font-black text-[8px] leading-none shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
               {totalSellableCount}
             </span>
           )}
         </button>
       </div>
 
-      {/* 2. 4 CATEGORY BUTTONS (SITTING RIGHT UNDER THE SHELF BEAM) */}
-      <div className="relative z-20 w-full px-[5.5%] sm:px-[6%] shrink-0 my-1">
-        <div className="grid grid-cols-4 gap-1 sm:gap-1.5">
+      {/* 2. 4 CARTOONY CATEGORY TABS (SITTING RIGHT UNDER THE SHELF BEAM) */}
+      <div className="relative z-20 w-full px-[5.5%] sm:px-[6%] shrink-0 my-1.5">
+        <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
           {/* CATEGORY 1: ORO */}
           <button
             type="button"
@@ -917,28 +945,29 @@ export const ShopView: React.FC = () => {
               sound.playSFX('click');
               setSelectedCategory('oro');
             }}
-            className={`relative aspect-[1136/984] w-full flex flex-col items-center justify-center p-0.5 cursor-pointer transition-all active:scale-95 group ${
+            className={`relative aspect-[340/240] w-full flex flex-col items-center justify-center p-1 cursor-pointer transition-all duration-150 active:scale-95 group ${
               selectedCategory === 'oro'
-                ? 'brightness-120 drop-shadow-[0_0_8px_rgba(245,158,11,0.85)] scale-[1.02]'
-                : 'opacity-85 hover:opacity-100'
+                ? 'scale-[1.03] drop-shadow-[0_2px_6px_rgba(217,140,42,0.5)]'
+                : 'opacity-85 hover:opacity-100 hover:scale-[1.01]'
             }`}
           >
             <img
-              src="/assets/items/BOTON TIENDA 2.webp"
+              src="/assets/items/shop_category_frame.webp"
               alt="Fondo Botón"
-              className="absolute inset-0 w-full h-full object-fill pointer-events-none"
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none"
             />
-            {/* Active Glow Frame */}
             {selectedCategory === 'oro' && (
-              <div className="absolute inset-0.5 rounded border border-amber-400/90 shadow-[0_0_8px_rgba(251,191,36,0.7)] pointer-events-none" />
+              <div className="absolute inset-[3px] rounded border border-[#e8a838]/85 pointer-events-none" />
             )}
             <div className="relative z-10 flex flex-col items-center justify-center gap-0.5 mt-0.5">
               <img
                 src="/assets/items/moneda_de_moonhaven.webp"
                 alt="Oro"
-                className="w-5 h-5 sm:w-5.5 sm:h-5.5 object-contain drop-shadow"
+                referrerPolicy="no-referrer"
+                className="w-5 h-5 sm:w-5.5 sm:h-5.5 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)]"
               />
-              <span className="text-[8px] sm:text-[8.5px] font-black text-amber-200 uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,1)] leading-none">
+              <span className="text-[8px] sm:text-[8.5px] font-serif font-black text-[#f6e3c2] uppercase tracking-wider drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.98)] leading-none">
                 ORO
               </span>
             </div>
@@ -951,27 +980,29 @@ export const ShopView: React.FC = () => {
               sound.playSFX('click');
               setSelectedCategory('mejora');
             }}
-            className={`relative aspect-[1136/984] w-full flex flex-col items-center justify-center p-0.5 cursor-pointer transition-all active:scale-95 group ${
+            className={`relative aspect-[340/240] w-full flex flex-col items-center justify-center p-1 cursor-pointer transition-all duration-150 active:scale-95 group ${
               selectedCategory === 'mejora'
-                ? 'brightness-120 drop-shadow-[0_0_8px_rgba(245,158,11,0.85)] scale-[1.02]'
-                : 'opacity-85 hover:opacity-100'
+                ? 'scale-[1.03] drop-shadow-[0_2px_6px_rgba(217,140,42,0.5)]'
+                : 'opacity-85 hover:opacity-100 hover:scale-[1.01]'
             }`}
           >
             <img
-              src="/assets/items/BOTON TIENDA 2.webp"
+              src="/assets/items/shop_category_frame.webp"
               alt="Fondo Botón"
-              className="absolute inset-0 w-full h-full object-fill pointer-events-none"
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none"
             />
             {selectedCategory === 'mejora' && (
-              <div className="absolute inset-0.5 rounded border border-amber-400/90 shadow-[0_0_8px_rgba(251,191,36,0.7)] pointer-events-none" />
+              <div className="absolute inset-[3px] rounded border border-[#e8a838]/85 pointer-events-none" />
             )}
             <div className="relative z-10 flex flex-col items-center justify-center gap-0.5 mt-0.5">
               <img
-                src="/assets/items/icono_mejora_tienda.webp"
+                src="/assets/items/shop_icon_mejora.webp"
                 alt="Mejora"
-                className="w-5 h-5 sm:w-5.5 sm:h-5.5 object-contain drop-shadow"
+                referrerPolicy="no-referrer"
+                className="w-5 h-5 sm:w-5.5 sm:h-5.5 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)]"
               />
-              <span className="text-[8px] sm:text-[8.5px] font-black text-amber-200 uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,1)] leading-none">
+              <span className="text-[8px] sm:text-[8.5px] font-serif font-black text-[#f6e3c2] uppercase tracking-wider drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.98)] leading-none">
                 MEJORA
               </span>
             </div>
@@ -984,27 +1015,29 @@ export const ShopView: React.FC = () => {
               sound.playSFX('click');
               setSelectedCategory('fabricacion');
             }}
-            className={`relative aspect-[1136/984] w-full flex flex-col items-center justify-center p-0.5 cursor-pointer transition-all active:scale-95 group ${
+            className={`relative aspect-[340/240] w-full flex flex-col items-center justify-center p-1 cursor-pointer transition-all duration-150 active:scale-95 group ${
               selectedCategory === 'fabricacion'
-                ? 'brightness-120 drop-shadow-[0_0_8px_rgba(245,158,11,0.85)] scale-[1.02]'
-                : 'opacity-85 hover:opacity-100'
+                ? 'scale-[1.03] drop-shadow-[0_2px_6px_rgba(217,140,42,0.5)]'
+                : 'opacity-85 hover:opacity-100 hover:scale-[1.01]'
             }`}
           >
             <img
-              src="/assets/items/BOTON TIENDA 2.webp"
+              src="/assets/items/shop_category_frame.webp"
               alt="Fondo Botón"
-              className="absolute inset-0 w-full h-full object-fill pointer-events-none"
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none"
             />
             {selectedCategory === 'fabricacion' && (
-              <div className="absolute inset-0.5 rounded border border-amber-400/90 shadow-[0_0_8px_rgba(251,191,36,0.7)] pointer-events-none" />
+              <div className="absolute inset-[3px] rounded border border-[#e8a838]/85 pointer-events-none" />
             )}
             <div className="relative z-10 flex flex-col items-center justify-center gap-0.5 mt-0.5">
               <img
                 src="/assets/items/lingote_plata_app.webp"
                 alt="Fabricación"
-                className="w-5 h-5 sm:w-5.5 sm:h-5.5 object-contain drop-shadow"
+                referrerPolicy="no-referrer"
+                className="w-5 h-5 sm:w-5.5 sm:h-5.5 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)]"
               />
-              <span className="text-[6.5px] sm:text-[7px] font-black text-amber-200 uppercase tracking-tight drop-shadow-[0_1px_2px_rgba(0,0,0,1)] leading-none">
+              <span className="text-[6.5px] sm:text-[7px] font-serif font-black text-[#f6e3c2] uppercase tracking-tight drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.98)] leading-none">
                 FABRICACIÓN
               </span>
             </div>
@@ -1017,27 +1050,29 @@ export const ShopView: React.FC = () => {
               sound.playSFX('click');
               setSelectedCategory('comida');
             }}
-            className={`relative aspect-[1136/984] w-full flex flex-col items-center justify-center p-0.5 cursor-pointer transition-all active:scale-95 group ${
+            className={`relative aspect-[340/240] w-full flex flex-col items-center justify-center p-1 cursor-pointer transition-all duration-150 active:scale-95 group ${
               selectedCategory === 'comida'
-                ? 'brightness-120 drop-shadow-[0_0_8px_rgba(245,158,11,0.85)] scale-[1.02]'
-                : 'opacity-85 hover:opacity-100'
+                ? 'scale-[1.03] drop-shadow-[0_2px_6px_rgba(217,140,42,0.5)]'
+                : 'opacity-85 hover:opacity-100 hover:scale-[1.01]'
             }`}
           >
             <img
-              src="/assets/items/BOTON TIENDA 2.webp"
+              src="/assets/items/shop_category_frame.webp"
               alt="Fondo Botón"
-              className="absolute inset-0 w-full h-full object-fill pointer-events-none"
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none"
             />
             {selectedCategory === 'comida' && (
-              <div className="absolute inset-0.5 rounded border border-amber-400/90 shadow-[0_0_8px_rgba(251,191,36,0.7)] pointer-events-none" />
+              <div className="absolute inset-[3px] rounded border border-[#e8a838]/85 pointer-events-none" />
             )}
             <div className="relative z-10 flex flex-col items-center justify-center gap-0.5 mt-0.5">
               <img
                 src="/assets/items/ramen.webp"
                 alt="Comida"
-                className="w-5 h-5 sm:w-5.5 sm:h-5.5 object-contain drop-shadow"
+                referrerPolicy="no-referrer"
+                className="w-5 h-5 sm:w-5.5 sm:h-5.5 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)]"
               />
-              <span className="text-[8px] sm:text-[8.5px] font-black text-amber-200 uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,1)] leading-none">
+              <span className="text-[8px] sm:text-[8.5px] font-serif font-black text-[#f6e3c2] uppercase tracking-wider drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.98)] leading-none">
                 COMIDA
               </span>
             </div>
@@ -1045,113 +1080,117 @@ export const ShopView: React.FC = () => {
         </div>
       </div>
 
-      {/* 4. MAIN STORE ITEMS VIEWPORT (CLEAN TRANSPARENT OVERLAY ON BACKGROUND IMAGE) */}
-      <div className="relative z-10 w-full flex-1 min-h-0 px-[4.5%] pb-14 flex flex-col overflow-hidden">
-        {/* SCROLL VIEWPORT: All shop elements displayed directly over the authentic shop background */}
+      {/* 4. MAIN STORE ITEMS VIEWPORT OVER COHESIVE MERCHANT COUNTER */}
+      <div className="relative z-10 w-full flex-1 min-h-0 px-[6.5%] sm:px-[7%] pb-[58px] sm:pb-[62px] flex flex-col overflow-hidden">
         <div className="relative w-full flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar px-0.5 pt-0.5 pb-2 flex flex-col">
-            {/* Shelf 1: 3 Promotional Banners (Pablo, Aníbal, Jaime) displayed in 'oro' tab */}
-            {selectedCategory === 'oro' && (
-              <>
-                <div className="grid grid-cols-3 gap-1.5 sm:gap-2 w-full shrink-0">
-                  {promoBundles.map((promo) => (
+          {/* Shelf 1: 3 Promotional Banners (Pablo, Aníbal, Jaime) displayed in 'oro' tab */}
+          {selectedCategory === 'oro' && (
+            <>
+              <div className="grid grid-cols-3 gap-1.5 sm:gap-2 w-full shrink-0">
+                {promoBundles.map((promo) => (
+                  <button
+                    key={promo.id}
+                    type="button"
+                    onClick={() => {
+                      sound.playSFX('click');
+                      setSelectedPromo(promo);
+                    }}
+                    className="relative aspect-[1047/1503] w-full rounded-md border-2 border-[#7a3f1a] overflow-hidden cursor-pointer hover:scale-[1.02] active:scale-95 transition-transform shadow-[0_4px_10px_rgba(0,0,0,0.8)]"
+                    title={promo.title}
+                  >
+                    <img
+                      src={promo.bannerImage}
+                      alt={promo.title}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-fill pointer-events-none select-none"
+                    />
+                  </button>
+                ))}
+              </div>
+
+              {/* Wooden Shelf Plank between Banners and Row 1 */}
+              <OrnateShelfDivider />
+            </>
+          )}
+
+          {/* Shelves 2, 3, 4: Rows of 4 cartoony item cards separated by carved wood shelf planks */}
+          {categoryRows.map((row, rowIndex) => (
+            <React.Fragment key={`row-${rowIndex}`}>
+              <div className="grid grid-cols-4 gap-1.5 sm:gap-2 w-full shrink-0">
+                {row.map((item) => (
+                  <div
+                    key={item.id}
+                    className={`relative aspect-[300/380] w-full flex flex-col items-center justify-between px-1.5 pt-1.5 pb-1.5 group transition-transform hover:scale-[1.02] ${
+                      item.isDaily ? 'drop-shadow-[0_0_6px_rgba(217,140,42,0.45)]' : ''
+                    }`}
+                  >
+                    {/* Daily Rotating Material Brass Tag */}
+                    {item.isDaily && (
+                      <div className="absolute -top-1 -right-0.5 z-20 flex items-center gap-0.5 px-1 py-[1px] bg-[#c78624] border border-[#f5d08a] text-[#1a0802] font-black text-[6.5px] leading-none rounded shadow-[0_2px_4px_rgba(0,0,0,0.85)]">
+                        <Sparkles className="w-1.5 h-1.5 text-[#2c1303]" />
+                        <span>¡HOY!</span>
+                      </div>
+                    )}
+
+                    {/* Cohesive Cartoony Wooden/Brass Item Card Frame */}
+                    <img
+                      src="/assets/items/shop_item_card_frame.webp"
+                      alt="Marco"
+                      referrerPolicy="no-referrer"
+                      className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-0 drop-shadow-[0_3px_6px_rgba(0,0,0,0.75)]"
+                    />
+
+                    {/* Top: Item Title */}
+                    <div className="relative z-10 w-full pt-0.5 text-center px-0.5">
+                      <span className="font-sans font-bold text-[7.8px] sm:text-[8.5px] text-[#f6e3c2] tracking-tight leading-none truncate block drop-shadow-[0_1px_2px_rgba(0,0,0,1)]">
+                        {item.name}
+                      </span>
+                    </div>
+
+                    {/* Center: Item Icon */}
+                    <div className="relative z-10 flex-1 flex items-center justify-center my-0.5 w-full min-h-[38px] sm:min-h-[42px] px-1">
+                      <img
+                        src={item.icon}
+                        alt={item.name}
+                        referrerPolicy="no-referrer"
+                        className="max-h-[40px] sm:max-h-[44px] max-w-[40px] sm:max-w-[44px] w-auto h-auto object-contain filter drop-shadow-[0_3px_5px_rgba(0,0,0,0.9)] group-hover:scale-106 transition-transform"
+                      />
+                    </div>
+
+                    {/* Bottom: Warm Burnished Brass Price Button */}
                     <button
-                      key={promo.id}
                       type="button"
-                      onClick={() => {
-                        sound.playSFX('click');
-                        setSelectedPromo(promo);
-                      }}
-                      className="relative aspect-[1047/1503] w-full rounded overflow-hidden cursor-pointer hover:scale-[1.02] active:scale-95 transition-transform drop-shadow-[0_3px_6px_rgba(0,0,0,0.8)]"
-                      title={promo.title}
+                      onClick={() => handleBuyItem(item)}
+                      className="relative z-10 w-[92%] h-[19px] sm:h-[21px] flex items-center justify-center cursor-pointer hover:brightness-110 active:scale-95 transition-all mb-0.5"
+                      title={`Comprar por ${item.cost} Oro`}
                     >
                       <img
-                        src={promo.bannerImage}
-                        alt={promo.title}
-                        className="w-full h-full object-fill pointer-events-none select-none"
+                        src="/assets/items/shop_buy_btn.webp"
+                        alt="Comprar"
+                        referrerPolicy="no-referrer"
+                        className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none"
                       />
-                    </button>
-                  ))}
-                </div>
-
-                {/* Ornate Golden Shelf Divider between Banners and Row 1 */}
-                <OrnateShelfDivider />
-              </>
-            )}
-
-            {/* Shelves 2, 3, 4: Rows of 4 items with authentic shelf dividers */}
-            {categoryRows.map((row, rowIndex) => (
-              <React.Fragment key={`row-${rowIndex}`}>
-                <div className="grid grid-cols-4 gap-1.5 sm:gap-2 w-full shrink-0">
-                  {row.map((item) => (
-                    <div
-                      key={item.id}
-                      className={`relative aspect-[1407/1677] w-full flex flex-col items-center justify-between p-1 rounded shadow-md group transition-transform hover:scale-[1.02] ${
-                        item.isDaily ? 'ring-1 ring-amber-400/50' : ''
-                      }`}
-                    >
-                      {/* Daily Rotating Material Ribbon / Badge */}
-                      {item.isDaily && (
-                        <div className="absolute -top-1 -right-1 z-20 flex items-center gap-0.5 px-1 py-[1px] bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-500 text-[#1a0802] font-black text-[6.5px] leading-none rounded-full shadow-[0_2px_4px_rgba(0,0,0,0.8)] ring-1 ring-amber-700/80 animate-pulse">
-                          <Sparkles className="w-1.5 h-1.5 text-[#2c1303]" />
-                          <span>¡HOY!</span>
-                        </div>
-                      )}
-
-                      {/* Item Frame (BOTON TIENDA.png) */}
-                      <img
-                        src="/assets/items/BOTON TIENDA.webp"
-                        alt="Marco"
-                        className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-0"
-                      />
-
-                      {/* Top: Item Title */}
-                      <div className="relative z-10 w-full pt-1 text-center px-0.5">
-                        <span className="font-sans font-bold text-[8px] sm:text-[9px] text-amber-100 tracking-tight leading-none truncate block drop-shadow-[0_1px_2px_rgba(0,0,0,1)]">
-                          {item.name}
+                      <div className="relative z-10 flex items-center justify-center gap-0.5 px-1">
+                        <img
+                          src="/assets/items/moneda_de_moonhaven.webp"
+                          alt="Oro"
+                          referrerPolicy="no-referrer"
+                          className="w-2.5 h-2.5 sm:w-3 sm:h-3 object-contain"
+                        />
+                        <span className="font-mono tabular-nums font-black text-[8.5px] sm:text-[9.5px] text-[#220d03] leading-none drop-shadow-[0_1px_0_rgba(255,240,210,0.35)]">
+                          {item.cost}
                         </span>
                       </div>
+                    </button>
+                  </div>
+                ))}
+              </div>
 
-                      {/* Center: Item Icon */}
-                      <div className="relative z-10 flex-1 flex items-center justify-center my-0.5 w-full min-h-[42px] sm:min-h-[46px] px-1">
-                        <img
-                          src={item.icon}
-                          alt={item.name}
-                          className="max-h-[42px] sm:max-h-[46px] max-w-[42px] sm:max-w-[46px] w-auto h-auto object-contain filter drop-shadow-[0_3px_6px_rgba(0,0,0,0.9)] group-hover:scale-108 transition-transform"
-                        />
-                      </div>
-
-                      {/* Bottom: Price Button (BOTON BOTON TIENDA.png) */}
-                      <button
-                        type="button"
-                        onClick={() => handleBuyItem(item)}
-                        className="relative z-10 w-[92%] h-[18px] sm:h-[20px] flex items-center justify-center cursor-pointer hover:brightness-110 active:scale-95 transition-all mb-0.5 shadow-sm"
-                        title={`Comprar por ${item.cost} Oro`}
-                      >
-                        <img
-                          src="/assets/items/BOTON BOTON TIENDA.webp"
-                          alt="Comprar"
-                          className="absolute inset-0 w-full h-full object-fill rounded pointer-events-none"
-                        />
-                        <div className="relative z-10 flex items-center justify-center gap-1 px-1">
-                          <img
-                            src="/assets/items/moneda_de_moonhaven.webp"
-                            alt="Oro"
-                            className="w-3 h-3 sm:w-3.5 sm:h-3.5 object-contain"
-                          />
-                          <span className="font-mono font-black text-[9px] sm:text-[10px] text-[#2c1303] leading-none drop-shadow-[0_1px_0_rgba(255,255,255,0.4)]">
-                            {item.cost}
-                          </span>
-                        </div>
-                      </button>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Divider between shelves (omitted after the very last row) */}
-                {rowIndex < categoryRows.length - 1 && <OrnateShelfDivider />}
-              </React.Fragment>
-            ))}
-          </div>
+              {/* Wooden Shelf Divider between rows */}
+              {rowIndex < categoryRows.length - 1 && <OrnateShelfDivider />}
+            </React.Fragment>
+          ))}
+        </div>
       </div>
 
       {/* FLOATING PURCHASE CONFIRMATION TOAST */}
@@ -1159,8 +1198,8 @@ export const ShopView: React.FC = () => {
         <div
           className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl border-2 text-xs font-bold shadow-2xl flex items-center gap-2 animate-fade-in pointer-events-none ${
             purchaseToast.success
-              ? 'bg-[#2b1407] border-amber-400 text-amber-200'
-              : 'bg-red-950/95 border-red-600 text-red-200'
+              ? 'bg-[#220f06] border-[#b47b34] text-[#f6e3c2]'
+              : 'bg-[#2e0b0b]/95 border-[#a33b3b] text-red-200'
           }`}
         >
           {purchaseToast.success ? (
@@ -1180,34 +1219,35 @@ export const ShopView: React.FC = () => {
           }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-3 select-none animate-fade-in"
         >
-          <div className="relative w-full max-w-sm rounded-2xl p-4 bg-[#230e06] border-2 border-amber-600 shadow-[0_10px_30px_rgba(0,0,0,0.9)] space-y-3">
+          <div className="relative w-full max-w-sm rounded-2xl p-4 bg-[#1d0d06] border-[3px] border-[#8b451b] shadow-[0_10px_30px_rgba(0,0,0,0.9)] space-y-3">
             {/* Close Button */}
             <button
               type="button"
               onClick={() => setSelectedPromo(null)}
-              className="absolute top-2.5 right-2.5 text-stone-400 hover:text-white p-1 cursor-pointer"
+              className="absolute top-2.5 right-2.5 text-stone-400 hover:text-amber-100 p-1 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
 
             {/* Modal Header */}
             <div className="text-center space-y-0.5 pt-1">
-              <span className="text-[10px] uppercase font-bold text-amber-400 tracking-widest">
+              <span className="text-[10px] uppercase font-bold text-[#d99b52] tracking-widest">
                 OFERTA EXCLUSIVA
               </span>
-              <h3 className="font-serif font-black text-amber-100 text-base">
+              <h3 className="font-serif font-black text-[#f6e3c2] text-base">
                 {selectedPromo.title}
               </h3>
-              <p className="text-[11px] text-amber-300/80 font-medium">
+              <p className="text-[11px] text-amber-200/75 font-medium">
                 {selectedPromo.subtitle}
               </p>
             </div>
 
             {/* Banner Artwork Preview */}
-            <div className="w-full h-36 rounded-xl overflow-hidden border border-amber-700/60 shadow-inner">
+            <div className="w-full h-36 rounded-xl overflow-hidden border border-[#7a3f1a] shadow-inner">
               <img
                 src={selectedPromo.bannerImage}
                 alt={selectedPromo.title}
+                referrerPolicy="no-referrer"
                 className="w-full h-full object-cover object-top"
               />
             </div>
@@ -1217,21 +1257,26 @@ export const ShopView: React.FC = () => {
               {selectedPromo.description}
             </p>
 
-            {/* Included Items Pill Grid */}
-            <div className="bg-[#150702] border border-[#481c09] rounded-xl p-2.5 space-y-1.5">
-              <span className="text-[10px] font-bold text-amber-300 uppercase tracking-wide flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-amber-400" />
+            {/* Included Items Grid */}
+            <div className="bg-[#130703] border border-[#5a260e] rounded-xl p-2.5 space-y-1.5">
+              <span className="text-[10px] font-bold text-[#e2ad63] uppercase tracking-wide flex items-center gap-1">
+                <Sparkles className="w-3 h-3 text-[#d99b52]" />
                 Contenido del Paquete:
               </span>
               <div className="grid grid-cols-2 gap-1.5">
                 {selectedPromo.items.map((it, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center gap-1.5 bg-[#250f06] border border-[#5a250c] rounded-lg px-2 py-1"
+                    className="flex items-center gap-1.5 bg-[#220f06] border border-[#5a250c] rounded-lg px-2 py-1"
                   >
-                    <img src={it.icon} alt="" className="w-5 h-5 object-contain" />
+                    <img
+                      src={it.icon}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="w-5 h-5 object-contain"
+                    />
                     <span className="text-[11px] font-bold text-stone-200">
-                      {it.name} <span className="text-amber-400 font-mono">x{it.count}</span>
+                      {it.name} <span className="text-[#e2ad63] font-mono tabular-nums">x{it.count}</span>
                     </span>
                   </div>
                 ))}
@@ -1243,102 +1288,208 @@ export const ShopView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedPromo(null)}
-                className="flex-1 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs font-bold cursor-pointer transition-all"
+                className="flex-1 py-2 rounded-xl bg-[#2a1308] hover:bg-[#381a0b] border border-[#6b3416] text-stone-300 text-xs font-bold cursor-pointer transition-all"
               >
                 Cerrar
               </button>
               <button
                 type="button"
                 onClick={() => handleBuyBundle(selectedPromo)}
-                className="flex-1 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-[#1a0802] font-serif font-black text-xs cursor-pointer shadow-lg transition-all flex items-center justify-center gap-1.5"
+                className="flex-1 py-2 rounded-xl bg-[#9e6118] hover:bg-[#b57221] border border-[#d99b52] text-[#f6e3c2] font-serif font-black text-xs cursor-pointer shadow-lg transition-all flex items-center justify-center gap-1.5"
               >
                 <img
                   src="/assets/items/moneda_de_moonhaven.webp"
                   alt="Oro"
+                  referrerPolicy="no-referrer"
                   className="w-4 h-4 object-contain"
                 />
-                <span>Comprar ({selectedPromo.cost.toLocaleString()})</span>
+                <span className="tabular-nums">Comprar ({selectedPromo.cost.toLocaleString()})</span>
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* SELL LOOT / CARNE ÁUREA MODAL */}
+      {/* SELL LOOT / CARNE ÁUREA MODAL — CARVED WOOD & BRASS MERCHANT LEDGER */}
       {isSellModalOpen && (
         <div
           onClick={(e) => {
             if (e.target === e.currentTarget) setIsSellModalOpen(false);
           }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-3 select-none animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-2.5 select-none animate-fade-in"
         >
-          <div className="relative w-full max-w-sm max-h-[78vh] flex flex-col rounded-2xl p-4 bg-[#230e06] border-2 border-amber-500 shadow-[0_10px_30px_rgba(0,0,0,0.92)]">
-            <button
-              type="button"
-              onClick={() => setIsSellModalOpen(false)}
-              className="absolute top-2.5 right-2.5 text-stone-400 hover:text-white p-1 cursor-pointer"
-              title="Cerrar"
-            >
-              <X className="w-5 h-5" />
-            </button>
+          <div className="relative w-full max-w-[382px] aspect-[790/1114] max-h-[86vh] flex flex-col">
+            {/* Hand-Drawn Cartoony Carved Oak & Brass Modal Frame */}
+            <img
+              src="/assets/items/shop_sell_modal_panel.webp"
+              alt="Mostrador de Compra y Venta"
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-0 drop-shadow-[0_14px_34px_rgba(0,0,0,0.95)]"
+            />
 
-            <div className="text-center space-y-0.5 pb-2.5 border-b border-amber-700/40 shrink-0">
-              <span className="text-[10px] uppercase font-bold text-amber-400 tracking-widest">
-                MERCADO DE ICESPEAR
-              </span>
-              <h3 className="font-serif font-black text-amber-100 text-base flex items-center justify-center gap-1.5">
-                <Coins className="w-4 h-4 text-amber-400" />
-                <span>Mostrador de Compra y Venta</span>
+            {/* Top Carved Wooden Crest Title Plaque */}
+            <div className="absolute top-[5.8%] left-1/2 -translate-x-1/2 w-[48%] h-[7.6%] z-20 flex items-center justify-center gap-1 px-2 pointer-events-none">
+              <img
+                src="/assets/items/shop_sell_icon.webp"
+                alt=""
+                referrerPolicy="no-referrer"
+                className="w-4 h-4 object-contain drop-shadow-[0_1.5px_2px_rgba(0,0,0,0.95)] shrink-0"
+              />
+              <h3 className="font-serif font-black text-[#f6e3c2] text-[10.5px] tracking-[0.14em] uppercase leading-none drop-shadow-[0_1.5px_2px_rgba(12,4,1,0.98)] whitespace-nowrap">
+                MOSTRADOR
               </h3>
-              <p className="text-[11px] text-amber-200/80">
-                Vende Carne Áurea, botín de monstruos y excedentes por Oro inmediato.
-              </p>
             </div>
 
-            <div className="flex-1 overflow-y-auto no-scrollbar py-2.5 space-y-2 min-h-[160px]">
-              {sellableItems.length === 0 ? (
-                <div className="py-8 px-3 text-center text-xs text-stone-400 leading-relaxed">
-                  No tienes objetos vendibles en la alforja ahora mismo. Derrota manadas en la mazmorra de Midas para conseguir <span className="text-amber-300 font-bold">Carne Áurea</span> y tesoros.
-                </div>
-              ) : (
-                sellableItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between gap-2.5 rounded-xl bg-[#160802] border border-amber-800/60 px-2.5 py-2"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="relative w-10 h-10 rounded-lg bg-[#2b1206] border border-amber-600/50 flex items-center justify-center shrink-0 p-1">
-                        <img
-                          src={item.icon}
-                          alt={item.name}
-                          referrerPolicy="no-referrer"
-                          className="w-8 h-8 object-contain"
-                        />
-                        <span className="absolute -bottom-1 -right-1 px-1 rounded-full bg-amber-500 text-[#1a0802] text-[9px] font-black font-mono">
-                          x{item.count}
-                        </span>
+            {/* Hand-Drawn Cartoony Brass & Crimson Close Button */}
+            <button
+              type="button"
+              onClick={() => {
+                sound.playSFX('click');
+                setIsSellModalOpen(false);
+              }}
+              className="absolute top-[2.4%] right-[2.4%] z-30 w-8 h-8 cursor-pointer hover:brightness-110 active:scale-95 transition-all"
+              title="Cerrar"
+              aria-label="Cerrar mostrador"
+            >
+              <img
+                src="/assets/items/shop_close_btn.webp"
+                alt="Cerrar"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.9)]"
+              />
+            </button>
+
+            {/* Inner Recessed Dark Counter Content */}
+            <div className="relative z-10 flex-1 min-h-0 flex flex-col px-[10.5%] pt-[15.5%] pb-[8.5%]">
+              {/* Clean Unboxed Header Subtitle & Value Summary */}
+              <div className="text-center pb-2 mb-1.5 border-b border-[#6e3a1a]/60 shrink-0 px-1">
+                <p className="text-[10.5px] text-[#e7cfab] leading-snug">
+                  Vende Carne Áurea, botín y excedentes por Oro inmediato.
+                </p>
+                {sellableItems.length > 0 && (
+                  <div className="mt-1 flex items-center justify-center gap-1.5 text-[10px] font-bold text-[#d99b52] tabular-nums">
+                    <span>{totalSellableCount} uds</span>
+                    <span aria-hidden="true" className="text-[#8a582e]">·</span>
+                    <span className="inline-flex items-center gap-1 text-[#f3c669]">
+                      <img
+                        src="/assets/items/moneda_de_moonhaven.webp"
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        className="w-3 h-3 object-contain"
+                      />
+                      <span className="font-mono">+{totalSellableValue.toLocaleString()} Oro</span>
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Scrollable List of Hand-Drawn Merchant Ledger Rows */}
+              <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-1.5 pr-0.5 py-0.5">
+                {sellableItems.length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center py-8 px-3 text-center gap-2.5">
+                    <img
+                      src="/assets/items/shop_sell_icon.webp"
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="w-12 h-12 object-contain opacity-65 drop-shadow-[0_4px_8px_rgba(0,0,0,0.8)]"
+                    />
+                    <p className="text-xs text-[#cbb393] leading-relaxed">
+                      No tienes objetos vendibles en la alforja ahora mismo. Derrota manadas en la mazmorra de Midas para conseguir{' '}
+                      <span className="text-[#f0be67] font-bold">Carne Áurea</span> y tesoros.
+                    </p>
+                  </div>
+                ) : (
+                  sellableItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="relative w-full min-h-[64px] flex items-center justify-between gap-2 px-2.5 py-2"
+                    >
+                      {/* Hand-Drawn Row Plaque Background */}
+                      <img
+                        src="/assets/items/shop_sell_row_frame.webp"
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.75)]"
+                      />
+
+                      {/* Left: Square Wooden/Brass Item Slot + Item Info */}
+                      <div className="relative z-10 flex items-center gap-2 min-w-0 flex-1">
+                        <div className="relative w-11 h-11 flex items-center justify-center shrink-0">
+                          <img
+                            src="/assets/items/shop_sell_slot_frame.webp"
+                            alt=""
+                            referrerPolicy="no-referrer"
+                            className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-0"
+                          />
+                          <img
+                            src={item.icon}
+                            alt={item.name}
+                            referrerPolicy="no-referrer"
+                            className="relative z-10 w-7 h-7 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)]"
+                          />
+                          <span className="absolute -bottom-0.5 -right-0.5 z-20 px-1 rounded bg-[#220d03] border border-[#b87b2c] text-[#f6e3c2] text-[8.5px] font-black font-mono tabular-nums leading-tight shadow">
+                            x{item.count}
+                          </span>
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[11px] font-serif font-bold text-[#f6e3c2] truncate leading-tight drop-shadow-[0_1px_1.5px_rgba(0,0,0,0.95)]">
+                            {item.name}
+                          </div>
+                          <div className="mt-0.5 flex items-center gap-1 text-[9.5px] font-mono tabular-nums font-bold text-[#eab85b]">
+                            <img
+                              src="/assets/items/moneda_de_moonhaven.webp"
+                              alt=""
+                              referrerPolicy="no-referrer"
+                              className="w-2.5 h-2.5 object-contain shrink-0"
+                            />
+                            <span className="truncate">+{item.priceGold.toLocaleString()} Oro c/u</span>
+                          </div>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <div className="text-xs font-black text-amber-100 truncate">
-                          {item.name}
-                        </div>
-                        <div className="text-[10px] font-mono font-bold text-amber-400">
-                          +{item.priceGold.toLocaleString()} Oro c/u
-                        </div>
+
+                      {/* Right: Hand-Drawn Brass Action Buttons (Vender 1 & Todo if count > 1) */}
+                      <div className="relative z-10 flex flex-col items-end justify-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleSellQuantity(item, 1)}
+                          className="relative w-[76px] h-[23px] flex items-center justify-center cursor-pointer hover:brightness-110 active:scale-95 transition-all"
+                          title={`Vender 1x ${item.name} (+${item.priceGold.toLocaleString()} Oro)`}
+                        >
+                          <img
+                            src="/assets/items/shop_buy_btn.webp"
+                            alt=""
+                            referrerPolicy="no-referrer"
+                            className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none"
+                          />
+                          <span className="relative z-10 font-serif font-black text-[8.5px] tracking-wide uppercase text-[#220d03] leading-none whitespace-nowrap drop-shadow-[0_1px_0_rgba(255,240,210,0.35)]">
+                            Vender 1
+                          </span>
+                        </button>
+
+                        {item.count > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleSellQuantity(item, item.count)}
+                            className="relative w-[76px] h-[20px] flex items-center justify-center cursor-pointer hover:brightness-110 active:scale-95 transition-all"
+                            title={`Vender todo (+${(item.priceGold * item.count).toLocaleString()} Oro)`}
+                          >
+                            <img
+                              src="/assets/items/shop_sell_btn.webp"
+                              alt=""
+                              referrerPolicy="no-referrer"
+                              className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none"
+                            />
+                            <span className="relative z-10 font-serif font-black text-[7.5px] tracking-wide uppercase text-[#f6e3c2] leading-none whitespace-nowrap drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)] tabular-nums">
+                              Todo (x{item.count})
+                            </span>
+                          </button>
+                        )}
                       </div>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleSellOne(item)}
-                      className="shrink-0 px-2.5 py-1.5 rounded-lg bg-gradient-to-b from-amber-500 to-amber-700 hover:from-amber-400 hover:to-amber-600 text-[#1a0802] font-black text-[11px] shadow cursor-pointer active:scale-95 transition-all flex items-center gap-1"
-                    >
-                      <Coins className="w-3 h-3" />
-                      <span>Vender 1</span>
-                    </button>
-                  </div>
-                ))
-              )}
+                  ))
+                )}
+              </div>
             </div>
           </div>
         </div>

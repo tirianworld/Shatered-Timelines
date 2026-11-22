@@ -28,6 +28,7 @@ const PVP_HERO_CARD_POOL: Record<string, string[]> = {
   arlem: ['arlem_rankup', 'arlem_curacion', 'arlem_fuego'],
   arlem_diaz: ['arlem_rankup', 'arlem_curacion', 'arlem_fuego'],
   magordito: ['rayo_necrotico', 'drenar_maldiciones', 'fortalecer_marioneta'],
+  midas_nina: ['midas_toque_dorado', 'midas_polvo_dorado', 'midas_espada_aurea'],
 };
 
 const DEFAULT_POOL = ['rayo_necrotico', 'drenar_maldiciones', 'fortalecer_marioneta'];
@@ -45,6 +46,7 @@ const HERO_ULTIMATE_ART: Record<string, string> = {
   chispo: '/assets/skills/chispo_ultimate.webp',
   giovani_vazquez: '/assets/skills/giovani_ultimate.webp',
   giovani: '/assets/skills/giovani_ultimate.webp',
+  midas_nina: '/assets/skills/midas_nina_ultimate.webp',
 };
 
 export const pvpUltimateArt = (heroId: string): string =>
@@ -120,6 +122,9 @@ const SKILL_CAST_SPRITE: Record<string, string> = {
   drenar_maldiciones: '/assets/combat/magordito_cast_toxic.webp',
   fortalecer_marioneta: '/assets/combat/magordito_cast_slash.webp',
   cataclismo_astral: '/assets/combat/magordito_cast_rayo.webp',
+  midas_toque_dorado: '/assets/combat/midas_nina_touch.webp',
+  midas_polvo_dorado: '/assets/combat/midas_nina_cast.webp',
+  midas_espada_aurea: '/assets/combat/midas_nina_attack.webp',
 };
 
 /** Pose de casteo genérica de cada héroe (una sola para todas sus cartas). */
@@ -140,6 +145,7 @@ const HERO_CAST_SPRITE: Record<string, string> = {
   smurph: '/assets/combat/smurph_cast.webp',
   smurph_draco: '/assets/combat/smurph_cast.webp',
   edacorn: '/assets/combat/edacorn_cast_furtivo.webp',
+  midas_nina: '/assets/combat/midas_nina_cast.webp',
 };
 
 export const pvpSkillCastSprite = (heroId: string, skillId: string): string | null =>

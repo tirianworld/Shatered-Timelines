@@ -1,7 +1,3 @@
-import tomeOmegaIcespearImg from '../assets/images/tome_omega_icespear_cartoony_1794928529416.jpg';
-import tomeBoletariaImg from '../assets/images/tome_boletaria_cartoony_1794928908362.jpg';
-import tomeSealedGrimoireImg from '../assets/images/tome_sealed_cartoony_1794928529931.jpg';
-
 export interface QuestTomeEntry {
   id: string;
   shelfIndex: 1 | 2 | 3;
@@ -76,7 +72,7 @@ export const QUEST_TOMES: QuestTomeEntry[] = [
       'El Dragón Blanco Cryovain azota el norte. Desde las calles nevadas de Icespear hasta Glimmerstone y el Reino de los Sueños, una oscura conspiración mueve los hilos.',
     chaptersCount: 6,
     missionIds: OMEGA_ICESPEAR_MISSION_IDS,
-    coverImage: tomeOmegaIcespearImg,
+    coverImage: '/assets/items/tome_icespear_v2.webp',
     unlocked: true,
   },
   {
@@ -88,7 +84,7 @@ export const QUEST_TOMES: QuestTomeEntry[] = [
     synopsis: 'Pruebas repetibles para obtener oro y botellas de experiencia, con tres niveles de desafío.',
     chaptersCount: 1,
     missionIds: [],
-    coverImage: tomeSealedGrimoireImg,
+    coverImage: '/assets/items/tome_bastion_v2.webp',
     unlocked: true,
   },
   {
@@ -101,7 +97,7 @@ export const QUEST_TOMES: QuestTomeEntry[] = [
       'Una nueva crónica más allá de las tierras heladas: desde un barracón abandonado hasta un santuario olvidado y las murallas de Boletaria.',
     chaptersCount: 2,
     missionIds: BOLETARIA_MISSION_IDS,
-    coverImage: tomeBoletariaImg,
+    coverImage: '/assets/items/tome_boletaria_v2.webp',
     unlocked: true,
   },
   {
@@ -113,7 +109,7 @@ export const QUEST_TOMES: QuestTomeEntry[] = [
     synopsis: 'Aventuras independientes centradas en los orígenes y pactos de Caldo de Dragón.',
     chaptersCount: 0,
     missionIds: [],
-    coverImage: tomeSealedGrimoireImg,
+    coverImage: '/assets/items/tome_guild_tales_v2.webp',
     unlocked: false,
   },
   {
@@ -125,7 +121,7 @@ export const QUEST_TOMES: QuestTomeEntry[] = [
     synopsis: 'Expediciones subterráneas y conflictos olvidados bajo las montañas.',
     chaptersCount: 0,
     missionIds: [],
-    coverImage: tomeSealedGrimoireImg,
+    coverImage: '/assets/items/tome_underdark_v2.webp',
     unlocked: false,
   },
 ];

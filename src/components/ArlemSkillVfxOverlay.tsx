@@ -1,4 +1,14 @@
-import { resolveEnemyVfxFrame, type EnemyVfxFrame } from '../utils/enemyVfxFrame';
+import {
+  getEnemyDomPositionStyle,
+  resolveEnemyVfxFrame,
+  type EnemyVfxFrame,
+} from '../utils/enemyVfxFrame';
+import {
+  getHeroAuraScaleStyle,
+  getHeroScaledImpactStyle,
+  resolveHeroVfxFrame,
+  type HeroVfxFrame,
+} from '../utils/heroVfxFrame';
 import React, { useEffect, useRef, useState } from 'react';
 
 export interface ArlemSkillVfxOverlayProps {
@@ -6,6 +16,7 @@ export interface ArlemSkillVfxOverlayProps {
   tier?: 1 | 2 | 3;
   vfxKey?: number;
   enemyFrame?: EnemyVfxFrame;
+  heroFrame?: HeroVfxFrame;
 }
 
 interface CanvasParticle {
@@ -58,6 +69,7 @@ const VERGIL_TIER3_ONOS: readonly SlashOnoSpec[] = [
 
 export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
   enemyFrame,
+  heroFrame,
   skillType,
   tier = 1,
   vfxKey = 0,
@@ -120,9 +132,9 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const heroX = width * 0.255;
-    const heroY = height * 0.62;
+    const { heroX, heroY, heroScale } = resolveHeroVfxFrame(heroFrame, width, height, 0.255, 0.62);
     const { enemyX, enemyY } = resolveEnemyVfxFrame(enemyFrame, width, height);
+    const speedScale = 0.4 + 0.6 * heroScale;
     const countMult = tier === 3 ? 1.48 : tier === 2 ? 1.24 : 1.0;
 
     const particles: CanvasParticle[] = [];
@@ -135,13 +147,13 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
       const count = tier === 3 ? 20 : Math.round(24 * countMult);
       for (let i = 0; i < count; i++) {
         const angle = tier === 3 ? Math.random() * Math.PI * 2 : (Math.random() - 0.5) * 1.25;
-        const speed = 3.0 + Math.random() * (4.6 + tier * 0.8);
+        const speed = (3.0 + Math.random() * (4.6 + tier * 0.8)) * speedScale;
         particles.push({
-          x: enemyX - (tier === 3 ? 8 : 42) + (Math.random() - 0.5) * (tier === 3 ? 64 : 28),
-          y: enemyY + (Math.random() - 0.5) * (tier === 3 ? 82 : 64),
+          x: enemyX - (tier === 3 ? 8 : 42) * heroScale + (Math.random() - 0.5) * (tier === 3 ? 64 : 28) * heroScale,
+          y: enemyY + (Math.random() - 0.5) * (tier === 3 ? 82 : 64) * heroScale,
           vx: Math.cos(angle) * speed * (tier === 3 ? 0.75 : i % 4 === 0 ? -0.55 : 1),
           vy: Math.sin(angle) * speed * 0.75,
-          size: 2.2 + Math.random() * 2.8,
+          size: (2.2 + Math.random() * 2.8) * heroScale,
           life: tier === 3 ? -Math.random() * 20 : 0,
           maxLife: 18 + Math.random() * 12,
           color: rapierPalette[i % rapierPalette.length],
@@ -154,13 +166,13 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
       const count = Math.round(26 * countMult);
       for (let i = 0; i < count; i++) {
         const angle = -Math.PI * 0.85 + Math.random() * Math.PI * 1.15;
-        const speed = 1.6 + Math.random() * (3.2 + tier * 0.6);
+        const speed = (1.6 + Math.random() * (3.2 + tier * 0.6)) * speedScale;
         particles.push({
-          x: heroX + (Math.random() - 0.5) * 76,
-          y: heroY + 26 + (Math.random() - 0.5) * 86,
-          vx: Math.cos(angle) * speed * 0.55 + 0.35,
-          vy: -(1.4 + Math.random() * (2.5 + tier * 0.5)),
-          size: 2.0 + Math.random() * 3.2,
+          x: heroX + (Math.random() - 0.5) * 76 * heroScale,
+          y: heroY + 26 * heroScale + (Math.random() - 0.5) * 86 * heroScale,
+          vx: Math.cos(angle) * speed * 0.55 + 0.35 * speedScale,
+          vy: -(1.4 + Math.random() * (2.5 + tier * 0.5)) * speedScale,
+          size: (2.0 + Math.random() * 3.2) * heroScale,
           life: -Math.random() * 10,
           maxLife: 28 + Math.random() * 18,
           color: goldPalette[i % goldPalette.length],
@@ -173,11 +185,11 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
       const count = Math.round(26 * countMult);
       for (let i = 0; i < count; i++) {
         particles.push({
-          x: heroX + (Math.random() - 0.5) * 84,
-          y: heroY + 62 + (Math.random() - 0.5) * 34,
-          vx: (Math.random() - 0.5) * 0.75,
-          vy: -(1.8 + Math.random() * (2.7 + tier * 0.5)),
-          size: 2.1 + Math.random() * 3.4,
+          x: heroX + (Math.random() - 0.5) * 84 * heroScale,
+          y: heroY + 62 * heroScale + (Math.random() - 0.5) * 34 * heroScale,
+          vx: (Math.random() - 0.5) * 0.75 * heroScale,
+          vy: -(1.8 + Math.random() * (2.7 + tier * 0.5)) * speedScale,
+          size: (2.1 + Math.random() * 3.4) * heroScale,
           life: -Math.random() * 12,
           maxLife: 32 + Math.random() * 18,
           color: emeraldPalette[i % emeraldPalette.length],
@@ -256,12 +268,12 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
         if (progress < 0.68) {
           const fp = progress / 0.68;
           const flashAlpha = Math.sin(fp * Math.PI) * (0.68 + tier * 0.08);
-          const impactX = enemyX - 12;
-          const impactY = enemyY - 6;
+          const impactX = enemyX - 12 * heroScale;
+          const impactY = enemyY - 6 * heroScale;
 
           ctx.save();
-          const radius = 48 + tier * 16;
-          const grad = ctx.createRadialGradient(impactX, impactY, 2, impactX, impactY, radius);
+          const radius = (48 + tier * 16) * heroScale;
+          const grad = ctx.createRadialGradient(impactX, impactY, 2 * heroScale, impactX, impactY, radius);
           if (tier === 3) {
             grad.addColorStop(0, `rgba(254, 249, 195, ${flashAlpha})`);
             grad.addColorStop(0.45, `rgba(251, 191, 36, ${flashAlpha * 0.58})`);
@@ -285,14 +297,14 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
           const span = 0.62;
           if (progress > start && progress < start + span) {
             const vp = (progress - start) / span;
-            const ringX = tier === 3 ? enemyX - 18 + vp * 16 : enemyX - 66 + vp * 68;
+            const ringX = enemyX + (tier === 3 ? (-18 + vp * 16) : (-66 + vp * 68)) * heroScale;
             ctx.save();
             ctx.beginPath();
             ctx.ellipse(
               ringX,
-              enemyY - 4,
-              (tier === 3 ? 18 : 7) + vp * (tier === 3 ? 38 : 10),
-              20 + vp * (34 + tier * 8),
+              enemyY - 4 * heroScale,
+              ((tier === 3 ? 18 : 7) + vp * (tier === 3 ? 38 : 10)) * heroScale,
+              (20 + vp * (34 + tier * 8)) * heroScale,
               0.08,
               0,
               Math.PI * 2
@@ -301,9 +313,9 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
               tier === 3
                 ? `rgba(251, 191, 36, ${(1 - vp) * 0.64})`
                 : `rgba(103, 232, 249, ${(1 - vp) * 0.72})`;
-            ctx.lineWidth = (2.6 - v * 0.4) * (1 - vp * 0.45);
+            ctx.lineWidth = Math.max(1, (2.6 - v * 0.4) * heroScale * (1 - vp * 0.45));
             ctx.shadowColor = tier === 3 ? '#fbbf24' : '#22d3ee';
-            ctx.shadowBlur = 14;
+            ctx.shadowBlur = 14 * heroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -316,9 +328,9 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
           ctx.beginPath();
           ctx.ellipse(
             enemyX,
-            enemyY + 48,
-            18 + p * (60 + tier * 10),
-            6 + p * (17 + tier * 2.5),
+            enemyY + 48 * heroScale,
+            (18 + p * (60 + tier * 10)) * heroScale,
+            (6 + p * (17 + tier * 2.5)) * heroScale,
             0,
             0,
             Math.PI * 2
@@ -327,9 +339,9 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
             tier === 3
               ? `rgba(251, 191, 36, ${(1 - p) * 0.74})`
               : `rgba(34, 211, 238, ${(1 - p) * 0.72})`;
-          ctx.lineWidth = 2.6 * (1 - p * 0.45);
+          ctx.lineWidth = Math.max(1, 2.6 * heroScale * (1 - p * 0.45));
           ctx.shadowColor = tier === 3 ? '#fbbf24' : '#22d3ee';
-          ctx.shadowBlur = 14;
+          ctx.shadowBlur = 14 * heroScale;
           ctx.stroke();
           ctx.restore();
         }
@@ -344,17 +356,17 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
             ctx.beginPath();
             ctx.ellipse(
               heroX,
-              heroY + 76,
-              24 + p * (58 + tier * 11),
-              7 + p * (17 + tier * 3),
+              heroY + 76 * heroScale,
+              (24 + p * (58 + tier * 11)) * heroScale,
+              (7 + p * (17 + tier * 3)) * heroScale,
               0,
               0,
               Math.PI * 2
             );
             ctx.strokeStyle = `rgba(251, 191, 36, ${(1 - p) * 0.72})`;
-            ctx.lineWidth = (2.8 - r * 0.35) * (1 - p * 0.4);
+            ctx.lineWidth = Math.max(1, (2.8 - r * 0.35) * heroScale * (1 - p * 0.4));
             ctx.shadowColor = '#f59e0b';
-            ctx.shadowBlur = 14;
+            ctx.shadowBlur = 14 * heroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -368,11 +380,11 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
             const p = (progress - start) / span;
             ctx.save();
             ctx.beginPath();
-            ctx.arc(heroX, heroY - 14, 18 + p * (68 + tier * 12), 0, Math.PI * 2);
+            ctx.arc(heroX, heroY - 14 * heroScale, (18 + p * (68 + tier * 12)) * heroScale, 0, Math.PI * 2);
             ctx.strokeStyle = `rgba(254, 240, 138, ${(1 - p) * 0.56})`;
-            ctx.lineWidth = (2.6 - r * 0.35) * (1 - p * 0.5);
+            ctx.lineWidth = Math.max(1, (2.6 - r * 0.35) * heroScale * (1 - p * 0.5));
             ctx.shadowColor = '#fbbf24';
-            ctx.shadowBlur = 14;
+            ctx.shadowBlur = 14 * heroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -384,15 +396,15 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
           for (let h = 0; h < ribbonCount; h++) {
             drawHelixRibbon(
               heroX,
-              heroY + 72,
-              heroY - 122,
+              heroY + 72 * heroScale,
+              heroY - 122 * heroScale,
               progress,
               (h * Math.PI * 2) / ribbonCount,
-              42 + tier * 6,
+              (42 + tier * 6) * heroScale,
               h % 2 === 0 ? '251, 191, 36' : '254, 240, 138',
               '#f59e0b',
               ribbonAlpha,
-              tier === 3 ? 3.0 : 2.3
+              Math.max(1, (tier === 3 ? 3.0 : 2.3) * heroScale)
             );
           }
         }
@@ -407,17 +419,17 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
             ctx.beginPath();
             ctx.ellipse(
               heroX,
-              heroY + 76,
-              22 + p * (56 + tier * 10),
-              7 + p * (16 + tier * 3),
+              heroY + 76 * heroScale,
+              (22 + p * (56 + tier * 10)) * heroScale,
+              (7 + p * (16 + tier * 3)) * heroScale,
               0,
               0,
               Math.PI * 2
             );
             ctx.strokeStyle = `rgba(52, 211, 153, ${(1 - p) * 0.74})`;
-            ctx.lineWidth = (2.8 - r * 0.35) * (1 - p * 0.4);
+            ctx.lineWidth = Math.max(1, (2.8 - r * 0.35) * heroScale * (1 - p * 0.4));
             ctx.shadowColor = '#10b981';
-            ctx.shadowBlur = 14;
+            ctx.shadowBlur = 14 * heroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -429,15 +441,15 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
           for (let h = 0; h < ribbonCount; h++) {
             drawHelixRibbon(
               heroX,
-              heroY + 74,
-              heroY - 126,
+              heroY + 74 * heroScale,
+              heroY - 126 * heroScale,
               progress,
               (h * Math.PI * 2) / ribbonCount,
-              40 + tier * 5,
+              (40 + tier * 5) * heroScale,
               h % 2 === 0 ? '52, 211, 153' : '167, 243, 208',
               '#10b981',
               ribbonAlpha,
-              tier === 3 ? 3.0 : 2.4
+              Math.max(1, (tier === 3 ? 3.0 : 2.4) * heroScale)
             );
           }
         }
@@ -453,7 +465,7 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
         pt.y += pt.vy;
 
         if (skillType === 'arlem_curacion' || skillType === 'arlem_rankup') {
-          pt.x += Math.sin(pt.life * 0.24) * 0.55;
+          pt.x += Math.sin(pt.life * 0.24) * 0.55 * heroScale;
         } else {
           pt.vx *= 0.94;
           pt.vy *= 0.94;
@@ -467,13 +479,13 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
         ctx.strokeStyle = pt.color;
         ctx.fillStyle = pt.color;
         ctx.shadowColor = pt.color;
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 10 * heroScale;
 
         if (pt.trail) {
           ctx.beginPath();
           ctx.moveTo(prevX - pt.vx * 1.5, prevY - pt.vy * 1.5);
           ctx.lineTo(pt.x, pt.y);
-          ctx.lineWidth = pt.size * 0.68;
+          ctx.lineWidth = Math.max(0.8, pt.size * 0.68);
           ctx.lineCap = 'round';
           ctx.stroke();
         }
@@ -506,7 +518,10 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
 
     frameId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(frameId);
-  }, [isActiveSkill, skillType, tier, vfxKey]);
+  }, [enemyFrame, heroFrame, isActiveSkill, skillType, tier, vfxKey]);
+
+  const impactScaleStyle = getHeroScaledImpactStyle(heroFrame);
+  const auraScaleStyle = getHeroAuraScaleStyle(heroFrame, 200, -1);
 
   const estocadaShaderFilter =
     tier === 3
@@ -891,10 +906,12 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
             <>
               <div
                 className={`absolute flex items-center justify-center pointer-events-none z-15 ${
-                  tier === 2
-                    ? 'right-[5.5%] bottom-[25%] w-[172px] h-[126px]'
-                    : 'right-[6.5%] bottom-[28%] w-[156px] h-[90px]'
+                  tier === 2 ? 'w-[172px] h-[126px]' : 'w-[156px] h-[90px]'
                 }`}
+                style={{
+                  ...getEnemyDomPositionStyle(enemyFrame, tier === 2 ? 5.5 : 6.5, tier === 2 ? 25 : 28, 'body'),
+                  ...impactScaleStyle,
+                }}
               >
                 {/* Layer A: Animated Turbulent Plasma Body + Corona */}
                 <img
@@ -930,10 +947,12 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
               {/* Onomatopeya Comic SLASH! en Tier 1 y Tier 2 */}
               <div
                 className={`absolute flex items-center justify-center pointer-events-none z-20 ${
-                  tier === 2
-                    ? 'right-[5%] bottom-[51%] w-[142px] h-[72px]'
-                    : 'right-[6%] bottom-[50%] w-[122px] h-[62px]'
+                  tier === 2 ? 'w-[142px] h-[72px]' : 'w-[122px] h-[62px]'
                 }`}
+                style={{
+                  ...getEnemyDomPositionStyle(enemyFrame, tier === 2 ? 5 : 6, tier === 2 ? 51 : 50, 'head'),
+                  ...impactScaleStyle,
+                }}
               >
                 <img
                   src="/assets/combat/arlem_vfx_slash.webp"
@@ -948,7 +967,13 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
 
           {skillType === 'arlem_fuego' && tier === 3 && (
             <>
-              <div className="absolute right-[7.5%] bottom-[22%] w-[188px] h-[165px] flex items-center justify-center pointer-events-none z-15 overflow-visible">
+              <div
+                className="absolute w-[188px] h-[165px] flex items-center justify-center pointer-events-none z-15 overflow-visible"
+                style={{
+                  ...getEnemyDomPositionStyle(enemyFrame, 7.5, 22, 'body'),
+                  ...impactScaleStyle,
+                }}
+              >
                 {triggeredTajos.map((idx) => {
                   const tajo = VERGIL_TIER3_TAJOS[idx];
                   if (!tajo) return null;
@@ -1004,11 +1029,11 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
                     key={`arlem-vergil-ono-${vfxKey}-${idx}`}
                     className="absolute flex items-center justify-center pointer-events-none z-20"
                     style={{
-                      right: `${ono.rightPct}%`,
-                      bottom: `${ono.bottomPct}%`,
+                      ...getEnemyDomPositionStyle(enemyFrame, ono.rightPct, ono.bottomPct, 'head'),
                       width: `${ono.widthPx}px`,
                       height: `${Math.round(ono.widthPx * 0.54)}px`,
                       transform: `rotate(${ono.rotateDeg}deg)`,
+                      ...getHeroScaledImpactStyle(heroFrame, `rotate(${ono.rotateDeg}deg)`),
                     }}
                   >
                     <img
@@ -1037,11 +1062,11 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
           {/* ================================================================= */}
           {skillType === 'arlem_rankup' && (
             <div
-              className="absolute left-[4.5%] bottom-[4%] w-[200px] h-[290px] pointer-events-none z-0 flex items-end justify-center origin-bottom animate-[arlemAuraPillarBloom_0.98s_cubic-bezier(0.22,1,0.36,1)_forwards]"
-              style={{ mixBlendMode: 'screen' }}
+              className="absolute left-[4.5%] bottom-[4%] w-[200px] h-[290px] pointer-events-none z-0 flex items-end justify-center"
+              style={{ mixBlendMode: 'screen', ...auraScaleStyle }}
             >
               <div
-                className="w-full h-full rounded-full"
+                className="w-full h-full rounded-full origin-bottom animate-[arlemAuraPillarBloom_0.98s_cubic-bezier(0.22,1,0.36,1)_forwards]"
                 style={{
                   background:
                     tier === 3
@@ -1059,11 +1084,11 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
           {/* ================================================================= */}
           {skillType === 'arlem_curacion' && (
             <div
-              className="absolute left-[4.5%] bottom-[4%] w-[200px] h-[295px] pointer-events-none z-0 flex items-end justify-center origin-bottom animate-[arlemAuraPillarBloom_0.98s_cubic-bezier(0.22,1,0.36,1)_forwards]"
-              style={{ mixBlendMode: 'screen' }}
+              className="absolute left-[4.5%] bottom-[4%] w-[200px] h-[295px] pointer-events-none z-0 flex items-end justify-center"
+              style={{ mixBlendMode: 'screen', ...auraScaleStyle }}
             >
               <div
-                className="w-full h-full rounded-full"
+                className="w-full h-full rounded-full origin-bottom animate-[arlemAuraPillarBloom_0.98s_cubic-bezier(0.22,1,0.36,1)_forwards]"
                 style={{
                   background:
                     tier === 3

@@ -83,7 +83,7 @@ interface GameContextType {
     effectValue?: number;
   }) => void;
   consumeShelfItem: (itemId: string) => boolean;
-  sellShelfItem: (itemId: string) => boolean;
+  sellShelfItem: (itemId: string, quantity?: number) => boolean;
   removeShelfItem: (itemId: string, count?: number) => boolean;
   resetInventory: () => void;
   getMaterialCount: (icon: string, name?: string) => number;
@@ -363,7 +363,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           ...(h.stats || {}),
         },
         skills:
-          h.id === 'magordito' || h.id === 'ragnavaldr' || h.id === 'kairon'
+          h.id === 'magordito' || h.id === 'ragnavaldr' || h.id === 'kairon' || h.id === 'midas_nina'
             ? canonical.skills
             : Array.isArray(h.skills) && h.skills.length > 0
             ? h.skills
@@ -832,7 +832,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [banners, setBanners] = useState<SummonBanner[]>(() => {
     const saved = safeGetJSON<SummonBanner[] | null>(`${STORAGE_KEY}_banners`, null);
-    return Array.isArray(saved) && saved.length > 0 ? saved : BANNERS;
+    if (
+      Array.isArray(saved) &&
+      saved.length === BANNERS.length &&
+      saved.every((b, idx) => b.id === BANNERS[idx].id && b.bannerImage === BANNERS[idx].bannerImage)
+    ) {
+      return saved;
+    }
+    return BANNERS;
   });
 
   useEffect(() => {
@@ -840,7 +847,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [banners]);
 
   const [selectedBanner, setSelectedBanner] = useState<SummonBanner>(() => {
-    return banners && banners.length > 0 ? banners[0] : ({} as SummonBanner);
+    return banners && banners.length > 0 ? banners[0] : BANNERS[0];
   });
 
   const [lastIdleTimestamp, setLastIdleTimestamp] = useState<number>(() => {
@@ -963,7 +970,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let duplicates = 0;
     let bonusCoins = 0;
 
-    const availablePool = INITIAL_HEROES;
+    const LATENTES_EXCLUDED_STUBS = new Set(['borroco', 'gromock', 'sven', 'kaladin', 'alma_fellas', 'whisky']);
+    const availablePool =
+      banner.id === 'banner_latentes'
+        ? INITIAL_HEROES.filter((h) => !LATENTES_EXCLUDED_STUBS.has(h.id))
+        : INITIAL_HEROES;
     // El banner de latentes rellena las tiradas con armas raras.
     const weaponsEnabled = banner.id === 'banner_latentes';
 
@@ -1573,14 +1584,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return true;
   };
 
-  const sellShelfItem = (itemId: string): boolean => {
+  const sellShelfItem = (itemId: string, quantity: number = 1): boolean => {
     const item = shelfInventory.find((it) => it.id === itemId);
     if (!item || item.count <= 0) return false;
+    const sellCount = Math.max(1, Math.min(item.count, Math.floor(quantity)));
 
-    addGold(item.priceGold);
+    addGold(item.priceGold * sellCount);
     setShelfInventory((prev) =>
       prev
-        .map((it) => (it.id === itemId ? { ...it, count: it.count - 1 } : it))
+        .map((it) => (it.id === itemId ? { ...it, count: it.count - sellCount } : it))
         .filter((it) => it.count > 0)
     );
     sound.playSFX('coin');
@@ -2067,15 +2079,27 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       'midas_dungeon_easy_aurumvorax',
       'midas_dungeon_boss_devorador',
       'midas_dungeon_boss_mimico',
+      'midas_dungeon_boss_caballero',
+      'midas_dungeon_boss_savana',
+      'midas_dungeon_boss_jungla',
+      'midas_dungeon_boss_feerico',
+      'midas_dungeon_rematch_c1',
+      'midas_dungeon_rematch_c2',
+      'midas_dungeon_rematch_c3',
+      'midas_dungeon_rematch_c4',
+      'midas_dungeon_rematch_c5',
+      'midas_dungeon_boss_midas_poseida',
       'midas_dungeon_boss_ignivrax',
       'midas_dungeon_hard',
       'midas_dungeon_n2_c1_kobolds_alados',
       'midas_dungeon_n2_c2_escudos_dragon',
+      'midas_dungeon_n2_c2b_jungla_trueno',
+      'midas_dungeon_n2_c2c_bosque_feerico',
       'midas_dungeon_n2_c3_dracos_guardianes',
       'midas_dungeon_n2_c4_semidragones_rojos',
       'midas_dungeon_n2_c5_horda_ignivrax',
     ];
-    for (let chapter = 1; chapter <= 6; chapter++) {
+    for (let chapter = 1; chapter <= 5; chapter++) {
       for (let level = 1; level <= GOLD_RUN_LEVELS_PER_CHAPTER; level++) {
         bastionMissionIds.push(goldRunLevelMissionId(chapter, level));
       }
@@ -2103,13 +2127,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       stars: allStars,
       allMissionsCompleted: true,
     }));
-    // La expedición de la Mazmorra de Midas queda cerrada: los seis capítulos, todas sus
+    // La expedición de la Mazmorra de Midas queda cerrada: todos los capítulos, todas sus
     // salas y los cuatro power-ups de la run.
     const clearedGoldMissions = Object.values(GOLD_RUN_CHAPTER_MISSIONS).flat();
     saveGoldRun({
       ...loadGoldRun(),
       active: true,
-      chapter: 6,
+      chapter: Object.keys(GOLD_RUN_CHAPTER_MISSIONS).length,
       cleared: clearedGoldMissions,
       boons: GOLD_RUN_BOONS.map((boon) => boon.id),
       lastBoon: null,

@@ -14,66 +14,18 @@ export const GACHA_WEAPONS: { id: string; name: string; icon: string; rarity: 'R
 export const BANNERS: SummonBanner[] = [
   {
     id: 'banner_latentes',
-    name: 'Banner de Latentes',
+    name: 'Latentes',
     subtitle: 'Los que aún no han despertado',
-    description: 'Raxxar, Ragnavaldr, Prometeo, Barled y Kairon laten con probabilidad aumentada. Las tiradas x10 rellenan con armas raras y cierran siempre con un héroe asegurado.',
-    featuredHeroIds: ['raxxar', 'ragnavaldr', 'prometeo', 'barled', 'kairon'],
+    description: 'Kairon, Prometeo, Ragnavaldr, Raxxar, Barled y Smurph Draco laten con probabilidad aumentada. Las tiradas x10 rellenan con armas raras y cierran siempre con un héroe asegurado.',
+    featuredHeroIds: ['kairon', 'prometeo', 'ragnavaldr', 'raxxar', 'barled', 'smurph_draco'],
     costSingle: 100,
     costMulti: 900,
-    bannerImage: '/assets/heropage/arte_prometeo.webp',
+    bannerImage: '/assets/aistudio/image_f5ae7a90.png',
     dropRates: {
       UR: 0,
       SSR: 0.15,
       SR: 0.65,
       R: 0.2,
-    },
-  },
-  {
-    id: 'banner_icespear',
-    name: 'Estandarte de Icespear',
-    subtitle: 'La Vanguardia de la Luz Glacial',
-    description: 'Mayor probabilidad de invocar a Kairon (Gunslinger) y Edacorn (Vanguardia).',
-    featuredHeroIds: ['kairon', 'edacorn', 'arthorius'],
-    costSingle: 100,
-    costMulti: 900,
-    bannerImage: '/assets/backgrounds/icespear_banner.webp',
-    dropRates: {
-      UR: 0.03, // 3%
-      SSR: 0.12, // 12%
-      SR: 0.35, // 35%
-      R: 0.50, // 50%
-    },
-  },
-  {
-    id: 'banner_mercado_negro',
-    name: 'Mercado Negro de las Sombras',
-    subtitle: 'El Pacto Secreto de los Bajos Fondos',
-    description: 'Probabilidad aumentada para El Barón (Hechicero) y Roxanne (Cazadora).',
-    featuredHeroIds: ['el_baron', 'roxanne', 'chispo_deez'],
-    costSingle: 100,
-    costMulti: 900,
-    bannerImage: '/assets/backgrounds/fondo_baron.webp',
-    dropRates: {
-      UR: 0.035,
-      SSR: 0.115,
-      SR: 0.35,
-      R: 0.50,
-    },
-  },
-  {
-    id: 'banner_loux_astral',
-    name: 'Invocación de la Mansión Loux',
-    subtitle: 'Linaje Ancestral y Arcanos',
-    description: 'Probabilidad aumentada para Pepe Loux (Guerrero), Aeliana (Archimaga) y Prometeo (Mago).',
-    featuredHeroIds: ['pepe_loux', 'aeliana', 'prometeo', 'smurph_draco'],
-    costSingle: 100,
-    costMulti: 900,
-    bannerImage: '/assets/backgrounds/mansion_loux.webp',
-    dropRates: {
-      UR: 0.03,
-      SSR: 0.13,
-      SR: 0.34,
-      R: 0.50,
     },
   },
 ];

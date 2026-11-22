@@ -14,12 +14,12 @@ export interface GoldRunChapter {
 }
 
 export const GOLD_RUN_CHAPTERS: GoldRunChapter[] = [
-  { id: 1, numeral: 'CAP I', theme: 'Enjambre de Veneno', short: 'ENJAMBRE' },
+  { id: 1, numeral: 'CAP I', theme: 'Pantano de Veneno', short: 'PANTANO' },
   { id: 2, numeral: 'CAP II', theme: 'Tundra de Escarcha', short: 'TUNDRA' },
-  { id: 3, numeral: 'CAP III', theme: 'Escudos de Dragón', short: 'ESCUDOS' },
-  { id: 4, numeral: 'CAP IV', theme: 'Jauría Carmesí', short: 'DRACOS' },
-  { id: 5, numeral: 'CAP V', theme: 'Campeones del Fuego', short: 'SEMIDRAG.' },
-  { id: 6, numeral: 'CAP VI', theme: 'Antesala del Tirano', short: 'CULTO' },
+  { id: 3, numeral: 'CAP III', theme: 'Savana Ardiente', short: 'SAVANA' },
+  { id: 4, numeral: 'CAP IV', theme: 'Jungla de Trueno', short: 'JUNGLA' },
+  { id: 5, numeral: 'CAP V', theme: 'Bosque Feérico', short: 'FEÉRICO' },
+  { id: 6, numeral: 'CAP VI', theme: 'Corazón del Semiplano', short: 'NÚCLEO' },
 ];
 
 /** Salas por capítulo: cada sala es una tarjeta del menú (10 salas + jefe). */
@@ -46,15 +46,14 @@ export const parseGoldRunLevelMissionId = (
 /**
  * Misión de oleadas que ambienta cada capítulo: de ahí salen el pool de enemigos,
  * el fondo y la dificultad de sus salas. El Capítulo I reparte sus diez salas
- * entre la fauna de la bóveda y la guardia áurea.
+ * entre los gólems del pantano y la guardia áurea tóxica.
  */
 const GOLD_RUN_CHAPTER_LEVEL_SOURCES: Record<number, string[]> = {
   1: ['midas_dungeon_easy_insectos', 'midas_dungeon_easy_aurumvorax'],
   2: ['midas_dungeon_n2_c1_kobolds_alados'],
   3: ['midas_dungeon_n2_c2_escudos_dragon'],
-  4: ['midas_dungeon_n2_c3_dracos_guardianes'],
-  5: ['midas_dungeon_n2_c4_semidragones_rojos'],
-  6: ['midas_dungeon_n2_c5_horda_ignivrax'],
+  4: ['midas_dungeon_n2_c2b_jungla_trueno'],
+  5: ['midas_dungeon_n2_c2c_bosque_feerico'],
 };
 
 const chapterLevelMissionIds = (chapter: number): string[] =>
@@ -66,10 +65,17 @@ const chapterLevelMissionIds = (chapter: number): string[] =>
 export const GOLD_RUN_CHAPTER_MISSIONS: Record<number, string[]> = {
   1: [...chapterLevelMissionIds(1), 'midas_dungeon_boss_mimico'],
   2: [...chapterLevelMissionIds(2), 'midas_dungeon_boss_caballero'],
-  3: chapterLevelMissionIds(3),
-  4: chapterLevelMissionIds(4),
-  5: chapterLevelMissionIds(5),
-  6: [...chapterLevelMissionIds(6), 'midas_dungeon_boss_ignivrax'],
+  3: [...chapterLevelMissionIds(3), 'midas_dungeon_boss_savana'],
+  4: [...chapterLevelMissionIds(4), 'midas_dungeon_boss_jungla'],
+  5: [...chapterLevelMissionIds(5), 'midas_dungeon_boss_feerico'],
+  6: [
+    'midas_dungeon_rematch_c1',
+    'midas_dungeon_rematch_c2',
+    'midas_dungeon_rematch_c3',
+    'midas_dungeon_rematch_c4',
+    'midas_dungeon_rematch_c5',
+    'midas_dungeon_boss_midas_poseida',
+  ],
 };
 
 /** Misión de oleadas cuyo pool de enemigos usa una sala concreta. */
@@ -200,7 +206,7 @@ export const loadGoldRun = (): GoldRunState => {
       ...parsed,
       cleared: Array.isArray(parsed.cleared) ? parsed.cleared : [],
       boons: Array.isArray(parsed.boons) ? parsed.boons : [],
-      chapter: Math.min(6, Math.max(1, Number(parsed.chapter) || 1)),
+      chapter: Math.min(GOLD_RUN_CHAPTERS.length, Math.max(1, Number(parsed.chapter) || 1)),
       hpPct: Math.min(1, Math.max(0, Number(parsed.hpPct ?? 1))),
       orbs: Math.max(0, Number(parsed.orbs) || 0),
       seed: Math.max(1, Math.floor(Number(parsed.seed)) || 1),
@@ -284,13 +290,13 @@ export const clearGoldRunMission = (
     const boon = (pool.length > 0 ? pool : GOLD_RUN_BOONS)[
       Math.floor(Math.random() * (pool.length > 0 ? pool.length : GOLD_RUN_BOONS.length))
     ];
-    const nextChapter = Math.min(6, chapter + 1);
+    const nextChapter = Math.min(GOLD_RUN_CHAPTERS.length, chapter + 1);
     next = {
       ...next,
       chapter: nextChapter,
       boons: [...run.boons, boon.id],
       lastBoon: boon.id,
-      finished: chapter === 6,
+      finished: chapter === GOLD_RUN_CHAPTERS.length,
     };
     saveGoldRun(next);
     return { run: next, chapterCompleted: true, boon };

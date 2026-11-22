@@ -1,4 +1,16 @@
-import { resolveEnemyVfxFrame, type EnemyVfxFrame } from '../utils/enemyVfxFrame';
+import {
+  getEnemyDomPositionStyle,
+  getHeroToEnemyVectorPx,
+  resolveEnemyVfxFrame,
+  useVfxContainerSize,
+  type EnemyVfxFrame,
+} from '../utils/enemyVfxFrame';
+import {
+  getHeroAuraScaleStyle,
+  getHeroScaledImpactStyle,
+  resolveHeroVfxFrame,
+  type HeroVfxFrame,
+} from '../utils/heroVfxFrame';
 import React, { useEffect, useRef, useState } from 'react';
 
 export interface BarledSkillVfxOverlayProps {
@@ -6,6 +18,7 @@ export interface BarledSkillVfxOverlayProps {
   tier?: 1 | 2 | 3;
   vfxKey?: number;
   enemyFrame?: EnemyVfxFrame;
+  heroFrame?: HeroVfxFrame;
 }
 
 interface CanvasParticle {
@@ -71,12 +84,14 @@ const INSPIRACION_RIBBONS_T3: readonly MelodyRibbonSpec[] = [
 
 export const BarledSkillVfxOverlay: React.FC<BarledSkillVfxOverlayProps> = ({
   enemyFrame,
+  heroFrame,
   skillType,
   tier = 1,
   vfxKey = 0,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const containerSize = useVfxContainerSize(containerRef, `${skillType}-${tier}-${vfxKey}`);
   const [triggeredBolts, setTriggeredBolts] = useState<number[]>([]);
   const [triggeredRibbons, setTriggeredRibbons] = useState<number[]>([]);
 
@@ -139,9 +154,9 @@ export const BarledSkillVfxOverlay: React.FC<BarledSkillVfxOverlayProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const heroX = width * 0.245;
-    const heroY = height * 0.62;
+    const { heroX, heroY, heroScale } = resolveHeroVfxFrame(heroFrame, width, height, 0.245, 0.62);
     const { enemyX, enemyY } = resolveEnemyVfxFrame(enemyFrame, width, height);
+    const speedScale = 0.4 + 0.6 * heroScale;
     const countMult = tier === 3 ? 1.55 : tier === 2 ? 1.25 : 1.0;
 
     const particles: CanvasParticle[] = [];
@@ -151,11 +166,11 @@ export const BarledSkillVfxOverlay: React.FC<BarledSkillVfxOverlayProps> = ({
       const count = Math.round(24 * countMult);
       for (let i = 0; i < count; i++) {
         particles.push({
-          x: heroX + (Math.random() - 0.5) * 92,
-          y: heroY + 46 + (Math.random() - 0.5) * 44,
-          vx: (Math.random() - 0.5) * 1.1,
-          vy: -(1.6 + Math.random() * (2.5 + tier * 0.5)),
-          size: 2.1 + Math.random() * 2.9,
+          x: heroX + (Math.random() - 0.5) * 92 * heroScale,
+          y: heroY + 46 * heroScale + (Math.random() - 0.5) * 44 * heroScale,
+          vx: (Math.random() - 0.5) * 1.1 * heroScale,
+          vy: -(1.6 + Math.random() * (2.5 + tier * 0.5)) * speedScale,
+          size: (2.1 + Math.random() * 2.9) * heroScale,
           life: -Math.random() * 12,
           maxLife: 28 + Math.random() * 16,
           color: palette[i % palette.length],
@@ -168,11 +183,11 @@ export const BarledSkillVfxOverlay: React.FC<BarledSkillVfxOverlayProps> = ({
       const count = Math.round(26 * countMult);
       for (let i = 0; i < count; i++) {
         particles.push({
-          x: heroX + (Math.random() - 0.5) * 96,
-          y: heroY + 48 + (Math.random() - 0.5) * 48,
-          vx: (Math.random() - 0.5) * 1.0,
-          vy: -(1.8 + Math.random() * (2.7 + tier * 0.5)),
-          size: 2.1 + Math.random() * 3.0,
+          x: heroX + (Math.random() - 0.5) * 96 * heroScale,
+          y: heroY + 48 * heroScale + (Math.random() - 0.5) * 48 * heroScale,
+          vx: (Math.random() - 0.5) * 1.0 * heroScale,
+          vy: -(1.8 + Math.random() * (2.7 + tier * 0.5)) * speedScale,
+          size: (2.1 + Math.random() * 3.0) * heroScale,
           life: -Math.random() * 12,
           maxLife: 28 + Math.random() * 16,
           color: healPalette[i % healPalette.length],
@@ -185,13 +200,13 @@ export const BarledSkillVfxOverlay: React.FC<BarledSkillVfxOverlayProps> = ({
       const count = Math.round(28 * countMult);
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = 1.6 + Math.random() * (3.6 + tier * 0.8);
+        const speed = (1.6 + Math.random() * (3.6 + tier * 0.8)) * speedScale;
         particles.push({
-          x: enemyX + (Math.random() - 0.5) * 62,
-          y: enemyY + 8 + (Math.random() - 0.5) * 56,
+          x: enemyX + (Math.random() - 0.5) * 62 * heroScale,
+          y: enemyY + 8 * heroScale + (Math.random() - 0.5) * 56 * heroScale,
           vx: Math.cos(angle) * speed * 0.65,
-          vy: -(1.2 + Math.random() * 2.4) + Math.sin(angle) * 0.8,
-          size: 2.2 + Math.random() * 3.0,
+          vy: (-(1.2 + Math.random() * 2.4) + Math.sin(angle) * 0.8) * speedScale,
+          size: (2.2 + Math.random() * 3.0) * heroScale,
           life: -6 - Math.random() * 12,
           maxLife: 24 + Math.random() * 16,
           color: faeriePalette[i % faeriePalette.length],
@@ -239,9 +254,9 @@ export const BarledSkillVfxOverlay: React.FC<BarledSkillVfxOverlayProps> = ({
             ctx.beginPath();
             ctx.ellipse(
               heroX,
-              heroY + 74,
-              24 + p * (60 + tier * 10),
-              7 + p * (17 + tier * 3),
+              heroY + 74 * heroScale,
+              (24 + p * (60 + tier * 10)) * heroScale,
+              (7 + p * (17 + tier * 3)) * heroScale,
               0,
               0,
               Math.PI * 2
@@ -253,9 +268,9 @@ export const BarledSkillVfxOverlay: React.FC<BarledSkillVfxOverlayProps> = ({
               : r % 2 === 0
               ? `rgba(251, 191, 36, ${(1 - p) * 0.84})`
               : `rgba(254, 249, 195, ${(1 - p) * 0.74})`;
-            ctx.lineWidth = (2.8 - r * 0.35) * (1 - p * 0.42);
+            ctx.lineWidth = Math.max(1, (2.8 - r * 0.35) * heroScale * (1 - p * 0.42));
             ctx.shadowColor = isHeal ? '#10b981' : '#f59e0b';
-            ctx.shadowBlur = 14;
+            ctx.shadowBlur = 14 * heroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -267,29 +282,30 @@ export const BarledSkillVfxOverlay: React.FC<BarledSkillVfxOverlayProps> = ({
 
           ctx.save();
           ctx.beginPath();
-          ctx.ellipse(enemyX, enemyY + 48, 28 + tier * 12 + p * 26, 9 + tier * 3 + p * 8, 0, 0, Math.PI * 2);
+          ctx.ellipse(enemyX, enemyY + 48 * heroScale, (28 + tier * 12 + p * 26) * heroScale, (9 + tier * 3 + p * 8) * heroScale, 0, 0, Math.PI * 2);
           ctx.strokeStyle = `rgba(232, 121, 249, ${ringAlpha})`;
-          ctx.lineWidth = 2.8;
+          ctx.lineWidth = Math.max(1, 2.8 * heroScale);
           ctx.shadowColor = '#c026d3';
-          ctx.shadowBlur = 16;
+          ctx.shadowBlur = 16 * heroScale;
           ctx.stroke();
 
           ctx.beginPath();
-          ctx.ellipse(enemyX, enemyY + 48, 20 + tier * 8 + p * 18, 6 + tier * 2 + p * 5, 0, 0, Math.PI * 2);
-          ctx.setLineDash([7, 5]);
-          ctx.lineDashOffset = -p * 50;
+          ctx.ellipse(enemyX, enemyY + 48 * heroScale, (20 + tier * 8 + p * 18) * heroScale, (6 + tier * 2 + p * 5) * heroScale, 0, 0, Math.PI * 2);
+          ctx.setLineDash([7 * heroScale, 5 * heroScale]);
+          ctx.lineDashOffset = -p * 50 * heroScale;
           ctx.strokeStyle = `rgba(245, 208, 254, ${ringAlpha * 0.9})`;
-          ctx.lineWidth = 1.8;
+          ctx.lineWidth = Math.max(1, 1.8 * heroScale);
           ctx.stroke();
           ctx.setLineDash([]);
 
-          const grad = ctx.createRadialGradient(enemyX, enemyY, 4, enemyX, enemyY, 48 + tier * 14);
+          const haloRadius = (48 + tier * 14) * heroScale;
+          const grad = ctx.createRadialGradient(enemyX, enemyY, 4 * heroScale, enemyX, enemyY, haloRadius);
           grad.addColorStop(0, `rgba(245, 208, 254, ${ringAlpha * 0.6})`);
           grad.addColorStop(0.5, `rgba(192, 132, 252, ${ringAlpha * 0.4})`);
           grad.addColorStop(1, 'rgba(168, 85, 247, 0)');
           ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.arc(enemyX, enemyY, 48 + tier * 14, 0, Math.PI * 2);
+          ctx.arc(enemyX, enemyY, haloRadius, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
@@ -300,7 +316,7 @@ export const BarledSkillVfxOverlay: React.FC<BarledSkillVfxOverlayProps> = ({
         if (pt.life < 0 || pt.life > pt.maxLife) continue;
         const prevX = pt.x;
         const prevY = pt.y;
-        pt.x += pt.vx + Math.sin(pt.life * 0.24) * 0.55;
+        pt.x += pt.vx + Math.sin(pt.life * 0.24) * 0.55 * heroScale;
         pt.y += pt.vy;
 
         const lifeFrac = pt.life / pt.maxLife;
@@ -311,13 +327,13 @@ export const BarledSkillVfxOverlay: React.FC<BarledSkillVfxOverlayProps> = ({
         ctx.strokeStyle = pt.color;
         ctx.fillStyle = pt.color;
         ctx.shadowColor = pt.color;
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 10 * heroScale;
 
         if (pt.trail) {
           ctx.beginPath();
           ctx.moveTo(prevX - pt.vx * 1.25, prevY - pt.vy * 1.25);
           ctx.lineTo(pt.x, pt.y);
-          ctx.lineWidth = pt.size * 0.62;
+          ctx.lineWidth = Math.max(0.8, pt.size * 0.62);
           ctx.lineCap = 'round';
           ctx.stroke();
         }
@@ -350,7 +366,14 @@ export const BarledSkillVfxOverlay: React.FC<BarledSkillVfxOverlayProps> = ({
 
     frameId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(frameId);
-  }, [isActiveSkill, skillType, tier, vfxKey]);
+  }, [enemyFrame, heroFrame, isActiveSkill, skillType, tier, vfxKey]);
+
+  const heroScale = heroFrame?.scaleMul ?? 1;
+  const isHeroScaled = heroScale < 0.99;
+  const heroFeetXPct = heroFrame?.feetXPct ?? 24.8;
+  const heroBottomPct = heroFrame?.bottomPct ?? 5;
+  const impactScaleStyle = getHeroScaledImpactStyle(heroFrame);
+  const auraScaleStyle = getHeroAuraScaleStyle(heroFrame, 205, -1);
 
   const inspiracionFilter =
     tier === 3
@@ -647,15 +670,15 @@ export const BarledSkillVfxOverlay: React.FC<BarledSkillVfxOverlayProps> = ({
                 opacity: 0;
               }
               16% {
-                transform: translate(32px, calc(var(--arc-y, 0px) * 0.25)) scale(1.05);
+                transform: translate(calc(var(--fly-x, 222px) * 0.16), calc(var(--fly-y, 0px) * 0.16)) scale(1.05);
                 opacity: 1;
               }
               74% {
-                transform: translate(185px, var(--arc-y, 0px)) scale(1.0);
+                transform: translate(calc(var(--fly-x, 222px) * 0.86), calc(var(--fly-y, 0px) * 0.86)) scale(1.0);
                 opacity: 1;
               }
               100% {
-                transform: translate(222px, var(--arc-y, 0px)) scale(0.84);
+                transform: translate(var(--fly-x, 222px), var(--fly-y, 0px)) scale(0.84);
                 opacity: 0;
               }
             }
@@ -718,11 +741,11 @@ export const BarledSkillVfxOverlay: React.FC<BarledSkillVfxOverlayProps> = ({
 
           {/* Halo del Oud / Lanza Feérica bajo Barled */}
           <div
-            className="absolute left-[4.5%] bottom-[4%] w-[205px] h-[290px] pointer-events-none z-0 flex items-end justify-center origin-bottom animate-[barledAuraBloom_0.94s_cubic-bezier(0.22,1,0.36,1)_forwards]"
-            style={{ mixBlendMode: 'screen' }}
+            className="absolute left-[4.5%] bottom-[4%] w-[205px] h-[290px] pointer-events-none z-0 flex items-end justify-center"
+            style={{ mixBlendMode: 'screen', ...auraScaleStyle }}
           >
             <div
-              className="w-full h-full rounded-full"
+              className="w-full h-full rounded-full origin-bottom animate-[barledAuraBloom_0.94s_cubic-bezier(0.22,1,0.36,1)_forwards]"
               style={{
                 background:
                   skillType === 'barled_curacion'
@@ -742,15 +765,22 @@ export const BarledSkillVfxOverlay: React.FC<BarledSkillVfxOverlayProps> = ({
             triggeredRibbons.map((idx) => {
               const r = activeRibbons[idx];
               if (!r) return null;
+              const ribbonLeftPct = isHeroScaled
+                ? Math.max(2, heroFeetXPct + (r.leftPct - 24.8) * heroScale)
+                : r.leftPct;
+              const ribbonBottomPct = isHeroScaled
+                ? heroBottomPct + (r.bottomPct - 5) * heroScale
+                : r.bottomPct;
+              const scaledSize = Math.round(r.widthPx * heroScale);
               return (
                 <div
                   key={`barled-ribbon-${vfxKey}-${idx}`}
                   className="absolute pointer-events-none z-20 overflow-visible"
                   style={{
-                    left: `${r.leftPct}%`,
-                    bottom: `${r.bottomPct}%`,
-                    width: `${r.widthPx}px`,
-                    height: `${r.widthPx}px`,
+                    left: `${ribbonLeftPct.toFixed(2)}%`,
+                    bottom: `${ribbonBottomPct.toFixed(2)}%`,
+                    width: `${scaledSize}px`,
+                    height: `${scaledSize}px`,
                     transform: r.scaleX ? `scaleX(${r.scaleX})` : undefined,
                   }}
                 >
@@ -779,29 +809,52 @@ export const BarledSkillVfxOverlay: React.FC<BarledSkillVfxOverlayProps> = ({
               {triggeredBolts.map((idx) => {
                 const b = activeBolts[idx];
                 if (!b) return null;
+                const handBottomPct = isHeroScaled
+                  ? heroBottomPct + Math.max(4, (b.startBottomPct - 5) * heroScale)
+                  : b.startBottomPct;
+                const handLeftPct = isHeroScaled
+                  ? Math.max(4, heroFeetXPct + (21 - 24.8) * heroScale)
+                  : 21;
+                const elemW = Math.round(b.widthPx * heroScale);
+                const elemH = Math.round(b.widthPx * 0.34 * heroScale);
+                const vec = getHeroToEnemyVectorPx(
+                  handLeftPct,
+                  handBottomPct,
+                  enemyFrame,
+                  containerSize.w,
+                  containerSize.h,
+                  {
+                    elemWidthPx: elemW,
+                    elemHeightPx: elemH,
+                    arcYPx: b.arcY * heroScale,
+                    overshootMult: 1.12,
+                  }
+                );
                 return (
                   <div
                     key={`barled-destello-${vfxKey}-${idx}`}
-                    className="absolute left-[21%] pointer-events-none z-20 overflow-visible"
-                    style={{
-                      bottom: `${b.startBottomPct}%`,
-                      width: `${b.widthPx}px`,
-                      height: `${Math.round(b.widthPx * 0.34)}px`,
-                      transform: `rotate(${b.angleDeg}deg) scale(${b.scale})`,
-                    }}
+                    className="absolute pointer-events-none z-20 overflow-visible"
+                    style={
+                      {
+                        left: `${handLeftPct.toFixed(2)}%`,
+                        bottom: `${handBottomPct.toFixed(2)}%`,
+                        width: `${elemW}px`,
+                        height: `${elemH}px`,
+                        '--fly-x': `${vec.flyX.toFixed(1)}px`,
+                        '--fly-y': `${vec.flyY.toFixed(1)}px`,
+                        animation: 'barledFaerieBoltFly 0.4s cubic-bezier(0.18,0.9,0.3,1) forwards',
+                      } as React.CSSProperties
+                    }
                   >
                     <img
                       src="/assets/combat/barled_vfx_destello.webp"
                       alt="Destello Feérico"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-contain"
-                      style={
-                        {
-                          '--arc-y': `${b.arcY}px`,
-                          filter: 'url(#barled-destello-shader)',
-                          animation: 'barledFaerieBoltFly 0.4s cubic-bezier(0.18,0.9,0.3,1) forwards',
-                        } as React.CSSProperties
-                      }
+                      style={{
+                        transform: `rotate(${vec.angleDeg.toFixed(2)}deg) scale(${b.scale})`,
+                        filter: 'url(#barled-destello-shader)',
+                      }}
                     />
                   </div>
                 );
@@ -811,11 +864,20 @@ export const BarledSkillVfxOverlay: React.FC<BarledSkillVfxOverlayProps> = ({
               <div
                 className={`absolute flex items-end justify-center pointer-events-none z-20 overflow-visible ${
                   tier === 3
-                    ? 'right-[5%] bottom-[16%] w-[198px] h-[242px]'
+                    ? 'w-[198px] h-[242px]'
                     : tier === 2
-                    ? 'right-[6%] bottom-[17%] w-[172px] h-[214px]'
-                    : 'right-[7%] bottom-[19%] w-[148px] h-[186px]'
+                    ? 'w-[172px] h-[214px]'
+                    : 'w-[148px] h-[186px]'
                 }`}
+                style={{
+                  ...getEnemyDomPositionStyle(
+                    enemyFrame,
+                    tier === 3 ? 5 : tier === 2 ? 6 : 7,
+                    tier === 3 ? 16 : tier === 2 ? 17 : 19,
+                    'body'
+                  ),
+                  ...impactScaleStyle,
+                }}
               >
                 <img
                   src="/assets/combat/barled_vfx_feerico.webp"

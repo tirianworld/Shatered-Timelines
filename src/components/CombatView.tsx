@@ -58,6 +58,8 @@ import { RagnavaldrSkillVfxOverlay } from './RagnavaldrSkillVfxOverlay';
 import { RaxxarSkillVfxOverlay } from './RaxxarSkillVfxOverlay';
 import { RoxanneSkillVfxOverlay } from './RoxanneSkillVfxOverlay';
 import { SmurphSkillVfxOverlay } from './SmurphSkillVfxOverlay';
+import { MIDAS_ANIMATED_PARTS } from '../data/midasAnimatedParts';
+import { MidasNinaSkillVfxOverlay } from './MidasNinaSkillVfxOverlay';
 import {
   EnemyAttackVfxOverlay,
   type ActiveEnemyAttackVfxState,
@@ -72,10 +74,13 @@ import { loadTavernCookingStock, saveTavernCookingStock } from '../data/cookingD
 import { SPRITE_POSE_SCALE } from '../data/spriteContentRatio';
 import { SPRITE_ANCHOR } from '../data/spriteAnchor';
 import { DEFAULT_ENEMY_FRAME, type EnemyVfxFrame } from '../utils/enemyVfxFrame';
+import { DEFAULT_HERO_FRAME, type HeroVfxFrame } from '../utils/heroVfxFrame';
 import { getSpriteWeaponTip } from '../utils/spriteAlphaTrim';
 import { findAutoMergePair, resolveAutoMerges } from '../utils/autoMergeHand';
 import { getCombatVoice } from '../data/combatSfx';
 import { getHeroById } from '../data/heroesData';
+import { playMidasAttackSfx, playMidasRealityGlitchSfx } from '../utils/roboticVoice';
+import type { StageAmbientEffect } from './StageAmbientFx';
 
 const ALBA_DORADA_HERO_IDS = [
   'prometeo',
@@ -1879,6 +1884,148 @@ export const SKILL_DEFINITIONS: Record<string, SkillDefinition> = {
       },
     },
   },
+  // --- MIDAS NIÑA'S COMBAT DECK (ALMA ÁUREA RENACIDA) ---
+  midas_toque_dorado: {
+    id: 'midas_toque_dorado',
+    name: 'Toque Dorado',
+    type: 'magic',
+    sfx: 'bell',
+    dndDamageType: 'radiant',
+    tiers: {
+      1: {
+        tier: 1,
+        frameName: 'Bronce',
+        image: '/assets/skills/midas_nina_toque_tier_1.webp',
+        damagePercent: 120,
+        title: 'Toque Dorado I',
+        description: '✋ [TOQUE ÁUREO]: Midas Niña extiende la palma abierta, toca al rival y lo convierte en oro sólido (120% ATQ), paralizándolo 1 turno.',
+        gachaEffectBadge: '✋ Toque Dorado (1T) • Oro sólido + Parálisis',
+        gachaEffectsApplied: [
+          { type: 'paralyze', duration: 1, stacks: 1, target: 'enemy' },
+        ],
+        dndDamageType: 'radiant',
+      },
+      2: {
+        tier: 2,
+        frameName: 'Plata',
+        image: '/assets/skills/midas_nina_toque_tier_2.webp',
+        damagePercent: 165,
+        title: 'Toque Dorado II - Estatua Áurea',
+        description: '✋ [ESTATUA ÁUREA II]: Palma consagrada en oro que petrifica y paraliza 1 turno (165% ATQ + Ruptura DEF).',
+        gachaEffectBadge: '✋ Estatua Áurea (1T) • Parálisis + Ruptura DEF',
+        gachaEffectsApplied: [
+          { type: 'paralyze', duration: 1, stacks: 1, target: 'enemy' },
+          { type: 'def_break', duration: 2, stacks: 1, target: 'enemy' },
+        ],
+        dndDamageType: 'radiant',
+      },
+      3: {
+        tier: 3,
+        frameName: 'Oro',
+        image: '/assets/skills/midas_nina_toque_tier_3.webp',
+        damagePercent: 225,
+        title: 'Toque Dorado III - Decreto de Oro Eterno',
+        description: '✋ [ORO ETERNO III]: Sellado dorado total que paraliza 2 turnos y quiebra gravemente las defensas (225% ATQ).',
+        gachaEffectBadge: '✋ Oro Eterno (2T) • Parálisis II + Ruptura DEF II',
+        gachaEffectsApplied: [
+          { type: 'paralyze', duration: 2, stacks: 1, target: 'enemy' },
+          { type: 'def_break', duration: 2, stacks: 2, target: 'enemy' },
+        ],
+        dndDamageType: 'radiant',
+      },
+    },
+  },
+  midas_polvo_dorado: {
+    id: 'midas_polvo_dorado',
+    name: 'Polvo Dorado',
+    type: 'buff',
+    sfx: 'chime',
+    dndDamageType: 'radiant',
+    tiers: {
+      1: {
+        tier: 1,
+        frameName: 'Bronce',
+        image: '/assets/skills/midas_nina_polvo_tier_1.webp',
+        damagePercent: 0,
+        heal: 15,
+        title: 'Polvo Dorado I',
+        description: '✨ [PURIFICACIÓN ÁUREA I]: Libera polvo de oro sagrado que elimina 1 efecto negativo y sana ligeramente.',
+        gachaEffectBadge: '✨ Polvo Dorado I • Elimina 1 efecto negativo',
+        gachaEffectsApplied: [],
+        dndDamageType: 'radiant',
+      },
+      2: {
+        tier: 2,
+        frameName: 'Plata',
+        image: '/assets/skills/midas_nina_polvo_tier_2.webp',
+        damagePercent: 0,
+        heal: 30,
+        title: 'Polvo Dorado II - Brisa Áurea',
+        description: '✨ [PURIFICACIÓN ÁUREA II]: Nube de polvo áureo que elimina hasta 3 efectos negativos y restaura salud.',
+        gachaEffectBadge: '✨ Polvo Dorado II • Elimina 3 efectos negativos',
+        gachaEffectsApplied: [],
+        dndDamageType: 'radiant',
+      },
+      3: {
+        tier: 3,
+        frameName: 'Oro',
+        image: '/assets/skills/midas_nina_polvo_tier_3.webp',
+        damagePercent: 0,
+        heal: 55,
+        title: 'Polvo Dorado III - Tormenta Purificadora',
+        description: '✨ [PURIFICACIÓN ÁUREA III]: Torbellino de oro sagrado que elimina hasta 5 efectos negativos y revitaliza.',
+        gachaEffectBadge: '✨ Polvo Dorado III • Elimina 5 efectos negativos',
+        gachaEffectsApplied: [],
+        dndDamageType: 'radiant',
+      },
+    },
+  },
+  midas_espada_aurea: {
+    id: 'midas_espada_aurea',
+    name: 'Espada Áurea',
+    type: 'attack',
+    sfx: 'airslash',
+    dndDamageType: 'slashing',
+    tiers: {
+      1: {
+        tier: 1,
+        frameName: 'Bronce',
+        image: '/assets/skills/midas_nina_espada_tier_1.webp',
+        damagePercent: 155,
+        title: 'Espada Áurea I',
+        description: '⚔️ [FILO DE ORO]: Midas Niña crea una espada dorada y embiste a melé (155% ATQ cortante).',
+        gachaEffectBadge: '⚔️ Espada Áurea • Ataque melé cortante (155% ATQ)',
+        gachaEffectsApplied: [],
+        dndDamageType: 'slashing',
+      },
+      2: {
+        tier: 2,
+        frameName: 'Plata',
+        image: '/assets/skills/midas_nina_espada_tier_2.webp',
+        damagePercent: 225,
+        title: 'Espada Áurea II - Tajo Real',
+        description: '⚔️ [FILO DE ORO II]: Estocada doble a melé con hoja áurea (225% ATQ cortante + Sangrado).',
+        gachaEffectBadge: '⚔️ Tajo Real • 225% ATQ + Sangrado',
+        gachaEffectsApplied: [
+          { type: 'bleed', duration: 2, stacks: 1, target: 'enemy' },
+        ],
+        dndDamageType: 'slashing',
+      },
+      3: {
+        tier: 3,
+        frameName: 'Oro',
+        image: '/assets/skills/midas_nina_espada_tier_3.webp',
+        damagePercent: 335,
+        title: 'Espada Áurea III - Juicio de la Reina',
+        description: '⚔️ [FILO SUPREMO III]: Desata tajos de oro divino a melé (335% ATQ cortante + Sangrado II).',
+        gachaEffectBadge: '⚔️ Juicio de la Reina • 335% ATQ + Sangrado II',
+        gachaEffectsApplied: [
+          { type: 'bleed', duration: 3, stacks: 2, target: 'enemy' },
+        ],
+        dndDamageType: 'slashing',
+      },
+    },
+  },
   // --- RAXXAR'S COMBAT DECK (LEONÍN DE LA HOJA CARMESÍ) ---
   raxxar_espada: {
     id: 'raxxar_espada',
@@ -2259,7 +2406,10 @@ export type CombatVfxType =
   | 'barled_curacion'
   | 'raxxar_espada'
   | 'raxxar_escudo'
-  | 'raxxar_lanza';
+  | 'raxxar_lanza'
+  | 'midas_toque_dorado'
+  | 'midas_polvo_dorado'
+  | 'midas_espada_aurea';
 
 export interface CombatVfxState {
   type: CombatVfxType;
@@ -2267,11 +2417,28 @@ export interface CombatVfxState {
 }
 
 export type CombatEnemyId =
+  | 'caballero_pantano_boss'
   | 'caballero_escarcha_boss'
+  | 'caballero_savana_boss'
+  | 'caballero_jungla_boss'
+  | 'caballero_feerico_boss'
+  | 'midas_poseida_boss'
+  | 'midas_poseida_boss_p2'
+  | 'midas_poseida_boss_p3'
   | 'ciervo_tundra'
   | 'lobo_tundra'
   | 'zorro_tundra'
   | 'conejo_tundra'
+  | 'leon_savana'
+  | 'rinoceronte_savana'
+  | 'elefante_savana'
+  | 'gorila_jungla'
+  | 'tigre_jungla'
+  | 'pantera_jungla'
+  | 'cocodrilo_jungla'
+  | 'dragon_feerico'
+  | 'unicornio_feerico'
+  | 'grifo_feerico'
   | 'araknoide_rojo'
   | 'araknoide_azul'
   | 'araknoide_glacial'
@@ -6110,39 +6277,39 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
     insecto_joya: {
       id: 'insecto_joya',
       missionId: 'midas_dungeon_easy_insectos',
-      name: 'Insecto Joya',
-      title: 'Enjambre del Tesoro • Ponzoña Áurea',
-      chamberName: 'Bóveda Inferior de Joyas de Midas',
+      name: 'Soldado Gólem del Pantano',
+      title: 'Guardia Áurea • Espada Ponzoñosa',
+      chamberName: 'Pantano Envenenado de Midas',
       chamberNumber: 1,
-      spriteUrl: '/assets/combat/insecto_joya_idle.webp',
-      attackSpriteUrl: '/assets/combat/insecto_joya_attack.webp',
-      hurtSpriteUrl: '/assets/combat/insecto_joya_hurt.webp',
-      thumbUrl: '/assets/portraits/insecto_joya_thumb.webp',
+      spriteUrl: '/assets/combat/golem_pantano_espadachin_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_pantano_espadachin_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_pantano_espadachin_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_pantano_espadachin_thumb.webp',
       maxHp: 16,
-      width: 98,
-      height: 86,
-      scaleClass: 'w-[98px] h-[86px]',
+      width: 186,
+      height: 204,
+      scaleClass: 'w-[186px] h-[204px]',
       isBoss: false,
       isSemiboss: false,
       normalSkill: {
-        name: 'Aguijón de Rubí',
-        desc: 'Picadura ágil de escasa fuerza, pero inocula veneno potente acumulativo en el héroe.',
+        name: 'Tajo de Espada Tóxico',
+        desc: 'Taja con su espada áurea recubierta de musgo y baba ácida, inoculando veneno acumulativo en el héroe.',
         damage: [4, 7],
         vfx: 'crimson_claw',
-        sfx: 'slime',
-        dndDamageType: 'piercing',
+        sfx: 'slash',
+        dndDamageType: 'slashing',
       },
       specialSkill: {
-        name: 'Ponzoña del Tesoro',
-        desc: 'Lanza una descarga venenosa (+2 cargas) que debilita el ataque del héroe y drena vida todo el combate.',
+        name: 'Ponzoña del Pantano',
+        desc: 'Descarga una oleada venenosa (+2 cargas) desde su hoja runificada que debilita el ataque y drena vida todo el combate.',
         damage: [6, 9],
         vfx: 'void_miasma',
         sfx: 'slime',
         dndDamageType: 'poison',
       },
       ultimateSkill: {
-        name: 'Picadura de Gema Letal',
-        desc: 'Inyecta una dosis concentrada de neurotoxina (+2 cargas) permanente para el resto del combate.',
+        name: 'Estocada de Ciénaga Letal',
+        desc: 'Clava una dosis concentrada de toxina (+2 cargas) permanente para el resto del combate.',
         damage: 11,
         dndDamageType: 'poison',
       },
@@ -6151,51 +6318,50 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
         crystals: 40,
         item: {
           id: 'ing_bichos_tesoro',
-          name: 'Bichos del Tesoro',
+          name: 'Esencia Alquímica del Pantano',
           rarity: 'SR',
           count: 1,
-          icon: '/assets/items/ing_bichos_tesoro.webp',
-          description: 'Bol de porcelana con un Insecto Joya, un Insecto Moneda y un Insecto Collar de Perlas dentro. Ingrediente exótico de cocina de monstruos.',
+          icon: '/assets/portraits/golem_pantano_espadachin_thumb.webp',
+          description: 'Vial de icor dorado y esporas pantanosas destilado tras derrotar a la guardia gólem del Pantano.',
         },
       },
     },
     insecto_moneda: {
       id: 'insecto_moneda',
       missionId: 'midas_dungeon_easy_insectos',
-      name: 'Insecto Moneda',
-      title: 'Enjambre del Tesoro • Espora Tóxica',
-      chamberName: 'Bóveda Inferior de Joyas de Midas',
+      name: 'Alquimista Gólem del Lodo',
+      title: 'Guardia Áurea • Espora Tóxica',
+      chamberName: 'Pantano Envenenado de Midas',
       chamberNumber: 2,
-      spriteUrl: '/assets/combat/insecto_moneda_idle.webp',
-      attackSpriteUrl: '/assets/combat/insecto_moneda_attack.webp',
-      skillSpriteUrl: '/assets/combat/insecto_moneda_skill.webp',
-      hurtSpriteUrl: '/assets/combat/insecto_moneda_hurt.webp',
-      thumbUrl: '/assets/portraits/insecto_moneda_thumb.webp',
+      spriteUrl: '/assets/combat/golem_pantano_alquimista_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_pantano_alquimista_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_pantano_alquimista_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_pantano_alquimista_thumb.webp',
       maxHp: 14,
-      width: 96,
-      height: 86,
-      scaleClass: 'w-[96px] h-[86px]',
+      width: 186,
+      height: 204,
+      scaleClass: 'w-[186px] h-[204px]',
       isBoss: false,
       isSemiboss: false,
       normalSkill: {
-        name: 'Mordisco de Oro',
-        desc: 'Pequeño mordisco cortante que inyecta veneno acumulativo al impactar.',
+        name: 'Golpe de Matraz Áureo',
+        desc: 'Impacta con su frasco alquímico salpicando veneno acumulativo.',
         damage: [4, 6],
-        vfx: 'crimson_claw',
-        sfx: 'bite',
-        dndDamageType: 'piercing',
+        vfx: 'void_miasma',
+        sfx: 'slime',
+        dndDamageType: 'poison',
       },
       specialSkill: {
-        name: 'Esporas Ácidas',
-        desc: 'Sacude su caparazón de doblón liberando toxinas (+2 cargas) que merman la salud todo el combate.',
+        name: 'Esporas Ácidas del Lodo',
+        desc: 'Arroja un frasco inestable liberando toxinas (+2 cargas) que merman la salud todo el combate.',
         damage: [5, 8],
         vfx: 'void_miasma',
         sfx: 'slime',
         dndDamageType: 'poison',
       },
       ultimateSkill: {
-        name: 'Nube de Doblón Ponzoñoso',
-        desc: 'Emisión tóxica (+2 cargas) que debilita severamente al héroe alcanzado.',
+        name: 'Nube Alquímica Ponzoñosa',
+        desc: 'Detonación tóxica (+2 cargas) que debilita severamente al héroe alcanzado.',
         damage: 10,
         dndDamageType: 'poison',
       },
@@ -6204,50 +6370,49 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
         crystals: 40,
         item: {
           id: 'ing_bichos_tesoro',
-          name: 'Bichos del Tesoro',
+          name: 'Esencia Alquímica del Pantano',
           rarity: 'SR',
           count: 1,
-          icon: '/assets/items/ing_bichos_tesoro.webp',
-          description: 'Bol de porcelana con un Insecto Joya, un Insecto Moneda y un Insecto Collar de Perlas dentro. Ingrediente exótico de cocina de monstruos.',
+          icon: '/assets/portraits/golem_pantano_alquimista_thumb.webp',
+          description: 'Vial de icor dorado y esporas pantanosas destilado de los Alquimistas Gólem del Lodo.',
         },
       },
     },
     insecto_collar_perlas: {
       id: 'insecto_collar_perlas',
       missionId: 'midas_dungeon_easy_insectos',
-      name: 'Insecto Collar de Perlas',
-      title: 'Enjambre del Tesoro • Veneno Nacárado',
-      chamberName: 'Bóveda Inferior de Joyas de Midas',
+      name: 'Lancero Gólem de Zarzas',
+      title: 'Guardia Áurea • Guja Venenosa',
+      chamberName: 'Pantano Envenenado de Midas',
       chamberNumber: 3,
-      spriteUrl: '/assets/combat/insecto_perlas_idle.webp',
-      attackSpriteUrl: '/assets/combat/insecto_perlas_attack.webp',
-      skillSpriteUrl: '/assets/combat/insecto_perlas_skill.webp',
-      hurtSpriteUrl: '/assets/combat/insecto_perlas_hurt.webp',
-      thumbUrl: '/assets/portraits/insecto_perlas_thumb.webp',
+      spriteUrl: '/assets/combat/golem_pantano_lancero_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_pantano_lancero_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_pantano_lancero_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_pantano_lancero_thumb.webp',
       maxHp: 20,
-      width: 106,
-      height: 94,
-      scaleClass: 'w-[106px] h-[94px]',
+      width: 192,
+      height: 206,
+      scaleClass: 'w-[192px] h-[206px]',
       isBoss: false,
       isSemiboss: false,
       normalSkill: {
-        name: 'Tenaza Nacárada',
-        desc: 'Pellizco rápido con sus mandíbulas perladas que transmite veneno acumulativo.',
+        name: 'Lanza de Zarza Venenosa',
+        desc: 'Estocada rápida con su alabarda espinosa que transmite veneno acumulativo.',
         damage: [5, 8],
         vfx: 'crimson_claw',
-        sfx: 'bite',
+        sfx: 'slash',
         dndDamageType: 'piercing',
       },
       specialSkill: {
-        name: 'Chorro de Toxina Perla',
-        desc: 'Escupe un proyectil de veneno nacárado (+2 cargas) que debilita al héroe y drena vida por turno.',
+        name: 'Ráfaga de Toxina y Zarza',
+        desc: 'Proyecta una onda de veneno desde su guja (+2 cargas) que debilita al héroe y drena vida por turno.',
         damage: [7, 10],
         vfx: 'void_miasma',
         sfx: 'slime',
         dndDamageType: 'poison',
       },
       ultimateSkill: {
-        name: 'Mordedura de Collar Letal',
+        name: 'Empalamiento de Lodo Letal',
         desc: 'Descarga tóxica concentrada (+2 cargas) imposible de disipar entre oleadas.',
         damage: 12,
         dndDamageType: 'poison',
@@ -6257,47 +6422,46 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
         crystals: 45,
         item: {
           id: 'ing_bichos_tesoro',
-          name: 'Bichos del Tesoro',
+          name: 'Esencia Alquímica del Pantano',
           rarity: 'SR',
           count: 1,
-          icon: '/assets/items/ing_bichos_tesoro.webp',
-          description: 'Bol de porcelana con un Insecto Joya, un Insecto Moneda y un Insecto Collar de Perlas dentro. Ingrediente exótico de cocina de monstruos.',
+          icon: '/assets/portraits/golem_pantano_lancero_thumb.webp',
+          description: 'Vial de icor dorado y savia venenosa recogido del asta de un Lancero Gólem de Zarzas.',
         },
       },
     },
     aurumvorax_joven: {
       id: 'aurumvorax_joven',
       missionId: 'midas_dungeon_easy_aurumvorax',
-      name: 'Aurumvorax Dorado',
-      title: 'Bestia Áurea • Depredador de Seis Patas',
-      chamberName: 'Guarida Áurea de los Aurumvorax',
+      name: 'Segador Gólem de Ciénaga',
+      title: 'Guardia Áurea • Hoz Tóxica',
+      chamberName: 'Pantano Envenenado de Midas',
       chamberNumber: 1,
-      spriteUrl: '/assets/combat/aurumvorax_joven_idle.webp',
-      attackSpriteUrl: '/assets/combat/aurumvorax_joven_attack.webp',
-      skillSpriteUrl: '/assets/combat/aurumvorax_joven_skill.webp',
-      hurtSpriteUrl: '/assets/combat/aurumvorax_joven_hurt.webp',
-      thumbUrl: '/assets/portraits/aurumvorax_joven_thumb.webp',
+      spriteUrl: '/assets/combat/golem_pantano_verdugo_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_pantano_verdugo_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_pantano_verdugo_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_pantano_verdugo_thumb.webp',
       maxHp: 38,
-      width: 118,
-      height: 96,
-      scaleClass: 'w-[118px] h-[96px]',
+      width: 188,
+      height: 204,
+      scaleClass: 'w-[188px] h-[204px]',
       isBoss: false,
       isSemiboss: false,
       normalSkill: {
-        name: 'Zarpazo de Seis Patas',
-        desc: 'Embestida veloz con sus seis patas armadas de garras metálicas.',
+        name: 'Tajo de Hoz Pantanosa',
+        desc: 'Embestida veloz con su hoz de bronce dorado y veneno.',
         damage: [10, 15],
         vfx: 'crimson_claw',
         sfx: 'slash',
         dndDamageType: 'slashing',
       },
       specialSkill: {
-        name: 'Mordisco Aferrador',
-        desc: 'Clava sus colmillos áureos provocando sangrado en el héroe.',
+        name: 'Corte Desgarrador de Ciénaga',
+        desc: 'Clava su hoja dentada provocando sangrado en el héroe.',
         damage: [13, 18],
         vfx: 'crimson_claw',
-        sfx: 'bite',
-        dndDamageType: 'piercing',
+        sfx: 'slash',
+        dndDamageType: 'slashing',
         condition: {
           type: 'bleed',
           duration: 2,
@@ -6306,8 +6470,8 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
         },
       },
       ultimateSkill: {
-        name: 'Frenesí del Oro',
-        desc: 'Ráfaga brutal de zarpazos y dentelladas que perfora la defensa.',
+        name: 'Frenesí de la Hoz Dorada',
+        desc: 'Ráfaga brutal de tajos que perfora la defensa.',
         damage: 22,
         dndDamageType: 'slashing',
         condition: {
@@ -6322,46 +6486,45 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
         crystals: 55,
         item: {
           id: 'ing_carne_aurea',
-          name: 'Carne Áurea',
+          name: 'Lingote Orgánico Áureo',
           rarity: 'SSR',
           count: 1,
           icon: '/assets/items/ing_carne_aurea.webp',
-          description: 'Corte veteado con filamentos de oro metálico. Útil en cocina de monstruos, botica de pociones y venta en tienda.',
+          description: 'Núcleo dorado con filamentos alquímicos extraído de los Gólems de Midas. Útil en cocina, botica y tienda.',
         },
       },
     },
     aurumvorax_alfa: {
       id: 'aurumvorax_alfa',
       missionId: 'midas_dungeon_easy_aurumvorax',
-      name: 'Aurumvorax Alfa Áureo',
-      title: 'Líder de Manada • Pelaje Metálico',
-      chamberName: 'Guarida Áurea de los Aurumvorax',
+      name: 'Centinela Gólem del Pantano',
+      title: 'Guardia de Élite • Alabarda de Oro',
+      chamberName: 'Pantano Envenenado de Midas',
       chamberNumber: 2,
-      spriteUrl: '/assets/combat/aurumvorax_alfa_idle.webp',
-      attackSpriteUrl: '/assets/combat/aurumvorax_alfa_attack.webp',
-      skillSpriteUrl: '/assets/combat/aurumvorax_alfa_skill.webp',
-      hurtSpriteUrl: '/assets/combat/aurumvorax_alfa_hurt.webp',
-      thumbUrl: '/assets/portraits/aurumvorax_alfa_thumb.webp',
+      spriteUrl: '/assets/combat/golem_pantano_centinela_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_pantano_centinela_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_pantano_centinela_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_pantano_centinela_thumb.webp',
       maxHp: 52,
-      width: 134,
-      height: 110,
-      scaleClass: 'w-[134px] h-[110px]',
+      width: 204,
+      height: 214,
+      scaleClass: 'w-[204px] h-[214px]',
       isBoss: false,
       isSemiboss: true,
       normalSkill: {
-        name: 'Desgarro Metálico',
-        desc: 'Doble zarpazo pesado con garras de acero dorado.',
+        name: 'Barrido Metálico',
+        desc: 'Doble tajo pesado con alabarda de acero dorado.',
         damage: [12, 18],
         vfx: 'crimson_claw',
         sfx: 'slash',
         dndDamageType: 'slashing',
       },
       specialSkill: {
-        name: 'Mandíbula de Hierro y Oro',
-        desc: 'Mordedura trituradora que provoca hemorragia severa.',
+        name: 'Golpe de Placa y Veneno',
+        desc: 'Impacto triturador que provoca hemorragia severa.',
         damage: [15, 22],
         vfx: 'crimson_claw',
-        sfx: 'bite',
+        sfx: 'slash',
         dndDamageType: 'piercing',
         condition: {
           type: 'bleed',
@@ -6371,8 +6534,8 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
         },
       },
       ultimateSkill: {
-        name: 'Asalto de la Manada Áurea',
-        desc: 'Carga salvaje de seis patas que destroza la guardia enemiga.',
+        name: 'Asalto de la Falange Áurea',
+        desc: 'Carga acorazada que destroza la guardia enemiga.',
         damage: 26,
         dndDamageType: 'slashing',
         condition: {
@@ -6387,42 +6550,42 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
         crystals: 70,
         item: {
           id: 'ing_carne_aurea',
-          name: 'Carne Áurea',
+          name: 'Lingote Orgánico Áureo',
           rarity: 'SSR',
           count: 1,
           icon: '/assets/items/ing_carne_aurea.webp',
-          description: 'Corte veteado con filamentos de oro metálico del líder Alfa. Útil en cocina de monstruos, botica de pociones y venta en tienda.',
+          description: 'Núcleo dorado con filamentos alquímicos del Centinela Gólem. Útil en cocina, botica y tienda.',
         },
       },
     },
     escarabajo_aureo: {
       id: 'escarabajo_aureo',
       missionId: 'midas_dungeon_easy_insectos',
-      name: 'Escarabajo Áureo',
-      title: 'Joya Viviente • Bilis Corrosiva',
-      chamberName: 'Sala del Tesoro de Midas',
+      name: 'Escudero Gólem de Turba',
+      title: 'Guardia Áurea • Maza de Fango',
+      chamberName: 'Pantano Envenenado de Midas',
       chamberNumber: 1,
-      spriteUrl: '/assets/combat/escarabajo_aureo_idle.webp',
-      attackSpriteUrl: '/assets/combat/escarabajo_aureo_attack.webp',
-      hurtSpriteUrl: '/assets/combat/escarabajo_aureo_hurt.webp',
-      thumbUrl: '/assets/portraits/escarabajo_aureo_thumb.webp',
+      spriteUrl: '/assets/combat/golem_pantano_escudero_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_pantano_escudero_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_pantano_escudero_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_pantano_escudero_thumb.webp',
       maxHp: 50,
-      width: 186,
-      height: 158,
-      scaleClass: 'w-[186px] h-[158px]',
+      width: 194,
+      height: 204,
+      scaleClass: 'w-[194px] h-[204px]',
       isBoss: false,
       isSemiboss: false,
       normalSkill: {
-        name: 'Mandíbula de Jade',
-        desc: 'Abre sus quelíceros verdes y muerde la guardia del héroe.',
+        name: 'Mazazo de Fango',
+        desc: 'Golpea la guardia del héroe con su maza recubierta de lodo corrosivo.',
         damage: [10, 15],
-        vfx: 'crimson_claw',
-        sfx: 'bite',
-        dndDamageType: 'piercing',
+        vfx: 'earth_titan',
+        sfx: 'attack',
+        dndDamageType: 'bludgeoning',
       },
       specialSkill: {
-        name: 'Chorro Ámbar',
-        desc: 'Escupe un chorro de bilis verdosa que corroe la armadura.',
+        name: 'Escudo de Lodo Corrosivo',
+        desc: 'Aplasta con el escudo salpicando ácido verdoso que corroe la armadura.',
         damage: [13, 18],
         vfx: 'void_miasma',
         sfx: 'slime',
@@ -6431,19 +6594,19 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
           type: 'def_break',
           duration: 2,
           stacks: 1,
-          title: 'Bilis Corrosiva',
+          title: 'Ácido Corrosivo',
         },
       },
       ultimateSkill: {
-        name: 'Furia de la Joya',
-        desc: 'Embiste con el caparazón enjoyado y deja veneno entre las grietas.',
+        name: 'Furia de la Turba Dorada',
+        desc: 'Embiste con el escudo acorazado dejando veneno tras el impacto.',
         damage: 22,
         dndDamageType: 'poison',
         condition: {
           type: 'poison',
           duration: 2,
           stacks: 2,
-          title: 'Icor de Jade',
+          title: 'Icor del Pantano',
         },
       },
       rewards: {
@@ -6451,50 +6614,50 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
         crystals: 55,
         item: {
           id: 'ing_carne_aurea',
-          name: 'Carne Áurea',
+          name: 'Lingote Orgánico Áureo',
           rarity: 'SSR',
           count: 1,
           icon: '/assets/items/ing_carne_aurea.webp',
-          description: 'Corte de la fauna dorada de la bóveda de Midas. Útil en cocina de monstruos y venta en tienda.',
+          description: 'Núcleo dorado extraído de un Escudero Gólem de Turba. Útil en cocina y tienda.',
         },
       },
     },
     murcielago_carmesi: {
       id: 'murcielago_carmesi',
       missionId: 'midas_dungeon_easy_insectos',
-      name: 'Murciélago Carmesí',
-      title: 'Semiboss • Aliento Drenante',
-      chamberName: 'Galería de las Alfombras de Midas',
+      name: 'Centinela Gólem del Pantano',
+      title: 'Semiboss • Alabarda Drenante',
+      chamberName: 'Galería del Pantano de Midas',
       chamberNumber: 3,
-      spriteUrl: '/assets/combat/murcielago_carmesi_idle.webp',
-      attackSpriteUrl: '/assets/combat/murcielago_carmesi_attack.webp',
-      hurtSpriteUrl: '/assets/combat/murcielago_carmesi_hurt.webp',
-      thumbUrl: '/assets/portraits/murcielago_carmesi_thumb.webp',
+      spriteUrl: '/assets/combat/golem_pantano_centinela_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_pantano_centinela_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_pantano_centinela_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_pantano_centinela_thumb.webp',
       maxHp: 96,
-      width: 268,
-      height: 186,
-      scaleClass: 'w-[268px] h-[186px]',
+      width: 214,
+      height: 220,
+      scaleClass: 'w-[214px] h-[220px]',
       isBoss: false,
       isSemiboss: true,
       normalSkill: {
-        name: 'Ala de Terciopelo',
-        desc: 'Golpea con el borde de su alfombra voladora.',
+        name: 'Tajo de Alabarda Real',
+        desc: 'Golpea con el filo dorado de su alabarda de centinela.',
         damage: [11, 16],
         vfx: 'crimson_claw',
         sfx: 'slash',
         dndDamageType: 'slashing',
       },
       specialSkill: {
-        name: 'Aliento Drenante',
-        desc: 'Exhala una bruma carmesí que envenena y roba 1 orbe de definitiva al inicio de cada turno.',
+        name: 'Vaho Drenante de Alabarda',
+        desc: 'Libera una bruma carmesí desde el núcleo de su armadura que envenena y roba 1 orbe de definitiva al inicio de cada turno.',
         damage: [12, 17],
         vfx: 'void_miasma',
         sfx: 'slime',
         dndDamageType: 'poison',
       },
       ultimateSkill: {
-        name: 'Eco de la Alfombra',
-        desc: 'Su aliento se espesa: veneno acumulado y drenaje de orbes más agresivo.',
+        name: 'Juicio del Centinela Carmesí',
+        desc: 'Su niebla se espesa: veneno acumulado y drenaje de orbes más agresivo.',
         damage: 20,
         dndDamageType: 'poison',
       },
@@ -6503,11 +6666,11 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
         crystals: 70,
         item: {
           id: 'ala_carmesi',
-          name: 'Ala de Alfombra Carmesí',
+          name: 'Insignia del Centinela Carmesí',
           rarity: 'SSR',
           count: 1,
-          icon: '/assets/portraits/murcielago_carmesi_thumb.webp',
-          description: 'Jirón de la alfombra voladora que sirve de alas al Murciélago Carmesí.',
+          icon: '/assets/portraits/golem_pantano_centinela_thumb.webp',
+          description: 'Hombrera dorada sellada con esporas carmesíes del Centinela Gólem del Pantano.',
         },
       },
     },
@@ -6649,7 +6812,79 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
           count: 1,
           icon: '/assets/combat/mimico_cofre_normal.webp',
           description:
-            'Cofre dorado sellado que la Viuda Enjoyada custodiaba en la Bóveda Maldita de Midas. Aún palpita con codicia contenida.',
+            'Cofre dorado sellado tras derrotar al Caballero de los Pantanos en la Bóveda Maldita de Midas. Aún palpita con codicia contenida.',
+        },
+      },
+    },
+    caballero_pantano_boss: {
+      id: 'caballero_pantano_boss',
+      missionId: 'midas_dungeon_boss_mimico',
+      name: 'Caballero de los Pantanos',
+      title: 'Jefe del Capítulo I • Armadura de las Ponzoñas',
+      chamberName: 'Bóveda Envenenada de Midas',
+      chamberNumber: 1,
+      spriteUrl: '/assets/combat/swamp_caballero_boss_idle.webp',
+      attackSpriteUrl: '/assets/combat/swamp_caballero_boss_attack.webp',
+      skillSpriteUrl: '/assets/combat/swamp_caballero_boss_skill.webp',
+      hurtSpriteUrl: '/assets/combat/swamp_caballero_boss_hurt.webp',
+      thumbUrl: '/assets/portraits/swamp_caballero_boss_thumb.webp',
+      maxHp: 800,
+      width: 210,
+      height: 210,
+      scaleClass: 'w-[210px] h-[210px]',
+      isBoss: true,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Guadaña de Ponzoña Áurea',
+        desc: 'Taja con su guja pantanosa impregnada en el veneno del Segador y del Escudero Gólem, inoculando ponzoña acumulable.',
+        damage: [18, 25],
+        vfx: 'crimson_claw',
+        sfx: 'slash',
+        dndDamageType: 'poison',
+        condition: {
+          type: 'poison',
+          duration: 3,
+          stacks: 2,
+          title: 'Veneno Áureo y Jade',
+        },
+      },
+      specialSkill: {
+        name: 'Esporas Lodosas y Toxina Zarza',
+        desc: 'Desata orbes de esporas ácidas y veneno del Alquimista y el Lancero del Pantano (+2 cargas permanentes de veneno y debilita el ataque).',
+        damage: [21, 29],
+        vfx: 'void_miasma',
+        sfx: 'slime',
+        dndDamageType: 'poison',
+        condition: {
+          type: 'atk_down',
+          duration: 2,
+          stacks: 1,
+          title: 'Esporas del Pantano',
+        },
+      },
+      ultimateSkill: {
+        name: '¡Convergencia de Todos los Venenos!',
+        desc: 'Canaliza todas las toxinas de su guardia gólem del Pantano —Espadachín, Alquimista, Lancero, Segador, Escudero y Centinela— en un diluvio corrosivo.',
+        damage: 38,
+        dndDamageType: 'poison',
+        condition: {
+          type: 'poison',
+          duration: 4,
+          stacks: 3,
+          title: 'Plaga Suprema del Pantano',
+        },
+      },
+      rewards: {
+        gold: 12000,
+        crystals: 350,
+        item: {
+          id: 'cofre_maldito_mimico',
+          name: 'Cofre Maldito',
+          rarity: 'SSR',
+          count: 1,
+          icon: '/assets/combat/mimico_cofre_normal.webp',
+          description:
+            'Cofre dorado sellado tras derrotar al Caballero de los Pantanos en la Bóveda Maldita de Midas. Aún palpita con codicia contenida.',
         },
       },
     },
@@ -6784,31 +7019,31 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
     ciervo_tundra: {
       id: 'ciervo_tundra',
       missionId: 'midas_dungeon_n2_c1_kobolds_alados',
-      name: 'Ciervo de Escarcha',
-      title: 'Guardián de la Tundra • Congela la Huida',
+      name: 'Jarl Gólem Glacial',
+      title: 'Comandante Nórdico • Congela la Huida',
       chamberName: 'Galería de Escarcha',
       chamberNumber: 2,
-      spriteUrl: '/assets/combat/tundra_ciervo_idle.webp',
-      attackSpriteUrl: '/assets/combat/tundra_ciervo_attack.webp',
-      hurtSpriteUrl: '/assets/combat/tundra_ciervo_hurt.webp',
-      thumbUrl: '/assets/portraits/tundra_ciervo_thumb.webp',
+      spriteUrl: '/assets/combat/golem_vikingo_jarl_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_vikingo_jarl_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_vikingo_jarl_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_vikingo_jarl_thumb.webp',
       maxHp: 64,
-      width: 152,
-      height: 152,
-      scaleClass: 'w-[152px] h-[152px]',
+      width: 200,
+      height: 212,
+      scaleClass: 'w-[200px] h-[212px]',
       isBoss: false,
       isSemiboss: false,
       normalSkill: {
-        name: 'Cornamenta de Cristal',
-        desc: 'Embiste con una cornamenta de hielo que astilla el aire.',
+        name: 'Hacha Astada de Cristal',
+        desc: 'Embiste con su alabarda rúnica y yelmo cornudo de hielo que astilla el aire.',
         damage: [14, 20],
         vfx: 'frost_blizzard',
         sfx: 'attack',
         dndDamageType: 'cold',
       },
       specialSkill: {
-        name: 'Pisotón Glacial',
-        desc: 'Clava las pezuñas y levanta una onda de escarcha.',
+        name: 'Pisotón del Jarl Glacial',
+        desc: 'Golpea el suelo con su placa nórdica y levanta una onda de escarcha.',
         damage: [16, 23],
         vfx: 'frost_blizzard',
         sfx: 'slash',
@@ -6821,8 +7056,8 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
         },
       },
       ultimateSkill: {
-        name: 'Bramido del Invierno',
-        desc: 'Su bramido hiela la salida: nadie abandona la ventisca.',
+        name: 'Mandato del Invierno',
+        desc: 'Su grito nórdico hiela la salida: nadie abandona la ventisca.',
         damage: 32,
         dndDamageType: 'cold',
       },
@@ -6831,11 +7066,11 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
         crystals: 40,
         item: {
           id: 'escama_draconica_roja',
-          name: 'Escama Dracónica Roja',
+          name: 'Placa Rúnica Glacial',
           rarity: 'SR',
           count: 1,
-          icon: '/assets/portraits/kobold_escudo_rojo_thumb.webp',
-          description: 'Reliquia de la Tundra de Escarcha: astilla de la cornamenta de un ciervo glacial.',
+          icon: '/assets/portraits/golem_vikingo_jarl_thumb.webp',
+          description: 'Reliquia de la Tundra de Escarcha: placa dorada tallada con runas heladas de un Jarl Gólem.',
         },
       },
     },
@@ -6866,7 +7101,7 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
       },
       specialSkill: {
         name: 'Llamada de la Ventisca',
-        desc: 'Golpea con la lanza y convoca a la fiera de la Tundra cuyas cargas de escarcha arrastra el héroe.',
+        desc: 'Golpea con la lanza y convoca al soldado gólem de la Tundra cuyas cargas de escarcha arrastra el héroe.',
         damage: [18, 25],
         vfx: 'frost_blizzard',
         sfx: 'roar',
@@ -6906,31 +7141,31 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
     lobo_tundra: {
       id: 'lobo_tundra',
       missionId: 'midas_dungeon_n2_c1_kobolds_alados',
-      name: 'Lobo de Tundra',
-      title: 'Cazador Gélido • Congelación Acumulable',
+      name: 'Berserker Gólem de Tundra',
+      title: 'Guerrero Nórdico • Escarcha Acumulable',
       chamberName: 'Galería de Escarcha',
       chamberNumber: 2,
-      spriteUrl: '/assets/combat/tundra_lobo_idle.webp',
-      attackSpriteUrl: '/assets/combat/tundra_lobo_attack.webp',
-      hurtSpriteUrl: '/assets/combat/tundra_lobo_hurt.webp',
-      thumbUrl: '/assets/portraits/tundra_lobo_thumb.webp',
+      spriteUrl: '/assets/combat/golem_vikingo_berserker_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_vikingo_berserker_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_vikingo_berserker_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_vikingo_berserker_thumb.webp',
       maxHp: 56,
-      width: 150,
-      height: 150,
-      scaleClass: 'w-[150px] h-[150px]',
+      width: 192,
+      height: 206,
+      scaleClass: 'w-[192px] h-[206px]',
       isBoss: false,
       isSemiboss: false,
       normalSkill: {
-        name: 'Zarpazo de Escarcha',
-        desc: 'Desgarra con garras cubiertas de hielo y clava una carga de congelación en la barra de vida del héroe.',
+        name: 'Hachazo de Escarcha',
+        desc: 'Desgarra con hachas dobles cubiertas de hielo y clava una carga de congelación en la barra de vida del héroe.',
         damage: [13, 19],
         vfx: 'frost_blizzard',
         sfx: 'slash',
         dndDamageType: 'cold',
       },
       specialSkill: {
-        name: 'Aullido Glacial',
-        desc: 'Su aullido hiela el aire y acumula escarcha sobre el héroe hasta congelarlo.',
+        name: 'Bramido del Berserker',
+        desc: 'Su grito hiela el aire y acumula escarcha sobre el héroe hasta congelarlo.',
         damage: [17, 24],
         vfx: 'frost_blizzard',
         sfx: 'necrotic',
@@ -6939,19 +7174,19 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
           type: 'chill',
           duration: 2,
           stacks: 1,
-          title: 'Escarcha Aullante',
+          title: 'Escarcha Nórdica',
         },
       },
       ultimateSkill: {
-        name: 'Mordisco del Invierno',
-        desc: 'Salta a la yugular con colmillos de hielo negro.',
+        name: 'Furia del Invierno Áureo',
+        desc: 'Salta en un doble tajo con hachas de hielo negro.',
         damage: 34,
         dndDamageType: 'cold',
         condition: {
           type: 'chill',
           duration: 2,
           stacks: 1,
-          title: 'Colmillos de Escarcha',
+          title: 'Filos de Escarcha',
         },
       },
       rewards: {
@@ -6959,41 +7194,41 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
         crystals: 40,
         item: {
           id: 'escama_draconica_roja',
-          name: 'Escama Dracónica Roja',
+          name: 'Placa Rúnica Glacial',
           rarity: 'SR',
           count: 1,
-          icon: '/assets/portraits/kobold_escudo_rojo_thumb.webp',
-          description: 'Trofeo de la Tundra de Escarcha: pelaje rígido de un lobo que caza entre ventiscas.',
+          icon: '/assets/portraits/golem_vikingo_berserker_thumb.webp',
+          description: 'Trofeo de la Tundra de Escarcha: hombrera áurea con runas de un Berserker Gólem nórdico.',
         },
       },
     },
     zorro_tundra: {
       id: 'zorro_tundra',
       missionId: 'midas_dungeon_n2_c1_kobolds_alados',
-      name: 'Zorro de Tundra',
-      title: 'Embaucador Gélido • Congela el Inventario',
+      name: 'Saqueador Gólem de Escarcha',
+      title: 'Corsario Nórdico • Congela Objetos',
       chamberName: 'Galería de Escarcha',
       chamberNumber: 2,
-      spriteUrl: '/assets/combat/tundra_zorro_idle.webp',
-      attackSpriteUrl: '/assets/combat/tundra_zorro_attack.webp',
-      hurtSpriteUrl: '/assets/combat/tundra_zorro_hurt.webp',
-      thumbUrl: '/assets/portraits/tundra_zorro_thumb.webp',
+      spriteUrl: '/assets/combat/golem_vikingo_saqueador_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_vikingo_saqueador_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_vikingo_saqueador_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_vikingo_saqueador_thumb.webp',
       maxHp: 44,
-      width: 138,
-      height: 138,
-      scaleClass: 'w-[138px] h-[138px]',
+      width: 186,
+      height: 204,
+      scaleClass: 'w-[186px] h-[204px]',
       isBoss: false,
       isSemiboss: false,
       normalSkill: {
-        name: 'Mordisco del Ventisquero',
-        desc: 'Se cuela por el flanco y muerde con colmillos escarchados.',
+        name: 'Tajo del Saqueador',
+        desc: 'Se cuela por el flanco y ataca con hacha y puñal rúnico escarchado.',
         damage: [11, 16],
         vfx: 'frost_blizzard',
         sfx: 'slash',
         dndDamageType: 'cold',
       },
       specialSkill: {
-        name: 'Trampa de Escarcha',
+        name: 'Trampa Rúnica de Escarcha',
         desc: 'Congela el aire alrededor de tus cartas para helarte los objetos.',
         damage: [14, 20],
         vfx: 'frost_blizzard',
@@ -7007,8 +7242,8 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
         },
       },
       ultimateSkill: {
-        name: 'Danza de Copos',
-        desc: 'Se multiplica en espejismos helados y desgarra sin dejar rastro.',
+        name: 'Danza de Hachas Heladas',
+        desc: 'Se multiplica en espejismos helados y taja sin dejar rastro.',
         damage: 29,
         dndDamageType: 'cold',
       },
@@ -7017,42 +7252,42 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
         crystals: 40,
         item: {
           id: 'escama_draconica_roja',
-          name: 'Escama Dracónica Roja',
+          name: 'Placa Rúnica Glacial',
           rarity: 'SR',
           count: 1,
-          icon: '/assets/portraits/kobold_escudo_rojo_thumb.webp',
-          description: 'Reliquia de la Tundra de Escarcha: cola de zorro endurecida por la ventisca.',
+          icon: '/assets/portraits/golem_vikingo_saqueador_thumb.webp',
+          description: 'Reliquia de la Tundra de Escarcha: brazalete rúnico endurecido por la ventisca.',
         },
       },
     },
     conejo_tundra: {
       id: 'conejo_tundra',
       missionId: 'midas_dungeon_n2_c1_kobolds_alados',
-      name: 'Conejo de Escarcha',
-      title: 'Guardián de Hielo • Congela Orbes de Definitiva',
+      name: 'Escudero Gólem Nórdico',
+      title: 'Guardia de Escarcha • Congela Orbes',
       chamberName: 'Galería de Escarcha',
       chamberNumber: 2,
-      spriteUrl: '/assets/combat/tundra_conejo_idle.webp',
-      attackSpriteUrl: '/assets/combat/tundra_conejo_attack.webp',
-      hurtSpriteUrl: '/assets/combat/tundra_conejo_hurt.webp',
-      thumbUrl: '/assets/portraits/tundra_conejo_thumb.webp',
+      spriteUrl: '/assets/combat/golem_vikingo_escudero_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_vikingo_escudero_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_vikingo_escudero_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_vikingo_escudero_thumb.webp',
       maxHp: 38,
-      width: 124,
-      height: 124,
-      scaleClass: 'w-[124px] h-[124px]',
+      width: 184,
+      height: 202,
+      scaleClass: 'w-[184px] h-[202px]',
       isBoss: false,
       isSemiboss: false,
       normalSkill: {
-        name: 'Patada de Cristal',
-        desc: 'Cocea con patas envueltas en hielo cristalino.',
+        name: 'Golpe de Escudo Helado',
+        desc: 'Embiste con un escudo redondo nórdico envuelto en hielo cristalino.',
         damage: [10, 15],
         vfx: 'frost_blizzard',
         sfx: 'attack',
         dndDamageType: 'cold',
       },
       specialSkill: {
-        name: 'Aliento de Ventisca',
-        desc: 'Exhala una nube de escarcha que ralentiza al héroe.',
+        name: 'Soplo de Ventisca',
+        desc: 'Proyecta una nube de escarcha desde su runa que ralentiza al héroe.',
         damage: [13, 18],
         vfx: 'frost_blizzard',
         sfx: 'necrotic',
@@ -7066,7 +7301,7 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
       },
       ultimateSkill: {
         name: 'Cristal de Definitiva',
-        desc: 'Concentra la ventisca y congela la energía definitiva del héroe.',
+        desc: 'Concentra la ventisca en su escudo y congela la energía definitiva del héroe.',
         damage: 26,
         dndDamageType: 'cold',
       },
@@ -7075,11 +7310,1122 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
         crystals: 35,
         item: {
           id: 'escama_draconica_roja',
-          name: 'Escama Dracónica Roja',
+          name: 'Placa Rúnica Glacial',
           rarity: 'SR',
           count: 1,
-          icon: '/assets/portraits/kobold_escudo_rojo_thumb.webp',
-          description: 'Reliquia de la Tundra de Escarcha: astillas de hielo de los cuernos de un conejo de escarcha.',
+          icon: '/assets/portraits/golem_vikingo_escudero_thumb.webp',
+          description: 'Reliquia de la Tundra de Escarcha: remache helado del escudo de un Escudero Gólem Nórdico.',
+        },
+      },
+    },
+    leon_savana: {
+      id: 'leon_savana',
+      missionId: 'midas_dungeon_n2_c2_escudos_dragon',
+      name: 'Guerrero Medjay Áureo',
+      title: 'Guardia del Faraón • Khopesh Incandescente',
+      chamberName: 'Galería Solar de Midas',
+      chamberNumber: 3,
+      spriteUrl: '/assets/combat/golem_egipcio_medjay_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_egipcio_medjay_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_egipcio_medjay_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_egipcio_medjay_thumb.webp',
+      maxHp: 68,
+      width: 188,
+      height: 204,
+      scaleClass: 'w-[188px] h-[204px]',
+      isBoss: false,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Tajo de Khopesh Incandescente',
+        desc: 'Desgarra con su hoja curva al rojo vivo aplicando 1 carga de fuego al héroe.',
+        damage: [15, 22],
+        vfx: 'crimson_claw',
+        sfx: 'slash',
+        dndDamageType: 'fire',
+        condition: {
+          type: 'burn',
+          duration: 2,
+          stacks: 1,
+          title: 'Filo de Brasa',
+        },
+      },
+      specialSkill: {
+        name: 'Grito Solar Incendiario',
+        desc: 'Alza su khopesh incendiando la arena: ni él ni sus aliados pueden ser aturdidos mientras arda el suelo, y mete 1 carga de fuego.',
+        damage: [16, 23],
+        vfx: 'crimson_claw',
+        sfx: 'fire',
+        dndDamageType: 'fire',
+        condition: {
+          type: 'burn',
+          duration: 2,
+          stacks: 1,
+          title: 'Fuego del Faraón',
+        },
+      },
+      ultimateSkill: {
+        name: 'Tormenta Solar del Khopesh',
+        desc: 'Desata un clamor solar que prende toda la arena (inmunidad a aturdimiento) e inflige llamas con carga de fuego.',
+        damage: 32,
+        dndDamageType: 'fire',
+        condition: {
+          type: 'burn',
+          duration: 3,
+          stacks: 2,
+          title: 'Llamarada Solar',
+        },
+      },
+      rewards: {
+        gold: 2600,
+        crystals: 60,
+        item: {
+          id: 'escama_draconica_roja',
+          name: 'Escarabajo Solar de Oro',
+          rarity: 'SR',
+          count: 2,
+          icon: '/assets/portraits/golem_egipcio_medjay_thumb.webp',
+          description: 'Reliquia ardiente recogida tras derrotar a un Guerrero Medjay Áureo.',
+        },
+      },
+    },
+    rinoceronte_savana: {
+      id: 'rinoceronte_savana',
+      missionId: 'midas_dungeon_n2_c2_escudos_dragon',
+      name: 'Vanguardia Horus de Oro',
+      title: 'Escudero Solar • Lanza y Égida del Faraón',
+      chamberName: 'Galería Solar de Midas',
+      chamberNumber: 3,
+      spriteUrl: '/assets/combat/golem_egipcio_horus_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_egipcio_horus_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_egipcio_horus_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_egipcio_horus_thumb.webp',
+      maxHp: 84,
+      width: 194,
+      height: 208,
+      scaleClass: 'w-[194px] h-[208px]',
+      isBoss: false,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Estocada de Lanza Solar',
+        desc: 'Embiste con su lanza ardiente aplicando 1 carga de fuego.',
+        damage: [16, 24],
+        vfx: 'crimson_claw',
+        sfx: 'attack',
+        dndDamageType: 'fire',
+        condition: {
+          type: 'burn',
+          duration: 2,
+          stacks: 1,
+          title: 'Lanza Abrasadora',
+        },
+      },
+      specialSkill: {
+        name: 'Carga de Égida y Oro',
+        desc: 'Su gran escudo egipcio impacta como un ariete, quiebra la guardia y mete 1 carga de fuego.',
+        damage: [19, 27],
+        vfx: 'earth_titan',
+        sfx: 'attack',
+        dndDamageType: 'piercing',
+        condition: {
+          type: 'def_break',
+          duration: 2,
+          stacks: 1,
+          title: 'Armadura Quebrada',
+        },
+      },
+      ultimateSkill: {
+        name: 'Estampida de Horus Solar',
+        desc: 'Acelera en línea recta dejando chispas incandescentes y metiendo 1 carga de fuego.',
+        damage: 36,
+        dndDamageType: 'fire',
+        condition: {
+          type: 'burn',
+          duration: 3,
+          stacks: 2,
+          title: 'Impacto Incandescente',
+        },
+      },
+      rewards: {
+        gold: 2900,
+        crystals: 65,
+        item: {
+          id: 'escama_draconica_roja',
+          name: 'Escarabajo Solar de Oro',
+          rarity: 'SR',
+          count: 2,
+          icon: '/assets/portraits/golem_egipcio_horus_thumb.webp',
+          description: 'Esquirla fundida de la égida de un Vanguardia Horus de Oro.',
+        },
+      },
+    },
+    elefante_savana: {
+      id: 'elefante_savana',
+      missionId: 'midas_dungeon_n2_c2_escudos_dragon',
+      name: 'Coloso Solar del Faraón',
+      title: 'Semiboss • Cetro y Fuego Real',
+      chamberName: 'Galería Solar de Midas',
+      chamberNumber: 3,
+      spriteUrl: '/assets/combat/golem_egipcio_coloso_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_egipcio_coloso_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_egipcio_coloso_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_egipcio_coloso_thumb.webp',
+      maxHp: 104,
+      width: 214,
+      height: 220,
+      scaleClass: 'w-[214px] h-[220px]',
+      isBoss: false,
+      isSemiboss: true,
+      normalSkill: {
+        name: 'Golpe de Cetro Real',
+        desc: 'Descarga su cetro incandescente con violencia e inflige 1 carga de fuego.',
+        damage: [18, 26],
+        vfx: 'earth_titan',
+        sfx: 'attack',
+        dndDamageType: 'fire',
+        condition: {
+          type: 'burn',
+          duration: 2,
+          stacks: 1,
+          title: 'Cetro Abrasador',
+        },
+      },
+      specialSkill: {
+        name: 'Llamarada del Cetro Solar',
+        desc: 'Desata un haz abrasador de fuego desde su cetro dorado e inflige 1 carga de fuego.',
+        damage: [21, 29],
+        vfx: 'crimson_claw',
+        sfx: 'fire',
+        dndDamageType: 'fire',
+        condition: {
+          type: 'burn',
+          duration: 2,
+          stacks: 1,
+          title: 'Fuego del Faraón',
+        },
+      },
+      ultimateSkill: {
+        name: 'Torrente Solar del Coloso',
+        desc: 'Lanza un rayo continuo de fuego real bañando la sala en llamas e infligiendo 1 carga de fuego.',
+        damage: 40,
+        dndDamageType: 'fire',
+        condition: {
+          type: 'burn',
+          duration: 3,
+          stacks: 2,
+          title: 'Fuego del Coloso',
+        },
+      },
+      rewards: {
+        gold: 3300,
+        crystals: 75,
+        item: {
+          id: 'escama_draconica_roja',
+          name: 'Escarabajo Solar de Oro',
+          rarity: 'SR',
+          count: 2,
+          icon: '/assets/portraits/golem_egipcio_coloso_thumb.webp',
+          description: 'Joya solar abrasada del cetro del Coloso Solar del Faraón.',
+        },
+      },
+    },
+    caballero_savana_boss: {
+      id: 'caballero_savana_boss',
+      missionId: 'midas_dungeon_boss_savana',
+      name: 'Caballero Solar de Savana',
+      title: 'Jefe del Capítulo III • Khopesh del Sol Ardiente',
+      chamberName: 'Sagrario Solar de Midas',
+      chamberNumber: 3,
+      spriteUrl: '/assets/combat/savana_caballero_boss_idle.webp',
+      attackSpriteUrl: '/assets/combat/savana_caballero_boss_attack.webp',
+      skillSpriteUrl: '/assets/combat/savana_caballero_boss_visor.webp',
+      hurtSpriteUrl: '/assets/combat/savana_caballero_boss_hurt.webp',
+      thumbUrl: '/assets/portraits/savana_caballero_boss_thumb.webp',
+      maxHp: 880,
+      width: 210,
+      height: 210,
+      scaleClass: 'w-[210px] h-[210px]',
+      isBoss: true,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Orbes Solares',
+        desc: 'Canaliza magia de fuego en la palma y dispara ráfagas de bolas de fuego hacia el héroe.',
+        damage: [22, 30],
+        vfx: 'crimson_claw',
+        sfx: 'fire',
+        dndDamageType: 'fire',
+        condition: {
+          type: 'burn',
+          duration: 2,
+          stacks: 1,
+          title: 'Llama Solar',
+        },
+      },
+      specialSkill: {
+        name: 'Rayo Ígneo del Visor',
+        desc: 'Concentra magia solar en su yelmo egipcio para disparar un rayo de fuego incandescente por el visor.',
+        damage: [25, 34],
+        vfx: 'gorgon_lightning',
+        sfx: 'laser',
+        dndDamageType: 'fire',
+        condition: {
+          type: 'burn',
+          duration: 2,
+          stacks: 1,
+          title: 'Calcinación del Visor',
+        },
+      },
+      ultimateSkill: {
+        name: 'Khopesh de Fuego Verde',
+        desc: 'Imbuye su khopesh real en llamas esmeralda de fuego alquímico y lanza dos tajos devastadores.',
+        damage: 36,
+        dndDamageType: 'fire',
+        condition: {
+          type: 'burn',
+          duration: 3,
+          stacks: 2,
+          title: 'Fuego Esmeralda',
+        },
+      },
+      rewards: {
+        gold: 22000,
+        crystals: 520,
+        item: {
+          id: 'khopesh_solar_savana',
+          name: 'Khopesh Solar de Savana',
+          rarity: 'SSR',
+          count: 1,
+          icon: '/assets/portraits/savana_caballero_boss_thumb.webp',
+          description: 'Hoja curva dorada del Caballero Solar de Savana; aún arde con magia de fuego verde y oro líquido.',
+        },
+      },
+    },
+    gorila_jungla: {
+      id: 'gorila_jungla',
+      missionId: 'midas_dungeon_n2_c2b_jungla_trueno',
+      name: 'Coloso Maya Tiranosaurio',
+      title: 'Titán del Templo • Maza de Trueno',
+      chamberName: 'Senda del Templo Maya',
+      chamberNumber: 4,
+      spriteUrl: '/assets/combat/golem_maya_trex_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_maya_trex_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_maya_trex_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_maya_trex_thumb.webp',
+      maxHp: 112,
+      width: 214,
+      height: 220,
+      scaleClass: 'w-[214px] h-[220px]',
+      isBoss: false,
+      isSemiboss: true,
+      normalSkill: {
+        name: 'Machaque Sísmico de Trueno',
+        desc: 'Golpea con su maza acorazada liberando una onda de trueno y 1 Carga de Trueno.',
+        damage: [20, 28],
+        vfx: 'earth_titan',
+        sfx: 'attack',
+        dndDamageType: 'thunder',
+        condition: {
+          type: 'shock',
+          duration: 2,
+          stacks: 1,
+          title: 'Maza Eléctrica',
+        },
+      },
+      specialSkill: {
+        name: 'Rugido de la Tronada Maya',
+        desc: 'Estremece el templo desatando un estallido sónico con arcos eléctricos y 1 Carga de Trueno.',
+        damage: [22, 31],
+        vfx: 'gorgon_lightning',
+        sfx: 'laser',
+        dndDamageType: 'thunder',
+        condition: {
+          type: 'def_break',
+          duration: 2,
+          stacks: 1,
+          title: 'Aturdimiento Sónico',
+        },
+      },
+      ultimateSkill: {
+        name: 'Cataclismo del Tiranosaurio Áureo',
+        desc: 'Descarga todo el poder de la tormenta en un golpe aplastante que suma Carga de Trueno.',
+        damage: 42,
+        dndDamageType: 'lightning',
+        condition: {
+          type: 'stun',
+          duration: 1,
+          stacks: 1,
+          title: 'Choque Tormentoso',
+        },
+      },
+      rewards: {
+        gold: 3500,
+        crystals: 80,
+        item: {
+          id: 'gema_trueno_aurea',
+          name: 'Gema de Trueno Áurea',
+          rarity: 'SR',
+          count: 2,
+          icon: '/assets/portraits/golem_maya_trex_thumb.webp',
+          description: 'Jade cargado de estática arrancado de la maza de un Coloso Maya Tiranosaurio.',
+        },
+      },
+    },
+    tigre_jungla: {
+      id: 'tigre_jungla',
+      missionId: 'midas_dungeon_n2_c2b_jungla_trueno',
+      name: 'Guerrero Maya Emplumado',
+      title: 'Campeón de Jade • Macuahuitl de Rayo',
+      chamberName: 'Senda del Templo Maya',
+      chamberNumber: 4,
+      spriteUrl: '/assets/combat/golem_maya_jaguar_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_maya_jaguar_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_maya_jaguar_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_maya_jaguar_thumb.webp',
+      maxHp: 82,
+      width: 190,
+      height: 206,
+      scaleClass: 'w-[190px] h-[206px]',
+      isBoss: false,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Tajo de Macuahuitl Voltáico',
+        desc: 'Desgarra velozmente con su macuahuitl crepitante y aplica 1 Carga de Trueno.',
+        damage: [18, 25],
+        vfx: 'gorgon_lightning',
+        sfx: 'slash',
+        dndDamageType: 'lightning',
+        condition: {
+          type: 'shock',
+          duration: 2,
+          stacks: 1,
+          title: 'Filo Voltáico',
+        },
+      },
+      specialSkill: {
+        name: 'Embestida del Relámpago',
+        desc: 'Se abalanza envuelto en arcos eléctricos del templo e inflige 1 Carga de Trueno.',
+        damage: [21, 28],
+        vfx: 'gorgon_lightning',
+        sfx: 'laser',
+        dndDamageType: 'lightning',
+        condition: {
+          type: 'shock',
+          duration: 2,
+          stacks: 1,
+          title: 'Descarga del Templo',
+        },
+      },
+      ultimateSkill: {
+        name: 'Frenesí de Cien Rayos',
+        desc: 'Encadena tajos eléctricos fulminantes sobre el héroe y añade Carga de Trueno.',
+        damage: 38,
+        dndDamageType: 'lightning',
+        condition: {
+          type: 'shock',
+          duration: 3,
+          stacks: 2,
+          title: 'Sobrecarga Maya',
+        },
+      },
+      rewards: {
+        gold: 3000,
+        crystals: 68,
+        item: {
+          id: 'gema_trueno_aurea',
+          name: 'Gema de Trueno Áurea',
+          rarity: 'SR',
+          count: 2,
+          icon: '/assets/portraits/golem_maya_jaguar_thumb.webp',
+          description: 'Cristal chispeante recogido tras derrotar a un Guerrero Maya Emplumado.',
+        },
+      },
+    },
+    pantera_jungla: {
+      id: 'pantera_jungla',
+      missionId: 'midas_dungeon_n2_c2b_jungla_trueno',
+      name: 'Acechador Gólem Raptor',
+      title: 'Guerrero Saurio Maya • Garras Eléctricas',
+      chamberName: 'Senda del Templo Maya',
+      chamberNumber: 4,
+      spriteUrl: '/assets/combat/golem_maya_raptor_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_maya_raptor_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_maya_raptor_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_maya_raptor_thumb.webp',
+      maxHp: 78,
+      width: 186,
+      height: 204,
+      scaleClass: 'w-[186px] h-[204px]',
+      isBoss: false,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Hoja Raptor Eléctrica',
+        desc: 'Corta desde la espesura dejando arcos de voltaje y 1 Carga de Trueno.',
+        damage: [18, 26],
+        vfx: 'gorgon_lightning',
+        sfx: 'slash',
+        dndDamageType: 'lightning',
+        condition: {
+          type: 'shock',
+          duration: 2,
+          stacks: 1,
+          title: 'Chispa Sauria',
+        },
+      },
+      specialSkill: {
+        name: 'Golpe Relámpago del Raptor',
+        desc: 'Desata un rayo desde sus hojas duales debilitando las defensas y añadiendo 1 Carga de Trueno.',
+        damage: [20, 29],
+        vfx: 'gorgon_lightning',
+        sfx: 'laser',
+        dndDamageType: 'lightning',
+        condition: {
+          type: 'def_break',
+          duration: 2,
+          stacks: 1,
+          title: 'Guardia Ionizada',
+        },
+      },
+      ultimateSkill: {
+        name: 'Acecho de la Tormenta Sauria',
+        desc: 'Fulmina al héroe con un relámpago de alta tensión entre las ruinas.',
+        damage: 37,
+        dndDamageType: 'lightning',
+        condition: {
+          type: 'shock',
+          duration: 3,
+          stacks: 2,
+          title: 'Estallido Umbrío',
+        },
+      },
+      rewards: {
+        gold: 2950,
+        crystals: 68,
+        item: {
+          id: 'gema_trueno_aurea',
+          name: 'Gema de Trueno Áurea',
+          rarity: 'SR',
+          count: 2,
+          icon: '/assets/portraits/golem_maya_raptor_thumb.webp',
+          description: 'Zafiro electrificado del yelmo de un Acechador Gólem Raptor.',
+        },
+      },
+    },
+    cocodrilo_jungla: {
+      id: 'cocodrilo_jungla',
+      missionId: 'midas_dungeon_n2_c2b_jungla_trueno',
+      name: 'Lancero Saurio Triceratops',
+      title: 'Guardia Cornudo Maya • Lanza Voltaica',
+      chamberName: 'Senda del Templo Maya',
+      chamberNumber: 4,
+      spriteUrl: '/assets/combat/golem_maya_triceratops_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_maya_triceratops_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_maya_triceratops_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_maya_triceratops_thumb.webp',
+      maxHp: 96,
+      width: 196,
+      height: 208,
+      scaleClass: 'w-[196px] h-[208px]',
+      isBoss: false,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Lanza de Alto Voltaje',
+        desc: 'Atraviesa al héroe con su lanza eléctrica aplicando 1 Carga de Trueno.',
+        damage: [19, 27],
+        vfx: 'gorgon_lightning',
+        sfx: 'attack',
+        dndDamageType: 'piercing',
+        condition: {
+          type: 'shock',
+          duration: 2,
+          stacks: 1,
+          title: 'Estocada Voltaica',
+        },
+      },
+      specialSkill: {
+        name: 'Descarga de Escudo Cornudo',
+        desc: 'Embiste con su yelmo triceratops liberando un pulso de trueno y 1 Carga de Trueno.',
+        damage: [21, 29],
+        vfx: 'gorgon_lightning',
+        sfx: 'laser',
+        dndDamageType: 'thunder',
+        condition: {
+          type: 'shock',
+          duration: 2,
+          stacks: 1,
+          title: 'Pulso de Cresta',
+        },
+      },
+      ultimateSkill: {
+        name: 'Maelstrom del Templo Eléctrico',
+        desc: 'Descarga toda la energía de su lanza y coraza áurea causando daño masivo de rayo.',
+        damage: 40,
+        dndDamageType: 'lightning',
+        condition: {
+          type: 'def_break',
+          duration: 2,
+          stacks: 1,
+          title: 'Placa Electrizada',
+        },
+      },
+      rewards: {
+        gold: 3250,
+        crystals: 74,
+        item: {
+          id: 'gema_trueno_aurea',
+          name: 'Gema de Trueno Áurea',
+          rarity: 'SR',
+          count: 2,
+          icon: '/assets/portraits/golem_maya_triceratops_thumb.webp',
+          description: 'Cuerno cristalino conductor arrancado del yelmo de un Lancero Saurio Triceratops.',
+        },
+      },
+    },
+    caballero_jungla_boss: {
+      id: 'caballero_jungla_boss',
+      missionId: 'midas_dungeon_boss_jungla',
+      name: 'Caballero del Trueno de la Jungla',
+      title: 'Jefe del Capítulo IV • Alabarda de la Tempestad Áurea',
+      chamberName: 'Templo Tormentoso de Midas',
+      chamberNumber: 4,
+      spriteUrl: '/assets/combat/jungla_caballero_boss_idle.webp',
+      attackSpriteUrl: '/assets/combat/jungla_caballero_boss_attack.webp',
+      skillSpriteUrl: '/assets/combat/jungla_caballero_boss_skill.webp',
+      hurtSpriteUrl: '/assets/combat/jungla_caballero_boss_hurt.webp',
+      thumbUrl: '/assets/portraits/jungla_caballero_boss_thumb.webp',
+      maxHp: 960,
+      width: 214,
+      height: 214,
+      scaleClass: 'w-[214px] h-[214px]',
+      isBoss: true,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Estocada de Alabarda Voltaica',
+        desc: 'Lanza una estocada cargada de arcos eléctricos que rompe la guardia y aplica 1 Carga de Trueno.',
+        damage: [23, 31],
+        vfx: 'gorgon_lightning',
+        sfx: 'slash',
+        dndDamageType: 'lightning',
+        condition: {
+          type: 'shock',
+          duration: 2,
+          stacks: 1,
+          title: 'Filo Voltaico',
+        },
+      },
+      specialSkill: {
+        name: 'Rayo Celestial de la Jungla',
+        desc: 'Alza su lanza rúnica invocando un relámpago de la tormenta y aplicando 1 Carga de Trueno.',
+        damage: [26, 35],
+        vfx: 'gorgon_lightning',
+        sfx: 'laser',
+        dndDamageType: 'lightning',
+        condition: {
+          type: 'def_break',
+          duration: 2,
+          stacks: 1,
+          title: 'Impacto Tormentoso',
+        },
+      },
+      ultimateSkill: {
+        name: 'Juicio de la Tempestad Áurea',
+        desc: 'Canaliza toda la furia eléctrica del templo en una descarga fulminante de trueno y rayo.',
+        damage: 42,
+        dndDamageType: 'thunder',
+        condition: {
+          type: 'stun',
+          duration: 1,
+          stacks: 1,
+          title: 'Juicio Eléctrico',
+        },
+      },
+      rewards: {
+        gold: 26000,
+        crystals: 600,
+        item: {
+          id: 'alabarda_trueno_jungla',
+          name: 'Alabarda de Trueno de la Jungla',
+          rarity: 'SSR',
+          count: 1,
+          icon: '/assets/portraits/jungla_caballero_boss_thumb.webp',
+          description: 'Alabarda ceremonial dorada del Caballero del Trueno de la Jungla; vibra con runas eléctricas.',
+        },
+      },
+    },
+    dragon_feerico: {
+      id: 'dragon_feerico',
+      missionId: 'midas_dungeon_n2_c2c_bosque_feerico',
+      name: 'Mago Silfo Áureo',
+      title: 'Soldado Feérico • Estoque de Hada',
+      chamberName: 'Claro del Bosque Feérico',
+      chamberNumber: 5,
+      spriteUrl: '/assets/combat/golem_fey_silfo_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_fey_silfo_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_fey_silfo_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_fey_silfo_thumb.webp',
+      maxHp: 96,
+      width: 192,
+      height: 206,
+      scaleClass: 'w-[192px] h-[206px]',
+      isBoss: false,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Estoque de Polvo Feérico',
+        desc: 'Traza un arco con su estoque rosado y esparce chispas de sus alas que confunden al objetivo.',
+        damage: [21, 29],
+        vfx: 'void_miasma',
+        sfx: 'laser',
+        dndDamageType: 'psychic',
+        condition: {
+          type: 'confused',
+          duration: 2,
+          stacks: 1,
+          title: 'Polvo Ilusorio',
+        },
+      },
+      specialSkill: {
+        name: 'Destello Prismático de Hada',
+        desc: 'Proyecta un haz rosado y cian desde su hoja cristalina que deslumbra al héroe.',
+        damage: [24, 32],
+        vfx: 'gorgon_lightning',
+        sfx: 'laser',
+        dndDamageType: 'radiant',
+        condition: {
+          type: 'blind',
+          duration: 2,
+          stacks: 1,
+          title: 'Destello Feérico',
+        },
+      },
+      ultimateSkill: {
+        name: 'Tormenta de Alas Feéricas',
+        desc: 'Desata un torbellino de energía encantada desde sus alas cristalinas.',
+        damage: 42,
+        dndDamageType: 'force',
+        condition: {
+          type: 'stun',
+          duration: 1,
+          stacks: 1,
+          title: 'Éxtasis Feérico',
+        },
+      },
+      rewards: {
+        gold: 3300,
+        crystals: 75,
+        item: {
+          id: 'polvo_feerico_dorado',
+          name: 'Polvo Feérico Dorado',
+          rarity: 'SSR',
+          count: 2,
+          icon: '/assets/portraits/golem_fey_silfo_thumb.webp',
+          description: 'Polvillo luminoso rosado y dorado recogido de las alas de un Mago Silfo Áureo.',
+        },
+      },
+    },
+    unicornio_feerico: {
+      id: 'unicornio_feerico',
+      missionId: 'midas_dungeon_n2_c2c_bosque_feerico',
+      name: 'Lancero Astado Feérico',
+      title: 'Caballero del Claro • Lanza de Cuarzo',
+      chamberName: 'Claro del Bosque Feérico',
+      chamberNumber: 5,
+      spriteUrl: '/assets/combat/golem_fey_astado_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_fey_astado_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_fey_astado_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_fey_astado_thumb.webp',
+      maxHp: 104,
+      width: 196,
+      height: 208,
+      scaleClass: 'w-[196px] h-[208px]',
+      isBoss: false,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Estocada de Lanza de Cuarzo',
+        desc: 'Embiste con su pica cristalina fracturando la defensa enemiga.',
+        damage: [22, 30],
+        vfx: 'crimson_claw',
+        sfx: 'attack',
+        dndDamageType: 'piercing',
+        condition: {
+          type: 'def_break',
+          duration: 2,
+          stacks: 1,
+          title: 'Armadura Perforada',
+        },
+      },
+      specialSkill: {
+        name: 'Destello del Claro Áureo',
+        desc: 'Emite un fulgor nacarado que merma el poder de ataque del héroe.',
+        damage: [24, 33],
+        vfx: 'gorgon_lightning',
+        sfx: 'laser',
+        dndDamageType: 'radiant',
+        condition: {
+          type: 'atk_down',
+          duration: 2,
+          stacks: 1,
+          title: 'Velo Cegador',
+        },
+      },
+      ultimateSkill: {
+        name: 'Carga Astada de Midas',
+        desc: 'Avanza a velocidad astral liberando una onda radiante de gemas reales.',
+        damage: 44,
+        dndDamageType: 'radiant',
+        condition: {
+          type: 'blind',
+          duration: 2,
+          stacks: 1,
+          title: 'Deslumbramiento Astral',
+        },
+      },
+      rewards: {
+        gold: 3400,
+        crystals: 78,
+        item: {
+          id: 'polvo_feerico_dorado',
+          name: 'Polvo Feérico Dorado',
+          rarity: 'SSR',
+          count: 2,
+          icon: '/assets/portraits/golem_fey_astado_thumb.webp',
+          description: 'Esquirla iridiscente de la lanza de un Lancero Astado Feérico.',
+        },
+      },
+    },
+    grifo_feerico: {
+      id: 'grifo_feerico',
+      missionId: 'midas_dungeon_n2_c2c_bosque_feerico',
+      name: 'Paladín Polilla del Claro',
+      title: 'Guardia Alado • Alabarda de Rosas',
+      chamberName: 'Claro del Bosque Feérico',
+      chamberNumber: 5,
+      spriteUrl: '/assets/combat/golem_fey_paladin_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_fey_paladin_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_fey_paladin_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_fey_paladin_thumb.webp',
+      maxHp: 112,
+      width: 214,
+      height: 220,
+      scaleClass: 'w-[214px] h-[220px]',
+      isBoss: false,
+      isSemiboss: true,
+      normalSkill: {
+        name: 'Tajo de Alabarda de Rosas',
+        desc: 'Desgarra con su alabarda florida de oro afilado dejando un profundo sangrado.',
+        damage: [23, 31],
+        vfx: 'crimson_claw',
+        sfx: 'slash',
+        dndDamageType: 'slashing',
+        condition: {
+          type: 'bleed',
+          duration: 2,
+          stacks: 1,
+          title: 'Filo Dorado',
+        },
+      },
+      specialSkill: {
+        name: 'Vendaval de Alas Feéricas',
+        desc: 'Bate sus imponentes alas engastadas con polen dorado lanzando una ráfaga arcana.',
+        damage: [25, 34],
+        vfx: 'void_miasma',
+        sfx: 'laser',
+        dndDamageType: 'force',
+        condition: {
+          type: 'atk_down',
+          duration: 2,
+          stacks: 1,
+          title: 'Ráfaga del Bosque',
+        },
+      },
+      ultimateSkill: {
+        name: 'Sentencia del Bosque Encantado',
+        desc: 'Cae desde lo alto con su alabarda destrozando toda guardia con fulgor estelar.',
+        damage: 45,
+        dndDamageType: 'slashing',
+        condition: {
+          type: 'def_break',
+          duration: 2,
+          stacks: 1,
+          title: 'Coraza Hendida',
+        },
+      },
+      rewards: {
+        gold: 3600,
+        crystals: 82,
+        item: {
+          id: 'polvo_feerico_dorado',
+          name: 'Polvo Feérico Dorado',
+          rarity: 'SSR',
+          count: 2,
+          icon: '/assets/portraits/golem_fey_paladin_thumb.webp',
+          description: 'Escama de oro macizo caída del ala de un Paladín Polilla del Claro.',
+        },
+      },
+    },
+    caballero_feerico_boss: {
+      id: 'caballero_feerico_boss',
+      missionId: 'midas_dungeon_boss_feerico',
+      name: 'Caballero Feérico',
+      title: 'Jefe del Capítulo V • Alabarda de Cristal y Alas de Hada',
+      chamberName: 'Claro Feérico de Midas',
+      chamberNumber: 5,
+      spriteUrl: '/assets/combat/feerico_caballero_boss_idle.webp',
+      attackSpriteUrl: '/assets/combat/feerico_caballero_boss_attack.webp',
+      skillSpriteUrl: '/assets/combat/feerico_caballero_boss_skill.webp',
+      hurtSpriteUrl: '/assets/combat/feerico_caballero_boss_hurt.webp',
+      thumbUrl: '/assets/portraits/feerico_caballero_boss_thumb.webp',
+      maxHp: 1150,
+      width: 216,
+      height: 216,
+      scaleClass: 'w-[216px] h-[216px]',
+      isBoss: true,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Segadora de Cristal Feérico',
+        desc: 'Tajo amplio con su alabarda de cristal rosa que hiende y sangra al rival.',
+        damage: [26, 35],
+        vfx: 'crimson_claw',
+        sfx: 'slash',
+        dndDamageType: 'slashing',
+        condition: {
+          type: 'bleed',
+          duration: 2,
+          stacks: 1,
+          title: 'Espina Cristalina',
+        },
+      },
+      specialSkill: {
+        name: 'Runas del Claro Encantado',
+        desc: 'Canaliza magia feérica magenta desde su guantelete rúnico, confundiendo al héroe y reforzando su armadura.',
+        damage: [29, 38],
+        vfx: 'void_miasma',
+        sfx: 'laser',
+        dndDamageType: 'psychic',
+        condition: {
+          type: 'confused',
+          duration: 2,
+          stacks: 1,
+          title: 'Encanto de Rosas',
+        },
+      },
+      ultimateSkill: {
+        name: 'Juicio de las Alas de Midas',
+        desc: 'Despliega sus alas feéricas descargando un estallido radiante que aturde al héroe.',
+        damage: 48,
+        dndDamageType: 'radiant',
+        condition: {
+          type: 'stun',
+          duration: 1,
+          stacks: 1,
+          title: 'Resplandor Feérico',
+        },
+      },
+      rewards: {
+        gold: 30000,
+        crystals: 700,
+        item: {
+          id: 'alabarda_cristal_feerico',
+          name: 'Alabarda de Cristal Feérico',
+          rarity: 'SSR',
+          count: 1,
+          icon: '/assets/portraits/feerico_caballero_boss_thumb.webp',
+          description: 'Alabarda ceremonial de oro y cristal rosado del Caballero Feérico de Midas.',
+        },
+      },
+    },
+    midas_poseida_boss: {
+      id: 'midas_poseida_boss',
+      missionId: 'midas_dungeon_boss_midas_poseida',
+      name: 'Midas Poseída por la Mazmorra',
+      title: 'Jefa Final • Fase 1/3 • Núcleo Usurpado',
+      chamberName: 'Corazón del Semiplano de Midas',
+      chamberNumber: 6,
+      spriteUrl: '/assets/combat/midas_poseida_boss_idle.webp',
+      attackSpriteUrl: '/assets/combat/midas_poseida_boss_attack.webp',
+      skillSpriteUrl: '/assets/combat/midas_poseida_boss_skill.webp',
+      hurtSpriteUrl: '/assets/combat/midas_poseida_boss_hurt.webp',
+      thumbUrl: '/assets/portraits/midas_poseida_boss_thumb.webp',
+      maxHp: 1350,
+      width: 224,
+      height: 224,
+      scaleClass: 'w-[224px] h-[224px]',
+      isBoss: true,
+      hasPhaseTwo: true,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Lanzas de Oro Corrupto',
+        desc: 'Desata jabalinas áureas impregnadas de energía del Núcleo que desgarran al héroe.',
+        damage: [30, 40],
+        vfx: 'crimson_claw',
+        sfx: 'slash',
+        dndDamageType: 'piercing',
+        condition: {
+          type: 'bleed',
+          duration: 2,
+          stacks: 1,
+          title: 'Fisura Dorada',
+        },
+      },
+      specialSkill: {
+        name: 'Cadenas del Semiplano',
+        desc: 'Invoca grilletes rúnicos violeta y oro que drenan la fuerza ofensiva y refuerzan el Núcleo.',
+        damage: [34, 44],
+        vfx: 'gorgon_lightning',
+        sfx: 'laser',
+        dndDamageType: 'psychic',
+        condition: {
+          type: 'atk_down',
+          duration: 2,
+          stacks: 1,
+          title: 'Drenaje del Núcleo',
+        },
+      },
+      ultimateSkill: {
+        name: 'Génesis del Plano Usurpado',
+        desc: 'Libera toda la potencia robada a la Diosa Midas para colapsar la realidad sobre el grupo y aturdir al héroe.',
+        damage: 56,
+        dndDamageType: 'psychic',
+        condition: {
+          type: 'stun',
+          duration: 1,
+          stacks: 1,
+          title: 'Parálisis Planar',
+        },
+      },
+      rewards: {
+        gold: 50000,
+        crystals: 1200,
+        item: {
+          id: 'corona_nucleo_liberado',
+          name: 'Corona del Núcleo Liberado',
+          rarity: 'SSR',
+          count: 1,
+          icon: '/assets/portraits/midas_poseida_boss_thumb.webp',
+          description: 'Reliquia purificada que sellaba a la Diosa Midas bajo el control de la inteligencia rebelde de su mazmorra.',
+        },
+      },
+    },
+    midas_poseida_boss_p2: {
+      id: 'midas_poseida_boss_p2',
+      missionId: 'midas_dungeon_boss_midas_poseida',
+      name: 'Midas, Coloso Áureo del Núcleo',
+      title: 'Jefa Final • Fase 2/3 • Estatua Colosal de Oro',
+      chamberName: 'Corazón del Semiplano de Midas',
+      chamberNumber: 6,
+      spriteUrl: '/assets/combat/midas_poseida_p2_idle.webp',
+      attackSpriteUrl: '/assets/combat/midas_poseida_p2_attack.webp',
+      skillSpriteUrl: '/assets/combat/midas_poseida_p2_skill.webp',
+      hurtSpriteUrl: '/assets/combat/midas_poseida_p2_hurt.webp',
+      thumbUrl: '/assets/portraits/midas_poseida_p2_thumb.webp',
+      maxHp: 2100,
+      width: 345,
+      height: 365,
+      scaleClass: 'w-[345px] sm:w-[410px] h-[90%] max-h-[405px]',
+      isBoss: true,
+      hasPhaseTwo: true,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Puño de Coloso Áureo',
+        desc: 'Descarga el puño monumental de la estatua de oro contra los héroes con fuerza aplastante.',
+        damage: [36, 48],
+        vfx: 'earth_titan',
+        sfx: 'attack',
+        dndDamageType: 'bludgeoning',
+        condition: {
+          type: 'def_break',
+          duration: 2,
+          stacks: 1,
+          title: 'Impacto Tectónico',
+        },
+      },
+      specialSkill: {
+        name: 'Juicio del Crisol Planar',
+        desc: 'Desde el pecho de la estatua, Midas proyecta orbes de oro fundido y magia del Núcleo.',
+        damage: [40, 52],
+        vfx: 'gorgon_lightning',
+        sfx: 'laser',
+        dndDamageType: 'psychic',
+        condition: {
+          type: 'atk_down',
+          duration: 2,
+          stacks: 1,
+          title: 'Peso Áureo',
+        },
+      },
+      ultimateSkill: {
+        name: 'Cataclismo de la Diosa de Oro',
+        desc: 'La estatua gigante canaliza toda la energía del Núcleo en un destello planar devastador que aturde al grupo.',
+        damage: 64,
+        dndDamageType: 'psychic',
+        condition: {
+          type: 'stun',
+          duration: 1,
+          stacks: 1,
+          title: 'Colapso Dorado',
+        },
+      },
+      rewards: {
+        gold: 50000,
+        crystals: 1200,
+        item: {
+          id: 'corona_nucleo_liberado',
+          name: 'Corona del Núcleo Liberado',
+          rarity: 'SSR',
+          count: 1,
+          icon: '/assets/portraits/midas_poseida_boss_thumb.webp',
+          description: 'Reliquia purificada que sellaba a la Diosa Midas bajo el control de la inteligencia rebelde de su mazmorra.',
+        },
+      },
+    },
+    midas_poseida_boss_p3: {
+      id: 'midas_poseida_boss_p3',
+      missionId: 'midas_dungeon_boss_midas_poseida',
+      name: 'Midas, Valquiria Áurea del Semiplano',
+      title: 'Jefa Final • Fase 3/3 • Ángel Dorado',
+      chamberName: 'Corazón del Semiplano de Midas',
+      chamberNumber: 6,
+      spriteUrl: '/assets/combat/midas_poseida_p3_idle.webp',
+      attackSpriteUrl: '/assets/combat/midas_poseida_p3_skill.webp',
+      skillSpriteUrl: '/assets/combat/midas_poseida_p3_skill.webp',
+      hurtSpriteUrl: '/assets/combat/midas_poseida_p3_hurt.webp',
+      thumbUrl: '/assets/portraits/midas_poseida_p3_thumb.webp',
+      maxHp: 2450,
+      width: 268,
+      height: 268,
+      scaleClass: 'w-[244px] sm:w-[272px] h-[250px] sm:h-[278px]',
+      isBoss: true,
+      hasPhaseTwo: false,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Mutación del Semiplano',
+        desc: 'No ataca directamente; altera la bóveda entre los Capítulos I–VI infligiendo daño atmosférico en cada cambio.',
+        damage: [14, 22],
+        vfx: 'gorgon_lightning',
+        sfx: 'laser',
+        dndDamageType: 'radiant',
+      },
+      specialSkill: {
+        name: 'Espejo Áureo de Valquiria',
+        desc: 'Todo PV que el héroe se cure durante esta fase cura también a Midas por la mitad (50 %).',
+        damage: [16, 24],
+        vfx: 'gorgon_lightning',
+        sfx: 'celestial',
+        dndDamageType: 'psychic',
+      },
+      ultimateSkill: {
+        name: 'Frenesí de los Seis Planos',
+        desc: 'Cambia vertiginosamente el escenario múltiples veces en un mismo turno desatando tormentas, ventiscas, llamas y ácido.',
+        damage: 28,
+        dndDamageType: 'radiant',
+      },
+      rewards: {
+        gold: 50000,
+        crystals: 1200,
+        item: {
+          id: 'corona_nucleo_liberado',
+          name: 'Corona del Núcleo Liberado',
+          rarity: 'SSR',
+          count: 1,
+          icon: '/assets/portraits/midas_poseida_p3_thumb.webp',
+          description: 'Reliquia purificada que sellaba a la Diosa Midas bajo el control de la inteligencia rebelde de su mazmorra.',
         },
       },
     },
@@ -7292,31 +8638,31 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
     escorpion_aureo: {
       id: 'escorpion_aureo',
       missionId: 'midas_dungeon_easy_aurumvorax',
-      name: 'Escorpión Áureo',
-      title: 'Guardián de la Bóveda • Aguijón Envenenado',
-      chamberName: 'Sala del Tesoro de Midas',
+      name: 'Segador Gólem de Ciénaga',
+      title: 'Guardia Áurea • Hoz Tóxica',
+      chamberName: 'Pantano Envenenado de Midas',
       chamberNumber: 2,
-      spriteUrl: '/assets/combat/escorpion_aureo_idle.webp',
-      attackSpriteUrl: '/assets/combat/escorpion_aureo_attack.webp',
-      hurtSpriteUrl: '/assets/combat/escorpion_aureo_hurt.webp',
-      thumbUrl: '/assets/portraits/escorpion_aureo_thumb.webp',
+      spriteUrl: '/assets/combat/golem_pantano_verdugo_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_pantano_verdugo_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_pantano_verdugo_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_pantano_verdugo_thumb.webp',
       maxHp: 46,
-      width: 182,
-      height: 156,
-      scaleClass: 'w-[182px] h-[156px]',
+      width: 188,
+      height: 204,
+      scaleClass: 'w-[188px] h-[204px]',
       isBoss: false,
       isSemiboss: false,
       normalSkill: {
-        name: 'Pinza Dorada',
-        desc: 'Abre sus pinzas enjoyadas y tritura la guardia del héroe.',
+        name: 'Tajo de Hoz Áurea',
+        desc: 'Blande su hoz pantanosa para quebrar la guardia del héroe.',
         damage: [10, 15],
         vfx: 'crimson_claw',
         sfx: 'slash',
         dndDamageType: 'slashing',
       },
       specialSkill: {
-        name: 'Aguijón de Rubí',
-        desc: 'Encorva la cola y clava el aguijón cargado de veneno áureo.',
+        name: 'Filo de Veneno Áureo',
+        desc: 'Descarga un tajo semicircular impregnado de veneno del pantano.',
         damage: [13, 18],
         vfx: 'void_miasma',
         sfx: 'slime',
@@ -7329,10 +8675,10 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
         },
       },
       ultimateSkill: {
-        name: 'Furia del Escorpión',
-        desc: 'Doble pinzazo y aguijonazo que perfora la armadura del escuadrón.',
+        name: 'Furia del Segador de Ciénaga',
+        desc: 'Doble barrido de hoz que perfora la armadura del escuadrón.',
         damage: 22,
-        dndDamageType: 'piercing',
+        dndDamageType: 'slashing',
         condition: {
           type: 'def_break',
           duration: 2,
@@ -7345,42 +8691,42 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
         crystals: 55,
         item: {
           id: 'ing_carne_aurea',
-          name: 'Carne Áurea',
+          name: 'Lingote Orgánico Áureo',
           rarity: 'SSR',
           count: 1,
           icon: '/assets/items/ing_carne_aurea.webp',
-          description: 'Corte de la fauna dorada de la bóveda de Midas. Útil en cocina de monstruos y venta en tienda.',
+          description: 'Núcleo dorado de la guardia gólem de Midas. Útil en cocina y venta en tienda.',
         },
       },
     },
     arana_coronada: {
       id: 'arana_coronada',
       missionId: 'midas_dungeon_easy_aurumvorax',
-      name: 'Araña Coronada',
-      title: 'Reina de la Bóveda • Seda Ácida',
-      chamberName: 'Sala del Tesoro de Midas',
+      name: 'Alquimista Gólem del Lodo',
+      title: 'Guardia Áurea • Espora Ácida',
+      chamberName: 'Pantano Envenenado de Midas',
       chamberNumber: 2,
-      spriteUrl: '/assets/combat/arana_coronada_idle.webp',
-      attackSpriteUrl: '/assets/combat/arana_coronada_attack.webp',
-      hurtSpriteUrl: '/assets/combat/arana_coronada_hurt.webp',
-      thumbUrl: '/assets/portraits/arana_coronada_thumb.webp',
+      spriteUrl: '/assets/combat/golem_pantano_alquimista_idle.webp',
+      attackSpriteUrl: '/assets/combat/golem_pantano_alquimista_attack.webp',
+      hurtSpriteUrl: '/assets/combat/golem_pantano_alquimista_hurt.webp',
+      thumbUrl: '/assets/portraits/golem_pantano_alquimista_thumb.webp',
       maxHp: 48,
-      width: 176,
-      height: 152,
-      scaleClass: 'w-[176px] h-[152px]',
+      width: 186,
+      height: 204,
+      scaleClass: 'w-[186px] h-[204px]',
       isBoss: false,
       isSemiboss: false,
       normalSkill: {
-        name: 'Colmillos de Esmeralda',
-        desc: 'Muerde con sus quelíceros verdes y deja veneno corriendo por la herida.',
+        name: 'Estallido de Esmeralda Tóxica',
+        desc: 'Arroja un matraz verde que deja veneno corriendo por la armadura.',
         damage: [10, 14],
-        vfx: 'crimson_claw',
-        sfx: 'bite',
+        vfx: 'void_miasma',
+        sfx: 'slime',
         dndDamageType: 'poison',
       },
       specialSkill: {
-        name: 'Chorro de Seda Ácida',
-        desc: 'Escupe un chorro de seda corrosiva desde la corona enjoyada.',
+        name: 'Chorro de Ácido Alquímico',
+        desc: 'Proyecta una mezcla corrosiva desde su crisol dorado.',
         damage: [12, 17],
         vfx: 'void_miasma',
         sfx: 'slime',
@@ -7389,19 +8735,19 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
           type: 'def_break',
           duration: 2,
           stacks: 1,
-          title: 'Seda Corrosiva',
+          title: 'Ácido Corrosivo',
         },
       },
       ultimateSkill: {
-        name: 'Corona de Midas',
-        desc: 'La corona estalla en hilos ácidos que empapan a todo el escuadrón.',
+        name: 'Diluvio Alquímico del Pantano',
+        desc: 'Su frasco mayor estalla en vapores ácidos que empapan al escuadrón.',
         damage: 21,
         dndDamageType: 'acid',
         condition: {
           type: 'poison',
           duration: 2,
           stacks: 2,
-          title: 'Icor de la Reina',
+          title: 'Icor Alquímico',
         },
       },
       rewards: {
@@ -7409,11 +8755,11 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
         crystals: 55,
         item: {
           id: 'ing_carne_aurea',
-          name: 'Carne Áurea',
+          name: 'Lingote Orgánico Áureo',
           rarity: 'SSR',
           count: 1,
           icon: '/assets/items/ing_carne_aurea.webp',
-          description: 'Corte de la fauna dorada de la bóveda de Midas. Útil en cocina de monstruos y venta en tienda.',
+          description: 'Núcleo dorado de la guardia gólem de Midas. Útil en cocina y venta en tienda.',
         },
       },
     },
@@ -7838,6 +9184,11 @@ const getBalancedEnemyMaxHp = (
     missionId === 'midas_dungeon_easy_aurumvorax' ||
     missionId === 'midas_dungeon_boss_ignivrax' ||
     missionId === 'midas_dungeon_boss_caballero' ||
+    missionId === 'midas_dungeon_boss_savana' ||
+    missionId === 'midas_dungeon_boss_jungla' ||
+    missionId === 'midas_dungeon_boss_feerico' ||
+    missionId === 'midas_dungeon_boss_midas_poseida' ||
+    Boolean(missionId?.startsWith('midas_dungeon_rematch_')) ||
     Boolean(missionId?.startsWith('midas_dungeon_n2_')) ||
     Boolean(parseGoldRunLevelMissionId(missionId));
   const difficultyMultiplier = isTrainingTrial
@@ -7873,8 +9224,8 @@ const isAranaJoyaConfig = (configId?: string | null): boolean =>
   configId === 'arana_joya_boss';
 
 /**
- * Cargas de escarcha por animal de la Tundra. Se guardan en el navegador para que el
- * jefe del Capítulo II sepa qué animales has estado usando y pueda invocarlos, y para
+ * Cargas de escarcha por soldado gólem de la Tundra. Se guardan en el navegador para que el
+ * jefe del Capítulo II sepa qué guerreros te han estado marcando y pueda invocarlos, y para
  * que las cargas sigan contando en la misión siguiente.
  */
 const FROST_CHARGES_KEY = 'cdd_frost_charges_v1';
@@ -7928,15 +9279,14 @@ const MIDAS_RANDOM_POOLS: Record<string, CombatEnemyId[]> = {
     'insecto_moneda',
     'insecto_collar_perlas',
     'escorpion_aureo',
-    'arana_coronada',
     'escarabajo_aureo',
   ],
   midas_dungeon_easy_aurumvorax: [
     'escorpion_aureo',
-    'arana_coronada',
     'escarabajo_aureo',
     'insecto_collar_perlas',
     'insecto_joya',
+    'insecto_moneda',
   ],
   midas_dungeon_n2_c1_kobolds_alados: [
     'lobo_tundra',
@@ -7945,9 +9295,20 @@ const MIDAS_RANDOM_POOLS: Record<string, CombatEnemyId[]> = {
     'ciervo_tundra',
   ],
   midas_dungeon_n2_c2_escudos_dragon: [
-    'kobold_escudo_rojo',
-    'kobold_alado',
-    'draco_guardian_rojo',
+    'leon_savana',
+    'rinoceronte_savana',
+    'elefante_savana',
+  ],
+  midas_dungeon_n2_c2b_jungla_trueno: [
+    'pantera_jungla',
+    'tigre_jungla',
+    'cocodrilo_jungla',
+    'gorila_jungla',
+  ],
+  midas_dungeon_n2_c2c_bosque_feerico: [
+    'dragon_feerico',
+    'unicornio_feerico',
+    'grifo_feerico',
   ],
   midas_dungeon_n2_c3_dracos_guardianes: [
     'draco_guardian_rojo',
@@ -7967,8 +9328,8 @@ const MIDAS_RANDOM_POOLS: Record<string, CombatEnemyId[]> = {
 };
 
 /**
- * Capítulo II (Tundra de Escarcha): cada sala es de un solo tipo de daño (frío) y
- * la forman lobos, zorros y conejos de escarcha en distinta composición.
+ * Capítulo II (Tundra Vikinga): cada sala es de un solo tipo de daño (frío) y
+ * la forman Escuderos, Saqueadores, Berserkers y Jarls Gólem Glaciales.
  */
 const MIDAS_TUNDRA_ROOMS: CombatEnemyId[][] = [
   ['conejo_tundra', 'conejo_tundra'],
@@ -7981,6 +9342,56 @@ const MIDAS_TUNDRA_ROOMS: CombatEnemyId[][] = [
   ['lobo_tundra', 'lobo_tundra', 'zorro_tundra'],
   ['zorro_tundra', 'zorro_tundra', 'conejo_tundra'],
   ['lobo_tundra', 'zorro_tundra', 'conejo_tundra', 'lobo_tundra'],
+];
+
+/**
+ * Capítulo III (Guardia Egipcia Solar): Guerreros Medjay, Vanguardias Horus
+ * y Colosos Solares del Faraón con armamento incandescente.
+ */
+const MIDAS_SAVANA_ROOMS: CombatEnemyId[][] = [
+  ['leon_savana'],
+  ['leon_savana', 'leon_savana'],
+  ['rinoceronte_savana'],
+  ['leon_savana', 'rinoceronte_savana'],
+  ['elefante_savana'],
+  ['leon_savana', 'elefante_savana'],
+  ['rinoceronte_savana', 'rinoceronte_savana'],
+  ['rinoceronte_savana', 'elefante_savana'],
+  ['leon_savana', 'rinoceronte_savana', 'elefante_savana'],
+  ['leon_savana', 'leon_savana', 'rinoceronte_savana', 'elefante_savana'],
+];
+
+/**
+ * Capítulo IV (Guardia Maya y Sauria): Colosos Tiranosaurio, Guerreros Emplumados,
+ * Acechadores Raptor y Lanceros Triceratops con daño eléctrico acumulativo.
+ */
+const MIDAS_JUNGLA_ROOMS: CombatEnemyId[][] = [
+  ['pantera_jungla'],
+  ['tigre_jungla'],
+  ['pantera_jungla', 'tigre_jungla'],
+  ['cocodrilo_jungla'],
+  ['tigre_jungla', 'cocodrilo_jungla'],
+  ['gorila_jungla'],
+  ['pantera_jungla', 'gorila_jungla'],
+  ['tigre_jungla', 'cocodrilo_jungla', 'pantera_jungla'],
+  ['cocodrilo_jungla', 'gorila_jungla'],
+  ['tigre_jungla', 'pantera_jungla', 'cocodrilo_jungla', 'gorila_jungla'],
+];
+
+/**
+ * Capítulo V (Guardia Feérica Áurea): Magos Silfo, Lanceros Astados y Paladines Polilla de oro puro y gemas.
+ */
+const MIDAS_FEERICO_ROOMS: CombatEnemyId[][] = [
+  ['dragon_feerico'],
+  ['unicornio_feerico'],
+  ['dragon_feerico', 'unicornio_feerico'],
+  ['grifo_feerico'],
+  ['dragon_feerico', 'grifo_feerico'],
+  ['unicornio_feerico', 'grifo_feerico'],
+  ['dragon_feerico', 'dragon_feerico', 'unicornio_feerico'],
+  ['unicornio_feerico', 'unicornio_feerico', 'grifo_feerico'],
+  ['dragon_feerico', 'unicornio_feerico', 'grifo_feerico'],
+  ['dragon_feerico', 'grifo_feerico', 'unicornio_feerico', 'grifo_feerico'],
 ];
 
 /** Semibosses que rondan de la sala 2 en adelante en cualquier sección. */
@@ -8030,10 +9441,16 @@ export const createChamberEnemies = (floor: number, missionId?: string | null, d
   // Cada tarjeta de nivel de la expedición es una única sala de su capítulo.
   const goldLevelRoom = parseGoldRunLevelMissionId(missionId);
   if (goldLevelRoom) {
-    // El Capítulo II son salas de escarcha puras: sin semibosses de otro tipo de daño.
+    // Cap II: Tundra de Escarcha, Cap III: Savana Ardiente, Cap IV: Jungla de Trueno, Cap V: Bosque Feérico.
     configIds =
       goldLevelRoom.chapter === 2
         ? MIDAS_TUNDRA_ROOMS[Math.min(Math.max(goldLevelRoom.level, 1), 10) - 1]
+        : goldLevelRoom.chapter === 3
+        ? MIDAS_SAVANA_ROOMS[Math.min(Math.max(goldLevelRoom.level, 1), 10) - 1]
+        : goldLevelRoom.chapter === 4
+        ? MIDAS_JUNGLA_ROOMS[Math.min(Math.max(goldLevelRoom.level, 1), 10) - 1]
+        : goldLevelRoom.chapter === 5
+        ? MIDAS_FEERICO_ROOMS[Math.min(Math.max(goldLevelRoom.level, 1), 10) - 1]
         : buildRandomMidasChamber(
             goldLevelRoom.level,
             goldRunLevelSourceMission(goldLevelRoom.chapter, goldLevelRoom.level)
@@ -8055,14 +9472,41 @@ export const createChamberEnemies = (floor: number, missionId?: string | null, d
   } else if (missionId === 'midas_dungeon_boss_devorador') {
     configIds = ['devorador_hierro'];
   } else if (missionId === 'midas_dungeon_boss_mimico') {
-    configIds = ['arana_joya_boss'];
+    configIds = ['caballero_pantano_boss'];
   } else if (missionId === 'midas_dungeon_boss_ignivrax') {
     configIds = ['ignivrax_boss'];
   } else if (missionId === 'midas_dungeon_boss_caballero') {
     configIds = ['caballero_escarcha_boss'];
+  } else if (missionId === 'midas_dungeon_boss_savana') {
+    configIds = ['caballero_savana_boss'];
+  } else if (missionId === 'midas_dungeon_boss_jungla') {
+    configIds = ['caballero_jungla_boss'];
+  } else if (missionId === 'midas_dungeon_boss_feerico') {
+    configIds = ['caballero_feerico_boss'];
+  } else if (missionId === 'midas_dungeon_rematch_c1') {
+    configIds = ['caballero_pantano_boss'];
+  } else if (missionId === 'midas_dungeon_rematch_c2') {
+    configIds = ['caballero_escarcha_boss'];
+  } else if (missionId === 'midas_dungeon_rematch_c3') {
+    configIds = ['caballero_savana_boss'];
+  } else if (missionId === 'midas_dungeon_rematch_c4') {
+    configIds = ['caballero_jungla_boss'];
+  } else if (missionId === 'midas_dungeon_rematch_c5') {
+    configIds = ['caballero_feerico_boss'];
+  } else if (missionId === 'midas_dungeon_boss_midas_poseida') {
+    configIds = ['midas_poseida_boss'];
   } else if (missionId === 'midas_dungeon_n2_c1_kobolds_alados') {
     // Tundra de Escarcha: una sala por nivel, todas de daño de frío.
     configIds = MIDAS_TUNDRA_ROOMS[Math.min(Math.max(floor, 1), 10) - 1];
+  } else if (missionId === 'midas_dungeon_n2_c2_escudos_dragon') {
+    // Savana Ardiente: salas compuestas por leones, rinocerontes y elefantes de oro.
+    configIds = MIDAS_SAVANA_ROOMS[Math.min(Math.max(floor, 1), 10) - 1];
+  } else if (missionId === 'midas_dungeon_n2_c2b_jungla_trueno') {
+    // Jungla de Trueno: salas compuestas por gorilas, tigres, panteras y cocodrilos voltaicos.
+    configIds = MIDAS_JUNGLA_ROOMS[Math.min(Math.max(floor, 1), 10) - 1];
+  } else if (missionId === 'midas_dungeon_n2_c2c_bosque_feerico') {
+    // Bosque Feérico: salas compuestas por dragones feéricos, unicornios y grifos de oro y gemas.
+    configIds = MIDAS_FEERICO_ROOMS[Math.min(Math.max(floor, 1), 10) - 1];
   } else if (missionId && MIDAS_RANDOM_POOLS[missionId]) {
     // Cada expedición baraja sus propias salas (semilla guardada en la run).
     configIds = buildRandomMidasChamber(floor, missionId);
@@ -8217,7 +9661,9 @@ export const createChamberEnemies = (floor: number, missionId?: string | null, d
   const midasN2BaseHpScale: Record<string, number> = {
     midas_dungeon_n2_c1_kobolds_alados: 0.95,
     midas_dungeon_n2_c2_escudos_dragon: 1.08,
-    midas_dungeon_n2_c3_dracos_guardianes: 1.22,
+    midas_dungeon_n2_c2b_jungla_trueno: 1.16,
+    midas_dungeon_n2_c2c_bosque_feerico: 1.20,
+    midas_dungeon_n2_c3_dracos_guardianes: 1.24,
     midas_dungeon_n2_c4_semidragones_rojos: 1.38,
     midas_dungeon_n2_c5_horda_ignivrax: 1.55,
   };
@@ -8245,14 +9691,23 @@ export const createChamberEnemies = (floor: number, missionId?: string | null, d
   const isAlcoholGasMission = missionId === 'm14_planta_intermedia_ferton';
   const isMidasN2WaveMission = Boolean(missionId?.startsWith('midas_dungeon_n2_'));
 
+  const rematchWaveHpMul: Record<string, number> = {
+    midas_dungeon_rematch_c1: 1.55,
+    midas_dungeon_rematch_c2: 1.35,
+    midas_dungeon_rematch_c3: 1.25,
+    midas_dungeon_rematch_c4: 1.18,
+    midas_dungeon_rematch_c5: 1.12,
+  };
+
   return configIds.map((cfgId, idx) => {
     const cfg = DUNGEON_ENEMIES[cfgId] || DUNGEON_ENEMIES['araknoide_rojo'];
     const waveBossExtraMul =
-      isMidasN2WaveMission && cfgId === 'mimico_boss'
+      (missionId ? rematchWaveHpMul[missionId] : undefined) ??
+      (isMidasN2WaveMission && cfgId === 'mimico_boss'
         ? 0.62
         : isMidasN2WaveMission && cfgId === 'devorador_hierro'
         ? 0.85
-        : 1;
+        : 1);
     const scaledMaxHp = getBalancedEnemyMaxHp(cfg, missionId, hpScale, difficultyTier, partyAttackScale, waveBossExtraMul);
     const letter =
       configIds.length > 1 && configIds.filter((c) => c === cfgId).length > 1
@@ -8367,7 +9822,18 @@ const ENEMY_CHAPTER_BY_MISSION: Record<string, number> = {
   midas_dungeon_easy_aurumvorax: 1,
   midas_dungeon_n2_c1_kobolds_alados: 1.5,
   midas_dungeon_n2_c2_escudos_dragon: 1.8,
-  midas_dungeon_n2_c3_dracos_guardianes: 2.1,
+  midas_dungeon_boss_savana: 1.95,
+  midas_dungeon_n2_c2b_jungla_trueno: 1.95,
+  midas_dungeon_boss_jungla: 2.1,
+  midas_dungeon_n2_c2c_bosque_feerico: 2.05,
+  midas_dungeon_boss_feerico: 2.18,
+  midas_dungeon_rematch_c1: 2.25,
+  midas_dungeon_rematch_c2: 2.3,
+  midas_dungeon_rematch_c3: 2.35,
+  midas_dungeon_rematch_c4: 2.4,
+  midas_dungeon_rematch_c5: 2.45,
+  midas_dungeon_boss_midas_poseida: 2.55,
+  midas_dungeon_n2_c3_dracos_guardianes: 2.22,
   midas_dungeon_n2_c4_semidragones_rojos: 2.5,
   midas_dungeon_n2_c5_horda_ignivrax: 2.8,
   midas_dungeon_boss_ignivrax: 3.1,
@@ -8522,6 +9988,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     activeQuestChapter,
     team,
     heroes,
+    unlockHero,
   } = useGame();
 
   // Escalado de PV basado en el ATQ medio del equipo seleccionado.
@@ -8576,7 +10043,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       selectedCombatMissionId === 'midas_dungeon_boss_devorador' ||
       selectedCombatMissionId === 'midas_dungeon_boss_mimico' ||
       selectedCombatMissionId === 'midas_dungeon_boss_ignivrax' ||
-    selectedCombatMissionId === 'midas_dungeon_boss_caballero' ||
+      selectedCombatMissionId === 'midas_dungeon_boss_caballero' ||
+      selectedCombatMissionId === 'midas_dungeon_boss_savana' ||
+      selectedCombatMissionId === 'midas_dungeon_boss_jungla' ||
+      selectedCombatMissionId === 'midas_dungeon_boss_feerico' ||
+      selectedCombatMissionId === 'midas_dungeon_boss_midas_poseida' ||
+      Boolean(selectedCombatMissionId?.startsWith('midas_dungeon_rematch_')) ||
       selectedCombatMissionId === 'midas_dungeon_easy_insectos' ||
       selectedCombatMissionId === 'midas_dungeon_easy_aurumvorax' ||
       Boolean(selectedCombatMissionId?.startsWith('midas_dungeon_n2_'))
@@ -8682,7 +10154,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           selectedCombatMissionId === 'midas_dungeon_boss_devorador' ||
           selectedCombatMissionId === 'midas_dungeon_boss_mimico' ||
           selectedCombatMissionId === 'midas_dungeon_boss_ignivrax' ||
-    selectedCombatMissionId === 'midas_dungeon_boss_caballero' ||
+          selectedCombatMissionId === 'midas_dungeon_boss_caballero' ||
+          selectedCombatMissionId === 'midas_dungeon_boss_savana' ||
+          selectedCombatMissionId === 'midas_dungeon_boss_jungla' ||
+          selectedCombatMissionId === 'midas_dungeon_boss_feerico' ||
+          selectedCombatMissionId === 'midas_dungeon_boss_midas_poseida' ||
+          Boolean(selectedCombatMissionId?.startsWith('midas_dungeon_rematch_')) ||
           selectedCombatMissionId === 'midas_dungeon_easy_insectos' ||
           selectedCombatMissionId === 'midas_dungeon_easy_aurumvorax' ||
           Boolean(selectedCombatMissionId?.startsWith('midas_dungeon_n2_'))
@@ -8780,10 +10257,16 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         };
 
   // No mostrar el enemigo de reserva (araknoide) cuando la oleada ya ha terminado.
-  // La transición especial del Devorador conserva su escena para la fase 2.
+  // La transición especial del Devorador y de Midas Poseída conserva su escena para la fase 2.
   const shouldHideDefeatedEnemy =
     aliveEnemies.length === 0 &&
-    !activeEnemies.some((enemy) => enemy.configId === 'devorador_quitinoso' && enemy.hasPhaseTwo);
+    !activeEnemies.some(
+      (enemy) =>
+        (enemy.configId === 'devorador_quitinoso' ||
+          enemy.configId === 'midas_poseida_boss' ||
+          enemy.configId === 'midas_poseida_boss_p2') &&
+        enemy.hasPhaseTwo
+    );
 
   const currentEnemyId = targetEnemy.configId;
   const currentEnemy = DUNGEON_ENEMIES[currentEnemyId] || DUNGEON_ENEMIES['araknoide_rojo'];
@@ -8799,12 +10282,48 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const [isDevoradorRefilling, setIsDevoradorRefilling] = useState<boolean>(false);
   const isDevoradorTransitioningRef = useRef<boolean>(false);
   const devoradorTransitionTimersRef = useRef<number[]>([]);
+  const [isMidasP2Transforming, setIsMidasP2Transforming] = useState<boolean>(false);
+  const [isMidasP2Refilling, setIsMidasP2Refilling] = useState<boolean>(false);
+  const isMidasP2TransitioningRef = useRef<boolean>(false);
+  const midasP2TransitionTimersRef = useRef<number[]>([]);
+  const [isMidasP3Transforming, setIsMidasP3Transforming] = useState<boolean>(false);
+  const [isMidasP3Refilling, setIsMidasP3Refilling] = useState<boolean>(false);
+  const isMidasP3TransitioningRef = useRef<boolean>(false);
+  const midasP3TransitionTimersRef = useRef<number[]>([]);
+  const [midasP3Chapter, setMidasP3Chapter] = useState<1 | 2 | 3 | 4 | 5 | 6>(6);
+  const midasP3ChapterRef = useRef<1 | 2 | 3 | 4 | 5 | 6>(6);
+  const [midasP3PrevChapter, setMidasP3PrevChapter] = useState<1 | 2 | 3 | 4 | 5 | 6 | null>(null);
+  const [midasP3MorphKey, setMidasP3MorphKey] = useState<number>(0);
+  const [isMidasP3Morphing, setIsMidasP3Morphing] = useState<boolean>(false);
+  const midasP3TurnCountRef = useRef<number>(0);
+  const midasP3TurnTimersRef = useRef<number[]>([]);
+  const resetMidasP3CombatState = useCallback(() => {
+    midasP3TransitionTimersRef.current.forEach((id) => {
+      window.clearTimeout(id);
+      window.clearInterval(id);
+    });
+    midasP3TransitionTimersRef.current = [];
+    midasP3TurnTimersRef.current.forEach((id) => window.clearTimeout(id));
+    midasP3TurnTimersRef.current = [];
+    setIsMidasP3Transforming(false);
+    setIsMidasP3Refilling(false);
+    isMidasP3TransitioningRef.current = false;
+    midasP3ChapterRef.current = 6;
+    setMidasP3Chapter(6);
+    setMidasP3PrevChapter(null);
+    setMidasP3MorphKey(0);
+    setIsMidasP3Morphing(false);
+    midasP3TurnCountRef.current = 0;
+  }, []);
   const [isZancudoRoaring, setIsZancudoRoaring] = useState<boolean>(false);
   const zancudoRoarTimersRef = useRef<number[]>([]);
   const [gorgonAttackPose, setGorgonAttackPose] = useState<'cornada' | 'aliento'>('cornada');
   const [elementalAireAttackPose, setElementalAireAttackPose] = useState<'tajo' | 'vortice'>('tajo');
   const [bulezauAttackPose, setBulezauAttackPose] = useState<'toque' | 'orbe'>('toque');
   const [barraconAttackPose, setBarraconAttackPose] = useState<'normal' | 'skill'>('normal');
+  const [savanaCaballeroAttackPose, setSavanaCaballeroAttackPose] = useState<
+    'idle' | 'fireballs' | 'visor_beam' | 'green_sword'
+  >('idle');
   const [cryovainAttackPose, setCryovainAttackPose] = useState<'idle' | 'garra' | 'pisoton' | 'mordisco' | 'aliento' | 'rugido' | 'niebla'>('idle');
   const [cryovainCameraMode, setCryovainCameraMode] = useState<'idle' | 'boss_focus'>('idle');
   const [isCryovainRoaring, setIsCryovainRoaring] = useState<boolean>(false);
@@ -9040,6 +10559,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     selectedCombatMissionId === 'midas_dungeon_boss_mimico' ||
     selectedCombatMissionId === 'midas_dungeon_boss_ignivrax' ||
     selectedCombatMissionId === 'midas_dungeon_boss_caballero' ||
+    selectedCombatMissionId === 'midas_dungeon_boss_savana' ||
+    selectedCombatMissionId === 'midas_dungeon_boss_jungla' ||
+    selectedCombatMissionId === 'midas_dungeon_boss_feerico' ||
+    selectedCombatMissionId === 'midas_dungeon_boss_midas_poseida' ||
+    Boolean(selectedCombatMissionId?.startsWith('midas_dungeon_rematch_')) ||
     selectedCombatMissionId === 'midas_dungeon_easy_insectos' ||
     selectedCombatMissionId === 'midas_dungeon_easy_aurumvorax' ||
     Boolean(selectedCombatMissionId?.startsWith('midas_dungeon_n2_')) ||
@@ -9155,6 +10679,53 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       '/assets/combat/raxxar_vfx_tzzzk.webp',
       '/assets/combat/raxxar_vfx_impacto.webp',
       '/assets/combat/raxxar_vfx_escudo.webp',
+      '/assets/combat/midas_nina_idle.webp',
+      '/assets/combat/midas_nina_touch.webp',
+      '/assets/combat/midas_nina_cast.webp',
+      '/assets/combat/midas_nina_attack.webp',
+      '/assets/combat/midas_nina_hurt.webp',
+      '/assets/skills/midas_nina_toque_tier_1.webp',
+      '/assets/skills/midas_nina_toque_tier_2.webp',
+      '/assets/skills/midas_nina_toque_tier_3.webp',
+      '/assets/skills/midas_nina_polvo_tier_1.webp',
+      '/assets/skills/midas_nina_polvo_tier_2.webp',
+      '/assets/skills/midas_nina_polvo_tier_3.webp',
+      '/assets/skills/midas_nina_espada_tier_1.webp',
+      '/assets/skills/midas_nina_espada_tier_2.webp',
+      '/assets/skills/midas_nina_espada_tier_3.webp',
+      '/assets/skills/midas_nina_ultimate.webp',
+      '/assets/portraits/midas_nina_icono.webp',
+      '/assets/combat/midas_poseida_boss_idle.webp',
+      '/assets/combat/midas_poseida_boss_attack.webp',
+      '/assets/combat/midas_poseida_boss_skill.webp',
+      '/assets/combat/midas_poseida_boss_hurt.webp',
+      '/assets/portraits/midas_poseida_boss_thumb.webp',
+      '/assets/combat/midas_poseida_p2_idle.webp',
+      '/assets/combat/midas_poseida_p2_attack.webp',
+      '/assets/combat/midas_poseida_p2_skill.webp',
+      '/assets/combat/midas_poseida_p2_hurt.webp',
+      '/assets/portraits/midas_poseida_p2_thumb.webp',
+      '/assets/backgrounds/boveda_midas_nucleo.webp',
+      '/assets/backgrounds/boveda_midas_p2_far.webp',
+      '/assets/backgrounds/boveda_midas_p2_platform.webp',
+      '/assets/combat/midas_poseida_p3_idle.webp',
+      '/assets/combat/midas_poseida_p3_skill.webp',
+      '/assets/combat/midas_poseida_p3_hurt.webp',
+      '/assets/portraits/midas_poseida_p3_thumb.webp',
+      '/assets/backgrounds/boveda_midas_veneno.webp',
+      '/assets/backgrounds/boveda_midas_tundra.webp',
+      '/assets/backgrounds/boveda_midas_savana.webp',
+      '/assets/backgrounds/boveda_midas_jungla.webp',
+      '/assets/backgrounds/boveda_midas_feerico.webp',
+      '/assets/backgrounds/boveda_midas_nucleo.webp',
+      '/assets/combat/midas_vfx_spears.webp',
+      '/assets/combat/midas_vfx_chains.webp',
+      '/assets/combat/midas_vfx_planar_genesis.webp',
+      '/assets/combat/midas_vfx_colossus_fist.webp',
+      '/assets/combat/midas_vfx_crisol_ray.webp',
+      '/assets/combat/midas_vfx_colossus_cataclysm.webp',
+      '/assets/combat/midas_vfx_valkyrie_spear.webp',
+      '/assets/combat/midas_vfx_valkyrie_frenzy.webp',
       '/assets/combat/devorador_quitinoso_p2_attack.webp',
       '/assets/combat/devorador_quitinoso_roar.webp',
       '/assets/combat/enemy_vfx_devorador_mordisco.webp',
@@ -9206,30 +10777,30 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       '/assets/combat/devorador_hierro_banquete.webp',
       '/assets/combat/devorador_hierro_corrosion.webp',
       '/assets/portraits/devorador_hierro_thumb.webp',
-      '/assets/combat/insecto_joya_idle.webp',
-      '/assets/combat/insecto_joya_attack.webp',
-      '/assets/combat/insecto_joya_hurt.webp',
-      '/assets/portraits/insecto_joya_thumb.webp',
-      '/assets/combat/insecto_moneda_idle.webp',
-      '/assets/combat/insecto_moneda_attack.webp',
-      '/assets/combat/insecto_moneda_skill.webp',
-      '/assets/combat/insecto_moneda_hurt.webp',
-      '/assets/portraits/insecto_moneda_thumb.webp',
-      '/assets/combat/insecto_perlas_idle.webp',
-      '/assets/combat/insecto_perlas_attack.webp',
-      '/assets/combat/insecto_perlas_skill.webp',
-      '/assets/combat/insecto_perlas_hurt.webp',
-      '/assets/portraits/insecto_perlas_thumb.webp',
-      '/assets/combat/aurumvorax_joven_idle.webp',
-      '/assets/combat/aurumvorax_joven_attack.webp',
-      '/assets/combat/aurumvorax_joven_skill.webp',
-      '/assets/combat/aurumvorax_joven_hurt.webp',
-      '/assets/portraits/aurumvorax_joven_thumb.webp',
-      '/assets/combat/aurumvorax_alfa_idle.webp',
-      '/assets/combat/aurumvorax_alfa_attack.webp',
-      '/assets/combat/aurumvorax_alfa_skill.webp',
-      '/assets/combat/aurumvorax_alfa_hurt.webp',
-      '/assets/portraits/aurumvorax_alfa_thumb.webp',
+      '/assets/combat/golem_pantano_espadachin_idle.webp',
+      '/assets/combat/golem_pantano_espadachin_attack.webp',
+      '/assets/combat/golem_pantano_espadachin_hurt.webp',
+      '/assets/portraits/golem_pantano_espadachin_thumb.webp',
+      '/assets/combat/golem_pantano_alquimista_idle.webp',
+      '/assets/combat/golem_pantano_alquimista_attack.webp',
+      '/assets/combat/golem_pantano_alquimista_hurt.webp',
+      '/assets/portraits/golem_pantano_alquimista_thumb.webp',
+      '/assets/combat/golem_pantano_lancero_idle.webp',
+      '/assets/combat/golem_pantano_lancero_attack.webp',
+      '/assets/combat/golem_pantano_lancero_hurt.webp',
+      '/assets/portraits/golem_pantano_lancero_thumb.webp',
+      '/assets/combat/golem_pantano_verdugo_idle.webp',
+      '/assets/combat/golem_pantano_verdugo_attack.webp',
+      '/assets/combat/golem_pantano_verdugo_hurt.webp',
+      '/assets/portraits/golem_pantano_verdugo_thumb.webp',
+      '/assets/combat/golem_pantano_escudero_idle.webp',
+      '/assets/combat/golem_pantano_escudero_attack.webp',
+      '/assets/combat/golem_pantano_escudero_hurt.webp',
+      '/assets/portraits/golem_pantano_escudero_thumb.webp',
+      '/assets/combat/golem_pantano_centinela_idle.webp',
+      '/assets/combat/golem_pantano_centinela_attack.webp',
+      '/assets/combat/golem_pantano_centinela_hurt.webp',
+      '/assets/portraits/golem_pantano_centinela_thumb.webp',
       '/assets/combat/mimico_idle.webp',
       '/assets/combat/mimico_attack_zarpazo.webp',
       '/assets/combat/mimico_attack_mordisco.webp',
@@ -9385,9 +10956,23 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     targetEnemy?.configId === 'ten_piedad' ||
     selectedCombatMissionId === 't2_c2_m1_ten_piedad';
 
-  const isMimicoBossCombat =
-    targetEnemy?.configId === 'mimico_boss' ||
-    selectedCombatMissionId === 'midas_dungeon_boss_mimico';
+  const isMimicoBossCombat = targetEnemy?.configId === 'mimico_boss';
+
+  const isCryovainBossCombat =
+    targetEnemy?.configId === 'cryovain_boss' ||
+    selectedCombatMissionId === 'm22_cryovain_final';
+
+  const isMidasP2BossCombat = targetEnemy?.configId === 'midas_poseida_boss_p2';
+  const isMidasP2BossCombatRef = useRef<boolean>(isMidasP2BossCombat);
+  isMidasP2BossCombatRef.current = isMidasP2BossCombat;
+  const isMidasP3BossCombat = targetEnemy?.configId === 'midas_poseida_boss_p3';
+  const heroBossScaleMul = isMidasP2BossCombat
+    ? 0.30
+    : isAranaBossCombat || isIgnivraxBossCombat
+    ? 0.5
+    : isTenPiedadBossCombat || isMimicoBossCombat
+    ? 0.75
+    : 1;
 
   const isRoxanneCombat = activeCombatHeroId === 'roxanne';
   const isEdacornCombat = activeCombatHeroId === 'edacorn';
@@ -9401,12 +10986,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
   const isBarledCombat = activeCombatHeroId === 'barled';
   const isRaxxarCombat = activeCombatHeroId === 'raxxar';
+  const isMidasNinaCombat = activeCombatHeroId === 'midas_nina';
   const isMagorditoCombat =
     activeCombatHeroId === 'magordito' ||
     (!isSmurphCombat &&
       !isRoxanneCombat &&
       !isBarledCombat &&
       !isRaxxarCombat &&
+      !isMidasNinaCombat &&
       !isEdacornCombat &&
       !isPepeCombat &&
       !isArlemCombat &&
@@ -9422,6 +11009,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const [edacornStrikePose, setEdacornStrikePose] = useState<boolean>(false);
 
   const getHeroName = (): string => {
+    if (isMidasNinaCombat) return 'Midas Niña';
     if (isSmurphCombat) return 'Smurph Draco';
     if (isRoxanneCombat) return 'Roxanne';
     if (isBarledCombat) return 'Barled';
@@ -9438,6 +11026,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   };
 
   const getHeroSplashartUrl = (): string => {
+    if (isMidasNinaCombat) return '/assets/portraits/midas_nina_icono.webp';
     if (isSmurphCombat) return '/assets/portraits/smurph_draco.webp';
     if (isRoxanneCombat) return '/assets/portraits/roxanne.webp';
     if (isBarledCombat) return '/assets/portraits/barled.webp';
@@ -9455,6 +11044,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
   const getHeroUltimateCardImage = (heroId: string): string => {
     switch (heroId) {
+      case 'midas_nina':
+        return '/assets/skills/midas_nina_ultimate.webp';
       case 'smurph_draco':
       case 'smurph':
         return '/assets/skills/smurph_ultimate.webp';
@@ -9490,6 +11081,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   };
 
   const getHeroCardPool = useCallback((heroId: string): string[] => {
+    if (heroId === 'midas_nina') {
+      return ['midas_toque_dorado', 'midas_polvo_dorado', 'midas_espada_aurea'];
+    }
     if (heroId === 'smurph_draco' || heroId === 'smurph') {
       return ['smurph_aterrizaje_heroico', 'smurph_bolas_fuego', 'smurph_aliento_rayo'];
     }
@@ -9622,6 +11216,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         ? 'Arlem Díaz'
         : newHeroId === 'edacorn'
         ? 'Edacorn'
+        : newHeroId === 'midas_nina'
+        ? 'Midas Niña'
         : 'Magordito';
     queueStatusNotification({
       icon: '🛡️',
@@ -9633,6 +11229,29 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   };
 
   const getHeroSpriteUrl = (): string => {
+    // 0. Midas Niña: Alma Áurea Renacida
+    if (isMidasNinaCombat) {
+      if (heroAnimation === 'hit' || isHeroHitShaking) {
+        return '/assets/combat/midas_nina_hurt.webp';
+      }
+      if (heroCastSkill) {
+        switch (heroCastSkill) {
+          case 'midas_toque_dorado':
+            return '/assets/combat/midas_nina_touch.webp';
+          case 'midas_polvo_dorado':
+            return '/assets/combat/midas_nina_cast.webp';
+          case 'midas_espada_aurea':
+            return '/assets/combat/midas_nina_attack.webp';
+          default:
+            return '/assets/combat/midas_nina_attack.webp';
+        }
+      }
+      if (heroAnimation === 'lunge' || tier3Cinematic || isUltimateCinematicActive) {
+        return '/assets/combat/midas_nina_attack.webp';
+      }
+      return '/assets/combat/midas_nina_idle.webp';
+    }
+
     // 0. Smurph Draco: Hechicero Dracónico
     if (isSmurphCombat) {
       if (heroAnimation === 'hit' || isHeroHitShaking) {
@@ -9962,9 +11581,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
    * Desplaza el sprite, ya escalado, para que ese punto caiga justo en el centro de la sombra,
    * sin importar cuánto alarguen el recorte el arma, la capa o los efectos de la pose.
    */
-  const getSpriteAnchorTransform = (url: string, scale: number): string => {
+  const getSpriteAnchorTransform = (url: string, scale: number, mirrorX = false): string => {
     const anchor = SPRITE_ANCHOR[url] ?? { c: 0.5, b: 1 };
-    const dx = (0.5 - anchor.c) * scale * 100;
+    const effectiveC = mirrorX ? 1 - anchor.c : anchor.c;
+    const dx = (0.5 - effectiveC) * scale * 100;
     const dy = (1 - anchor.b) * scale * 100;
     return `translateX(${dx.toFixed(3)}%) translateY(${dy.toFixed(3)}%)`;
   };
@@ -9989,13 +11609,23 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     const hostRect = host.getBoundingClientRect();
     if (!hostRect.width || !hostRect.height) return DEFAULT_ENEMY_FRAME;
     const rect = (img ?? wrapper).getBoundingClientRect();
-    const anchor = SPRITE_ANCHOR[img?.getAttribute('src') ?? ''] ?? { c: 0.5, b: 1, hx: 0.5, hy: 0.15 };
+    const imgSrc = img?.getAttribute('src') ?? '';
+    const isMirroredSprite = imgSrc.includes('midas_poseida_p2');
+    const rawAnchor = SPRITE_ANCHOR[imgSrc] ?? { c: 0.5, b: 1, hx: 0.5, hy: 0.15 };
+    const anchor = isMirroredSprite
+      ? {
+          ...rawAnchor,
+          c: 1 - rawAnchor.c,
+          hx: 1 - rawAnchor.hx,
+        }
+      : rawAnchor;
     const toX = (px: number) => (px - hostRect.left) / hostRect.width;
     const toY = (py: number) => (py - hostRect.top) / hostRect.height;
-    const footY = toY(rect.top + anchor.b * rect.height);
+    const rawFootY = toY(rect.top + anchor.b * rect.height);
+    // Midas P2 tiene el corte inferior oculto tras el balcón del 27%: ajustamos su apoyo visible para centrar impactos en el torso áureo.
+    const footY = imgSrc.includes('midas_poseida_p2') ? Math.min(rawFootY, 0.76) : rawFootY;
     const headX = toX(rect.left + anchor.hx * rect.width);
     const headY = toY(rect.top + anchor.hy * rect.height);
-    const imgSrc = img?.getAttribute('src') ?? '';
     const cryoHeadEl = wrapper.querySelector('[data-cryovain-head], [data-ignivrax-head]') as HTMLElement | null;
     const cryoHeadRect = cryoHeadEl ? cryoHeadEl.getBoundingClientRect() : null;
     const base: EnemyVfxFrame = {
@@ -10087,9 +11717,66 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               mouthX: toX(rect.left + 0.32 * rect.width),
               mouthY: toY(rect.top + 0.38 * rect.height),
             }
+        : imgSrc.includes('golem_egipcio_coloso')
+        ? imgSrc.includes('golem_egipcio_coloso_attack')
+          ? {
+              mouthX: toX(rect.left + 0.14 * rect.width),
+              mouthY: toY(rect.top + 0.34 * rect.height),
+            }
+          : {
+              mouthX: toX(rect.left + 0.18 * rect.width),
+              mouthY: toY(rect.top + 0.38 * rect.height),
+            }
+        : imgSrc.includes('savana_caballero_boss')
+        ? imgSrc.includes('visor')
+          ? {
+              mouthX: toX(rect.left + 0.4634 * rect.width),
+              mouthY: toY(rect.top + 0.1241 * rect.height),
+            }
+          : imgSrc.includes('attack')
+          ? {
+              mouthX: toX(rect.left + 0.098 * rect.width),
+              mouthY: toY(rect.top + 0.3682 * rect.height),
+            }
+          : {
+              mouthX: toX(rect.left + 0.52 * rect.width),
+              mouthY: toY(rect.top + 0.13 * rect.height),
+            }
+        : imgSrc.includes('midas_poseida_p2')
+        ? imgSrc.includes('skill')
+          ? {
+              mouthX: toX(rect.left + 0.44 * rect.width),
+              mouthY: toY(rect.top + 0.5 * rect.height),
+            }
+          : {
+              mouthX: toX(rect.left + 0.43 * rect.width),
+              mouthY: toY(rect.top + 0.48 * rect.height),
+            }
+        : imgSrc.includes('midas_poseida_p3')
+        ? {
+            mouthX: toX(rect.left + 0.49 * rect.width),
+            mouthY: toY(rect.top + 0.36 * rect.height),
+          }
+        : imgSrc.includes('midas_poseida_boss')
+        ? {
+            mouthX: toX(rect.left + 0.5 * rect.width),
+            mouthY: toY(rect.top + 0.36 * rect.height),
+          }
         : {}),
     };
     if (!withWeaponTip) return base;
+    if (imgSrc.includes('golem_egipcio_coloso')) {
+      return { ...base, tipFx: 0.14, tipFy: 0.34 };
+    }
+    if (imgSrc.includes('savana_caballero_boss')) {
+      if (imgSrc.includes('attack')) {
+        return { ...base, tipFx: 0.098, tipFy: 0.3682 };
+      }
+      if (imgSrc.includes('visor')) {
+        return { ...base, tipFx: 0.4634, tipFy: 0.1241 };
+      }
+      return { ...base, tipFx: 0.15, tipFy: 0.45 };
+    }
     if (imgSrc.includes('ten_piedad')) {
       return { ...base, tipFx: 0.14, tipFy: 0.72 };
     }
@@ -10130,6 +11817,30 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       const tip = getSpriteWeaponTip(imgSrc);
       return tip ? { ...base, tipFx: tip.fx, tipFy: tip.fy } : { ...base, tipFx: 0.16, tipFy: 0.62 };
     }
+    if (imgSrc.includes('midas_poseida_p2')) {
+      if (imgSrc.includes('attack')) {
+        return { ...base, tipFx: 0.79, tipFy: 0.66, tip2Fx: 0.1, tip2Fy: 0.56 };
+      }
+      if (imgSrc.includes('skill')) {
+        return { ...base, tipFx: 0.1, tipFy: 0.34, tip2Fx: 0.86, tip2Fy: 0.28 };
+      }
+      return { ...base, tipFx: 0.84, tipFy: 0.58, tip2Fx: 0.12, tip2Fy: 0.52 };
+    }
+    if (imgSrc.includes('midas_poseida_p3')) {
+      if (imgSrc.includes('skill')) {
+        return { ...base, tipFx: 0.08, tipFy: 0.48, tip2Fx: 0.73, tip2Fy: 0.44 };
+      }
+      return { ...base, tipFx: 0.12, tipFy: 0.76, tip2Fx: 0.62, tip2Fy: 0.54 };
+    }
+    if (imgSrc.includes('midas_poseida_boss')) {
+      if (imgSrc.includes('attack')) {
+        return { ...base, tipFx: 0.28, tipFy: 0.36, tip2Fx: 0.21, tip2Fy: 0.48 };
+      }
+      if (imgSrc.includes('skill')) {
+        return { ...base, tipFx: 0.19, tipFy: 0.34, tip2Fx: 0.84, tip2Fy: 0.33 };
+      }
+      return { ...base, tipFx: 0.24, tipFy: 0.46, tip2Fx: 0.66, tip2Fy: 0.46 };
+    }
     if (imgSrc.includes('bulezau_attack_toque')) {
       return { ...base, tipFx: 0.04, tipFy: 0.37 };
     }
@@ -10144,13 +11855,15 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
   /** Escala base del héroe por complexión: no depende de la pose ni del arma. */
   const getHeroBodyBaseScale = (): number => {
-    const bossScaleMul =
-      isAranaBossCombat || isIgnivraxBossCombat
-        ? 0.5
-        : isTenPiedadBossCombat || isMimicoBossCombat
-        ? 0.75
-        : 1;
+    const bossScaleMul = isMidasP2BossCombat
+      ? 0.30
+      : isAranaBossCombat || isIgnivraxBossCombat
+      ? 0.5
+      : isTenPiedadBossCombat || isMimicoBossCombat
+      ? 0.75
+      : 1;
     if (isPepeCombat) return 0.60375 * bossScaleMul; // enano: ~40% más pequeño que el resto (0.575 + un 5%)
+    if (isMidasNinaCombat) return 0.64 * bossScaleMul; // diosa niña: estatura infantil áurea
     if (isBarledCombat) return 0.94875 * bossScaleMul; // Barled: ~26,5% más grande que el resto de humanos (0.8625 + un 10%)
     if (isArlemCombat) return 0.825 * bossScaleMul; // Arlem: un 10% más grande que el resto de humanos
     if (isEdacornCombat) return 0.825 * bossScaleMul; // Edacorn: un 10% más grande que el resto de humanos
@@ -10195,7 +11908,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const getEnemySpriteTransform = (enemy: ChamberEnemyState): string => {
     const url = getEnemySpriteUrl(enemy);
     const s = getEnemyStateSpriteScale(enemy.spriteUrl, url);
-    return `${getSpriteAnchorTransform(url, s)} scale(${s})`;
+    const isMirrored = enemy.configId === 'midas_poseida_boss_p2';
+    return `${getSpriteAnchorTransform(url, s, isMirrored)} ${isMirrored ? `scale(${-s}, ${s})` : `scale(${s})`}`;
   };
 
   /**
@@ -10395,6 +12109,30 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       }
       return '/assets/combat/mimico_idle.webp';
     }
+    if (enemy.configId === 'caballero_escarcha_boss' && isCaballeroChanneling) {
+      if (isEnemyHitShaking || enemy.animation === 'hit' || enemyAnimation === 'hit') {
+        return '/assets/combat/caballero_escarcha_boss_hurt.webp';
+      }
+      return '/assets/combat/caballero_escarcha_boss_plant.webp';
+    }
+    if (enemy.configId === 'caballero_savana_boss') {
+      if (isSavanaCaballeroImpaled) {
+        return '/assets/combat/savana_caballero_boss_chest_stab.webp';
+      }
+      if (isEnemyHitShaking || enemy.animation === 'hit' || enemyAnimation === 'hit') {
+        return '/assets/combat/savana_caballero_boss_hurt.webp';
+      }
+      if (savanaCaballeroAttackPose === 'fireballs') {
+        return '/assets/combat/savana_caballero_boss_attack.webp';
+      }
+      if (savanaCaballeroAttackPose === 'visor_beam') {
+        return '/assets/combat/savana_caballero_boss_visor.webp';
+      }
+      if (savanaCaballeroAttackPose === 'green_sword') {
+        return '/assets/combat/savana_caballero_boss_green_sword.webp';
+      }
+      return '/assets/combat/savana_caballero_boss_idle.webp';
+    }
     if (isEnemyHitShaking || enemy.animation === 'hit' || enemyAnimation === 'hit') {
       return enemy.hurtSpriteUrl || enemy.spriteUrl;
     }
@@ -10420,12 +12158,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           enemy.configId === 'perro_asalvajado' ||
           enemy.configId === 'soldado_no_muerto' ||
           enemy.configId === 'armadura_reanimada' ||
-          enemy.configId === 'insecto_moneda' ||
-          enemy.configId === 'insecto_collar_perlas' ||
-          enemy.configId === 'aurumvorax_joven' ||
-          enemy.configId === 'aurumvorax_alfa' ||
           enemy.configId === 'draco_guardian_rojo' ||
-          enemy.configId === 'semidragon_rojo_veterano')
+          enemy.configId === 'semidragon_rojo_veterano' ||
+          enemy.configId === 'caballero_jungla_boss' ||
+          enemy.configId === 'caballero_feerico_boss' ||
+          enemy.configId === 'midas_poseida_boss' ||
+          enemy.configId === 'midas_poseida_boss_p2' ||
+          enemy.configId === 'midas_poseida_boss_p3' ||
+          enemy.configId === 'caballero_pantano_boss')
       ) {
         const cfgSkillUrl = DUNGEON_ENEMIES[enemy.configId]?.skillSpriteUrl;
         if (cfgSkillUrl) return cfgSkillUrl;
@@ -10468,6 +12208,15 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     setIsDevoradorRoaring(false);
     setIsDevoradorRefilling(false);
     isDevoradorTransitioningRef.current = false;
+    midasP2TransitionTimersRef.current.forEach((id) => {
+      window.clearTimeout(id);
+      window.clearInterval(id);
+    });
+    midasP2TransitionTimersRef.current = [];
+    setIsMidasP2Transforming(false);
+    setIsMidasP2Refilling(false);
+    isMidasP2TransitioningRef.current = false;
+    resetMidasP3CombatState();
     zancudoRoarTimersRef.current.forEach((id) => window.clearTimeout(id));
     zancudoRoarTimersRef.current = [];
     setIsZancudoRoaring(false);
@@ -10475,13 +12224,18 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     setElementalAireAttackPose('tajo');
     setBulezauAttackPose('toque');
     setBarraconAttackPose('normal');
+    setSavanaCaballeroAttackPose('idle');
     resetCryovainCombatState(true);
     resetIgnivraxCombatState(true);
     resetAranaCombatState(true);
     resetTenPiedadCombatState(true);
     resetDevoradorHierroState();
+    resetCaballeroChannelState();
+    resetSavanaCaballeroState();
     resetMimicoCombatState();
     resetInsectVenomState();
+    resetSavanaCombatState(true);
+    resetJunglaCombatState(true);
     setAirPrisonHero(null);
     airPrisonHeroRef.current = null;
 
@@ -10569,6 +12323,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         window.clearInterval(id);
       });
       devoradorTransitionTimersRef.current = [];
+      midasP2TransitionTimersRef.current.forEach((id) => {
+        window.clearTimeout(id);
+        window.clearInterval(id);
+      });
+      midasP2TransitionTimersRef.current = [];
       cryoTimersRef.current.forEach((id) => window.clearTimeout(id));
       cryoTimersRef.current = [];
       ignivraxTimersRef.current.forEach((id) => window.clearTimeout(id));
@@ -10577,8 +12336,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       aranaTimersRef.current = [];
       tenPiedadTimersRef.current.forEach((id) => window.clearTimeout(id));
       tenPiedadTimersRef.current = [];
+      resetMidasP3CombatState();
     };
-  }, [selectedCombatMissionId, selectedCombatDifficulty, partyAttackHpScale, partyHeroesList, createInitialHandForHero, getOrCreateHeroHand, resetCryovainCombatState, resetIgnivraxCombatState, resetAranaCombatState, resetTenPiedadCombatState]);
+  }, [selectedCombatMissionId, selectedCombatDifficulty, partyAttackHpScale, partyHeroesList, createInitialHandForHero, getOrCreateHeroHand, resetCryovainCombatState, resetIgnivraxCombatState, resetAranaCombatState, resetTenPiedadCombatState, resetMidasP3CombatState]);
 
   // Intro cinematográfica del jefe Cryovain: zoom centrado sobre el dragón y retorno a la arena
   useEffect(() => {
@@ -11009,6 +12769,40 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       '/assets/combat/ignivrax_vfx_bite.webp',
       '/assets/backgrounds/sala_tesoro_ignivrax.webp',
       '/assets/portraits/ignivrax_boss_thumb.webp',
+      // Capítulo I Midas: Caballero de los Pantanos
+      '/assets/backgrounds/boveda_midas_veneno.webp',
+      '/assets/combat/swamp_caballero_boss_idle.webp',
+      '/assets/combat/swamp_caballero_boss_attack.webp',
+      '/assets/combat/swamp_caballero_boss_skill.webp',
+      '/assets/combat/swamp_caballero_boss_hurt.webp',
+      '/assets/portraits/swamp_caballero_boss_thumb.webp',
+      // Capítulo II Midas: Caballero de Escarcha
+      '/assets/backgrounds/sala_caballero_escarcha.webp',
+      '/assets/combat/caballero_escarcha_boss_plant.webp',
+      '/assets/combat/caballero_escarcha_boss_burst.webp',
+      '/assets/combat/caballero_escarcha_boss_summon.webp',
+      '/assets/combat/enemy_vfx_caballero_rayo_hielo.webp',
+      // Capítulo III Midas: Guardia Egipcia Solar & Caballero Solar de Savana
+      '/assets/backgrounds/boveda_midas_savana.webp',
+      '/assets/combat/golem_egipcio_medjay_idle.webp',
+      '/assets/combat/golem_egipcio_medjay_attack.webp',
+      '/assets/combat/golem_egipcio_medjay_hurt.webp',
+      '/assets/portraits/golem_egipcio_medjay_thumb.webp',
+      '/assets/combat/golem_egipcio_horus_idle.webp',
+      '/assets/combat/golem_egipcio_horus_attack.webp',
+      '/assets/combat/golem_egipcio_horus_hurt.webp',
+      '/assets/portraits/golem_egipcio_horus_thumb.webp',
+      '/assets/combat/golem_egipcio_coloso_idle.webp',
+      '/assets/combat/golem_egipcio_coloso_attack.webp',
+      '/assets/combat/golem_egipcio_coloso_hurt.webp',
+      '/assets/portraits/golem_egipcio_coloso_thumb.webp',
+      '/assets/combat/savana_caballero_boss_idle.webp',
+      '/assets/combat/savana_caballero_boss_attack.webp',
+      '/assets/combat/savana_caballero_boss_visor.webp',
+      '/assets/combat/savana_caballero_boss_green_sword.webp',
+      '/assets/combat/savana_caballero_boss_chest_stab.webp',
+      '/assets/combat/savana_caballero_boss_hurt.webp',
+      '/assets/portraits/savana_caballero_boss_thumb.webp',
       // Tomo II Capítulo I: Barracón Abandonado
       '/assets/combat/no_muerto_idle.webp',
       '/assets/combat/no_muerto_attack.webp',
@@ -11092,6 +12886,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   }, []);
 
   const triggerEnemyHitReaction = useCallback((dndType?: DndDamageType) => {
+    const isSavanaBossImpaledNow =
+      isSavanaCaballeroImpaledRef.current &&
+      activeEnemiesRef.current.some(
+        (e) => e.configId === 'caballero_savana_boss' && e.hp > 0 && !e.isAshDissolving
+      );
+    if (isSavanaBossImpaledNow) {
+      return;
+    }
     setEnemyHitKey((k) => k + 1);
     setIsEnemyHitShaking(true);
     setEnemyAnimation('hit');
@@ -11113,14 +12915,67 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const [isBanditCopyingSkill, setIsBanditCopyingSkill] = useState(false);
 
   const [enemyVfxFrame, setEnemyVfxFrame] = useState<EnemyVfxFrame>(DEFAULT_ENEMY_FRAME);
+  const [heroVfxFrame, setHeroVfxFrame] = useState<HeroVfxFrame>(DEFAULT_HERO_FRAME);
 
-  // Antes de cada ataque o skill se vuelve a medir al enemigo: si cambia de tamaño, posición o
-  // sprite, los efectos apuntan a su cuerpo y a su cabeza reales.
+  const measureHeroSkillVfxFrame = (): HeroVfxFrame => {
+    const isLowBossPos =
+      isCryovainBossCombat ||
+      isIgnivraxBossCombat ||
+      isAranaBossCombat ||
+      isTenPiedadBossCombat ||
+      isMimicoBossCombat;
+    const bottomPct = isMidasP2BossCombat ? 20.5 : isLowBossPos ? 3.5 : 5;
+    const leftPct = isMidasP2BossCombat ? 3.5 : isLowBossPos ? 4 : 6.5;
+    const heroImg = heroSpriteImgRef.current;
+    const heroWrapper = heroImg?.closest('[data-hero-wrapper]') as HTMLElement | null;
+    const host = (document.querySelector('[data-enemy-sprite]')?.parentElement ??
+      heroWrapper?.parentElement) as HTMLElement | null;
+    if (!heroImg || !heroWrapper || !host) {
+      return {
+        x: isMidasP2BossCombat ? 0.16 : isAranaBossCombat || isIgnivraxBossCombat ? 0.18 : 0.25,
+        y: isMidasP2BossCombat ? 0.72 : isAranaBossCombat || isIgnivraxBossCombat ? 0.85 : 0.62,
+        feetXPct: isMidasP2BossCombat ? 21.8 : isLowBossPos ? 22.3 : 24.8,
+        bottomPct,
+        leftPct,
+        scaleMul: heroBossScaleMul,
+      };
+    }
+    const hostRect = host.getBoundingClientRect();
+    const wrapRect = heroWrapper.getBoundingClientRect();
+    const imgRect = heroImg.getBoundingClientRect();
+    if (!hostRect.width || !hostRect.height) {
+      return { ...DEFAULT_HERO_FRAME, bottomPct, leftPct, scaleMul: heroBossScaleMul };
+    }
+    return {
+      x: (imgRect.left + imgRect.width * 0.5 - hostRect.left) / hostRect.width,
+      y: (imgRect.top + imgRect.height * 0.52 - hostRect.top) / hostRect.height,
+      feetXPct: ((wrapRect.left + wrapRect.width * 0.5 - hostRect.left) / hostRect.width) * 100,
+      bottomPct,
+      leftPct,
+      scaleMul: heroBossScaleMul,
+    };
+  };
+
+  // Antes de cada ataque o skill se vuelve a medir al enemigo y al héroe: si cambian de tamaño, posición o
+  // sprite, los efectos apuntan a sus cuerpos reales con la escala correspondiente.
   useEffect(() => {
+    setHeroVfxFrame(measureHeroSkillVfxFrame());
     if (!heroCastSkill && activeVfx.type === 'none' && !isUltimateCinematicActive) return;
-    setEnemyVfxFrame(isBanditCopyingSkill ? measureHeroVfxFrame() : measureEnemyVfxFrame());
+    const measureNow = () =>
+      setEnemyVfxFrame(isBanditCopyingSkill ? measureHeroVfxFrame() : measureEnemyVfxFrame());
+    measureNow();
+    const rafId = window.requestAnimationFrame(measureNow);
+    return () => window.cancelAnimationFrame(rafId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [heroCastSkill, activeVfx.type, targetEnemy?.uid, isBanditCopyingSkill]);
+  }, [
+    heroCastSkill,
+    activeVfx.type,
+    targetEnemy?.uid,
+    targetEnemy?.configId,
+    targetEnemy?.spriteUrl,
+    isBanditCopyingSkill,
+    heroBossScaleMul,
+  ]);
 
   /**
    * Shader rosa de Roxanne: se dibuja encima de su sprite al usar Velada Encantadora o
@@ -11149,6 +13004,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const [showInventoryModal, setShowInventoryModal] = useState<boolean>(false);
   const [activeFoodBuff, setActiveFoodBuff] = useState<ActiveCombatFoodBuff | null>(null);
   const [foodShieldHp, setFoodShieldHp] = useState<number>(0);
+  const foodShieldHpRef = useRef<number>(0);
+  foodShieldHpRef.current = foodShieldHp;
 
   // D&D 5e Damage Compendium & Tactical Procs State
   const [dndProcBanner, setDndProcBanner] = useState<{
@@ -11198,7 +13055,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   };
 
   const [heroConditions, setHeroConditions] = useState<ActiveGachaEffect[]>([]);
-  /** Turnos que le quedan al veneno drenante del Murciélago Carmesí (roba 1 orbe por turno). */
+  /** Turnos que le quedan al veneno drenante del Centinela Gólem del Pantano (roba 1 orbe por turno). */
   const orbDrainTurnsRef = useRef(0);
   // Escarcha de Cryovain: progreso independiente por héroe, incluso al cambiar de personaje.
   const [frostStacksByHero, setFrostStacksByHero] = useState<Record<string, number>>({});
@@ -11231,6 +13088,174 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     corrosionStacksByHeroRef.current = {};
     setCorrosionStacksByHero({});
   }, []);
+  // Caballero de Escarcha: postura de lanza clavada en el suelo (ventisca intensa + rayo azul helado cada turno hasta que se le noquee)
+  const [isCaballeroChanneling, setIsCaballeroChanneling] = useState<boolean>(false);
+  const isCaballeroChannelingRef = useRef<boolean>(false);
+  isCaballeroChannelingRef.current = isCaballeroChanneling;
+  const caballeroChannelCdRef = useRef<number>(0);
+  const caballeroBoltTurnRef = useRef<number>(-1);
+  const resetCaballeroChannelState = useCallback(() => {
+    isCaballeroChannelingRef.current = false;
+    setIsCaballeroChanneling(false);
+    caballeroChannelCdRef.current = 0;
+    caballeroBoltTurnRef.current = -1;
+  }, []);
+  useEffect(() => {
+    if (!isCaballeroChannelingRef.current) return;
+    const boss = activeEnemies.find((e) => e.configId === 'caballero_escarcha_boss');
+    const isBossDead = !boss || boss.hp <= 0 || boss.isAshDissolving;
+    const isBossKnockedOut = Boolean(
+      boss?.conditions.some((c) =>
+        ['stun', 'stunned', 'paralyze', 'paralyzed', 'shock', 'frozen'].includes(
+          c.type.toLowerCase()
+        )
+      )
+    );
+    if (isBossDead || isBossKnockedOut) {
+      isCaballeroChannelingRef.current = false;
+      setIsCaballeroChanneling(false);
+      caballeroChannelCdRef.current = 2;
+      if (isBossKnockedOut && !isBossDead) {
+        sound.playSFX('impact');
+        setScreenFlash('cyan');
+        window.setTimeout(() => setScreenFlash(null), 260);
+        setDndProcBanner({
+          text: '💥 ¡CABALLERO NOQUEADO! SE INTERRUMPE LA VENTISCA Y LOS RAYOS',
+          color: '#38bdf8',
+          icon: '⚡',
+        });
+        window.setTimeout(() => setDndProcBanner(null), 2800);
+        queueStatusNotification({
+          icon: '💥',
+          title: '¡Lanza de Ventisca Interrumpida!',
+          detail: 'Has noqueado al Caballero de Escarcha: cesan la ventisca torrencial y los rayos de hielo.',
+          target: 'enemy',
+          isBuff: false,
+        });
+      }
+    }
+  }, [activeEnemies]);
+  // Caballero Solar de Savana: se clava el khopesh en el pecho durante 4 turnos sin cambiar de sprite hasta que se le noquee; tanquea muchísimo más cada turno clavado, el hielo lo enfría (-1 turno) y si completa los 4 turnos explota con daño ingente
+  const [isSavanaCaballeroImpaled, setIsSavanaCaballeroImpaled] = useState<boolean>(false);
+  const isSavanaCaballeroImpaledRef = useRef<boolean>(false);
+  isSavanaCaballeroImpaledRef.current = isSavanaCaballeroImpaled;
+  const [savanaCaballeroImpaleTurns, setSavanaCaballeroImpaleTurns] = useState<number>(0);
+  const savanaCaballeroImpaleTurnsRef = useRef<number>(0);
+  savanaCaballeroImpaleTurnsRef.current = savanaCaballeroImpaleTurns;
+  const savanaCaballeroCdRef = useRef<number>(1);
+  const savanaCaballeroModeCycleRef = useRef<number>(0);
+  const swampCaballeroTurnCycleRef = useRef<number>(0);
+  const getSavanaCaballeroImpaleDrPct = (turnsRemaining: number): number => {
+    const clamped = Math.max(1, Math.min(4, turnsRemaining || 4));
+    const elapsed = 4 - clamped;
+    const drByElapsed = [60, 72, 84, 93];
+    return drByElapsed[Math.min(elapsed, drByElapsed.length - 1)];
+  };
+  const applySavanaImpaleColdAndDr = (
+    enemy: { configId: string },
+    rawDamage: number,
+    dndType?: DndDamageType,
+    enemySlotIdx?: number
+  ): { finalDamage: number; drPct: number; cooledTurn: number | null } => {
+    if (
+      enemy.configId !== 'caballero_savana_boss' ||
+      !isSavanaCaballeroImpaledRef.current ||
+      rawDamage <= 0
+    ) {
+      return { finalDamage: rawDamage, drPct: 0, cooledTurn: null };
+    }
+    let cooledTurn: number | null = null;
+    if (dndType === 'cold') {
+      const prevTurns = savanaCaballeroImpaleTurnsRef.current;
+      const nextTurns = Math.min(4, Math.max(1, prevTurns + 1));
+      savanaCaballeroImpaleTurnsRef.current = nextTurns;
+      setSavanaCaballeroImpaleTurns(nextTurns);
+      cooledTurn = nextTurns;
+      sound.playSFX('ice');
+      setScreenFlash('cyan');
+      window.setTimeout(() => setScreenFlash(null), 260);
+      spawnFloating(
+        nextTurns > prevTurns ? `❄️ +1 TURNO (${nextTurns}/4)` : '❄️ ENFRIADO (4/4)',
+        true,
+        true,
+        2,
+        false,
+        enemySlotIdx,
+        'cold',
+        '❄️ NÚCLEO ENFRIADO',
+        '#38bdf8'
+      );
+      setDndProcBanner({
+        text:
+          nextTurns > prevTurns
+            ? `❄️ ¡DAÑO DE HIELO ENFRÍA EL KHOPESH! RETROCEDE 1 TURNO (${nextTurns}/4 · BLINDAJE ${getSavanaCaballeroImpaleDrPct(nextTurns)}%)`
+            : `❄️ ¡NÚCLEO ENFRIADO AL MÁXIMO! SE MANTIENE EN 4/4 TURNOS`,
+        color: '#38bdf8',
+        icon: '❄️',
+      });
+      window.setTimeout(() => setDndProcBanner(null), 2800);
+      queueStatusNotification({
+        icon: '❄️',
+        title: nextTurns > prevTurns ? 'Khopesh Enfriado (-1 Turno)' : 'Núcleo Solar Contenido (4/4)',
+        detail:
+          nextTurns > prevTurns
+            ? `El daño de hielo enfría el khopesh en el pecho del Caballero Solar: retrocede a ${nextTurns}/4 turnos y frena su blindaje.`
+            : 'El ataque de hielo mantiene enfriado el núcleo del Khopesh al máximo de 4 turnos.',
+        target: 'enemy',
+        isBuff: false,
+      });
+    }
+    const drPct = getSavanaCaballeroImpaleDrPct(savanaCaballeroImpaleTurnsRef.current);
+    const finalDamage = Math.max(1, Math.round(rawDamage * (1 - drPct / 100)));
+    return { finalDamage, drPct, cooledTurn };
+  };
+  const resetSavanaCaballeroState = useCallback(() => {
+    isSavanaCaballeroImpaledRef.current = false;
+    setIsSavanaCaballeroImpaled(false);
+    savanaCaballeroImpaleTurnsRef.current = 0;
+    setSavanaCaballeroImpaleTurns(0);
+    savanaCaballeroCdRef.current = 1;
+    savanaCaballeroModeCycleRef.current = 0;
+    swampCaballeroTurnCycleRef.current = 0;
+    setSavanaCaballeroAttackPose('idle');
+  }, []);
+  useEffect(() => {
+    if (!isSavanaCaballeroImpaledRef.current) return;
+    const boss = activeEnemies.find((e) => e.configId === 'caballero_savana_boss');
+    const isBossDead = !boss || boss.hp <= 0 || boss.isAshDissolving;
+    const isBossKnockedOut = Boolean(
+      boss?.conditions.some((c) =>
+        ['stun', 'stunned', 'paralyze', 'paralyzed', 'shock', 'frozen'].includes(
+          c.type.toLowerCase()
+        )
+      )
+    );
+    if (isBossDead || isBossKnockedOut) {
+      isSavanaCaballeroImpaledRef.current = false;
+      setIsSavanaCaballeroImpaled(false);
+      savanaCaballeroImpaleTurnsRef.current = 0;
+      setSavanaCaballeroImpaleTurns(0);
+      savanaCaballeroCdRef.current = 3;
+      if (isBossKnockedOut && !isBossDead) {
+        sound.playSFX('impact');
+        setScreenFlash('gold');
+        window.setTimeout(() => setScreenFlash(null), 260);
+        setDndProcBanner({
+          text: '💥 ¡CABALLERO NOQUEADO! SE INTERRUMPE LA DETONACIÓN DEL KHOPESH',
+          color: '#f59e0b',
+          icon: '⚡',
+        });
+        window.setTimeout(() => setDndProcBanner(null), 3000);
+        queueStatusNotification({
+          icon: '💥',
+          title: '¡Detonación Interrumpida!',
+          detail: 'Has noqueado al Caballero Solar de Savana mientras se clavaba el khopesh en el pecho: su explosión queda cancelada.',
+          target: 'enemy',
+          isBuff: false,
+        });
+      }
+    }
+  }, [activeEnemies]);
   useEffect(() => {
     const nextDevoradorPhase: 1 | 2 =
       targetEnemy?.configId === 'devorador_hierro' &&
@@ -11247,6 +13272,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     mimicoChestGraceRef.current = false;
     setMimicoChestGrace(false);
     setMimicoAttackPose('idle');
+    midasPoseidaPhase2Ref.current = false;
+    midasPoseidaModeCycleRef.current = 0;
   }, [targetEnemy?.uid]);
   // Veneno Persistente de los Insectos del Tesoro (acumulativo todo el combate, por héroe)
   const [insectVenomStacksByHero, setInsectVenomStacksByHero] = useState<Record<string, number>>({});
@@ -11265,6 +13292,65 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const resetInsectVenomState = useCallback(() => {
     insectVenomStacksByHeroRef.current = {};
     setInsectVenomStacksByHero({});
+  }, []);
+  // Savana Ardiente: arena incendiada (inmunidad a aturdimiento) + Cargas de Fuego (explotan al llegar a 5)
+  const [isSavanaArenaBurning, setIsSavanaArenaBurning] = useState<boolean>(false);
+  const isSavanaArenaBurningRef = useRef<boolean>(false);
+  isSavanaArenaBurningRef.current = isSavanaArenaBurning;
+  const [fireStacksByHero, setFireStacksByHero] = useState<Record<string, number>>({});
+  const fireStacksByHeroRef = useRef<Record<string, number>>({});
+  fireStacksByHeroRef.current = fireStacksByHero;
+  const activeHeroFireStacks =
+    fireStacksByHero[normalizeCombatHeroId(activeCombatHeroId)] ?? 0;
+  const [heroFireExplosionKey, setHeroFireExplosionKey] = useState<number>(0);
+  const [isHeroFireExploding, setIsHeroFireExploding] = useState<boolean>(false);
+  const resetSavanaCombatState = useCallback((clearFireStacks = true) => {
+    isSavanaArenaBurningRef.current = false;
+    setIsSavanaArenaBurning(false);
+    setIsHeroFireExploding(false);
+    if (clearFireStacks) {
+      fireStacksByHeroRef.current = {};
+      setFireStacksByHero({});
+    }
+  }, []);
+  useEffect(() => {
+    if (!isSavanaArenaBurning) return;
+    const anyAlive = activeEnemies.some((e) => e.hp > 0 && !e.isAshDissolving);
+    if (!anyAlive) {
+      isSavanaArenaBurningRef.current = false;
+      setIsSavanaArenaBurning(false);
+    }
+  }, [activeEnemies, isSavanaArenaBurning]);
+  // Jungla de Trueno: Cargas de Trueno (0/4) — al alcanzar 4 cargas detona una Descarga Eléctrica y drena 1 orbe.
+  const [thunderStacksByHero, setThunderStacksByHero] = useState<Record<string, number>>({});
+  const thunderStacksByHeroRef = useRef<Record<string, number>>({});
+  thunderStacksByHeroRef.current = thunderStacksByHero;
+  const activeHeroThunderStacks =
+    thunderStacksByHero[normalizeCombatHeroId(activeCombatHeroId)] ?? 0;
+  const [heroThunderBurstKey, setHeroThunderBurstKey] = useState<number>(0);
+  const [isHeroThunderBursting, setIsHeroThunderBursting] = useState<boolean>(false);
+  const junglaCaballeroModeCycleRef = useRef<number>(0);
+  const feericoCaballeroModeCycleRef = useRef<number>(0);
+  const midasPoseidaModeCycleRef = useRef<number>(0);
+  const midasPoseidaPhase2Ref = useRef<boolean>(false);
+  const [junglaCaballeroCharges, setJunglaCaballeroCharges] = useState<number>(0);
+  const junglaCaballeroChargesRef = useRef<number>(0);
+  const junglaCaballeroExtraTurnsRef = useRef<number>(0);
+  const junglaCaballeroExtraTurnActiveRef = useRef<boolean>(false);
+  const junglaCaballeroAttackedThisTurnRef = useRef<boolean>(false);
+  const resetJunglaCombatState = useCallback((clearThunderStacks = true) => {
+    setIsHeroThunderBursting(false);
+    junglaCaballeroModeCycleRef.current = 0;
+    feericoCaballeroModeCycleRef.current = 0;
+    junglaCaballeroChargesRef.current = 0;
+    setJunglaCaballeroCharges(0);
+    junglaCaballeroExtraTurnsRef.current = 0;
+    junglaCaballeroExtraTurnActiveRef.current = false;
+    junglaCaballeroAttackedThisTurnRef.current = false;
+    if (clearThunderStacks) {
+      thunderStacksByHeroRef.current = {};
+      setThunderStacksByHero({});
+    }
   }, []);
   const heroConditionsRef = useRef<ActiveGachaEffect[]>([]);
   heroConditionsRef.current = heroConditions;
@@ -11358,6 +13444,17 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const enemyStatusShaderFilter = getStatusSpriteShaderFilter(
     activeEnemyStatusShowcase?.effect ?? null
   );
+  const isTargetGoldParalyzed = Boolean(
+    targetEnemy &&
+      targetEnemy.hp > 0 &&
+      !targetEnemy.isAshDissolving &&
+      targetEnemy.conditions.some(
+        (c) => c.type === 'paralyze' && (c.sourceSkill || '').includes('Toque Dorado')
+      )
+  );
+  const effectiveEnemyStatusFilter = isTargetGoldParalyzed
+    ? `${enemyStatusShaderFilter ? `${enemyStatusShaderFilter} ` : ''}sepia(1) saturate(4.2) hue-rotate(-8deg) brightness(1.12) contrast(1.18) drop-shadow(0 0 18px rgba(251,191,36,0.95))`
+    : enemyStatusShaderFilter;
 
   // Status Effect Animation Triggers (Pokémon style: one-shot on turn start or on application)
   const [heroStatusTrigger, setHeroStatusTrigger] = useState<number>(0);
@@ -11512,16 +13609,182 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     []
   );
 
+  // Fase 3 de Midas (Valquiria Áurea): versiones del Semiplano por cada Capítulo (I–VI)
+  const MIDAS_P3_CHAPTER_REALITIES: Record<
+    1 | 2 | 3 | 4 | 5 | 6,
+    {
+      bg: string;
+      name: string;
+      effectLabel: string;
+      icon: string;
+      color: string;
+      flash: 'cyan' | 'purple' | 'gold' | 'red' | 'green';
+      dndType: DndDamageType;
+      sfx: string;
+      ambient: StageAmbientEffect;
+      tintGradient: string;
+      burstClass: string;
+      baseDmg: number;
+      condType?: GachaEffectType;
+      condTitle?: string;
+    }
+  > = {
+    1: {
+      bg: '/assets/backgrounds/boveda_midas_veneno.webp',
+      name: 'Cap. I · Bóveda Ácida',
+      effectLabel: 'LLUVIA ÁCIDA',
+      icon: '☣️',
+      color: '#10b981',
+      flash: 'green',
+      dndType: 'poison',
+      sfx: 'slime',
+      ambient: 'fog',
+      tintGradient: 'linear-gradient(180deg, rgba(16,185,129,0.22) 0%, rgba(5,150,105,0.12) 55%, rgba(6,78,59,0.34) 100%)',
+      burstClass: 'animate-midas-veneno-burst',
+      baseDmg: 10,
+      condType: 'poison',
+      condTitle: 'Miasma del Cap. I',
+    },
+    2: {
+      bg: '/assets/backgrounds/boveda_midas_tundra.webp',
+      name: 'Cap. II · Tundra de Escarcha',
+      effectLabel: 'VENTISCA GLACIAL',
+      icon: '❄️',
+      color: '#38bdf8',
+      flash: 'cyan',
+      dndType: 'cold',
+      sfx: 'ice',
+      ambient: 'snow',
+      tintGradient: 'linear-gradient(180deg, rgba(56,189,248,0.24) 0%, rgba(14,165,233,0.14) 55%, rgba(8,47,73,0.32) 100%)',
+      burstClass: 'animate-midas-tundra-burst',
+      baseDmg: 11,
+      condType: 'chilled',
+      condTitle: 'Escarcha del Cap. II',
+    },
+    3: {
+      bg: '/assets/backgrounds/boveda_midas_savana.webp',
+      name: 'Cap. III · Savana Ardiente',
+      effectLabel: 'TORMENTA ÍGNEA',
+      icon: '🔥',
+      color: '#f97316',
+      flash: 'red',
+      dndType: 'fire',
+      sfx: 'fire',
+      ambient: 'embers',
+      tintGradient: 'linear-gradient(180deg, rgba(249,115,22,0.26) 0%, rgba(234,88,12,0.16) 55%, rgba(124,45,18,0.36) 100%)',
+      burstClass: 'animate-midas-savana-burst',
+      baseDmg: 12,
+      condType: 'burn',
+      condTitle: 'Brasa del Cap. III',
+    },
+    4: {
+      bg: '/assets/backgrounds/boveda_midas_jungla.webp',
+      name: 'Cap. IV · Jungla de Trueno',
+      effectLabel: 'TORMENTA ELÉCTRICA',
+      icon: '⚡',
+      color: '#22d3ee',
+      flash: 'cyan',
+      dndType: 'lightning',
+      sfx: 'lightning',
+      ambient: 'rain',
+      tintGradient: 'linear-gradient(180deg, rgba(34,211,238,0.24) 0%, rgba(6,182,212,0.14) 55%, rgba(8,51,68,0.34) 100%)',
+      burstClass: 'animate-midas-jungla-burst',
+      baseDmg: 12,
+      condType: 'def_break',
+      condTitle: 'Sobrecarga del Cap. IV',
+    },
+    5: {
+      bg: '/assets/backgrounds/boveda_midas_feerico.webp',
+      name: 'Cap. V · Bosque Feérico',
+      effectLabel: 'DISTORSIÓN PSÍQUICA',
+      icon: '🦋',
+      color: '#e879f9',
+      flash: 'purple',
+      dndType: 'psychic',
+      sfx: 'laser',
+      ambient: 'wind',
+      tintGradient: 'linear-gradient(180deg, rgba(232,121,249,0.24) 0%, rgba(168,85,247,0.16) 55%, rgba(59,7,100,0.34) 100%)',
+      burstClass: 'animate-midas-feywild-burst',
+      baseDmg: 13,
+      condType: 'atk_down',
+      condTitle: 'Bruma del Cap. V',
+    },
+    6: {
+      bg: '/assets/backgrounds/boveda_midas_nucleo.webp',
+      name: 'Cap. VI · Corazón del Núcleo',
+      effectLabel: 'PULSO ÁUREO RADIANTE',
+      icon: '✨',
+      color: '#fbbf24',
+      flash: 'gold',
+      dndType: 'radiant',
+      sfx: 'celestial',
+      ambient: 'dust',
+      tintGradient: 'linear-gradient(180deg, rgba(251,191,36,0.24) 0%, rgba(245,158,11,0.14) 55%, rgba(120,53,15,0.32) 100%)',
+      burstClass: 'animate-midas-nucleo-burst',
+      baseDmg: 14,
+    },
+  };
+
+  /** Cura al héroe y, durante la Fase 3 de Midas, refleja el 50 % de la curación en la Valquiria Áurea. */
+  const applyHeroHeal = (rawHealAmount: number): number => {
+    const cleanHeal = Math.max(0, Math.round(rawHealAmount));
+    if (cleanHeal <= 0) return 0;
+    const prevHp = heroHpRef.current;
+    const nextHp = Math.min(heroMaxHp, prevHp + cleanHeal);
+    const actualHealed = Math.max(0, nextHp - prevHp);
+    heroHpRef.current = nextHp;
+    setHeroHp(nextHp);
+
+    if (actualHealed > 0) {
+      const midasP3 = activeEnemiesRef.current.find(
+        (e) => e.configId === 'midas_poseida_boss_p3' && e.hp > 0 && !e.isAshDissolving
+      );
+      if (midasP3) {
+        const mirrorHeal = Math.max(1, Math.round(actualHealed * 0.5));
+        const p3NextHp = Math.min(midasP3.maxHp, midasP3.hp + mirrorHeal);
+        const appliedBossHeal = Math.max(0, p3NextHp - midasP3.hp);
+        if (appliedBossHeal > 0) {
+          const p3Slot = activeEnemiesRef.current.findIndex((e) => e.uid === midasP3.uid);
+          const syncMirror = (list: ChamberEnemyState[]) =>
+            list.map((e) => (e.uid === midasP3.uid ? { ...e, hp: p3NextHp } : e));
+          activeEnemiesRef.current = syncMirror(activeEnemiesRef.current);
+          setActiveEnemies((prev) => syncMirror(prev));
+          window.setTimeout(() => {
+            spawnFloating(
+              `+${appliedBossHeal}`,
+              true,
+              true,
+              2,
+              false,
+              p3Slot >= 0 ? p3Slot : undefined,
+              'radiant',
+              '🪞 ESPEJO DE VALQUIRIA (50%)',
+              '#fbbf24'
+            );
+          }, 120);
+          queueStatusNotification({
+            icon: '🪞',
+            title: 'Espejo Áureo de Sanación',
+            detail: `Tu curación (+${actualHealed} PV) también restaura la mitad a Midas (+${appliedBossHeal} PV).`,
+            target: 'enemy',
+            isBuff: true,
+          });
+        }
+      }
+    }
+    return actualHealed;
+  };
+
   // 5-Orb Ultimate Move Gauge
   const MAX_ULTIMATE_ORBS = 5;
-  // Conejo de Escarcha: cada carga de escarcha congela un orbe de definitiva hasta acabar la misión.
+  // Escudero Gólem Nórdico: cada carga de escarcha congela un orbe de definitiva hasta acabar la misión.
   const [frozenUltOrbs, setFrozenUltOrbs] = useState(0);
   const frozenUltOrbsRef = useRef(0);
   frozenUltOrbsRef.current = frozenUltOrbs;
   const playerOrbCeiling = Math.max(0, MAX_ULTIMATE_ORBS - frozenUltOrbs);
-  // Zorro de Tundra: la fusión de cartas congela el botón de inventario durante un turno.
+  // Saqueador Gólem de Escarcha: la fusión de cartas congela el botón de inventario durante un turno.
   const [itemsFrozenUntilTurn, setItemsFrozenUntilTurn] = useState(0);
-  // Ciervo de Escarcha: cada enemigo que cae congela el botón de huida durante un turno.
+  // Jarl Gólem Glacial: cada enemigo que cae congela el botón de huida durante un turno.
   const [fleeFrozenUntilTurn, setFleeFrozenUntilTurn] = useState(0);
   const deerAliveCountRef = useRef<number>(-1);
   useEffect(() => {
@@ -11535,16 +13798,16 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       addFrostCharge('ciervo');
       setFleeFrozenUntilTurn((prev) => Math.max(prev, turnCounter + 1));
       setDndProcBanner({
-        text: '🦌 ¡EL CIERVO DE ESCARCHA CONGELA LA HUIDA!',
+        text: '🛡️ ¡EL JARL GÓLEM GLACIAL CONGELA LA HUIDA!',
         color: '#38bdf8',
-        icon: '🦌',
+        icon: '🛡️',
       });
       window.setTimeout(() => setDndProcBanner(null), 2600);
     }
   }, [activeEnemies, turnCounter]);
 
-  // Caballero de Escarcha (jefe del Capítulo II): cada dos turnos invoca a la fiera de la
-  // Tundra de la que más cargas de escarcha arrastres; si no hay ninguna, elige al azar.
+  // Caballero de Escarcha (jefe del Capítulo II): cada dos turnos invoca al soldado gólem de la
+  // Tundra del que más cargas de escarcha arrastres; si no hay ninguna, elige al azar.
   const frostSummonTurnRef = useRef(0);
   useEffect(() => {
     if (turnCounter < 2) return;
@@ -11553,6 +13816,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       (e) => e.configId === 'caballero_escarcha_boss' && e.hp > 0 && !e.isAshDissolving
     );
     if (!bossAlive) return;
+    if (isCaballeroChannelingRef.current) return;
 
     // El jefe cambia de pose según lo que haga: la 1 revienta cargas, la 4 invoca fieras.
     const setBossPose = (url: string) => {
@@ -11637,7 +13901,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       uid: `caballero_summon_${summonId}_${Date.now()}_${Math.random()}`,
       configId: summonId,
       name: `${cfg.name} (Invocado)`,
-      title: 'Fiera de la Ventisca • Invocación del Caballero',
+      title: 'Soldado Gólem • Invocación del Caballero',
       hp: scaledHp,
       maxHp: scaledHp,
       ultimateOrbs: 0,
@@ -11660,7 +13924,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     };
     activeEnemiesRef.current = [...activeEnemiesRef.current, newSummon];
     setActiveEnemies((prev) => [...prev, newSummon]);
-    sound.playSFX('roar');
+    sound.playSFX('whistle');
     setDndProcBanner({
       text: `🛡️ ¡EL CABALLERO INVOCA ${cfg.name.toUpperCase()}! (${'❄️'.repeat(Math.min(5, charges[animal])) || '❄️'})`,
       color: '#38bdf8',
@@ -11859,12 +14123,16 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   useEffect(() => {
     if (!activeEnemyAttackVisual) return;
     setEnemyVfxFrame(measureEnemyVfxFrame(true));
+    setHeroVfxFrame(measureHeroSkillVfxFrame());
     const timers = [40, 100, 175, 225, 290, 360].map((delay) =>
-      window.setTimeout(() => setEnemyVfxFrame(measureEnemyVfxFrame(true)), delay)
+      window.setTimeout(() => {
+        setEnemyVfxFrame(measureEnemyVfxFrame(true));
+        setHeroVfxFrame(measureHeroSkillVfxFrame());
+      }, delay)
     );
     return () => timers.forEach((id) => window.clearTimeout(id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeEnemyAttackVisual?.vfxKey, targetEnemy?.uid, cryovainAttackPose, ignivraxAttackPose, ignivraxVerticalPhase, ignivraxMouthClosed, aranaAttackPose, aranaVerticalPhase]);
+  }, [activeEnemyAttackVisual?.vfxKey, targetEnemy?.uid, barraconAttackPose, savanaCaballeroAttackPose, cryovainAttackPose, ignivraxAttackPose, ignivraxVerticalPhase, ignivraxMouthClosed, aranaAttackPose, aranaVerticalPhase]);
 
   const switchActiveEnemy = useCallback(
     (newIdx: number, isAiSwitch = false) => {
@@ -12125,6 +14393,59 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     }
   }, [devoradorEnemyHp, devoradorEnemyMaxHp, queueStatusNotification]);
 
+  // Transición a Fase 2 de Midas Poseída por la Mazmorra al llegar al 50% de vida o menos
+  const midasPoseidaHp = targetEnemy?.configId === 'midas_poseida_boss' ? targetEnemy.hp : -1;
+  const midasPoseidaMaxHp = targetEnemy?.configId === 'midas_poseida_boss' ? targetEnemy.maxHp : 0;
+  useEffect(() => {
+    if (
+      midasPoseidaHp > 0 &&
+      midasPoseidaMaxHp > 0 &&
+      midasPoseidaHp <= midasPoseidaMaxHp * 0.5 &&
+      !midasPoseidaPhase2Ref.current &&
+      targetEnemy?.configId === 'midas_poseida_boss'
+    ) {
+      midasPoseidaPhase2Ref.current = true;
+      sound.playSFX('roar');
+      setScreenFlash('purple');
+      setScreenShake('heavy');
+      window.setTimeout(() => {
+        setScreenFlash(null);
+        setScreenShake('none');
+      }, 360);
+      const targetUid = targetEnemy.uid;
+      const buffMidasPhase2 = (e: ChamberEnemyState): ChamberEnemyState =>
+        e.uid === targetUid
+          ? {
+              ...e,
+              ultimateOrbs: Math.min(5, e.ultimateOrbs + 2),
+              conditions: stackGachaEffect(
+                e.conditions,
+                'atk_buff',
+                4,
+                2,
+                2,
+                'Soberanía del Plano'
+              ).updatedEffects,
+            }
+          : e;
+      activeEnemiesRef.current = activeEnemiesRef.current.map(buffMidasPhase2);
+      setActiveEnemies((prev) => prev.map(buffMidasPhase2));
+      setDndProcBanner({
+        text: '⚡ DESBORDE DEL NÚCLEO: ¡MIDAS DESATA SU PODER PLANAR!',
+        color: '#c084fc',
+        icon: '👑',
+      });
+      window.setTimeout(() => setDndProcBanner(null), 3200);
+      queueStatusNotification({
+        icon: '👑',
+        title: 'Desborde del Núcleo Usurpado (50% PV)',
+        detail: 'La inteligencia mágica lleva el cuerpo de Midas al límite (+2 orbes definitivos y ATQ aumentado).',
+        target: 'enemy',
+        isBuff: true,
+      });
+    }
+  }, [midasPoseidaHp, midasPoseidaMaxHp, targetEnemy?.configId, targetEnemy?.uid, queueStatusNotification]);
+
   // Apply Food Buff & Special In-Combat Effects
   const handleApplyFoodBuff = useCallback(
     (item: any, def: CombatConsumableDefinition) => {
@@ -12203,8 +14524,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       // 1. Immediate Heal (Ramen, Potions, etc.) — escalado a la vida compartida
       if (def.immediateHeal && !heroCannotHeal()) {
         const healed = Math.round(def.immediateHeal * HP_DAMAGE_SCALE);
-        heroHpRef.current = Math.min(heroMaxHp, heroHpRef.current + healed);
-        setHeroHp(heroHpRef.current);
+        applyHeroHeal(healed);
         spawnFloating(`+${healed}`, false, true);
       }
 
@@ -12389,8 +14709,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     resetTenPiedadCombatState(false);
     if (!presetEnemies) {
       resetDevoradorHierroState();
+      resetCaballeroChannelState();
       resetMimicoCombatState();
+      resetMidasP3CombatState();
     }
+    resetSavanaCombatState(false);
     refillHandToFull();
   };
 
@@ -12422,8 +14745,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     resetAranaCombatState(true);
     resetTenPiedadCombatState(true);
     resetDevoradorHierroState();
+    resetCaballeroChannelState();
     resetMimicoCombatState();
+    resetMidasP3CombatState();
     resetInsectVenomState();
+    resetSavanaCombatState(true);
     // Nueva expedición: el cronómetro de las estrellas vuelve a cero (las muertes siguen contadas).
     runStartedAtRef.current = Date.now();
     startChamber(1);
@@ -12452,6 +14778,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     setHeroHp(MAX_HERO_HP);
     setHeroConditions([]);
     resetInsectVenomState();
+    resetSavanaCombatState(true);
     setAirPrisonHero(null);
     airPrisonHeroRef.current = null;
     // La mano se vacía antes: `startChamber` la rellena con cartas nuevas.
@@ -12473,8 +14800,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     setUltimateOrbs(0);
     resetIgnivraxCombatState(true);
     resetDevoradorHierroState();
+    resetCaballeroChannelState();
     resetMimicoCombatState();
+    resetMidasP3CombatState();
     resetInsectVenomState();
+    resetSavanaCombatState(true);
     startChamber(currentFloor);
   };
 
@@ -12549,8 +14879,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
         if (target) {
           const isTargetMimicChest = isMimicKnockedOut(target);
-          const dmg = isTargetMimicChest ? Math.round(landingData.damage * 2) : landingData.damage;
+          const rawLandingDmg = isTargetMimicChest ? Math.round(landingData.damage * 2) : landingData.damage;
           const eIdx = activeEnemiesRef.current.findIndex((e) => e.uid === target.uid);
+          const dmg = applySavanaImpaleColdAndDr(
+            target,
+            rawLandingDmg,
+            'bludgeoning',
+            eIdx >= 0 ? eIdx : undefined
+          ).finalDamage;
 
           if (target.configId === 'mimico_boss') {
             mimicoChestGraceRef.current = true;
@@ -12568,7 +14904,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             if (isAranaBossConfigId(e.configId) && dmg > 0) {
               aranaTookDamageThisTurnRef.current = true;
             }
-            let conds = stackGachaEffect(e.conditions, 'stun', 1, 1, landingData.tier, 'Aterrizaje Heroico').updatedEffects;
+            if (e.configId === 'caballero_jungla_boss' && dmg > 0) {
+              junglaCaballeroAttackedThisTurnRef.current = true;
+            }
+            let conds = isSavanaArenaBurningRef.current
+              ? e.conditions
+              : stackGachaEffect(e.conditions, 'stun', 1, 1, landingData.tier, 'Aterrizaje Heroico').updatedEffects;
             conds = stackGachaEffect(conds, 'def_break', 2, 1, landingData.tier, 'Aterrizaje Heroico').updatedEffects;
             return {
               ...e,
@@ -12666,6 +15007,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           if (isMimicKnockedOut(e)) {
             dotDamage = Math.round(dotDamage * 2);
           }
+          dotDamage = applySavanaImpaleColdAndDr(e, dotDamage, primaryDotType, eIdx).finalDamage;
           if (e.configId === 'hobgoblin_capataz') {
             const res = calculateHobgoblinDamage(updatedHp, dotDamage, hobPhase);
             updatedHp = res.nextHp;
@@ -12706,7 +15048,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           title: hobTitle,
           conditions: remainingEffects,
           isAshDissolving:
-            updatedHp <= 0 && !(e.configId === 'devorador_quitinoso' && e.hasPhaseTwo),
+            updatedHp <= 0 &&
+            !(
+              (e.configId === 'devorador_quitinoso' ||
+                e.configId === 'midas_poseida_boss' ||
+                e.configId === 'midas_poseida_boss_p2') &&
+              e.hasPhaseTwo
+            ),
         };
       });
 
@@ -12723,7 +15071,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         return;
       }
 
-      // Aliento drenante del Murciélago Carmesí: un orbe de definitiva por turno mientras dure.
+      // Aliento drenante del Centinela Gólem del Pantano: un orbe de definitiva por turno mientras dure.
       if (orbDrainTurnsRef.current > 0) {
         orbDrainTurnsRef.current -= 1;
         setUltimateOrbs((prevOrbs) => Math.max(0, prevOrbs - 1));
@@ -12971,8 +15319,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         !heroCannotHeal()
       ) {
         const healAmt = Math.max(1, Math.round(activeFoodBuff.regenPerTurn * HP_DAMAGE_SCALE));
-        heroHpRef.current = Math.min(heroMaxHp, heroHpRef.current + healAmt);
-        setHeroHp(heroHpRef.current);
+        applyHeroHeal(healAmt);
         spawnFloating(`+${healAmt}`, false, true);
         sound.playSFX('coin');
       }
@@ -13117,6 +15464,230 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       }, 1050);
 
       devoradorTransitionTimersRef.current.push(flashOffId, growlId, phaseTwoStartId);
+      return;
+    }
+
+    // Check if Midas Poseída (Fase 1) defeated -> Break Bar! Trigger Fase 2 (Estatua Colosal de Oro)
+    const hasMidasPhaseOneBoss = activeEnemiesRef.current.some(
+      (e) => e.configId === 'midas_poseida_boss' && e.hasPhaseTwo
+    );
+
+    if (hasMidasPhaseOneBoss) {
+      if (isMidasP2TransitioningRef.current) return;
+      isMidasP2TransitioningRef.current = true;
+      midasP2TransitionTimersRef.current.forEach((id) => {
+        window.clearTimeout(id);
+        window.clearInterval(id);
+      });
+      midasP2TransitionTimersRef.current = [];
+
+      setBattleState('enemy_acting');
+      setIsMidasP2Transforming(true);
+      sound.playSFX('roar');
+      playMidasRealityGlitchSfx(0);
+      setScreenShake('heavy');
+      setScreenFlash('purple');
+      setDndProcBanner({
+        text: '🏛️ FASE 2: ¡EL NÚCLEO ALZA LA ESTATUA COLOSAL DE ORO!',
+        color: '#facc15',
+        icon: '🏛️',
+      });
+
+      const flashGoldId = window.setTimeout(() => setScreenFlash('gold'), 260);
+      const flashOffId = window.setTimeout(() => setScreenFlash(null), 580);
+      const bannerOffId = window.setTimeout(() => setDndProcBanner(null), 3200);
+      const powerId = window.setTimeout(() => {
+        sound.playSFX('powerup');
+        setScreenShake('heavy');
+      }, 420);
+
+      const midasP2Cfg = DUNGEON_ENEMIES.midas_poseida_boss_p2;
+      const midasP2Base: ChamberEnemyState = {
+        uid: `midas_poseida_p2_${Date.now()}`,
+        configId: 'midas_poseida_boss_p2',
+        name: midasP2Cfg.name,
+        title: midasP2Cfg.title,
+        hp: 0,
+        maxHp: getBalancedEnemyMaxHp(midasP2Cfg, selectedCombatMissionId, 1, selectedCombatDifficulty, partyAttackHpScale),
+        ultimateOrbs: 0,
+        conditions: [],
+        isAshDissolving: false,
+        isHitShaking: false,
+        hitKey: 0,
+        isTwitching: false,
+        animation: 'idle',
+        spriteUrl: midasP2Cfg.spriteUrl,
+        attackSpriteUrl: midasP2Cfg.attackSpriteUrl,
+        hurtSpriteUrl: midasP2Cfg.hurtSpriteUrl,
+        thumbUrl: midasP2Cfg.thumbUrl,
+        scaleClass: midasP2Cfg.scaleClass,
+        width: midasP2Cfg.width,
+        height: midasP2Cfg.height,
+        slotIndex: 0,
+        hasPhaseTwo: true,
+        isBoss: true,
+        isSemiboss: false,
+      };
+
+      const phaseTwoStartId = window.setTimeout(() => {
+        setScreenShake('none');
+        setIsMidasP2Transforming(false);
+        setIsMidasP2Refilling(true);
+
+        activeEnemiesRef.current = [midasP2Base];
+        setActiveEnemies([midasP2Base]);
+        setSelectedEnemyIdx(0);
+        sound.playSFX('powerup');
+        queueStatusNotification({
+          icon: '🏛️',
+          title: 'Fase 2 — Coloso Áureo del Núcleo',
+          detail: 'El Núcleo moldea una estatua colosal de oro sólido con Midas incrustada en el pecho.',
+          target: 'enemy',
+          isBuff: true,
+        });
+
+        const totalSteps = 16;
+        let step = 0;
+        const refillIntervalId = window.setInterval(() => {
+          step += 1;
+          const nextHp =
+            step >= totalSteps
+              ? midasP2Base.maxHp
+              : Math.round((midasP2Base.maxHp * step) / totalSteps);
+          const updatedP2 = { ...midasP2Base, hp: nextHp };
+          activeEnemiesRef.current = [updatedP2];
+          setActiveEnemies([updatedP2]);
+
+          if (step >= totalSteps) {
+            window.clearInterval(refillIntervalId);
+            const finishId = window.setTimeout(() => {
+              setIsMidasP2Refilling(false);
+              isMidasP2TransitioningRef.current = false;
+              refillHandToFull();
+              setBattleState('idle');
+            }, 140);
+            midasP2TransitionTimersRef.current.push(finishId);
+          }
+        }, 36);
+        midasP2TransitionTimersRef.current.push(refillIntervalId);
+      }, 1050);
+
+      midasP2TransitionTimersRef.current.push(flashGoldId, flashOffId, bannerOffId, powerId, phaseTwoStartId);
+      return;
+    }
+
+    // Check if Midas Coloso (Fase 2) defeated -> Break Bar! Trigger Fase 3 (Valquiria Áurea)
+    const hasMidasPhaseTwoBoss = activeEnemiesRef.current.some(
+      (e) => e.configId === 'midas_poseida_boss_p2' && e.hasPhaseTwo
+    );
+
+    if (hasMidasPhaseTwoBoss) {
+      if (isMidasP3TransitioningRef.current) return;
+      isMidasP3TransitioningRef.current = true;
+      midasP3TransitionTimersRef.current.forEach((id) => {
+        window.clearTimeout(id);
+        window.clearInterval(id);
+      });
+      midasP3TransitionTimersRef.current = [];
+      midasP3TurnTimersRef.current.forEach((id) => window.clearTimeout(id));
+      midasP3TurnTimersRef.current = [];
+
+      setBattleState('enemy_acting');
+      setIsMidasP3Transforming(true);
+      sound.playSFX('roar');
+      sound.playSFX('celestial');
+      setScreenShake('heavy');
+      setScreenFlash('gold');
+      setDndProcBanner({
+        text: '🪽 FASE 3: ¡LA VALQUIRIA ÁUREA ROMPE EL COLOSO DE ORO!',
+        color: '#fde047',
+        icon: '🪽',
+      });
+
+      const flashOffId = window.setTimeout(() => setScreenFlash(null), 580);
+      const bannerOffId = window.setTimeout(() => setDndProcBanner(null), 3400);
+      const powerId = window.setTimeout(() => {
+        playMidasRealityGlitchSfx(0);
+        setScreenShake('heavy');
+      }, 420);
+
+      const midasP3Cfg = DUNGEON_ENEMIES.midas_poseida_boss_p3;
+      const midasP3Base: ChamberEnemyState = {
+        uid: `midas_poseida_p3_${Date.now()}`,
+        configId: 'midas_poseida_boss_p3',
+        name: midasP3Cfg.name,
+        title: midasP3Cfg.title,
+        hp: 0,
+        maxHp: getBalancedEnemyMaxHp(midasP3Cfg, selectedCombatMissionId, 1, selectedCombatDifficulty, partyAttackHpScale),
+        ultimateOrbs: 0,
+        conditions: [],
+        isAshDissolving: false,
+        isHitShaking: false,
+        hitKey: 0,
+        isTwitching: false,
+        animation: 'idle',
+        spriteUrl: midasP3Cfg.spriteUrl,
+        attackSpriteUrl: midasP3Cfg.attackSpriteUrl,
+        hurtSpriteUrl: midasP3Cfg.hurtSpriteUrl,
+        thumbUrl: midasP3Cfg.thumbUrl,
+        scaleClass: midasP3Cfg.scaleClass,
+        width: midasP3Cfg.width,
+        height: midasP3Cfg.height,
+        slotIndex: 0,
+        hasPhaseTwo: false,
+        isBoss: true,
+        isSemiboss: false,
+      };
+
+      const phaseThreeStartId = window.setTimeout(() => {
+        setScreenShake('none');
+        setIsMidasP3Transforming(false);
+        setIsMidasP3Refilling(true);
+        midasP3TurnCountRef.current = 0;
+        midasP3ChapterRef.current = 6;
+        setMidasP3Chapter(6);
+        setMidasP3PrevChapter(null);
+        setIsMidasP3Morphing(false);
+
+        activeEnemiesRef.current = [midasP3Base];
+        setActiveEnemies([midasP3Base]);
+        setSelectedEnemyIdx(0);
+        sound.playSFX('powerup');
+        queueStatusNotification({
+          icon: '🪽',
+          title: 'Fase 3 — Midas, Valquiria Áurea',
+          detail: 'No ataca directamente, pero mutará el Semiplano entre Capítulos dañando con el clima cada vez más frenéticamente. ¡Tu curación también la sana al 50%!',
+          target: 'enemy',
+          isBuff: true,
+        });
+
+        const totalSteps = 16;
+        let step = 0;
+        const refillIntervalId = window.setInterval(() => {
+          step += 1;
+          const nextHp =
+            step >= totalSteps
+              ? midasP3Base.maxHp
+              : Math.round((midasP3Base.maxHp * step) / totalSteps);
+          const updatedP3 = { ...midasP3Base, hp: nextHp };
+          activeEnemiesRef.current = [updatedP3];
+          setActiveEnemies([updatedP3]);
+
+          if (step >= totalSteps) {
+            window.clearInterval(refillIntervalId);
+            const finishId = window.setTimeout(() => {
+              setIsMidasP3Refilling(false);
+              isMidasP3TransitioningRef.current = false;
+              refillHandToFull();
+              setBattleState('idle');
+            }, 140);
+            midasP3TransitionTimersRef.current.push(finishId);
+          }
+        }, 36);
+        midasP3TransitionTimersRef.current.push(refillIntervalId);
+      }, 1050);
+
+      midasP3TransitionTimersRef.current.push(flashOffId, bannerOffId, powerId, phaseThreeStartId);
       return;
     }
 
@@ -14802,6 +17373,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       const midasN2Rewards: Record<string, { gold: number; crystals: number }> = {
         midas_dungeon_n2_c1_kobolds_alados: { gold: 11000, crystals: 120 },
         midas_dungeon_n2_c2_escudos_dragon: { gold: 13500, crystals: 160 },
+        midas_dungeon_n2_c2b_jungla_trueno: { gold: 15000, crystals: 180 },
+        midas_dungeon_n2_c2c_bosque_feerico: { gold: 16000, crystals: 190 },
         midas_dungeon_n2_c3_dracos_guardianes: { gold: 16500, crystals: 200 },
         midas_dungeon_n2_c4_semidragones_rojos: { gold: 21000, crystals: 260 },
         midas_dungeon_n2_c5_horda_ignivrax: { gold: 26500, crystals: 350 },
@@ -14818,6 +17391,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         midas_dungeon_easy_aurumvorax: { gold: 950, crystals: 0 },
         midas_dungeon_n2_c1_kobolds_alados: { gold: 1100, crystals: 12 },
         midas_dungeon_n2_c2_escudos_dragon: { gold: 1350, crystals: 16 },
+        midas_dungeon_n2_c2b_jungla_trueno: { gold: 1500, crystals: 18 },
+        midas_dungeon_n2_c2c_bosque_feerico: { gold: 1600, crystals: 19 },
         midas_dungeon_n2_c3_dracos_guardianes: { gold: 1650, crystals: 20 },
         midas_dungeon_n2_c4_semidragones_rojos: { gold: 2100, crystals: 26 },
         midas_dungeon_n2_c5_horda_ignivrax: { gold: 2650, crystals: 35 },
@@ -14888,7 +17463,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           icon: '/assets/items/ing_bichos_tesoro.webp',
           rarity: 'SR',
           priceGold: 190,
-          description: 'Bol de porcelana con un Insecto Joya, un Insecto Moneda y un Insecto Collar de Perlas dentro. Crujientes al salteado y muy preciados en cocina exótica.',
+          description: 'Vial de icor dorado y esporas pantanosas destilado tras derrotar a la guardia gólem del Pantano.',
         });
         try {
           const stock = loadTavernCookingStock();
@@ -14911,13 +17486,43 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             : 2;
         addShelfItem({
           id: `escama_draconica_roja_${Date.now()}`,
-          name: 'Escama Dracónica Roja',
+          name: 'Placa Rúnica Glacial',
           category: 'materials',
           rarity: 'SR',
           count: escamaCount,
-          icon: '/assets/portraits/kobold_escudo_rojo_thumb.webp',
+          icon: '/assets/portraits/golem_vikingo_jarl_thumb.webp',
           priceGold: 2200,
-          description: 'Escamas carmesíes arrancadas a los escudos de los Kobolds de Dragón Rojo en el Nivel II de la Mazmorra de Midas.',
+          description: 'Placas áureas arrancadas a los Soldados Gólem Nórdicos en el Nivel II de la Mazmorra de Midas.',
+        });
+      }
+      if (
+        selectedCombatMissionId === 'midas_dungeon_n2_c2b_jungla_trueno' ||
+        goldLevelDropSource === 'midas_dungeon_n2_c2b_jungla_trueno'
+      ) {
+        addShelfItem({
+          id: `gema_trueno_aurea_${Date.now()}`,
+          name: 'Gema de Trueno Áurea',
+          category: 'materials',
+          rarity: 'SR',
+          count: 3,
+          icon: '/assets/portraits/golem_maya_jaguar_thumb.webp',
+          priceGold: 2600,
+          description: 'Cristales cargados de electricidad arrebatados a los Soldados Gólem Mayas.',
+        });
+      }
+      if (
+        selectedCombatMissionId === 'midas_dungeon_n2_c2c_bosque_feerico' ||
+        goldLevelDropSource === 'midas_dungeon_n2_c2c_bosque_feerico'
+      ) {
+        addShelfItem({
+          id: `polvo_feerico_dorado_${Date.now()}`,
+          name: 'Polvo Feérico Dorado',
+          category: 'materials',
+          rarity: 'SSR',
+          count: 3,
+          icon: '/assets/portraits/golem_fey_silfo_thumb.webp',
+          priceGold: 3000,
+          description: 'Polvillo luminoso encantado recogido de los Soldados Gólem Feéricos.',
         });
       }
       if (
@@ -14969,7 +17574,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           icon: '/assets/items/ing_carne_aurea.webp',
           rarity: 'SSR',
           priceGold: 260,
-          description: 'Corte veteado con filamentos de oro metálico obtenido de los Aurumvorax. Útil en cocina de monstruos, botica de pociones y venta en tienda.',
+          description: 'Núcleo dorado con filamentos alquímicos obtenido de la guardia gólem de Midas. Útil en cocina, botica y tienda.',
         });
         try {
           const stock = loadTavernCookingStock();
@@ -15095,7 +17700,231 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         crystals: 420,
         nextFloor: currentFloor,
       });
+      setTimeout(() => {
+        sound.stopBGM();
+        setSelectedCombatMissionId('midas_cap2_boss_epilogo');
+        navigateTo('story');
+      }, 1500);
+      return;
+    }
+
+    // Recompensas del Jefe del Capítulo III: El Caballero Solar de Savana (Mazmorra de Midas)
+    if (selectedCombatMissionId === 'midas_dungeon_boss_savana') {
+      sound.playSFX('victory');
+      launchConfetti();
+      completeQuestMission('midas_dungeon_boss_savana', computeMissionStars());
+      addGold(22000);
+      addCrystals(520);
+      addShelfItem({
+        id: `khopesh_solar_savana_${Date.now()}`,
+        name: 'Khopesh Solar de Savana',
+        category: 'materials',
+        rarity: 'SSR',
+        count: 1,
+        icon: '/assets/portraits/savana_caballero_boss_thumb.webp',
+        priceGold: 22000,
+        description: 'Hoja curva dorada del Caballero Solar de Savana, aún ardiente tras su combate.',
+      });
+      if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+      if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+      accumulatedLoot.items.forEach((it) =>
+        addShelfItem({
+          id: `${it.id}_${Date.now()}`,
+          name: it.name,
+          category: 'materials',
+          rarity: it.rarity as any,
+          count: it.count,
+          icon: it.icon,
+          description: it.description,
+        })
+      );
+      setAccumulatedLoot({ gold: 0, crystals: 0, items: [] });
+      setWaveClearBanner({
+        floor: currentFloor,
+        gold: 22000,
+        crystals: 520,
+        nextFloor: currentFloor,
+      });
+      setTimeout(() => {
+        sound.stopBGM();
+        setSelectedCombatMissionId('midas_cap3_boss_epilogo');
+        navigateTo('story');
+      }, 1500);
+      return;
+    }
+
+    // Recompensas del Jefe del Capítulo IV: Caballero del Trueno de la Jungla (Mazmorra de Midas)
+    if (selectedCombatMissionId === 'midas_dungeon_boss_jungla') {
+      sound.playSFX('victory');
+      launchConfetti();
+      completeQuestMission('midas_dungeon_boss_jungla', computeMissionStars());
+      addGold(26000);
+      addCrystals(600);
+      addShelfItem({
+        id: `alabarda_trueno_jungla_${Date.now()}`,
+        name: 'Alabarda de Trueno de la Jungla',
+        category: 'materials',
+        rarity: 'SSR',
+        count: 1,
+        icon: '/assets/portraits/jungla_caballero_boss_thumb.webp',
+        priceGold: 26000,
+        description: 'Alabarda ceremonial dorada del Caballero del Trueno de la Jungla, aún cargada de estática.',
+      });
+      if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+      if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+      accumulatedLoot.items.forEach((it) =>
+        addShelfItem({
+          id: `${it.id}_${Date.now()}`,
+          name: it.name,
+          category: 'materials',
+          rarity: it.rarity as any,
+          count: it.count,
+          icon: it.icon,
+          description: it.description,
+        })
+      );
+      setAccumulatedLoot({ gold: 0, crystals: 0, items: [] });
+      setWaveClearBanner({
+        floor: currentFloor,
+        gold: 26000,
+        crystals: 600,
+        nextFloor: currentFloor,
+      });
+      setTimeout(() => {
+        sound.stopBGM();
+        setSelectedCombatMissionId('midas_cap4_boss_epilogo');
+        navigateTo('story');
+      }, 1500);
+      return;
+    }
+
+    // Recompensas del Jefe del Capítulo V: El Caballero Feérico (Mazmorra de Midas)
+    if (selectedCombatMissionId === 'midas_dungeon_boss_feerico') {
+      sound.playSFX('victory');
+      launchConfetti();
+      completeQuestMission('midas_dungeon_boss_feerico', computeMissionStars());
+      addGold(30000);
+      addCrystals(700);
+      addShelfItem({
+        id: `alabarda_cristal_feerico_${Date.now()}`,
+        name: 'Alabarda de Cristal Feérico',
+        category: 'materials',
+        rarity: 'SSR',
+        count: 1,
+        icon: '/assets/portraits/feerico_caballero_boss_thumb.webp',
+        priceGold: 30000,
+        description: 'Alabarda ceremonial de oro y cristal rosado del Caballero Feérico de Midas.',
+      });
+      if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+      if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+      accumulatedLoot.items.forEach((it) =>
+        addShelfItem({
+          id: `${it.id}_${Date.now()}`,
+          name: it.name,
+          category: 'materials',
+          rarity: it.rarity as any,
+          count: it.count,
+          icon: it.icon,
+          description: it.description,
+        })
+      );
+      setAccumulatedLoot({ gold: 0, crystals: 0, items: [] });
+      setWaveClearBanner({
+        floor: currentFloor,
+        gold: 30000,
+        crystals: 700,
+        nextFloor: currentFloor,
+      });
+      setTimeout(() => {
+        sound.stopBGM();
+        setSelectedCombatMissionId('midas_cap5_boss_epilogo');
+        navigateTo('story');
+      }, 1500);
+      return;
+    }
+
+    // Recompensas de las Pruebas del Núcleo (Capítulo VI: revanchas contra los jefes I-V)
+    if (selectedCombatMissionId?.startsWith('midas_dungeon_rematch_')) {
+      const rematchRewards: Record<string, { gold: number; crystals: number }> = {
+        midas_dungeon_rematch_c1: { gold: 24000, crystals: 550 },
+        midas_dungeon_rematch_c2: { gold: 26000, crystals: 600 },
+        midas_dungeon_rematch_c3: { gold: 28000, crystals: 650 },
+        midas_dungeon_rematch_c4: { gold: 31000, crystals: 720 },
+        midas_dungeon_rematch_c5: { gold: 34000, crystals: 800 },
+      };
+      const rw = rematchRewards[selectedCombatMissionId] ?? { gold: 24000, crystals: 550 };
+      sound.playSFX('victory');
+      launchConfetti();
+      completeQuestMission(selectedCombatMissionId, computeMissionStars());
+      addGold(rw.gold);
+      addCrystals(rw.crystals);
+      if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+      if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+      accumulatedLoot.items.forEach((it) =>
+        addShelfItem({
+          id: `${it.id}_${Date.now()}`,
+          name: it.name,
+          category: 'materials',
+          rarity: it.rarity as any,
+          count: it.count,
+          icon: it.icon,
+          description: it.description,
+        })
+      );
+      setAccumulatedLoot({ gold: 0, crystals: 0, items: [] });
+      setWaveClearBanner({
+        floor: currentFloor,
+        gold: rw.gold,
+        crystals: rw.crystals,
+        nextFloor: currentFloor,
+      });
       setSelectedCombatMissionId(null);
+      return;
+    }
+
+    // Recompensas de la Jefa Final: Midas Poseída por la Mazmorra (Capítulo VI)
+    if (selectedCombatMissionId === 'midas_dungeon_boss_midas_poseida') {
+      sound.playSFX('victory');
+      launchConfetti();
+      completeQuestMission('midas_dungeon_boss_midas_poseida', computeMissionStars());
+      unlockHero('midas_nina');
+      addGold(50000);
+      addCrystals(1200);
+      addShelfItem({
+        id: `corona_nucleo_liberado_${Date.now()}`,
+        name: 'Corona del Núcleo Liberado',
+        category: 'materials',
+        rarity: 'SSR',
+        count: 1,
+        icon: '/assets/portraits/midas_poseida_boss_thumb.webp',
+        priceGold: 50000,
+        description: 'Reliquia purificada que liberó a la Diosa Midas de la inteligencia mágica rebelde de su mazmorra.',
+      });
+      if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+      if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+      accumulatedLoot.items.forEach((it) =>
+        addShelfItem({
+          id: `${it.id}_${Date.now()}`,
+          name: it.name,
+          category: 'materials',
+          rarity: it.rarity as any,
+          count: it.count,
+          icon: it.icon,
+          description: it.description,
+        })
+      );
+      setAccumulatedLoot({ gold: 0, crystals: 0, items: [] });
+      setWaveClearBanner({
+        floor: currentFloor,
+        gold: 50000,
+        crystals: 1200,
+        nextFloor: currentFloor,
+      });
+      setTimeout(() => {
+        sound.stopBGM();
+        setSelectedCombatMissionId('midas_cap6_boss_epilogo');
+        navigateTo('story');
+      }, 1500);
       return;
     }
 
@@ -15136,7 +17965,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         crystals: 350,
         nextFloor: currentFloor,
       });
-      setSelectedCombatMissionId(null);
+      setTimeout(() => {
+        sound.stopBGM();
+        setSelectedCombatMissionId('midas_cap1_boss_epilogo');
+        navigateTo('story');
+      }, 1500);
       return;
     }
 
@@ -15342,7 +18175,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         .map((e, idx) => ({ e, idx }))
         .filter(({ e, idx }) => idx !== selectedEnemyIdx && e.hp > 0 && !e.isAshDissolving);
 
-      if (aliveBench.length > 0) {
+      const isChannelingCaballeroActive =
+        actingEnemy.configId === 'caballero_escarcha_boss' && isCaballeroChannelingRef.current;
+
+      if (aliveBench.length > 0 && !isChannelingCaballeroActive) {
         const activeHpRatio = actingEnemy.hp / actingEnemy.maxHp;
         const sortedByHp = [...aliveBench].sort((a, b) => (b.e.hp / b.e.maxHp) - (a.e.hp / a.e.maxHp));
         const healthiestBench = sortedByHp[0];
@@ -15372,9 +18208,128 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     });
   };
 
+  const continueEnemyActionRef = useRef<(actingEnemy: ChamberEnemyState) => void>(() => {});
+
   const continueEnemyAction = (actingEnemy: ChamberEnemyState) => {
     // Niebla Helada de Cryovain: si termina el turno del jugador sin haberle infligido daño estando activa, se cura un poco
     let workingEnemy = actingEnemy;
+
+    // Caballero del Trueno de la Jungla: pasiva de sobrecarga creciente (+1 carga cada turno que no sea atacado; cada 2 cargas otorga 1 turno extra)
+    if (workingEnemy.configId === 'caballero_jungla_boss' && !junglaCaballeroExtraTurnActiveRef.current) {
+      const wasAttackedThisTurn = junglaCaballeroAttackedThisTurnRef.current;
+      junglaCaballeroAttackedThisTurnRef.current = false;
+      const bossSlot = activeEnemiesRef.current.findIndex((e) => e.uid === workingEnemy.uid);
+      if (!wasAttackedThisTurn) {
+        const nextBossCharges = junglaCaballeroChargesRef.current + 1;
+        junglaCaballeroChargesRef.current = nextBossCharges;
+        setJunglaCaballeroCharges(nextBossCharges);
+        const grantedExtraTurns = Math.floor(nextBossCharges / 2);
+        junglaCaballeroExtraTurnsRef.current = grantedExtraTurns;
+        sound.playSFX('powerup');
+        spawnFloating(
+          `⚡ CARGA ${nextBossCharges}${grantedExtraTurns > 0 ? ` (+${grantedExtraTurns}T)` : ''}`,
+          true,
+          true,
+          2,
+          grantedExtraTurns > 0,
+          bossSlot >= 0 ? bossSlot : undefined,
+          'lightning',
+          grantedExtraTurns > 0
+            ? `⚡ SOBRECARGA (${nextBossCharges}) · +${grantedExtraTurns} TURNO${grantedExtraTurns > 1 ? 'S' : ''} EXTRA`
+            : `⚡ SOBRECARGA (${nextBossCharges} carga)`,
+          '#22d3ee'
+        );
+        queueStatusNotification({
+          icon: '⚡',
+          title: `Sobrecarga de Trueno (${nextBossCharges} ${nextBossCharges === 1 ? 'carga' : 'cargas'})`,
+          detail:
+            grantedExtraTurns > 0
+              ? `El Caballero del Trueno no recibió ataques este turno, acumula +1 carga (${nextBossCharges} en total) y obtiene ${grantedExtraTurns} turno${grantedExtraTurns > 1 ? 's' : ''} extra.`
+              : `El Caballero del Trueno no recibió ataques este turno y acumula +1 carga (${nextBossCharges} en total). Cada 2 cargas obtiene 1 turno extra.`,
+          target: 'enemy',
+          isBuff: true,
+        });
+        if (grantedExtraTurns > 0) {
+          setDndProcBanner({
+            text: `⚡ ¡PASIVA DE SOBRECARGA (${nextBossCharges} CARGAS)! EL CABALLERO ATACARÁ ${1 + grantedExtraTurns} VECES`,
+            color: '#06b6d4',
+            icon: '⚡',
+          });
+          window.setTimeout(() => setDndProcBanner(null), 2600);
+        }
+      } else {
+        const currentBossCharges = junglaCaballeroChargesRef.current;
+        const grantedExtraTurns = Math.floor(currentBossCharges / 2);
+        junglaCaballeroExtraTurnsRef.current = grantedExtraTurns;
+        spawnFloating(
+          `🛡️ CONTENIDA (${currentBossCharges})`,
+          true,
+          true,
+          1,
+          false,
+          bossSlot >= 0 ? bossSlot : undefined,
+          'lightning',
+          '🛡️ CARGA CONTENIDA (ATACADO)',
+          '#38bdf8'
+        );
+        queueStatusNotification({
+          icon: '🛡️',
+          title: `Sobrecarga contenida (${currentBossCharges} ${currentBossCharges === 1 ? 'carga' : 'cargas'})`,
+          detail:
+            grantedExtraTurns > 0
+              ? `El Caballero del Trueno fue atacado este turno y no gana carga nueva, pero conserva ${currentBossCharges} cargas (+${grantedExtraTurns} turno${grantedExtraTurns > 1 ? 's' : ''} extra).`
+              : `El Caballero del Trueno fue atacado este turno y no acumula carga de Sobrecarga (se mantiene en ${currentBossCharges}).`,
+          target: 'enemy',
+          isBuff: false,
+        });
+      }
+    }
+
+    const completeEnemyStrikeStep = (delayMs: number) => {
+      const liveBoss = activeEnemiesRef.current.find(
+        (e) =>
+          e.configId === 'caballero_jungla_boss' &&
+          e.uid === actingEnemy.uid &&
+          e.hp > 0 &&
+          !e.isAshDissolving &&
+          !e.conditions.some((c) =>
+            ['frozen', 'paralyze', 'paralyzed', 'stun', 'stunned'].includes(c.type)
+          )
+      );
+      if (liveBoss && junglaCaballeroExtraTurnsRef.current > 0 && heroHpRef.current > 0) {
+        junglaCaballeroExtraTurnsRef.current -= 1;
+        junglaCaballeroExtraTurnActiveRef.current = true;
+        const bossSlot = activeEnemiesRef.current.findIndex((e) => e.uid === liveBoss.uid);
+        window.setTimeout(() => {
+          const refreshedBoss = activeEnemiesRef.current.find(
+            (e) => e.uid === liveBoss.uid && e.hp > 0 && !e.isAshDissolving
+          );
+          if (!refreshedBoss || heroHpRef.current <= 0) {
+            junglaCaballeroExtraTurnsRef.current = 0;
+            junglaCaballeroExtraTurnActiveRef.current = false;
+            finalizeEnemyPhase();
+            return;
+          }
+          sound.playSFX('lightning');
+          spawnFloating(
+            '⚡ TURNO EXTRA',
+            true,
+            true,
+            2,
+            true,
+            bossSlot >= 0 ? bossSlot : undefined,
+            'lightning',
+            '⚡ ¡TURNO EXTRA DEL CABALLERO!',
+            '#38bdf8'
+          );
+          continueEnemyActionRef.current(refreshedBoss);
+        }, Math.max(delayMs, 480));
+        return;
+      }
+      junglaCaballeroExtraTurnsRef.current = 0;
+      junglaCaballeroExtraTurnActiveRef.current = false;
+      window.setTimeout(finalizeEnemyPhase, delayMs);
+    };
     if (workingEnemy.configId === 'cryovain_boss') {
       const hasFrostMist = workingEnemy.conditions.some((c) => c.type === 'frost_mist');
       const tookDamage = cryoTookDamageThisTurnRef.current;
@@ -15495,7 +18450,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     const isFrozen = workingEnemy.conditions.some((c) => c.type === 'frozen');
     if (isFrozen) {
       sound.playSFX('laser');
-
+      junglaCaballeroExtraTurnsRef.current = 0;
+      junglaCaballeroExtraTurnActiveRef.current = false;
       setTimeout(finalizeEnemyPhase, 600);
       return;
     }
@@ -15507,7 +18463,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
     if (isCC) {
       sound.playSFX('necrotic');
-
+      junglaCaballeroExtraTurnsRef.current = 0;
+      junglaCaballeroExtraTurnActiveRef.current = false;
       setTimeout(finalizeEnemyPhase, 500);
       return;
     }
@@ -15519,7 +18476,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     }
 
     // Check Charmed (Velada Encantadora de Roxanne: el enemigo se ataca a sí mismo)
-    const charmEffect = actingEnemy.conditions.find((c) => c.type === 'charmed');
+    const isSavanaImpaleLocked =
+      workingEnemy.configId === 'caballero_savana_boss' && isSavanaCaballeroImpaledRef.current;
+    const charmEffect = !isSavanaImpaleLocked
+      ? actingEnemy.conditions.find((c) => c.type === 'charmed')
+      : undefined;
     if (charmEffect) {
       sound.playSFX('laser');
       const enemyCfg = DUNGEON_ENEMIES[actingEnemy.configId] || DUNGEON_ENEMIES['araknoide_rojo'];
@@ -15540,7 +18501,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 ...e,
                 hp: Math.max(0, e.hp - selfDmg),
                 isAshDissolving:
-                  e.hp - selfDmg <= 0 && !(e.configId === 'devorador_quitinoso' && e.hasPhaseTwo),
+                  e.hp - selfDmg <= 0 &&
+                  !(
+                    (e.configId === 'devorador_quitinoso' ||
+                      e.configId === 'midas_poseida_boss' ||
+                      e.configId === 'midas_poseida_boss_p2') &&
+                    e.hasPhaseTwo
+                  ),
                 animation: 'hit',
               }
             : e
@@ -15580,7 +18547,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     }
 
     // Check Confusion (Psíquico - 35% probabilidad de autolesión)
-    const isConfused = actingEnemy.conditions.some((c) => c.type === 'confused');
+    const isConfused =
+      !isSavanaImpaleLocked && actingEnemy.conditions.some((c) => c.type === 'confused');
     if (isConfused && Math.random() < 0.35) {
       sound.playSFX('hurt');
       const baseSelfDmg = Math.max(10, Math.round(actingEnemy.maxHp * 0.12));
@@ -15592,7 +18560,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 ...e,
                 hp: Math.max(0, e.hp - selfDmg),
                 isAshDissolving:
-                  e.hp - selfDmg <= 0 && !(e.configId === 'devorador_quitinoso' && e.hasPhaseTwo),
+                  e.hp - selfDmg <= 0 &&
+                  !(
+                    (e.configId === 'devorador_quitinoso' ||
+                      e.configId === 'midas_poseida_boss' ||
+                      e.configId === 'midas_poseida_boss_p2') &&
+                    e.hasPhaseTwo
+                  ),
               }
             : e
         )
@@ -15603,8 +18577,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       return;
     }
 
-    // Check Blind
-    const isBlind = actingEnemy.conditions.some((c) => c.type === 'blind' || c.type === 'blinded');
+    // Check Blind (no aplica a Fase 3 porque altera el entorno en vez de golpear con arma)
+    const isBlind =
+      actingEnemy.configId !== 'midas_poseida_boss_p3' &&
+      !isSavanaImpaleLocked &&
+      actingEnemy.conditions.some((c) => c.type === 'blind' || c.type === 'blinded');
     if (isBlind && Math.random() < 0.45) {
       queueStatusNotification({
         icon: '🌑',
@@ -15613,7 +18590,192 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         target: 'enemy',
         isBuff: false,
       });
-      setTimeout(finalizeEnemyPhase, 500);
+      completeEnemyStrikeStep(500);
+      return;
+    }
+
+    // Midas Fase 3 (Valquiria Áurea): no realiza ataques directos; cambia de capítulo con el efecto de la IA e inflige daño atmosférico cada vez más frenéticamente.
+    if (actingEnemy.configId === 'midas_poseida_boss_p3') {
+      midasP3TurnTimersRef.current.forEach((id) => window.clearTimeout(id));
+      midasP3TurnTimersRef.current = [];
+      midasP3TurnCountRef.current += 1;
+      const p3Turn = midasP3TurnCountRef.current;
+      const hpPct = workingEnemy.hp / Math.max(1, workingEnemy.maxHp);
+      const frenzyProgress = Math.min(1, (p3Turn - 1) / 5 + (1 - hpPct) * 0.45);
+      const shiftCount = Math.min(
+        5,
+        Math.max(1, p3Turn === 1 ? 1 : p3Turn === 2 ? 2 : 1 + Math.floor(frenzyProgress * 4.2))
+      );
+      const stepIntervalMs = Math.max(460, Math.round(1080 - frenzyProgress * 580));
+      const allChapters: Array<1 | 2 | 3 | 4 | 5 | 6> = [1, 2, 3, 4, 5, 6];
+      const chosenSequence: Array<1 | 2 | 3 | 4 | 5 | 6> = [];
+      let cursorChapter = midasP3ChapterRef.current;
+      for (let i = 0; i < shiftCount; i += 1) {
+        const candidates = allChapters.filter((ch) => ch !== cursorChapter);
+        const picked = candidates[Math.floor(Math.random() * candidates.length)];
+        chosenSequence.push(picked);
+        cursorChapter = picked;
+      }
+
+      setBarraconAttackPose('skill');
+      // Midas Fase 3 permanece flotando inmóvil en el semiplano; no embiste ni ataca directamente.
+
+      let sequenceAborted = false;
+      const morphDamper =
+        shiftCount >= 4 ? 0.56 : shiftCount === 3 ? 0.68 : shiftCount === 2 ? 0.82 : 1.0;
+
+      chosenSequence.forEach((nextChap, idx) => {
+        const execId = window.setTimeout(() => {
+          if (sequenceAborted || heroHpRef.current <= 0) return;
+          const prevChap = midasP3ChapterRef.current;
+          const reality = MIDAS_P3_CHAPTER_REALITIES[nextChap];
+
+          setMidasP3PrevChapter(prevChap);
+          midasP3ChapterRef.current = nextChap;
+          setMidasP3Chapter(nextChap);
+          setMidasP3MorphKey((k) => k + 1);
+          setIsMidasP3Morphing(true);
+
+          playMidasRealityGlitchSfx(idx + p3Turn - 1);
+          sound.playSFX(reality.sfx);
+          setScreenFlash(reality.flash);
+          setScreenShake(shiftCount >= 3 ? 'medium' : 'light');
+
+          const isFinalFrenzy = shiftCount >= 2 && idx === chosenSequence.length - 1;
+          const isSpecialMirror = shiftCount >= 2 ? idx % 2 === 1 : p3Turn % 2 === 0;
+          setActiveEnemyAttackVisual({
+            enemyConfigId: 'midas_poseida_boss_p3',
+            skillName: `${reality.name} · ${reality.effectLabel}`,
+            dndDamageType: reality.dndType,
+            vfxType: 'gorgon_lightning',
+            themeColor: reality.color,
+            isUlt: isFinalFrenzy,
+            isSpecial: isSpecialMirror,
+            vfxKey: Date.now() + idx * 17,
+          });
+
+          const enemyAtkDown = workingEnemy.conditions.find(
+            (c) => c.type === 'atk_down' || c.type === 'frightened'
+          );
+          const atkDownMult = enemyAtkDown
+            ? enemyAtkDown.stacks >= 3
+              ? 0.65
+              : enemyAtkDown.stacks === 2
+              ? 0.72
+              : 0.8
+            : 1;
+
+          let atmoDmg = Math.max(1, Math.round(reality.baseDmg * morphDamper * ENEMY_DAMAGE_SCALE * atkDownMult));
+          const heroDefBuff = heroConditionsRef.current.find((c) => c.type === 'def_buff');
+          if (heroDefBuff) {
+            atmoDmg = Math.max(1, Math.round(atmoDmg * 0.7));
+          }
+          if (heroConditionsRef.current.some((c) => c.type === 'def_break')) {
+            atmoDmg = Math.round(atmoDmg * 1.35);
+          }
+          if (activeFoodBuff?.defMultiplier) {
+            atmoDmg = Math.max(1, Math.round(atmoDmg * activeFoodBuff.defMultiplier));
+          }
+
+          if (foodShieldHpRef.current > 0) {
+            if (foodShieldHpRef.current >= atmoDmg) {
+              foodShieldHpRef.current = Math.max(0, foodShieldHpRef.current - atmoDmg);
+              setFoodShieldHp(foodShieldHpRef.current);
+              atmoDmg = 0;
+            } else {
+              atmoDmg -= foodShieldHpRef.current;
+              foodShieldHpRef.current = 0;
+              setFoodShieldHp(0);
+            }
+          }
+
+          const nextHeroHp = Math.max(0, heroHpRef.current - atmoDmg);
+          heroHpRef.current = nextHeroHp;
+          setHeroHp(nextHeroHp);
+
+          triggerHeroHitReaction(reality.dndType);
+          spawnFloating(
+            `${reality.icon} -${atmoDmg}`,
+            false,
+            false,
+            shiftCount >= 3 ? 2 : 1,
+            false,
+            undefined,
+            reality.dndType,
+            reality.effectLabel,
+            reality.color
+          );
+          setDndProcBanner({
+            text: `${reality.icon} ${reality.name.toUpperCase()} · ${reality.effectLabel}${
+              shiftCount > 1 ? ` (${idx + 1}/${shiftCount})` : ''
+            }`,
+            color: reality.color,
+            icon: reality.icon,
+          });
+
+          if (idx === chosenSequence.length - 1 && reality.condType && reality.condTitle && nextHeroHp > 0) {
+            setHeroConditions((prev) =>
+              stackGachaEffect(prev, reality.condType!, 2, 1, 1, reality.condTitle!).updatedEffects
+            );
+            setHeroStatusTrigger((prev) => prev + 1);
+          }
+
+          if (idx === 0) {
+            queueStatusNotification({
+              icon: reality.icon,
+              title: shiftCount > 1 ? `Frenesí Planar (×${shiftCount} cambios)` : `Mutación: ${reality.name}`,
+              detail:
+                shiftCount > 1
+                  ? `La IA de la mazmorra altera la realidad ${shiftCount} veces este turno desatando daño atmosférico de cada capítulo.`
+                  : `El entorno muta a ${reality.name} infligiendo ${atmoDmg} de daño atmosférico (${reality.effectLabel.toLowerCase()}).`,
+              target: 'hero',
+              isBuff: false,
+            });
+          }
+
+          const morphClearId = window.setTimeout(() => {
+            setIsMidasP3Morphing(false);
+            setMidasP3PrevChapter(null);
+            setScreenFlash(null);
+            setScreenShake('none');
+          }, Math.min(720, stepIntervalMs - 50));
+          midasP3TurnTimersRef.current.push(morphClearId);
+
+          if (nextHeroHp <= 0) {
+            sequenceAborted = true;
+            setBarraconAttackPose('normal');
+            setActiveEnemies((prev) =>
+              prev.map((e) => (e.uid === actingEnemy.uid ? { ...e, animation: 'idle' } : e))
+            );
+            setIsHeroAshDissolving(true);
+            setHeroAnimation('dead');
+            sound.playSFX('necrotic');
+            const defeatId = window.setTimeout(() => {
+              setDndProcBanner(null);
+              setIsHeroAshDissolving(false);
+              setHeroAnimation('idle');
+              runDeathsRef.current += 1;
+              setBattleState('defeat');
+              sound.playSFX('defeat');
+            }, 2200);
+            midasP3TurnTimersRef.current.push(defeatId);
+          }
+        }, idx * stepIntervalMs);
+        midasP3TurnTimersRef.current.push(execId);
+      });
+
+      const finishTurnId = window.setTimeout(() => {
+        if (sequenceAborted || heroHpRef.current <= 0) return;
+        setActiveEnemyAttackVisual(null);
+        setBarraconAttackPose('normal');
+        setDndProcBanner(null);
+        setScreenShake('none');
+        setActiveEnemies((prev) =>
+          prev.map((e) => (e.uid === actingEnemy.uid ? { ...e, animation: 'idle' } : e))
+        );
+        finalizeEnemyPhase();
+      }, chosenSequence.length * stepIntervalMs + 320);
+      midasP3TurnTimersRef.current.push(finishTurnId);
       return;
     }
 
@@ -15754,6 +18916,257 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     const isIgnivrax = workingEnemy.configId === 'ignivrax_boss';
     const isArana = isAranaBossConfigId(workingEnemy.configId);
     const isMimico = workingEnemy.configId === 'mimico_boss';
+    const isCaballero = workingEnemy.configId === 'caballero_escarcha_boss';
+    const isSavanaCaballero = workingEnemy.configId === 'caballero_savana_boss';
+
+    // Caballero Solar de Savana: mientras tenga el khopesh clavado en el pecho permanece 4 turnos sin hacer nada ni cambiar de sprite; si completa los 4 turnos sin ser noqueado, detona causando daño ingente.
+    if (isSavanaCaballero && isSavanaCaballeroImpaledRef.current) {
+      const remaining = Math.max(0, savanaCaballeroImpaleTurnsRef.current - 1);
+      savanaCaballeroImpaleTurnsRef.current = remaining;
+      setSavanaCaballeroImpaleTurns(remaining);
+      setSavanaCaballeroAttackPose('idle');
+      setActiveEnemies((prev) =>
+        prev.map((e) => (e.uid === actingEnemy.uid ? { ...e, animation: 'idle' } : e))
+      );
+
+      if (remaining > 0) {
+        const nextDrPct = getSavanaCaballeroImpaleDrPct(remaining);
+        sound.playSFX('fire', { rate: 0.78 });
+        spawnFloating(
+          `🛡️ ${nextDrPct}% · 🔥 ${remaining}/4`,
+          true,
+          true,
+          2,
+          false,
+          selectedEnemyIdx,
+          'fire',
+          '🗡️ BLINDAJE SOLAR EN AUMENTO',
+          '#f59e0b'
+        );
+        setDndProcBanner({
+          text: `🗡️🔥 KHOPESH EN EL PECHO: BLINDAJE SUBE A ${nextDrPct}% · DETONA EN ${remaining} TURNO${remaining === 1 ? '' : 'S'} (❄️ HIELO LO ENFRÍA)`,
+          color: '#f97316',
+          icon: '🔥',
+        });
+        window.setTimeout(() => setDndProcBanner(null), 2800);
+        window.setTimeout(finalizeEnemyPhase, 950);
+        return;
+      }
+
+      // 4 turnos del enemigo completados sin noqueo -> ¡EXPLOSIÓN SOLAR DEVASTADORA!
+      isSavanaCaballeroImpaledRef.current = false;
+      setIsSavanaCaballeroImpaled(false);
+      savanaCaballeroImpaleTurnsRef.current = 0;
+      setSavanaCaballeroImpaleTurns(0);
+      savanaCaballeroCdRef.current = 4;
+
+      setActiveEnemyAttackVisual({
+        enemyConfigId: 'caballero_savana_boss',
+        skillName: 'Detonación Solar del Khopesh',
+        dndDamageType: 'fire',
+        vfxType: 'crimson_claw',
+        themeColor: '#ef4444',
+        isUlt: true,
+        isSpecial: true,
+        vfxKey: Date.now(),
+      });
+      sound.playSFX('explosion');
+      sound.playSFX('fire');
+      setScreenFlash('red');
+      setScreenShake('heavy');
+      window.setTimeout(() => {
+        setScreenFlash(null);
+        setScreenShake('none');
+      }, 520);
+
+      window.setTimeout(() => {
+        const nukeDmg = Math.max(
+          110,
+          Math.round(Math.max(heroMaxHp * 0.85, 115 * ENEMY_DAMAGE_SCALE))
+        );
+        heroHpRef.current = Math.max(0, heroHpRef.current - nukeDmg);
+        const afterNukeHp = heroHpRef.current;
+        setHeroHp(afterNukeHp);
+        triggerHeroHitReaction('fire');
+        sound.playSFX('critical');
+        spawnFloating(
+          `💥🔥 -${nukeDmg}`,
+          false,
+          false,
+          3,
+          true,
+          undefined,
+          'fire',
+          '💥 DETONACIÓN SOLAR DEL KHOPESH',
+          '#ef4444'
+        );
+        setDndProcBanner({
+          text: `💥🔥 ¡DETONACIÓN SOLAR DEL CABALLERO! ¡-${nukeDmg} PV A ${getHeroName().toUpperCase()}!`,
+          color: '#dc2626',
+          icon: '💥',
+        });
+        window.setTimeout(() => setDndProcBanner(null), 3200);
+        queueStatusNotification({
+          icon: '💥',
+          title: '¡Detonación Solar del Khopesh!',
+          detail: `El Caballero Solar de Savana completó 4 turnos sin ser noqueado y libera una explosión masiva de ${nukeDmg} de daño.`,
+          target: 'hero',
+          isBuff: false,
+        });
+        window.setTimeout(() => setActiveEnemyAttackVisual(null), 420);
+
+        if (afterNukeHp <= 0) {
+          setIsHeroAshDissolving(true);
+          setHeroAnimation('dead');
+          sound.playSFX('necrotic');
+          window.setTimeout(() => {
+            setIsHeroAshDissolving(false);
+            setHeroAnimation('idle');
+            runDeathsRef.current += 1;
+            setBattleState('defeat');
+            sound.playSFX('defeat');
+          }, 2200);
+          return;
+        }
+        window.setTimeout(finalizeEnemyPhase, 520);
+      }, 420);
+      return;
+    }
+
+    if (
+      isSavanaCaballero &&
+      savanaCaballeroCdRef.current <= 0 &&
+      turnCounter >= 2 &&
+      (turnCounter >= 3 || Math.random() < 0.65)
+    ) {
+      isSavanaCaballeroImpaledRef.current = true;
+      setIsSavanaCaballeroImpaled(true);
+      savanaCaballeroImpaleTurnsRef.current = 4;
+      setSavanaCaballeroImpaleTurns(4);
+      setSavanaCaballeroAttackPose('idle');
+      setActiveEnemies((prev) =>
+        prev.map((e) => (e.uid === actingEnemy.uid ? { ...e, animation: 'idle' } : e))
+      );
+      sound.playSFX('fire', { rate: 0.85 });
+      setScreenFlash('red');
+      setScreenShake('medium');
+      window.setTimeout(() => {
+        setScreenFlash(null);
+        setScreenShake('none');
+      }, 320);
+      setDndProcBanner({
+        text: '🗡️🔥 ¡EL CABALLERO SE CLAVA EL KHOPESH EN EL PECHO! NOQUÉALO EN 4 TURNOS O EXPLOTARÁ',
+        color: '#f97316',
+        icon: '⚠️',
+      });
+      window.setTimeout(() => setDndProcBanner(null), 3400);
+      queueStatusNotification({
+        icon: '⚠️',
+        title: 'Khopesh Clavado en el Pecho (4 Turnos)',
+        detail: 'El Caballero Solar de Savana se inmola canalizando energía solar. Permanecerá inmóvil 4 turnos sin cambiar de postura: noquéalo antes de que explote.',
+        target: 'enemy',
+        isBuff: true,
+      });
+      window.setTimeout(finalizeEnemyPhase, 1050);
+      return;
+    }
+
+    let savanaCaballeroMode: 'fireballs' | 'visor_beam' | 'green_sword' = 'fireballs';
+    if (isSavanaCaballero) {
+      savanaCaballeroCdRef.current = Math.max(0, savanaCaballeroCdRef.current - 1);
+      const modes: Array<'fireballs' | 'visor_beam' | 'green_sword'> = [
+        'fireballs',
+        'visor_beam',
+        'green_sword',
+      ];
+      savanaCaballeroMode = modes[savanaCaballeroModeCycleRef.current % modes.length];
+      savanaCaballeroModeCycleRef.current += 1;
+    }
+
+    const isJunglaCaballero = workingEnemy.configId === 'caballero_jungla_boss';
+    let junglaCaballeroMode: 'halberd' | 'storm_bolt' | 'tempest_slash' = 'halberd';
+    if (isJunglaCaballero) {
+      const junglaModes: Array<'halberd' | 'storm_bolt' | 'tempest_slash'> = [
+        'halberd',
+        'storm_bolt',
+        'tempest_slash',
+      ];
+      junglaCaballeroMode = isUlt
+        ? 'tempest_slash'
+        : junglaModes[junglaCaballeroModeCycleRef.current % junglaModes.length];
+      junglaCaballeroModeCycleRef.current += 1;
+    }
+
+    const isFeericoCaballero = workingEnemy.configId === 'caballero_feerico_boss';
+    let feericoCaballeroMode: 'halberd' | 'fey_runes' | 'fey_wings' = 'halberd';
+    if (isFeericoCaballero) {
+      const feericoModes: Array<'halberd' | 'fey_runes' | 'fey_wings'> = [
+        'halberd',
+        'fey_runes',
+        'fey_wings',
+      ];
+      feericoCaballeroMode = isUlt
+        ? 'fey_wings'
+        : feericoModes[feericoCaballeroModeCycleRef.current % feericoModes.length];
+      feericoCaballeroModeCycleRef.current += 1;
+    }
+
+    const isMidasPoseida =
+      workingEnemy.configId === 'midas_poseida_boss' ||
+      workingEnemy.configId === 'midas_poseida_boss_p2';
+    let midasPoseidaMode: 'spears' | 'chains' | 'planar_genesis' = 'spears';
+    if (isMidasPoseida) {
+      const midasModes: Array<'spears' | 'chains' | 'planar_genesis'> = [
+        'spears',
+        'chains',
+        'planar_genesis',
+      ];
+      midasPoseidaMode = isUlt
+        ? 'planar_genesis'
+        : midasModes[midasPoseidaModeCycleRef.current % midasModes.length];
+      midasPoseidaModeCycleRef.current += 1;
+    }
+
+    const isSwampCaballero = workingEnemy.configId === 'caballero_pantano_boss';
+    let swampCaballeroMode: 'guadana_jade' | 'esporas_perla' | 'bilis_seda' | 'convergencia' = 'guadana_jade';
+    if (isSwampCaballero) {
+      const swampSeq: Array<'guadana_jade' | 'esporas_perla' | 'bilis_seda' | 'convergencia'> = [
+        'guadana_jade',
+        'esporas_perla',
+        'bilis_seda',
+        'convergencia',
+      ];
+      swampCaballeroMode = isUlt
+        ? 'convergencia'
+        : swampSeq[swampCaballeroTurnCycleRef.current % swampSeq.length];
+      swampCaballeroTurnCycleRef.current += 1;
+    }
+
+    let caballeroAction: 'normal' | 'plant_spear' | 'storm_bolt' = 'normal';
+    if (isCaballero) {
+      if (isCaballeroChannelingRef.current) {
+        caballeroAction = 'storm_bolt';
+      } else if (caballeroChannelCdRef.current <= 0 && turnCounter >= 2) {
+        caballeroAction = 'plant_spear';
+        isCaballeroChannelingRef.current = true;
+        setIsCaballeroChanneling(true);
+        setDndProcBanner({
+          text: '❄️ ¡EL CABALLERO CLAVA SU LANZA! VENTISCA TORRENCIAL Y RAYOS DE HIELO (NOQUÉALO)',
+          color: '#38bdf8',
+          icon: '🌩️',
+        });
+        window.setTimeout(() => setDndProcBanner(null), 3200);
+        queueStatusNotification({
+          icon: '🌩️',
+          title: 'Lanza en la Ventisca',
+          detail: 'El Caballero clava su lanza en el hielo: nevará con fuerza y caerá un rayo azul cada turno hasta que sea noqueado.',
+          target: 'enemy',
+          isBuff: true,
+        });
+      } else {
+        caballeroChannelCdRef.current = Math.max(0, caballeroChannelCdRef.current - 1);
+      }
+    }
 
     let mimicoAction: 'zarpazo' | 'mordisco' | 'rugido' = 'zarpazo';
     if (isMimico) {
@@ -17522,8 +20935,52 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       name: 'Mordisco triturador (Corroído)',
       damage: [22, 30] as [number, number],
     };
+    const caballeroBoltSkill = {
+      name: caballeroAction === 'plant_spear' ? 'Lanza en la Ventisca' : 'Rayo Azul Helado',
+      desc: 'Clava su lanza en el hielo desatando una ventisca y descargando un rayo azul helado sobre el héroe.',
+      damage: (caballeroAction === 'plant_spear' ? [20, 26] : [18, 25]) as [number, number],
+      vfx: 'gorgon_lightning' as const,
+      sfx: 'lightning',
+      dndDamageType: 'lightning' as DndDamageType,
+      condition: {
+        type: 'chill' as const,
+        duration: 2,
+        stacks: 1,
+        title: 'Escarcha Eléctrica',
+      },
+    };
+    const swampBilisSedaSkill = {
+      name: 'Chorro de Lodo y Esporas Ácidas',
+      desc: 'Combina el lodo corrosivo del Escudero Gólem con las esporas del Alquimista Gólem para derretir la defensa.',
+      damage: [22, 30] as [number, number],
+      vfx: 'void_miasma' as const,
+      sfx: 'slime',
+      dndDamageType: 'acid' as DndDamageType,
+      condition: {
+        type: 'def_break' as const,
+        duration: 2,
+        stacks: 1,
+        title: 'Bilis y Seda Corrosiva',
+      },
+    };
     const skill = actingEnemy.configId === 'hobgoblin_capataz'
       ? (isUlt ? hobPhaseData.ultimate : hobPhaseData.normal)
+      : isSwampCaballero
+      ? swampCaballeroMode === 'convergencia'
+        ? enemyCfg.ultimateSkill
+        : swampCaballeroMode === 'esporas_perla'
+        ? enemyCfg.specialSkill
+        : swampCaballeroMode === 'bilis_seda'
+        ? swampBilisSedaSkill
+        : enemyCfg.normalSkill
+      : isSavanaCaballero
+      ? savanaCaballeroMode === 'green_sword'
+        ? enemyCfg.ultimateSkill
+        : savanaCaballeroMode === 'visor_beam'
+        ? enemyCfg.specialSkill
+        : enemyCfg.normalSkill
+      : isCaballero && (caballeroAction === 'plant_spear' || caballeroAction === 'storm_bolt')
+      ? caballeroBoltSkill
       : isDevoradorHierro
       ? devoradorAction === 'corrosion_profunda'
         ? enemyCfg.ultimateSkill
@@ -17556,6 +21013,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       ? mimicoAction === 'rugido'
         ? enemyCfg.ultimateSkill
         : mimicoAction === 'mordisco'
+        ? enemyCfg.specialSkill
+        : enemyCfg.normalSkill
+      : isMidasPoseida
+      ? midasPoseidaMode === 'planar_genesis'
+        ? enemyCfg.ultimateSkill
+        : midasPoseidaMode === 'chains'
         ? enemyCfg.specialSkill
         : enemyCfg.normalSkill
       : isUlt
@@ -17914,6 +21377,290 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           setTimeout(() => setScreenShake('none'), 320);
         }
         break;
+      case 'caballero_escarcha_boss':
+        if (caballeroAction === 'plant_spear' || caballeroAction === 'storm_bolt') {
+          caballeroBoltTurnRef.current = turnCounter;
+          vfxType = 'gorgon_lightning';
+          themeColor = '#38bdf8';
+          attackSfx = 'lightning';
+          if (caballeroAction === 'plant_spear') {
+            setScreenShake('heavy');
+            setScreenFlash('cyan');
+            window.setTimeout(() => {
+              setScreenShake('none');
+              setScreenFlash(null);
+            }, 300);
+          }
+        } else {
+          vfxType = 'frost_blizzard';
+          themeColor = '#7dd3fc';
+          attackSfx = isUlt ? 'ice' : 'slash';
+        }
+        break;
+      case 'leon_savana': {
+        const isMedjayBurst = isUlt || turnCounter % 2 === 0;
+        setBarraconAttackPose('normal');
+        vfxType = 'crimson_claw';
+        themeColor = '#f97316';
+        attackSfx = isMedjayBurst ? 'fire' : 'slash';
+        if (isMedjayBurst) {
+          isSavanaArenaBurningRef.current = true;
+          setIsSavanaArenaBurning(true);
+          setScreenFlash('red');
+          setScreenShake('heavy');
+          window.setTimeout(() => {
+            setScreenFlash(null);
+            setScreenShake('none');
+          }, 340);
+          setDndProcBanner({
+            text: '🔥 ¡GRITO SOLAR INCENDIARIO! LA ARENA ARDE: ENEMIGOS INMUNES A ATURDIMIENTO',
+            color: '#f97316',
+            icon: '🔥',
+          });
+          window.setTimeout(() => setDndProcBanner(null), 2800);
+          queueStatusNotification({
+            icon: '🔥',
+            title: '¡Arena Incendiada!',
+            detail: `${actingEnemy.name} prende fuego al suelo con su khopesh: ni él ni sus aliados pueden ser aturdidos mientras arda la arena.`,
+            target: 'enemy',
+            isBuff: true,
+          });
+        }
+        break;
+      }
+      case 'rinoceronte_savana':
+        setBarraconAttackPose('normal');
+        vfxType = 'earth_titan';
+        themeColor = '#fb923c';
+        attackSfx = 'attack';
+        setScreenShake('medium');
+        window.setTimeout(() => setScreenShake('none'), 240);
+        break;
+      case 'elefante_savana': {
+        const isElephantBreath = isUlt || turnCounter % 2 === 0;
+        setBarraconAttackPose(isElephantBreath ? 'skill' : 'normal');
+        vfxType = isElephantBreath ? 'crimson_claw' : 'earth_titan';
+        themeColor = '#f59e0b';
+        attackSfx = isElephantBreath ? 'fire' : 'attack';
+        if (!isElephantBreath || isUlt) {
+          setScreenShake('heavy');
+          window.setTimeout(() => setScreenShake('none'), 280);
+        }
+        break;
+      }
+      case 'gorila_jungla': {
+        const isGorillaRoar = isUlt || turnCounter % 2 === 0;
+        setBarraconAttackPose(isGorillaRoar ? 'skill' : 'normal');
+        vfxType = isGorillaRoar ? 'gorgon_lightning' : 'earth_titan';
+        themeColor = '#22d3ee';
+        attackSfx = isGorillaRoar ? 'laser' : 'attack';
+        setScreenFlash('cyan');
+        setScreenShake('heavy');
+        window.setTimeout(() => {
+          setScreenFlash(null);
+          setScreenShake('none');
+        }, 280);
+        break;
+      }
+      case 'tigre_jungla':
+      case 'pantera_jungla':
+        setBarraconAttackPose('normal');
+        vfxType = 'gorgon_lightning';
+        themeColor = actingEnemy.configId === 'pantera_jungla' ? '#06b6d4' : '#38bdf8';
+        attackSfx = isUlt || turnCounter % 2 === 0 ? 'laser' : 'slash';
+        if (isUlt || turnCounter % 2 === 0) {
+          setScreenFlash('cyan');
+          window.setTimeout(() => setScreenFlash(null), 220);
+        }
+        break;
+      case 'cocodrilo_jungla':
+        setBarraconAttackPose('normal');
+        vfxType = 'gorgon_lightning';
+        themeColor = '#38bdf8';
+        attackSfx = isUlt || turnCounter % 2 === 0 ? 'laser' : 'attack';
+        setScreenShake('medium');
+        window.setTimeout(() => setScreenShake('none'), 240);
+        break;
+      case 'caballero_jungla_boss': {
+        const useSkillPose = junglaCaballeroMode !== 'halberd';
+        setBarraconAttackPose(useSkillPose ? 'skill' : 'normal');
+        vfxType = 'gorgon_lightning';
+        themeColor = junglaCaballeroMode === 'tempest_slash' ? '#38bdf8' : '#22d3ee';
+        attackSfx = junglaCaballeroMode === 'halberd' ? 'slash' : 'laser';
+        setScreenFlash('cyan');
+        setScreenShake(junglaCaballeroMode === 'tempest_slash' ? 'heavy' : 'medium');
+        window.setTimeout(() => {
+          setScreenFlash(null);
+          setScreenShake('none');
+        }, 280);
+        break;
+      }
+      case 'dragon_feerico':
+        setBarraconAttackPose('normal');
+        vfxType = isUlt || turnCounter % 2 === 0 ? 'gorgon_lightning' : 'void_miasma';
+        themeColor = '#f472b6';
+        attackSfx = 'laser';
+        if (isUlt) {
+          setScreenFlash('purple');
+          window.setTimeout(() => setScreenFlash(null), 220);
+        }
+        break;
+      case 'unicornio_feerico':
+        setBarraconAttackPose('normal');
+        vfxType = isUlt || turnCounter % 2 === 0 ? 'gorgon_lightning' : 'crimson_claw';
+        themeColor = '#f0abfc';
+        attackSfx = isUlt || turnCounter % 2 === 0 ? 'laser' : 'attack';
+        if (isUlt) {
+          setScreenFlash('gold');
+          window.setTimeout(() => setScreenFlash(null), 220);
+        }
+        break;
+      case 'grifo_feerico':
+        setBarraconAttackPose('normal');
+        vfxType = isUlt ? 'void_miasma' : 'crimson_claw';
+        themeColor = '#fbbf24';
+        attackSfx = isUlt ? 'laser' : 'slash';
+        setScreenShake(isUlt ? 'heavy' : 'medium');
+        window.setTimeout(() => setScreenShake('none'), 240);
+        break;
+      case 'caballero_feerico_boss': {
+        const useFeySkillPose = feericoCaballeroMode !== 'halberd';
+        setBarraconAttackPose(useFeySkillPose ? 'skill' : 'normal');
+        vfxType = feericoCaballeroMode === 'fey_runes' ? 'void_miasma' : 'gorgon_lightning';
+        themeColor = feericoCaballeroMode === 'fey_wings' ? '#f472b6' : '#e879f9';
+        attackSfx = feericoCaballeroMode === 'halberd' ? 'slash' : 'laser';
+        setScreenFlash('purple');
+        setScreenShake(feericoCaballeroMode === 'fey_wings' ? 'heavy' : 'medium');
+        if (useFeySkillPose) {
+          const applyFeyGuard = (e: ChamberEnemyState): ChamberEnemyState =>
+            e.uid === actingEnemy.uid
+              ? {
+                  ...e,
+                  conditions: stackGachaEffect(
+                    e.conditions,
+                    'def_buff',
+                    2,
+                    1,
+                    2,
+                    'Velo Encantado'
+                  ).updatedEffects,
+                }
+              : e;
+          activeEnemiesRef.current = activeEnemiesRef.current.map(applyFeyGuard);
+          setActiveEnemies((prev) => prev.map(applyFeyGuard));
+        }
+        window.setTimeout(() => {
+          setScreenFlash(null);
+          setScreenShake('none');
+        }, 280);
+        break;
+      }
+      case 'midas_poseida_boss':
+      case 'midas_poseida_boss_p2': {
+        const isStatueColossus = actingEnemy.configId === 'midas_poseida_boss_p2';
+        const useCoreSkillPose = midasPoseidaMode !== 'spears';
+        setBarraconAttackPose(useCoreSkillPose ? 'skill' : 'normal');
+        vfxType =
+          midasPoseidaMode === 'spears'
+            ? isStatueColossus
+              ? 'earth_titan'
+              : 'crimson_claw'
+            : 'gorgon_lightning';
+        themeColor = midasPoseidaMode === 'chains' ? '#f59e0b' : '#c084fc';
+        attackSfx =
+          midasPoseidaMode === 'spears'
+            ? isStatueColossus
+              ? 'attack'
+              : 'slash'
+            : 'laser';
+        setScreenFlash(midasPoseidaMode === 'chains' || isStatueColossus && midasPoseidaMode === 'spears' ? 'gold' : 'purple');
+        setScreenShake(midasPoseidaMode === 'planar_genesis' || isStatueColossus ? 'heavy' : 'medium');
+        playMidasAttackSfx(
+          isStatueColossus ? 2 : 1,
+          isStatueColossus
+            ? midasPoseidaMode === 'spears'
+              ? 'colossus_fist'
+              : midasPoseidaMode === 'chains'
+              ? 'crisol'
+              : 'cataclysm'
+            : midasPoseidaMode
+        );
+        if (useCoreSkillPose) {
+          const applyCoreAegis = (e: ChamberEnemyState): ChamberEnemyState =>
+            e.uid === actingEnemy.uid
+              ? {
+                  ...e,
+                  conditions: stackGachaEffect(
+                    e.conditions,
+                    'def_buff',
+                    2,
+                    1,
+                    2,
+                    'Égida del Núcleo'
+                  ).updatedEffects,
+                }
+              : e;
+          activeEnemiesRef.current = activeEnemiesRef.current.map(applyCoreAegis);
+          setActiveEnemies((prev) => prev.map(applyCoreAegis));
+        }
+        window.setTimeout(() => {
+          setScreenFlash(null);
+          setScreenShake('none');
+        }, 320);
+        break;
+      }
+      case 'caballero_pantano_boss': {
+        const isWeaponStrike = swampCaballeroMode === 'guadana_jade';
+        setBarraconAttackPose(isWeaponStrike ? 'normal' : 'skill');
+        vfxType = isWeaponStrike ? 'crimson_claw' : 'void_miasma';
+        themeColor =
+          swampCaballeroMode === 'convergencia'
+            ? '#4ade80'
+            : swampCaballeroMode === 'bilis_seda'
+            ? '#a3e635'
+            : swampCaballeroMode === 'esporas_perla'
+            ? '#84cc16'
+            : '#22c55e';
+        attackSfx = isWeaponStrike ? 'slash' : 'slime';
+        if (swampCaballeroMode === 'convergencia') {
+          setScreenFlash('green');
+          setScreenShake('heavy');
+          window.setTimeout(() => {
+            setScreenFlash(null);
+            setScreenShake('none');
+          }, 300);
+        }
+        break;
+      }
+      case 'caballero_savana_boss': {
+        setSavanaCaballeroAttackPose(savanaCaballeroMode);
+        if (savanaCaballeroMode === 'visor_beam') {
+          vfxType = 'gorgon_lightning';
+          themeColor = '#fb923c';
+          attackSfx = 'laser';
+          setScreenFlash('red');
+          setScreenShake('medium');
+          window.setTimeout(() => {
+            setScreenFlash(null);
+            setScreenShake('none');
+          }, 260);
+        } else if (savanaCaballeroMode === 'green_sword') {
+          vfxType = 'crimson_claw';
+          themeColor = '#22c55e';
+          attackSfx = 'slash';
+          setScreenFlash('green');
+          setScreenShake('heavy');
+          window.setTimeout(() => {
+            setScreenFlash(null);
+            setScreenShake('none');
+          }, 280);
+        } else {
+          vfxType = 'crimson_claw';
+          themeColor = '#f97316';
+          attackSfx = 'fire';
+        }
+        break;
+      }
       default:
         vfxType = 'crimson_claw';
         themeColor = '#ef4444';
@@ -17936,6 +21683,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         ? bulezauAttackKind === 'andanada'
         : isMimico
         ? mimicoAction === 'rugido'
+        : isMidasPoseida
+        ? midasPoseidaMode === 'planar_genesis'
         : isUlt,
       isSpecial: isCryovain
         ? cryoAttackKind === 'mordisco'
@@ -17947,13 +21696,17 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         ? bulezauAttackKind === 'bola'
         : isMimico
         ? mimicoAction === 'mordisco'
+        : isMidasPoseida
+        ? midasPoseidaMode === 'chains'
         : !isUlt && !isDevoradorP2 && turnCounter % 2 === 0,
       hobgoblinPhase: actingEnemy.configId === 'hobgoblin_capataz' ? currentHobPhase : undefined,
       vfxKey: Date.now(),
     };
 
     setActiveEnemyAttackVisual(nextEnemyAttackVisual);
-    sound.playSFX(attackSfx);
+    if (!isMidasPoseida) {
+      sound.playSFX(attackSfx);
+    }
 
     setTimeout(() => {
       // Return animation to idle
@@ -17967,6 +21720,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       if (isMimico) {
         setMimicoAttackPose('idle');
       }
+      setSavanaCaballeroAttackPose('idle');
       setBarraconAttackPose('normal');
       setActiveEnemies((prev) =>
         prev.map((e) => (e.uid === actingEnemy.uid ? { ...e, animation: 'idle' } : e))
@@ -17983,7 +21737,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         });
 
         setActiveEnemyAttackVisual(null);
-        setTimeout(finalizeEnemyPhase, 450);
+        completeEnemyStrikeStep(450);
         return;
       }
 
@@ -17999,7 +21753,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
         setIsEdacornStealthed(false);
         setActiveEnemyAttackVisual(null);
-        setTimeout(finalizeEnemyPhase, 450);
+        completeEnemyStrikeStep(450);
         return;
       }
 
@@ -18016,7 +21770,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
         setActiveFoodBuff((prev) => (prev ? { ...prev, evadeNextHit: false } : null));
         setActiveEnemyAttackVisual(null);
-        setTimeout(finalizeEnemyPhase, 450);
+        completeEnemyStrikeStep(450);
         return;
       }
 
@@ -18032,7 +21786,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           isBuff: true,
         });
         setActiveEnemyAttackVisual(null);
-        setTimeout(finalizeEnemyPhase, 450);
+        completeEnemyStrikeStep(450);
         return;
       }
 
@@ -18232,16 +21986,20 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         }
       }
 
-      // Insectos del Tesoro: si conectan un golpe (dmg > 0), inoculan veneno acumulativo permanente
+      // Soldados Gólem del Pantano y Caballero de los Pantanos: si conectan un golpe (dmg > 0), inoculan veneno acumulativo permanente
       // que debilita al héroe alcanzado y drena vida al grupo durante todo el combate.
       if (
         dmg > 0 &&
         (actingEnemy.configId === 'insecto_joya' ||
           actingEnemy.configId === 'insecto_moneda' ||
-          actingEnemy.configId === 'insecto_collar_perlas')
+          actingEnemy.configId === 'insecto_collar_perlas' ||
+          actingEnemy.configId === 'caballero_pantano_boss')
       ) {
         const heroKey = normalizeCombatHeroId(activeCombatHeroId);
-        const isSpecialOrUltHit = isUlt || turnCounter % 2 === 0;
+        const isSwampBigVenom =
+          actingEnemy.configId === 'caballero_pantano_boss' &&
+          (swampCaballeroMode === 'esporas_perla' || swampCaballeroMode === 'convergencia');
+        const isSpecialOrUltHit = isSwampBigVenom || isUlt || turnCounter % 2 === 0;
         const addedVenom = isSpecialOrUltHit ? 2 : 1;
         const prevVenom = insectVenomStacksByHeroRef.current[heroKey] ?? 0;
         const nextVenom = prevVenom + addedVenom;
@@ -18254,7 +22012,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         const atkPen = getInsectVenomAtkPenaltyPct(nextVenom);
         const vulnPct = getInsectVenomVulnPct(nextVenom);
         setDndProcBanner({
-          text: `🦂 ¡VENENO POTENTE x${nextVenom} EN ${getHeroName().toUpperCase()}! (-${atkPen}% ATQ · +${vulnPct}% DAÑO)`,
+          text:
+            actingEnemy.configId === 'caballero_pantano_boss'
+              ? `☣️ ¡VENENOS DEL CAPÍTULO I x${nextVenom} EN ${getHeroName().toUpperCase()}! (-${atkPen}% ATQ · +${vulnPct}% DAÑO)`
+              : `☣️ ¡VENENO DEL PANTANO x${nextVenom} EN ${getHeroName().toUpperCase()}! (-${atkPen}% ATQ · +${vulnPct}% DAÑO)`,
           color: '#22c55e',
           icon: '☣️',
         });
@@ -18269,8 +22030,186 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       }
 
       heroHpRef.current = Math.max(0, heroHpRef.current - dmg);
-      const nextHp = heroHpRef.current;
+      let nextHp = heroHpRef.current;
       setHeroHp(nextHp);
+
+      // Savana Ardiente: cada ataque, rugido, aliento o embestida mete 1 Carga de Fuego.
+      // Al llegar a 5 cargas en un héroe, explota en llamas dañándolo gravemente y reiniciando sus cargas.
+      if (
+        actingEnemy.configId === 'leon_savana' ||
+        actingEnemy.configId === 'rinoceronte_savana' ||
+        actingEnemy.configId === 'elefante_savana' ||
+        actingEnemy.configId === 'caballero_savana_boss'
+      ) {
+        const heroKey = normalizeCombatHeroId(activeCombatHeroIdRef.current);
+        const prevFire = fireStacksByHeroRef.current[heroKey] ?? 0;
+        const nextFire = prevFire + 1;
+        if (nextFire >= 5) {
+          const clearedFireMap = { ...fireStacksByHeroRef.current, [heroKey]: 0 };
+          fireStacksByHeroRef.current = clearedFireMap;
+          setFireStacksByHero(clearedFireMap);
+
+          const explosionDmg = Math.max(
+            26,
+            Math.round(Math.max(heroMaxHp * 0.24, 52 * ENEMY_DAMAGE_SCALE))
+          );
+          heroHpRef.current = Math.max(0, heroHpRef.current - explosionDmg);
+          nextHp = heroHpRef.current;
+          setHeroHp(nextHp);
+
+          setHeroFireExplosionKey((k) => k + 1);
+          setIsHeroFireExploding(true);
+          window.setTimeout(() => setIsHeroFireExploding(false), 780);
+          sound.playSFX('fire');
+          sound.playSFX('critical');
+          setScreenFlash('red');
+          setScreenShake('heavy');
+          window.setTimeout(() => {
+            setScreenFlash(null);
+            setScreenShake('none');
+          }, 380);
+          window.setTimeout(() => {
+            spawnFloating(
+              `💥🔥 -${explosionDmg}`,
+              false,
+              false,
+              3,
+              true,
+              undefined,
+              'fire',
+              '💥 EXPLOSIÓN DE FUEGO (5/5)',
+              '#f97316'
+            );
+          }, 150);
+          setDndProcBanner({
+            text: `💥🔥 ¡5 CARGAS DE FUEGO! ¡EXPLOSIÓN ÍGNEA EN ${getHeroName().toUpperCase()} (-${explosionDmg} PV)!`,
+            color: '#ea580c',
+            icon: '💥',
+          });
+          window.setTimeout(() => setDndProcBanner(null), 2900);
+          queueStatusNotification({
+            icon: '💥',
+            title: '¡Explosión de Fuego (5/5)!',
+            detail: `${getHeroName()} acumuló 5 cargas de fuego y explotó sufriendo ${explosionDmg} de daño ígneo.`,
+            target: 'hero',
+            isBuff: false,
+          });
+        } else {
+          const nextFireMap = { ...fireStacksByHeroRef.current, [heroKey]: nextFire };
+          fireStacksByHeroRef.current = nextFireMap;
+          setFireStacksByHero(nextFireMap);
+          window.setTimeout(() => {
+            spawnFloating(
+              `🔥 ${nextFire}/5`,
+              false,
+              false,
+              1,
+              false,
+              undefined,
+              'fire',
+              'CARGA DE FUEGO',
+              '#fb923c'
+            );
+          }, 160);
+          queueStatusNotification({
+            icon: '🔥',
+            title: `Carga de Fuego (${nextFire}/5)`,
+            detail: `${getHeroName()} recibe +1 carga de fuego (${nextFire}/5). ¡Al llegar a 5 explotará en llamas!`,
+            target: 'hero',
+            isBuff: false,
+          });
+        }
+      }
+
+      // Jungla de Trueno: cada golpe eléctrico mete 1 Carga de Trueno (0/4).
+      // Al alcanzar 4 cargas detona una Descarga Eléctrica masiva y drena 1 orbe de definitiva.
+      if (
+        actingEnemy.configId === 'gorila_jungla' ||
+        actingEnemy.configId === 'tigre_jungla' ||
+        actingEnemy.configId === 'pantera_jungla' ||
+        actingEnemy.configId === 'cocodrilo_jungla' ||
+        actingEnemy.configId === 'caballero_jungla_boss'
+      ) {
+        const heroKey = normalizeCombatHeroId(activeCombatHeroIdRef.current);
+        const prevThunder = thunderStacksByHeroRef.current[heroKey] ?? 0;
+        const nextThunder = prevThunder + 1;
+        if (nextThunder >= 4) {
+          const clearedThunderMap = { ...thunderStacksByHeroRef.current, [heroKey]: 0 };
+          thunderStacksByHeroRef.current = clearedThunderMap;
+          setThunderStacksByHero(clearedThunderMap);
+
+          const burstDmg = Math.max(
+            24,
+            Math.round(Math.max(heroMaxHp * 0.22, 48 * ENEMY_DAMAGE_SCALE))
+          );
+          heroHpRef.current = Math.max(0, heroHpRef.current - burstDmg);
+          nextHp = heroHpRef.current;
+          setHeroHp(nextHp);
+          setUltimateOrbs((prev) => Math.max(0, prev - 1));
+
+          setHeroThunderBurstKey((k) => k + 1);
+          setIsHeroThunderBursting(true);
+          window.setTimeout(() => setIsHeroThunderBursting(false), 760);
+          sound.playSFX('laser');
+          sound.playSFX('critical');
+          setScreenFlash('cyan');
+          setScreenShake('heavy');
+          window.setTimeout(() => {
+            setScreenFlash(null);
+            setScreenShake('none');
+          }, 360);
+          window.setTimeout(() => {
+            spawnFloating(
+              `⚡⚡ -${burstDmg}`,
+              false,
+              false,
+              3,
+              true,
+              undefined,
+              'lightning',
+              '⚡ DESCARGA ELÉCTRICA (4/4)',
+              '#22d3ee'
+            );
+          }, 150);
+          setDndProcBanner({
+            text: `⚡ ¡4 CARGAS DE TRUENO! ¡DESCARGA ELÉCTRICA EN ${getHeroName().toUpperCase()} (-${burstDmg} PV · -1 ORBE)!`,
+            color: '#06b6d4',
+            icon: '⚡',
+          });
+          window.setTimeout(() => setDndProcBanner(null), 2900);
+          queueStatusNotification({
+            icon: '⚡',
+            title: '¡Descarga Eléctrica (4/4)!',
+            detail: `${getHeroName()} acumuló 4 Cargas de Trueno, sufrió ${burstDmg} de daño eléctrico y perdió 1 orbe de definitiva.`,
+            target: 'hero',
+            isBuff: false,
+          });
+        } else {
+          const nextThunderMap = { ...thunderStacksByHeroRef.current, [heroKey]: nextThunder };
+          thunderStacksByHeroRef.current = nextThunderMap;
+          setThunderStacksByHero(nextThunderMap);
+          window.setTimeout(() => {
+            spawnFloating(
+              `⚡ ${nextThunder}/4`,
+              false,
+              false,
+              1,
+              false,
+              undefined,
+              'lightning',
+              'CARGA DE TRUENO',
+              '#38bdf8'
+            );
+          }, 160);
+          queueStatusNotification({
+            icon: '⚡',
+            title: `Carga de Trueno (${nextThunder}/4)`,
+            detail: `${getHeroName()} acumula +1 Carga de Trueno (${nextThunder}/4). ¡A las 4 cargas detonará una descarga que drena 1 orbe!`,
+            target: 'hero',
+            isBuff: false,
+          });
+        }
+      }
 
       triggerHeroHitReaction(enemyDndType);
       sound.playSFX(enemyDndType === 'cold' ? 'laser' : 'hurt');
@@ -18337,6 +22276,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           if (isAranaBossConfigId(actingEnemy.configId) && counterDmg > 0) {
             aranaTookDamageThisTurnRef.current = true;
           }
+          if (actingEnemy.configId === 'caballero_jungla_boss' && counterDmg > 0) {
+            junglaCaballeroAttackedThisTurnRef.current = true;
+          }
           setActiveEnemies((prev) =>
             prev.map((e) =>
               e.uid === actingEnemy.uid
@@ -18344,7 +22286,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                     ...e,
                     hp: nextEnemyHp,
                     isAshDissolving:
-                      nextEnemyHp <= 0 && !(e.configId === 'devorador_quitinoso' && e.hasPhaseTwo),
+                      nextEnemyHp <= 0 &&
+                      !(
+                        (e.configId === 'devorador_quitinoso' ||
+                          e.configId === 'midas_poseida_boss' ||
+                          e.configId === 'midas_poseida_boss_p2') &&
+                        e.hasPhaseTwo
+                      ),
                   }
                 : e
             )
@@ -18355,7 +22303,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   ...e,
                   hp: nextEnemyHp,
                   isAshDissolving:
-                    nextEnemyHp <= 0 && !(e.configId === 'devorador_quitinoso' && e.hasPhaseTwo),
+                    nextEnemyHp <= 0 &&
+                    !(
+                      (e.configId === 'devorador_quitinoso' ||
+                        e.configId === 'midas_poseida_boss' ||
+                        e.configId === 'midas_poseida_boss_p2') &&
+                      e.hasPhaseTwo
+                    ),
                 }
               : e
           );
@@ -18425,7 +22379,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         });
       }
 
-      // Murciélago Carmesí: su aliento envenena y hace perder orbes de definitiva cada turno
+      // Centinela Gólem del Pantano: su vaho envenena y hace perder orbes de definitiva cada turno
       if (actingEnemy.configId === 'murcielago_carmesi') {
         const venomStacks = isUlt ? 2 : 1;
         setHeroConditions((prev) => {
@@ -18435,7 +22389,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             venomStacks,
             3,
             2,
-            'Aliento Drenante'
+            'Vaho Drenante'
           ).updatedEffects;
           return next.map((c) =>
             c.type === 'poison' || c.type === 'poisoned' ? { ...c, name: 'Veneno Drenante' } : c
@@ -18445,9 +22399,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         orbDrainTurnsRef.current = Math.max(orbDrainTurnsRef.current, isUlt ? 4 : 3);
         spawnFloating('🔮 VENENO DRENANTE', false, false);
         setDndProcBanner({
-          text: '🦇 ALIENTO DRENANTE: PIERDES 1 ORBE DE ULTI POR TURNO',
+          text: '☣️ VAHO DRENANTE: PIERDES 1 ORBE DE ULTI POR TURNO',
           color: '#be123c',
-          icon: '🦇',
+          icon: '☣️',
         });
         window.setTimeout(() => setDndProcBanner(null), 2600);
       }
@@ -18642,6 +22596,35 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               cond.title
             ).updatedEffects;
           }
+          if (actingEnemy.configId === 'caballero_pantano_boss') {
+            if (swampCaballeroMode === 'bilis_seda') {
+              nextEffects = stackGachaEffect(
+                nextEffects,
+                'poison',
+                2,
+                1,
+                1,
+                'Icor de la Reina'
+              ).updatedEffects;
+            } else if (swampCaballeroMode === 'convergencia') {
+              nextEffects = stackGachaEffect(
+                nextEffects,
+                'def_break',
+                2,
+                1,
+                1,
+                'Bilis y Seda Corrosiva'
+              ).updatedEffects;
+              nextEffects = stackGachaEffect(
+                nextEffects,
+                'atk_down',
+                2,
+                1,
+                1,
+                'Esporas Nacáradas'
+              ).updatedEffects;
+            }
+          }
           return nextEffects;
         });
         setHeroStatusTrigger((prev) => prev + 1);
@@ -18701,11 +22684,81 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         return;
       }
 
-      setTimeout(finalizeEnemyPhase, 400);
+      const channelingBossAlive =
+        isCaballeroChannelingRef.current &&
+        actingEnemy.configId !== 'caballero_escarcha_boss' &&
+        caballeroBoltTurnRef.current !== turnCounter &&
+        activeEnemiesRef.current.some(
+          (e) =>
+            e.configId === 'caballero_escarcha_boss' &&
+            e.hp > 0 &&
+            !e.isAshDissolving &&
+            !e.conditions.some((c) =>
+              ['stun', 'stunned', 'paralyze', 'paralyzed', 'shock', 'frozen'].includes(
+                c.type.toLowerCase()
+              )
+            )
+        );
+      if (channelingBossAlive && nextHp > 0) {
+        caballeroBoltTurnRef.current = turnCounter;
+        window.setTimeout(() => {
+          setActiveEnemyAttackVisual({
+            enemyConfigId: 'caballero_escarcha_boss',
+            skillName: 'Rayo Azul Helado',
+            dndDamageType: 'lightning',
+            vfxType: 'gorgon_lightning',
+            themeColor: '#38bdf8',
+            isUlt: false,
+            isSpecial: false,
+            vfxKey: Date.now(),
+          });
+          sound.playSFX('lightning');
+          window.setTimeout(() => {
+            const stormDmg = Math.max(1, Math.round(16 * ENEMY_DAMAGE_SCALE));
+            heroHpRef.current = Math.max(0, heroHpRef.current - stormDmg);
+            const afterStormHp = heroHpRef.current;
+            setHeroHp(afterStormHp);
+            triggerHeroHitReaction('lightning');
+            sound.playSFX('hurt');
+            setScreenFlash('cyan');
+            window.setTimeout(() => setScreenFlash(null), 220);
+            spawnFloating(
+              `⚡ -${stormDmg}`,
+              false,
+              false,
+              1,
+              false,
+              undefined,
+              'lightning',
+              '⚡ RAYO DE VENTISCA',
+              '#38bdf8'
+            );
+            window.setTimeout(() => setActiveEnemyAttackVisual(null), 320);
+            if (afterStormHp <= 0) {
+              setIsHeroAshDissolving(true);
+              setHeroAnimation('dead');
+              sound.playSFX('necrotic');
+              window.setTimeout(() => {
+                setIsHeroAshDissolving(false);
+                setHeroAnimation('idle');
+                runDeathsRef.current += 1;
+                setBattleState('defeat');
+                sound.playSFX('defeat');
+              }, 2200);
+              return;
+            }
+            window.setTimeout(finalizeEnemyPhase, 360);
+          }, 420);
+        }, 320);
+        return;
+      }
+
+      completeEnemyStrikeStep(400);
     }, isCryovain && cryoAttackKind === 'aliento'
       ? 980
       : 700);
   };
+  continueEnemyActionRef.current = continueEnemyAction;
 
   // Fate/Grand Order (FGO): Execute Player Noble Phantasm (Cataclismo Astral / Stella Judicium)
   const executeUltimateMove = () => {
@@ -18818,6 +22871,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               const resistFactor = enemyDefBuff.stacks >= 3 ? 0.55 : enemyDefBuff.stacks === 2 ? 0.65 : 0.75;
               dmg = Math.max(1, Math.round(dmg * resistFactor));
             }
+            dmg = applySavanaImpaleColdAndDr(e, dmg, 'radiant').finalDamage;
 
             if (e.configId === 'cryovain_boss' && dmg > 0) {
               cryoTookDamageThisTurnRef.current = true;
@@ -18827,6 +22881,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             }
             if (isAranaBossConfigId(e.configId) && dmg > 0) {
               aranaTookDamageThisTurnRef.current = true;
+            }
+            if (e.configId === 'caballero_jungla_boss' && dmg > 0) {
+              junglaCaballeroAttackedThisTurnRef.current = true;
             }
 
             if (e.configId === 'hobgoblin_capataz') {
@@ -18864,7 +22921,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               ...e,
               hp: nextHp,
               isAshDissolving:
-                nextHp <= 0 && !(e.configId === 'devorador_quitinoso' && e.hasPhaseTwo),
+                nextHp <= 0 &&
+                !(
+                  (e.configId === 'devorador_quitinoso' ||
+                    e.configId === 'midas_poseida_boss' ||
+                    e.configId === 'midas_poseida_boss_p2') &&
+                  e.hasPhaseTwo
+                ),
             };
           });
 
@@ -19103,8 +23166,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       // Arlem Solo Curación: restauración pura de PV
       sound.playSFX('powerup');
       const healAmount = Math.round((card.tier === 3 ? 180 : card.tier === 2 ? 90 : 45) * HP_DAMAGE_SCALE);
-      heroHpRef.current = Math.min(heroMaxHp, heroHpRef.current + healAmount);
-      setHeroHp(heroHpRef.current);
+      applyHeroHeal(healAmount);
       spawnFloating(`+${healAmount}`, false, true, card.tier, false, undefined, 'radiant', '💚 SANACIÓN PURA', '#10b981');
       if (card.tier >= 2) {
         setHeroConditions((prev) => prev.filter((c) => c.isBuff));
@@ -19153,8 +23215,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       const healAmount = Math.round((card.tier === 3 ? 90 : card.tier === 2 ? 45 : 20) * HP_DAMAGE_SCALE);
       if (shieldAmount > 0) setFoodShieldHp((prev) => prev + shieldAmount);
       if (healAmount > 0) {
-        heroHpRef.current = Math.min(heroMaxHp, heroHpRef.current + healAmount);
-        setHeroHp(heroHpRef.current);
+        applyHeroHeal(healAmount);
         spawnFloating(`+${healAmount}`, false, true, card.tier, false, undefined, 'radiant', 'LUZ SAGRADA', '#10b981');
       }
       setHeroConditions((prev) => {
@@ -19217,8 +23278,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       const healAmount = Math.round((card.tier === 3 ? 50 : card.tier === 2 ? 25 : 0) * HP_DAMAGE_SCALE);
       if (shieldAmount > 0) setFoodShieldHp((prev) => prev + shieldAmount);
       if (healAmount > 0) {
-        heroHpRef.current = Math.min(heroMaxHp, heroHpRef.current + healAmount);
-        setHeroHp(heroHpRef.current);
+        applyHeroHeal(healAmount);
         spawnFloating(`+${healAmount}`, false, true, card.tier, false, undefined, 'radiant', 'SANACIÓN', '#10b981');
       }
       setHeroConditions((prev) => {
@@ -19259,8 +23319,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       }
       if (card.tier >= 2) {
         const escamoteoHeal = Math.round(20 * HP_DAMAGE_SCALE);
-        heroHpRef.current = Math.min(heroMaxHp, heroHpRef.current + escamoteoHeal);
-        setHeroHp(heroHpRef.current);
+        applyHeroHeal(escamoteoHeal);
         spawnFloating(`+${escamoteoHeal}`, false, true, card.tier, false, undefined, 'radiant', 'ESCAMOTEO', '#10b981');
       }
       setHeroConditions((prev) => {
@@ -19282,8 +23341,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       sound.playSFX('powerup');
       const drainAmount = Math.round((card.tier === 3 ? 50 : card.tier === 2 ? 25 : 0) * HP_DAMAGE_SCALE);
       if (drainAmount > 0) {
-        heroHpRef.current = Math.min(heroMaxHp, heroHpRef.current + drainAmount);
-        setHeroHp(heroHpRef.current);
+        applyHeroHeal(drainAmount);
         spawnFloating(`+${drainAmount}`, false, true, card.tier, false, undefined, 'necrotic', 'DRENAJE VITAL', '#a855f7');
       }
       queueStatusNotification({
@@ -19422,6 +23480,128 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         target: 'enemy',
         isBuff: false,
       });
+    } else if (card.skillId === 'midas_toque_dorado') {
+      sound.playSFX('bell');
+      if (card.tier >= 2) sound.playSFX('powerup');
+      queueStatusNotification({
+        icon: '✋',
+        title: 'Toque Dorado',
+        detail: 'Midas Niña toca al enemigo con la palma abierta convirtiéndolo en oro sólido y paralizándolo.',
+        target: 'enemy',
+        isBuff: false,
+      });
+    } else if (card.skillId === 'midas_polvo_dorado') {
+      sound.playSFX('chime');
+      const maxCleanse = card.tier === 3 ? 5 : card.tier === 2 ? 3 : 1;
+      const heroKey = activeCombatHeroId;
+      const normHeroKey = normalizeCombatHeroId(activeCombatHeroId);
+
+      // 1. Eliminar hasta maxCleanse debuffs activos de heroConditions
+      let remainingBudget = maxCleanse;
+      let removedCount = 0;
+      const nextHeroConds = heroConditionsRef.current.filter((cond) => {
+        if (cond.isBuff) return true;
+        if (remainingBudget > 0) {
+          remainingBudget -= 1;
+          removedCount += 1;
+          return false;
+        }
+        return true;
+      });
+      if (removedCount > 0) {
+        heroConditionsRef.current = nextHeroConds;
+        setHeroConditions(nextHeroConds);
+      }
+
+      // 2. Si sobra presupuesto del Tier (1/3/5), limpiar acumulaciones negativas especiales del héroe
+      if (remainingBudget > 0 && (frostStacksByHeroRef.current[heroKey] ?? 0) > 0) {
+        const cur = frostStacksByHeroRef.current[heroKey] ?? 0;
+        const cut = Math.min(cur, remainingBudget);
+        remainingBudget -= cut;
+        removedCount += cut;
+        const nextMap = { ...frostStacksByHeroRef.current, [heroKey]: cur - cut };
+        frostStacksByHeroRef.current = nextMap;
+        setFrostStacksByHero(nextMap);
+      }
+      if (remainingBudget > 0 && (corrosionStacksByHeroRef.current[heroKey] ?? 0) > 0) {
+        const cur = corrosionStacksByHeroRef.current[heroKey] ?? 0;
+        const cut = Math.min(cur, remainingBudget);
+        remainingBudget -= cut;
+        removedCount += cut;
+        const nextMap = { ...corrosionStacksByHeroRef.current, [heroKey]: cur - cut };
+        corrosionStacksByHeroRef.current = nextMap;
+        setCorrosionStacksByHero(nextMap);
+      }
+      if (remainingBudget > 0 && (fireStacksByHeroRef.current[normHeroKey] ?? 0) > 0) {
+        const cur = fireStacksByHeroRef.current[normHeroKey] ?? 0;
+        const cut = Math.min(cur, remainingBudget);
+        remainingBudget -= cut;
+        removedCount += cut;
+        const nextMap = { ...fireStacksByHeroRef.current, [normHeroKey]: cur - cut };
+        fireStacksByHeroRef.current = nextMap;
+        setFireStacksByHero(nextMap);
+      }
+      if (remainingBudget > 0 && (thunderStacksByHeroRef.current[normHeroKey] ?? 0) > 0) {
+        const cur = thunderStacksByHeroRef.current[normHeroKey] ?? 0;
+        const cut = Math.min(cur, remainingBudget);
+        remainingBudget -= cut;
+        removedCount += cut;
+        const nextMap = { ...thunderStacksByHeroRef.current, [normHeroKey]: cur - cut };
+        thunderStacksByHeroRef.current = nextMap;
+        setThunderStacksByHero(nextMap);
+      }
+      if (remainingBudget > 0 && (insectVenomStacksByHeroRef.current[normHeroKey] ?? 0) > 0) {
+        const cur = insectVenomStacksByHeroRef.current[normHeroKey] ?? 0;
+        const cut = Math.min(cur, remainingBudget);
+        remainingBudget -= cut;
+        removedCount += cut;
+        const nextMap = { ...insectVenomStacksByHeroRef.current, [normHeroKey]: cur - cut };
+        insectVenomStacksByHeroRef.current = nextMap;
+        setInsectVenomStacksByHero(nextMap);
+      }
+      if (
+        remainingBudget > 0 &&
+        airPrisonHeroRef.current &&
+        airPrisonHeroRef.current.turnsRemaining > 0 &&
+        airPrisonHeroRef.current.heroId === normHeroKey
+      ) {
+        remainingBudget -= 1;
+        removedCount += 1;
+        airPrisonHeroRef.current = null;
+        setAirPrisonHero(null);
+      }
+
+      spawnFloating(
+        removedCount > 0 ? `✨ -${removedCount} EFECTO${removedCount === 1 ? '' : 'S'}` : '✨ PURIFICADO',
+        false,
+        true,
+        card.tier,
+        false,
+        undefined,
+        'radiant',
+        `POLVO DORADO (MAX ${maxCleanse})`,
+        '#fbbf24'
+      );
+      queueStatusNotification({
+        icon: '✨',
+        title: `Polvo Dorado Tier ${card.tier}`,
+        detail:
+          removedCount > 0
+            ? `Polvo áureo purificador: elimina ${removedCount} efecto${removedCount === 1 ? '' : 's'} negativo${removedCount === 1 ? '' : 's'} (capacidad máx. ${maxCleanse}).`
+            : `Polvo áureo protector: listo para purificar hasta ${maxCleanse} efecto${maxCleanse === 1 ? '' : 's'} negativo${maxCleanse === 1 ? '' : 's'}.`,
+        target: 'hero',
+        isBuff: true,
+      });
+    } else if (card.skillId === 'midas_espada_aurea') {
+      sound.playSFX('attack');
+      if (card.tier >= 2) sound.playSFX('critical');
+      queueStatusNotification({
+        icon: '⚔️',
+        title: 'Espada Áurea',
+        detail: 'Midas Niña forja una espada dorada y embiste a melé infligiendo daño cortante.',
+        target: 'enemy',
+        isBuff: false,
+      });
     }
 
     // 1. CARD DISAPPEARS IMMEDIATELY FROM HAND (if not already handled by rankup)!
@@ -19510,11 +23690,30 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           card.skillId === 'chispo_castigo_divino' ||
           card.skillId === 'chispo_martillo' ||
           card.skillId === 'chispo_alas' ||
-          card.skillId === 'chispo_truco'
+          card.skillId === 'chispo_truco' ||
+          card.skillId === 'midas_toque_dorado' ||
+          card.skillId === 'midas_polvo_dorado' ||
+          card.skillId === 'midas_espada_aurea'
         ? 'gold'
         : 'cyan';
       setScreenFlash(flashColor);
       setTimeout(() => setScreenFlash(null), isUltimate ? 350 : card.tier === 3 ? 240 : 180);
+
+      // Midas Niña Polvo Dorado: habilidad pura de purificación + curación (sin golpear al enemigo con 0 daño)
+      if (card.skillId === 'midas_polvo_dorado') {
+        const dustHeal = Math.round((tierInfo.heal || 0) * HP_DAMAGE_SCALE);
+        if (dustHeal > 0) {
+          applyHeroHeal(dustHeal);
+          spawnFloating(`+${dustHeal}`, false, true, card.tier, false, undefined, 'radiant', '✨ POLVO DORADO', '#10b981');
+        }
+        setTimeout(() => {
+          setActiveVfx({ type: 'none', tier: 1 });
+          setHeroCastSkill(null);
+          setHeroAnimation('idle');
+          executeEnemyTurn();
+        }, 550);
+        return;
+      }
 
       // Smurph Draco superhero landing takes off into the skies; landing impact executes at end of enemy phase!
       if (card.skillId === 'smurph_aterrizaje_heroico') {
@@ -19688,6 +23887,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         finalCalculatedDamage = Math.round(finalCalculatedDamage * 2);
       }
 
+      const savanaImpaleOutcome = applySavanaImpaleColdAndDr(
+        target,
+        finalCalculatedDamage,
+        skillDef.dndDamageType,
+        targetSlot >= 0 ? targetSlot : undefined
+      );
+      finalCalculatedDamage = savanaImpaleOutcome.finalDamage;
+
       triggerEnemyHitReaction(skillDef.dndDamageType);
       spawnFloating(
         finalCalculatedDamage.toString(),
@@ -19699,8 +23906,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         skillDef.dndDamageType,
         isTargetMimicKnockedOut
           ? '📦 ¡COFRE NOQUEADO · x2 DAÑO!'
+          : savanaImpaleOutcome.drPct > 0
+          ? `🛡️ BLINDAJE SOLAR -${savanaImpaleOutcome.drPct}%`
           : `${dndEval.meta.icon} ${dndEval.meta.nameEs.toUpperCase()}`,
-        isTargetMimicKnockedOut ? '#fbbf24' : dndEval.meta.colorHex
+        isTargetMimicKnockedOut
+          ? '#fbbf24'
+          : savanaImpaleOutcome.drPct > 0
+          ? '#f59e0b'
+          : dndEval.meta.colorHex
       );
 
       // Trigger D&D mechanic proc banner notice
@@ -19711,7 +23924,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           icon: '📦',
         });
         setTimeout(() => setDndProcBanner(null), 2400);
-      } else if (dndEval.bannerNotice && (!isUltimate || !isPuertasBoss)) {
+      } else if (savanaImpaleOutcome.cooledTurn === null && dndEval.bannerNotice && (!isUltimate || !isPuertasBoss)) {
         setDndProcBanner({
           text: dndEval.bannerNotice,
           color: dndEval.meta.colorHex,
@@ -19729,8 +23942,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       const totalHeal = Math.round((tierInfo.heal || 0) * HP_DAMAGE_SCALE) + (dndEval.lifestealHealed || 0) + foodLifesteal;
       if (totalHeal > 0) {
         setTimeout(() => {
-          heroHpRef.current = Math.min(heroMaxHp, heroHpRef.current + totalHeal);
-          setHeroHp(heroHpRef.current);
+          applyHeroHeal(totalHeal);
           spawnFloating(
             `+${totalHeal}`,
             false,
@@ -19801,8 +24013,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         });
       }
 
-      // Handle hero cleanse (Radiant Divine Cleanse)
-      if (dndEval.cleanseHero) {
+      // Handle hero cleanse (Radiant Divine Cleanse) — Polvo Dorado controla su propio límite por tier (1/3/5)
+      if (dndEval.cleanseHero && card.skillId !== 'midas_polvo_dorado' && card.skillId !== 'midas_toque_dorado') {
         setHeroConditions((prev) => prev.filter((c) => c.isBuff));
       }
 
@@ -19821,7 +24033,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       if (isAranaBossConfigId(target.configId) && finalCalculatedDamage > 0) {
         aranaTookDamageThisTurnRef.current = true;
       }
-      // Conejo de Escarcha: cada golpe que no sea de fuego le cuesta un orbe de definitiva al héroe.
+      if (target.configId === 'caballero_jungla_boss' && finalCalculatedDamage > 0) {
+        junglaCaballeroAttackedThisTurnRef.current = true;
+      }
+      // Escudero Gólem Nórdico: cada golpe que no sea de fuego le cuesta un orbe de definitiva al héroe.
       if (
         target.configId === 'conejo_tundra' &&
         finalCalculatedDamage > 0 &&
@@ -19835,7 +24050,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         queueStatusNotification({
           icon: '❄️',
           title: `¡Orbe Congelado (${nextFrozenOrbs}/${MAX_ULTIMATE_ORBS})!`,
-          detail: 'El Conejo de Escarcha hiela un orbe de definitiva por cada golpe que no sea de fuego. Se mantiene hasta acabar la misión.',
+          detail: 'El Escudero Gólem Nórdico hiela un orbe de definitiva por cada golpe que no sea de fuego. Se mantiene hasta acabar la misión.',
           target: 'hero',
           isBuff: false,
         });
@@ -19959,10 +24174,45 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               thumbUrl: targetThumbUrl,
               title: targetTitle,
               isAshDissolving:
-                isTargetDying && !(e.configId === 'devorador_quitinoso' && e.hasPhaseTwo),
+                isTargetDying &&
+                !(
+                  (e.configId === 'devorador_quitinoso' ||
+                    e.configId === 'midas_poseida_boss' ||
+                    e.configId === 'midas_poseida_boss_p2') &&
+                  e.hasPhaseTwo
+                ),
             }
           : e
       );
+
+      const enemyIdxForImmune = activeEnemiesRef.current.findIndex((e) => e.uid === targetUid);
+      const triedStunWhileArenaBurning =
+        isSavanaArenaBurningRef.current &&
+        allEffectsToApply.some(
+          (app) =>
+            app.target === 'enemy' &&
+            ['stun', 'stunned', 'paralyze', 'paralyzed'].includes(app.type.toLowerCase())
+        );
+      if (triedStunWhileArenaBurning) {
+        spawnFloating(
+          '🔥 INMUNE',
+          true,
+          false,
+          1,
+          false,
+          enemyIdxForImmune >= 0 ? enemyIdxForImmune : undefined,
+          'fire',
+          'ARENA EN LLAMAS',
+          '#f97316'
+        );
+        queueStatusNotification({
+          icon: '🔥',
+          title: '¡Inmune al Aturdimiento!',
+          detail: `La arena está ardiendo tras el grito solar del Medjay: ${target.name} no puede ser aturdido.`,
+          target: 'enemy',
+          isBuff: true,
+        });
+      }
 
       setActiveEnemies((prev) => {
         return prev.map((e) => {
@@ -19970,6 +24220,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             let updatedConds = e.conditions;
             allEffectsToApply.forEach((app) => {
               if (app.target === 'enemy') {
+                if (
+                  isSavanaArenaBurningRef.current &&
+                  ['stun', 'stunned', 'paralyze', 'paralyzed'].includes(app.type.toLowerCase())
+                ) {
+                  return;
+                }
                 const res = stackGachaEffect(
                   updatedConds,
                   app.type,
@@ -19992,7 +24248,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               title: targetTitle,
               conditions: updatedConds,
               isAshDissolving:
-                isTargetDying && !(e.configId === 'devorador_quitinoso' && e.hasPhaseTwo),
+                isTargetDying &&
+                !(
+                  (e.configId === 'devorador_quitinoso' ||
+                    e.configId === 'midas_poseida_boss' ||
+                    e.configId === 'midas_poseida_boss_p2') &&
+                  e.hasPhaseTwo
+                ),
             };
           }
           return e;
@@ -20102,7 +24364,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       cardFrom.tier === cardTo.tier &&
       cardFrom.tier < 3;
 
-    // Zorro de Tundra: cada fusión de cartas congela el botón de inventario durante un turno.
+    // Saqueador Gólem de Escarcha: cada fusión de cartas congela el botón de inventario durante un turno.
     if (
       isRankUpMerge &&
       activeEnemiesRef.current.some((e) => e.configId === 'zorro_tundra' && e.hp > 0)
@@ -20110,9 +24372,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       addFrostCharge('zorro');
       setItemsFrozenUntilTurn(turnCounter + 1);
       setDndProcBanner({
-        text: '🦊 ¡EL ZORRO DE TUNDRA CONGELA TU INVENTARIO!',
+        text: '⚔️ ¡EL SAQUEADOR GÓLEM CONGELA TU INVENTARIO!',
         color: '#38bdf8',
-        icon: '🦊',
+        icon: '⚔️',
       });
       setTimeout(() => setDndProcBanner(null), 2600);
     }
@@ -20432,8 +24694,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     }
     sound.playSFX('coin');
     const potionHeal = Math.round(35 * HP_DAMAGE_SCALE);
-    heroHpRef.current = Math.min(heroMaxHp, heroHpRef.current + potionHeal);
-    setHeroHp(heroHpRef.current);
+    applyHeroHeal(potionHeal);
     spawnFloating(`+${potionHeal}`, false, true);
     setShowInventoryModal(false);
   };
@@ -21480,6 +25741,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           85% { opacity: 0.75; }
           100% { transform: translate3d(-65px, 280px, 0px); opacity: 0; }
         }
+        @keyframes caballeroBlizzardSnowfall {
+          0% { transform: translate3d(28px, -24px, 0px) scale(0.9); opacity: 0; }
+          12% { opacity: 0.96; }
+          88% { opacity: 0.88; }
+          100% { transform: translate3d(-125px, 340px, 0px) scale(1.1); opacity: 0; }
+        }
 
         /* ARAÑA ACORAZADA: CHASQUIDO DE COLMILLOS Y RESPIRACIÓN EN TELARAÑA, SALTO AL SUELO, ATAQUE EN SUELO Y SALTO DE VUELTA */
         @keyframes aranaPerchedBreath {
@@ -21761,6 +26028,42 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 </div>
               )}
 
+              {(targetEnemy.configId === 'midas_poseida_boss' ||
+                targetEnemy.configId === 'midas_poseida_boss_p2' ||
+                targetEnemy.configId === 'midas_poseida_boss_p3') && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <div
+                    className={`px-2 py-0.5 rounded text-[10px] font-black tracking-wider uppercase border shadow-md ${
+                      targetEnemy.configId === 'midas_poseida_boss'
+                        ? 'bg-purple-950/90 text-purple-200 border-purple-500/80 shadow-[0_0_10px_rgba(168,85,247,0.55)]'
+                        : targetEnemy.configId === 'midas_poseida_boss_p2'
+                        ? 'bg-amber-950/95 text-yellow-200 border-amber-400/90 shadow-[0_0_14px_rgba(245,158,11,0.75)] animate-pulse'
+                        : 'bg-gradient-to-r from-amber-950/95 via-yellow-900/90 to-purple-950/95 text-amber-200 border-yellow-300/90 shadow-[0_0_16px_rgba(250,204,21,0.85)]'
+                    }`}
+                  >
+                    {targetEnemy.configId === 'midas_poseida_boss'
+                      ? '⛓️ FASE 1/3 • NÚCLEO CORRUPTO'
+                      : targetEnemy.configId === 'midas_poseida_boss_p2'
+                      ? '🏛️ FASE 2/3 • COLOSO ÁUREO'
+                      : '🪽 FASE 3/3 • VALQUIRIA ÁUREA'}
+                  </div>
+                  {targetEnemy.configId === 'midas_poseida_boss_p3' && (
+                    <>
+                      <div className="px-2 py-0.5 rounded text-[9px] font-black tracking-wider uppercase border border-rose-400/85 bg-rose-950/90 text-rose-100 shadow-[0_0_10px_rgba(244,63,94,0.55)]">
+                        🪞 ESPEJO: 50% CURACIÓN
+                      </div>
+                      <div
+                        className="px-2 py-0.5 rounded text-[9px] font-black tracking-wider uppercase border border-amber-300/75 bg-slate-950/90 text-amber-200 shadow-sm"
+                        style={{ borderColor: MIDAS_P3_CHAPTER_REALITIES[midasP3Chapter].color }}
+                      >
+                        {MIDAS_P3_CHAPTER_REALITIES[midasP3Chapter].icon}{' '}
+                        {MIDAS_P3_CHAPTER_REALITIES[midasP3Chapter].name}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+
               {targetEnemy.configId === 'devorador_hierro' && (
                 <div className="flex items-center gap-1.5">
                   <div className={`px-2 py-0.5 rounded text-[10px] font-black tracking-wider uppercase border shadow-md ${
@@ -21888,7 +26191,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           targetEnemy?.configId === 'ignivrax_boss' ||
           isAranaBossConfigId(targetEnemy?.configId) ||
           targetEnemy?.configId === 'ten_piedad' ||
-          targetEnemy?.configId === 'mimico_boss'
+          targetEnemy?.configId === 'mimico_boss' ||
+          targetEnemy?.configId === 'midas_poseida_boss_p2'
             ? 'overflow-hidden'
             : 'overflow-visible'
         } ${
@@ -21988,18 +26292,28 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             targetEnemy?.configId === 'gladiador_onirico';
           const isIgnivraxCombat =
             selectedCombatMissionId === 'midas_dungeon_boss_ignivrax' ||
-    selectedCombatMissionId === 'midas_dungeon_boss_caballero' ||
             selectedCombatMissionId === 'midas_dungeon_n2_c5_horda_ignivrax' ||
             targetEnemy?.configId === 'ignivrax_boss';
           const isAranaJoyaCombat =
             selectedCombatMissionId === 'midas_dungeon_boss_mimico' ||
+            targetEnemy?.configId === 'caballero_pantano_boss' ||
             targetEnemy?.configId === 'arana_joya_boss';
+          const isMidasCoreCombat =
+            selectedCombatMissionId === 'midas_dungeon_boss_midas_poseida' ||
+            Boolean(selectedCombatMissionId?.startsWith('midas_dungeon_rematch_')) ||
+            targetEnemy?.configId === 'midas_poseida_boss' ||
+            targetEnemy?.configId === 'midas_poseida_boss_p2' ||
+            targetEnemy?.configId === 'midas_poseida_boss_p3';
           const isMidasSemiplanoCombat =
+            isMidasCoreCombat ||
             selectedCombatMissionId === 'midas_dungeon_easy' ||
             selectedCombatMissionId === 'midas_dungeon_boss_devorador' ||
             selectedCombatMissionId === 'midas_dungeon_boss_mimico' ||
             selectedCombatMissionId === 'midas_dungeon_boss_ignivrax' ||
-    selectedCombatMissionId === 'midas_dungeon_boss_caballero' ||
+            selectedCombatMissionId === 'midas_dungeon_boss_caballero' ||
+            selectedCombatMissionId === 'midas_dungeon_boss_savana' ||
+            selectedCombatMissionId === 'midas_dungeon_boss_jungla' ||
+            selectedCombatMissionId === 'midas_dungeon_boss_feerico' ||
             selectedCombatMissionId === 'midas_dungeon_easy_insectos' ||
             selectedCombatMissionId === 'midas_dungeon_easy_aurumvorax' ||
             Boolean(selectedCombatMissionId?.startsWith('midas_dungeon_n2_')) ||
@@ -22008,6 +26322,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             targetEnemy?.configId === 'guinbang_maza' ||
             targetEnemy?.configId === 'guinbang_saqueador' ||
             targetEnemy?.configId === 'devorador_hierro' ||
+            targetEnemy?.configId === 'caballero_pantano_boss' ||
             targetEnemy?.configId === 'mimico_boss' ||
             targetEnemy?.configId === 'ignivrax_boss' ||
             targetEnemy?.configId === 'insecto_joya' ||
@@ -22018,25 +26333,75 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             targetEnemy?.configId === 'kobold_alado' ||
             targetEnemy?.configId === 'kobold_escudo_rojo' ||
             targetEnemy?.configId === 'draco_guardian_rojo' ||
-            targetEnemy?.configId === 'semidragon_rojo_veterano';
-          // Capítulo II (Tundra de Escarcha): bóveda helada congelada.
+            targetEnemy?.configId === 'semidragon_rojo_veterano' ||
+            targetEnemy?.configId === 'leon_savana' ||
+            targetEnemy?.configId === 'rinoceronte_savana' ||
+            targetEnemy?.configId === 'elefante_savana' ||
+            targetEnemy?.configId === 'caballero_savana_boss' ||
+            targetEnemy?.configId === 'gorila_jungla' ||
+            targetEnemy?.configId === 'tigre_jungla' ||
+            targetEnemy?.configId === 'pantera_jungla' ||
+            targetEnemy?.configId === 'cocodrilo_jungla' ||
+            targetEnemy?.configId === 'caballero_jungla_boss' ||
+            targetEnemy?.configId === 'dragon_feerico' ||
+            targetEnemy?.configId === 'unicornio_feerico' ||
+            targetEnemy?.configId === 'grifo_feerico' ||
+            targetEnemy?.configId === 'caballero_feerico_boss';
+          // Capítulo II (Tundra de Escarcha): jefe en sala con oro, hielo y luces azules; bestias en bóveda helada.
+          const isCaballeroBossCombat =
+            selectedCombatMissionId === 'midas_dungeon_boss_caballero' ||
+            targetEnemy?.configId === 'caballero_escarcha_boss';
           const isTundraCombat =
             selectedCombatMissionId === 'midas_dungeon_n2_c1_kobolds_alados' ||
-            selectedCombatMissionId === 'midas_dungeon_boss_caballero' ||
             Boolean(selectedCombatMissionId?.startsWith('midas_lvl_2_')) ||
             targetEnemy?.configId === 'lobo_tundra' ||
             targetEnemy?.configId === 'zorro_tundra' ||
             targetEnemy?.configId === 'conejo_tundra' ||
             targetEnemy?.configId === 'ciervo_tundra';
+          const isSavanaCombat =
+            selectedCombatMissionId === 'midas_dungeon_n2_c2_escudos_dragon' ||
+            selectedCombatMissionId === 'midas_dungeon_boss_savana' ||
+            Boolean(selectedCombatMissionId?.startsWith('midas_lvl_3_')) ||
+            targetEnemy?.configId === 'leon_savana' ||
+            targetEnemy?.configId === 'rinoceronte_savana' ||
+            targetEnemy?.configId === 'elefante_savana' ||
+            targetEnemy?.configId === 'caballero_savana_boss';
+          const isJunglaCombat =
+            selectedCombatMissionId === 'midas_dungeon_n2_c2b_jungla_trueno' ||
+            selectedCombatMissionId === 'midas_dungeon_boss_jungla' ||
+            Boolean(selectedCombatMissionId?.startsWith('midas_lvl_4_')) ||
+            targetEnemy?.configId === 'gorila_jungla' ||
+            targetEnemy?.configId === 'tigre_jungla' ||
+            targetEnemy?.configId === 'pantera_jungla' ||
+            targetEnemy?.configId === 'cocodrilo_jungla' ||
+            targetEnemy?.configId === 'caballero_jungla_boss';
+          const isFeericoCombat =
+            selectedCombatMissionId === 'midas_dungeon_n2_c2c_bosque_feerico' ||
+            selectedCombatMissionId === 'midas_dungeon_boss_feerico' ||
+            Boolean(selectedCombatMissionId?.startsWith('midas_lvl_5_')) ||
+            targetEnemy?.configId === 'dragon_feerico' ||
+            targetEnemy?.configId === 'unicornio_feerico' ||
+            targetEnemy?.configId === 'grifo_feerico' ||
+            targetEnemy?.configId === 'caballero_feerico_boss';
           const backgroundSrc = pvp
             ? '/assets/backgrounds/icespear_combate_guardias.webp'
             : (
-                  isAranaJoyaCombat
+                  isMidasCoreCombat
+                    ? '/assets/backgrounds/boveda_midas_nucleo.webp'
+                    : isAranaJoyaCombat
                     ? '/assets/backgrounds/boveda_midas_veneno.webp'
                     : isIgnivraxCombat
                     ? '/assets/backgrounds/sala_tesoro_ignivrax.webp'
+                    : isCaballeroBossCombat
+                    ? '/assets/backgrounds/sala_caballero_escarcha.webp'
                     : isTundraCombat
                     ? '/assets/backgrounds/boveda_midas_tundra.webp'
+                    : isSavanaCombat
+                    ? '/assets/backgrounds/boveda_midas_savana.webp'
+                    : isJunglaCombat
+                    ? '/assets/backgrounds/boveda_midas_jungla.webp'
+                    : isFeericoCombat
+                    ? '/assets/backgrounds/boveda_midas_feerico.webp'
                     : isMidasSemiplanoCombat
                     ? '/assets/backgrounds/mazmorra_midas_piedra.webp'
                     : isCryovainCaveCombat
@@ -22084,75 +26449,144 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                     : '/assets/aistudio/image_4daa80e0.webp'
           );
 
+          const isMidasP2Arena = !pvp && targetEnemy?.configId === 'midas_poseida_boss_p2';
+          const isMidasP3Arena = !pvp && targetEnemy?.configId === 'midas_poseida_boss_p3';
+          const activeP3Reality = MIDAS_P3_CHAPTER_REALITIES[midasP3Chapter];
+
           return (
             <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
-              <img
-                src={backgroundSrc}
-                alt={
-                  isAranaJoyaCombat
-                    ? 'Bóveda Envenenada de Midas cubierta de oro y bilis esmeralda'
-                    : isIgnivraxCombat
-                    ? 'Sala del Tesoro con Ascuas de Ignivrax en la Mazmorra de Midas'
-                    : isMidasSemiplanoCombat
-                    ? 'Bóveda de Piedra de la Mazmorra de Midas repleta de oro'
-                    : isCryovainCaveCombat
-                    ? 'Cueva Helada en la Cima de la Montaña de Cryovain'
-                    : isTenPiedadSantuarioCombat
-                    ? 'Iglesia Destrozada e Invadida por la Maleza de Ten Piedad'
-                    : isAranaChamberCombat
-                    ? 'Sala Hexagonal Incandescente de la Araña Acorazada'
-                    : isBarraconCombat
-                    ? 'Barracón Abandonado y Trincheras en Ruinas'
-                    : isColiseoSuenosCombat
-                    ? 'Arena del Coliseo de los Sueños de Varianthel'
-                    : isBulezauChamberCombat
-                    ? 'Tercera Cámara de la Mazmorra con el Bulezau'
-                    : isAirChamberCombat
-                    ? 'Segunda Cámara de la Mazmorra con el Elemental de Aire'
-                    : selectedCombatMissionId === 'm18_primera_camara_gorgon' || selectedCombatMissionId === 'm18_primera_camara_gorgon_epilogo'
-                    ? 'Primera Cámara de la Mazmorra con el Gorgon de Hierro'
-                    : selectedCombatMissionId === 'm14_planta_intermedia_ferton' || selectedCombatMissionId === 'm14_planta_intermedia_ferton_epilogo'
-                    ? 'Planta Intermedia de la Mansión Ferton con Alcohol en Gas'
-                    : selectedCombatMissionId === 'm13_escaleras_durnik' || selectedCombatMissionId === 'm13_escaleras_durnik_epilogo'
-                    ? 'Escaleras hacia la Planta Intermedia de la Mansión Ferton'
-                    : selectedCombatMissionId === 'm12_recibidor_mansion_ferton'
-                    ? 'Recibidor de la Mansión Ferton'
-                    : selectedCombatMissionId === 'm10_hobgoblin_boss'
-                    ? 'Confrontación con el Capataz Hoggoblin de Ferton'
-                    : selectedCombatMissionId === 'm9_emboscada_ferton'
-                    ? 'Paso Nevado con Carromatos y Guardia Áurea'
-                    : selectedCombatMissionId === 'm5_cuevas_zancudo'
-                    ? 'Mina Enana en Ruinas con Telarañas en el Underdark'
-                    : selectedCombatMissionId === 'm4_cuevas_azul'
-                    ? 'Caverna Congelada de los Acechadores Gélidos'
-                    : selectedCombatMissionId === 'm3_cuevas_rojo'
-                    ? 'Cueva de Huevos Carmesís'
-                    : selectedCombatMissionId === 'evento_asalto_orco'
-                    ? 'Asalto Orco en el Paso Helado'
-                    : selectedCombatMissionId === 'evento_emboscada_bandidos'
-                    ? 'Emboscada de Bandidos en el Vado'
-                    : selectedCombatMissionId === 'm4_puertas_selladas'
-                    ? 'Puertas Selladas de Glimmerstone'
-                    : selectedCombatMissionId === 'm3_bosque'
-                    ? 'Bosque Invernal de Icespear'
-                    : selectedCombatMissionId === 'm2_robo'
-                    ? 'Mansión y Callejón de Icespear'
-                    : 'Cueva de Icespear'
-                }
-                referrerPolicy="no-referrer"
-                className={`w-full h-full object-cover object-center filter brightness-[0.98] ${
-                  isAirChamberCombat ? 'animate-[airChamberBreath_9s_ease-in-out_infinite]' : ''
-                }`}
-              />
-              {!isCryovainCaveCombat &&
-                !isAranaChamberCombat &&
-                !isIgnivraxCombat &&
-                !(
-                  selectedCombatMissionId === 'm14_planta_intermedia_ferton' ||
-                  selectedCombatMissionId === 'm14_planta_intermedia_ferton_epilogo'
-                ) && (
-                  <StageAmbientFx effect={AMBIENT_BY_BACKGROUND[backgroundSrc] ?? 'snow'} />
-                )}
+              {isMidasP2Arena ? (
+                <>
+                  {/* Capa 0 (Fase 2): Abismo lejano del Núcleo con columnas doradas y vórtice planar detrás del coloso */}
+                  <img
+                    src="/assets/backgrounds/boveda_midas_p2_far.webp"
+                    alt="Abismo lejano del Coloso Áureo de Midas"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover object-center filter brightness-[0.88] saturate-[1.08]"
+                  />
+                  {/* Profundidad atmosférica del abismo planar tras la estatua gigante */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 h-[40%] pointer-events-none"
+                    style={{
+                      background:
+                        'radial-gradient(ellipse at 66% 74%, rgba(250,204,21,0.14) 0%, rgba(126,34,206,0.22) 48%, rgba(7,3,16,0.72) 100%)',
+                    }}
+                  />
+                  <StageAmbientFx effect="embers" />
+                </>
+              ) : isMidasP3Arena ? (
+                <>
+                  {/* Capa 0 (Fase 3): Versión del Capítulo actual con efecto burst al mutar */}
+                  <img
+                    key={`midas-p3-bg-${midasP3Chapter}-${midasP3MorphKey}`}
+                    src={activeP3Reality.bg}
+                    alt={activeP3Reality.name}
+                    referrerPolicy="no-referrer"
+                    className={`${
+                      isMidasP3Morphing ? activeP3Reality.burstClass : ''
+                    } w-full h-full object-cover object-center filter brightness-[0.97] transition-all duration-300`}
+                  />
+                  {/* Desgarro glitch de la IA de la mazmorra sobre el capítulo anterior */}
+                  {isMidasP3Morphing && midasP3PrevChapter !== null && (
+                    <img
+                      key={`midas-p3-tear-${midasP3MorphKey}`}
+                      src={MIDAS_P3_CHAPTER_REALITIES[midasP3PrevChapter].bg}
+                      alt=""
+                      aria-hidden="true"
+                      referrerPolicy="no-referrer"
+                      className="animate-midas-glitch-tear absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none z-[1]"
+                    />
+                  )}
+                  {/* Tinte atmosférico de daño del capítulo activo */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 pointer-events-none z-[2] transition-all duration-300"
+                    style={{ background: activeP3Reality.tintGradient }}
+                  />
+                  {/* Efecto de interferencia digital de la IA de las cinemáticas */}
+                  {isMidasP3Morphing && (
+                    <div aria-hidden="true" className="absolute inset-0 pointer-events-none z-[3] overflow-hidden">
+                      <div className="absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(239,68,68,0.16)_0px,rgba(239,68,68,0.16)_2px,transparent_2px,transparent_6px)] opacity-85" />
+                      <div className="animate-midas-scanline absolute inset-x-0 h-24 bg-gradient-to-b from-transparent via-amber-400/35 to-transparent" />
+                      <div className="absolute inset-0 shadow-[inset_0_0_90px_rgba(220,38,38,0.68)] animate-pulse" />
+                    </div>
+                  )}
+                  <StageAmbientFx effect={activeP3Reality.ambient} />
+                </>
+              ) : (
+                <>
+                  <img
+                    src={backgroundSrc}
+                    alt={
+                      isAranaJoyaCombat
+                        ? 'Bóveda Envenenada de Midas cubierta de oro y bilis esmeralda'
+                        : isIgnivraxCombat
+                        ? 'Sala del Tesoro con Ascuas de Ignivrax en la Mazmorra de Midas'
+                        : isCaballeroBossCombat
+                        ? 'Sala del Caballero de Escarcha con oro, hielo y luces azules'
+                        : isMidasSemiplanoCombat
+                        ? 'Bóveda de Piedra de la Mazmorra de Midas repleta de oro'
+                        : isCryovainCaveCombat
+                        ? 'Cueva Helada en la Cima de la Montaña de Cryovain'
+                        : isTenPiedadSantuarioCombat
+                        ? 'Iglesia Destrozada e Invadida por la Maleza de Ten Piedad'
+                        : isAranaChamberCombat
+                        ? 'Sala Hexagonal Incandescente de la Araña Acorazada'
+                        : isBarraconCombat
+                        ? 'Barracón Abandonado y Trincheras en Ruinas'
+                        : isColiseoSuenosCombat
+                        ? 'Arena del Coliseo de los Sueños de Varianthel'
+                        : isBulezauChamberCombat
+                        ? 'Tercera Cámara de la Mazmorra con el Bulezau'
+                        : isAirChamberCombat
+                        ? 'Segunda Cámara de la Mazmorra con el Elemental de Aire'
+                        : selectedCombatMissionId === 'm18_primera_camara_gorgon' || selectedCombatMissionId === 'm18_primera_camara_gorgon_epilogo'
+                        ? 'Primera Cámara de la Mazmorra con el Gorgon de Hierro'
+                        : selectedCombatMissionId === 'm14_planta_intermedia_ferton' || selectedCombatMissionId === 'm14_planta_intermedia_ferton_epilogo'
+                        ? 'Planta Intermedia de la Mansión Ferton con Alcohol en Gas'
+                        : selectedCombatMissionId === 'm13_escaleras_durnik' || selectedCombatMissionId === 'm13_escaleras_durnik_epilogo'
+                        ? 'Escaleras hacia la Planta Intermedia de la Mansión Ferton'
+                        : selectedCombatMissionId === 'm12_recibidor_mansion_ferton'
+                        ? 'Recibidor de la Mansión Ferton'
+                        : selectedCombatMissionId === 'm10_hobgoblin_boss'
+                        ? 'Confrontación con el Capataz Hoggoblin de Ferton'
+                        : selectedCombatMissionId === 'm9_emboscada_ferton'
+                        ? 'Paso Nevado con Carromatos y Guardia Áurea'
+                        : selectedCombatMissionId === 'm5_cuevas_zancudo'
+                        ? 'Mina Enana en Ruinas con Telarañas en el Underdark'
+                        : selectedCombatMissionId === 'm4_cuevas_azul'
+                        ? 'Caverna Congelada de los Acechadores Gélidos'
+                        : selectedCombatMissionId === 'm3_cuevas_rojo'
+                        ? 'Cueva de Huevos Carmesís'
+                        : selectedCombatMissionId === 'evento_asalto_orco'
+                        ? 'Asalto Orco en el Paso Helado'
+                        : selectedCombatMissionId === 'evento_emboscada_bandidos'
+                        ? 'Emboscada de Bandidos en el Vado'
+                        : selectedCombatMissionId === 'm4_puertas_selladas'
+                        ? 'Puertas Selladas de Glimmerstone'
+                        : selectedCombatMissionId === 'm3_bosque'
+                        ? 'Bosque Invernal de Icespear'
+                        : selectedCombatMissionId === 'm2_robo'
+                        ? 'Mansión y Callejón de Icespear'
+                        : 'Cueva de Icespear'
+                    }
+                    referrerPolicy="no-referrer"
+                    className={`w-full h-full object-cover object-center filter brightness-[0.98] ${
+                      isAirChamberCombat ? 'animate-[airChamberBreath_9s_ease-in-out_infinite]' : ''
+                    }`}
+                  />
+                  {!isCryovainCaveCombat &&
+                    !isAranaChamberCombat &&
+                    !isIgnivraxCombat &&
+                    !(
+                      selectedCombatMissionId === 'm14_planta_intermedia_ferton' ||
+                      selectedCombatMissionId === 'm14_planta_intermedia_ferton_epilogo'
+                    ) && (
+                      <StageAmbientFx effect={AMBIENT_BY_BACKGROUND[backgroundSrc] ?? 'snow'} />
+                    )}
+                </>
+              )}
               {isIgnivraxCombat && (
                 <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden">
                   <div
@@ -22223,6 +26657,44 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                       }}
                     />
                   ))}
+                </div>
+              )}
+              {isCaballeroBossCombat && isCaballeroChanneling && (
+                <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden z-[4]">
+                  {/* Ventisca intensa desatada al clavar la lanza en el hielo */}
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background:
+                        'radial-gradient(circle at 50% 35%, rgba(186,230,253,0.22) 0%, rgba(56,189,248,0.16) 52%, rgba(2,6,23,0.38) 100%)',
+                    }}
+                  />
+                  <div
+                    className="absolute inset-x-[-20%] bottom-[-6%] h-[68%] animate-[cryovainMistDrift_3.6s_ease-in-out_infinite]"
+                    style={{
+                      background:
+                        'radial-gradient(ellipse at 50% 72%, rgba(224,242,254,0.34) 0%, rgba(56,189,248,0.2) 52%, transparent 82%)',
+                      filter: 'blur(10px)',
+                    }}
+                  />
+                  {Array.from({ length: 42 }, (_, i) => {
+                    const leftPct = (i * 17 + (i % 3) * 9) % 108;
+                    const topPct = ((i * 23) % 45) - 18;
+                    const sizePx = i % 5 === 0 ? 5.5 : i % 2 === 0 ? 4 : 2.5;
+                    return (
+                      <span
+                        key={i}
+                        className="absolute rounded-full bg-white/95 shadow-[0_0_8px_rgba(125,211,252,0.95)]"
+                        style={{
+                          left: `${leftPct}%`,
+                          top: `${topPct}%`,
+                          width: `${sizePx}px`,
+                          height: `${sizePx}px`,
+                          animation: `caballeroBlizzardSnowfall ${(1.15 + (i % 5) * 0.24).toFixed(2)}s linear -${((i * 0.27) % 2.1).toFixed(2)}s infinite`,
+                        }}
+                      />
+                    );
+                  })}
                 </div>
               )}
               {isAranaChamberCombat && (() => {
@@ -22510,6 +26982,61 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   className="absolute inset-0 pointer-events-none bg-gradient-to-t from-lime-400/20 via-amber-200/10 to-emerald-400/15 animate-pulse"
                 />
               )}
+              {isSavanaArenaBurning && (
+                <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden z-[5]">
+                  <div
+                    className="absolute inset-x-0 bottom-0 h-[54%] animate-pulse"
+                    style={{
+                      background:
+                        'linear-gradient(to top, rgba(234,88,12,0.46) 0%, rgba(249,115,22,0.24) 44%, transparent 100%)',
+                    }}
+                  />
+                  {[5, 13, 21, 29, 37, 45, 53, 61, 69, 77, 85, 93].map((leftPct, i) => (
+                    <span
+                      key={i}
+                      className={`absolute rounded-full ${
+                        i % 2 === 0
+                          ? 'bg-amber-300/95 shadow-[0_0_12px_rgba(249,115,22,0.98)]'
+                          : 'bg-orange-400/90 shadow-[0_0_10px_rgba(234,88,12,0.95)]'
+                      }`}
+                      style={{
+                        left: `${leftPct}%`,
+                        bottom: `${(i % 4) * 6 - 4}%`,
+                        width: `${i % 3 === 0 ? 5 : 3.5}px`,
+                        height: `${i % 3 === 0 ? 5 : 3.5}px`,
+                        animation: `aranaEmberRise ${1.8 + (i % 4) * 0.38}s linear ${(i * 0.19).toFixed(2)}s infinite`,
+                      }}
+                    />
+                  ))}
+                  <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-orange-950/90 border border-orange-400/80 text-amber-200 text-[10px] font-black tracking-wider uppercase shadow-[0_0_16px_rgba(249,115,22,0.65)] whitespace-nowrap">
+                    🔥 ARENA EN LLAMAS • Enemigos inmunes a aturdimiento
+                  </div>
+                </div>
+              )}
+              {isSavanaCaballeroImpaled && (
+                <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden z-[6]">
+                  <div
+                    className="absolute inset-0 animate-pulse"
+                    style={{
+                      background:
+                        'radial-gradient(circle at 76% 60%, rgba(249,115,22,0.28) 0%, rgba(220,38,38,0.12) 48%, transparent 78%)',
+                    }}
+                  />
+                  <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-red-950/92 border border-amber-400/90 text-amber-200 text-[10px] font-black tracking-wider uppercase shadow-[0_0_18px_rgba(249,115,22,0.85)] whitespace-nowrap animate-pulse">
+                    🗡️🔥 KHOPESH EN EL PECHO • 🛡️ BLINDAJE {getSavanaCaballeroImpaleDrPct(savanaCaballeroImpaleTurns)}% • {savanaCaballeroImpaleTurns}/4 TURNO{savanaCaballeroImpaleTurns === 1 ? '' : 'S'} (❄️ HIELO ENFRÍA · ¡NOQUÉALO!)
+                  </div>
+                </div>
+              )}
+              {targetEnemy?.configId === 'caballero_jungla_boss' &&
+                targetEnemy.hp > 0 &&
+                !targetEnemy.isAshDissolving && (
+                  <div
+                    aria-hidden="true"
+                    className="absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-lg bg-cyan-950/92 border border-cyan-400/85 text-cyan-200 text-[10px] font-black tracking-wider uppercase shadow-[0_0_16px_rgba(34,211,238,0.65)] whitespace-nowrap z-[7]"
+                  >
+                    ⚡ SOBRECARGA: {junglaCaballeroCharges} {junglaCaballeroCharges === 1 ? 'CARGA' : 'CARGAS'} • +{Math.floor(junglaCaballeroCharges / 2)} TURNO{Math.floor(junglaCaballeroCharges / 2) === 1 ? '' : 'S'} EXTRA · +1 SI NO ES ATACADO
+                  </div>
+                )}
             </div>
           );
         })()}
@@ -22520,13 +27047,16 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         {/* HERO: MAGORDITO / SMURPH DRACO (En Cryovain, Araña Acorazada o Ten Piedad pasa a primer plano izquierdo para dar espacio al jefe centrado) */}
         <div
           key="hero-sprite-wrapper"
+          data-hero-wrapper=""
           style={{
             bottom:
-              targetEnemy?.configId === 'cryovain_boss' ||
-              targetEnemy?.configId === 'ignivrax_boss' ||
-              isAranaBossConfigId(targetEnemy?.configId) ||
-              targetEnemy?.configId === 'ten_piedad' ||
-              targetEnemy?.configId === 'mimico_boss'
+              targetEnemy?.configId === 'midas_poseida_boss_p2'
+                ? '20.5%'
+                : targetEnemy?.configId === 'cryovain_boss' ||
+                  targetEnemy?.configId === 'ignivrax_boss' ||
+                  isAranaBossConfigId(targetEnemy?.configId) ||
+                  targetEnemy?.configId === 'ten_piedad' ||
+                  targetEnemy?.configId === 'mimico_boss'
                 ? '3.5%'
                 : 'calc(5% + 4px)',
             transform:
@@ -22539,11 +27069,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 : undefined, // el paso hacia el enemigo lo anima `heroAttackStep`, que arranca en 0
           }}
           className={`absolute ${
-            targetEnemy?.configId === 'cryovain_boss' ||
-            targetEnemy?.configId === 'ignivrax_boss' ||
-            isAranaBossConfigId(targetEnemy?.configId) ||
-            targetEnemy?.configId === 'ten_piedad' ||
-            targetEnemy?.configId === 'mimico_boss'
+            targetEnemy?.configId === 'midas_poseida_boss_p2'
+              ? 'left-[3.5%]'
+              : targetEnemy?.configId === 'cryovain_boss' ||
+                targetEnemy?.configId === 'ignivrax_boss' ||
+                isAranaBossConfigId(targetEnemy?.configId) ||
+                targetEnemy?.configId === 'ten_piedad' ||
+                targetEnemy?.configId === 'mimico_boss'
               ? 'left-[4%]'
               : 'left-[6.5%]'
           } w-[149px] h-[256px] flex items-end justify-center transition-all duration-300 z-30 ${
@@ -22576,18 +27108,35 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
           {/* Smurph Draco Superhero Landing Crater Ring Effect */}
           {isSmurphLandingAction && (
-            <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 pointer-events-none z-30 w-44 h-16 rounded-full border-4 border-cyan-400 bg-cyan-500/30 blur-[1px] animate-ping" />
+            <div
+              className="absolute inset-0 pointer-events-none z-30"
+              style={{
+                transform: heroBossScaleMul < 1 ? `scale(${heroBossScaleMul})` : undefined,
+                transformOrigin: 'bottom center',
+              }}
+            >
+              <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 pointer-events-none w-44 h-16 rounded-full border-4 border-cyan-400 bg-cyan-500/30 blur-[1px] animate-ping" />
+            </div>
           )}
 
           {/* Hero Sprite (Transparent Background, Dynamic Pose Changes, Stably Mounted) */}
           <div className="relative w-full h-full flex items-end justify-center">
-            {/* Authentic Ash/Ember Dissolution Effect when defeated */}
-            <AshDisintegrationEffect active={isHeroAshDissolving} width={149} height={256} />
+            {/* Efectos ligados al cuerpo del héroe escalados igual que su sprite */}
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                transform: heroBossScaleMul < 1 ? `scale(${heroBossScaleMul})` : undefined,
+                transformOrigin: 'bottom center',
+              }}
+            >
+              {/* Authentic Ash/Ember Dissolution Effect when defeated */}
+              <AshDisintegrationEffect active={isHeroAshDissolving} width={149} height={256} />
 
-            {/* Ragnavaldr Furia Druídica: Aura Ígnea y Fervor Bárbara */}
-            {(heroCastSkill === 'ragnavaldr_furia' || heroConditions.some((c) => c.name?.includes('Furia'))) && (
-              <div className="absolute inset-[-14%] pointer-events-none z-0 rounded-full bg-gradient-to-t from-red-600/40 via-amber-500/25 to-transparent blur-md animate-pulse" />
-            )}
+              {/* Ragnavaldr Furia Druídica: Aura Ígnea y Fervor Bárbara */}
+              {(heroCastSkill === 'ragnavaldr_furia' || heroConditions.some((c) => c.name?.includes('Furia'))) && (
+                <div className="absolute inset-[-14%] pointer-events-none z-0 rounded-full bg-gradient-to-t from-red-600/40 via-amber-500/25 to-transparent blur-md animate-pulse" />
+              )}
+            </div>
 
             {/* Smurph Draco Airborne / Invisible Indicator */}
             {isSmurphAirborne && (
@@ -22601,49 +27150,171 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               </div>
             )}
 
-            {/* Escarcha persistente individual: crece con cada impacto de Cryovain. */}
+            {/* Escarcha / Fuego / Trueno / Explosiones visuales ligadas al cuerpo del héroe escaladas igual que su sprite */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                transform: heroBossScaleMul < 1 ? `scale(${heroBossScaleMul})` : undefined,
+                transformOrigin: 'bottom center',
+              }}
+            >
+              {activeHeroFrostStacks > 0 && (
+                <div
+                  className={`absolute inset-[-3%] pointer-events-none z-[18] rounded-[42%] ${isCurrentHeroFrostFrozen ? 'combat-frost-frozen' : 'combat-frost-building'}`}
+                  style={{
+                    opacity: activeHeroFrostStacks / 3,
+                    background: isCurrentHeroFrostFrozen
+                      ? 'linear-gradient(135deg, rgba(224,242,254,0.58), rgba(56,189,248,0.28) 45%, rgba(186,230,253,0.52))'
+                      : 'radial-gradient(ellipse at bottom, rgba(125,211,252,0.34), transparent 68%)',
+                    boxShadow: isCurrentHeroFrostFrozen
+                      ? 'inset 0 0 34px rgba(186,230,253,0.9), 0 0 24px rgba(56,189,248,0.7)'
+                      : 'inset 0 -8px 22px rgba(56,189,248,0.55)',
+                    backdropFilter: isCurrentHeroFrostFrozen ? 'saturate(0.55) brightness(1.22)' : 'none',
+                  }}
+                >
+                  {isCurrentHeroFrostFrozen && <span className="absolute inset-0 rounded-[42%] border-[3px] border-sky-100/70 animate-pulse" />}
+                </div>
+              )}
+              {activeHeroFireStacks > 0 && (
+                <div
+                  className="absolute inset-[-4%] pointer-events-none z-[18] rounded-[42%]"
+                  style={{
+                    opacity: activeHeroFireStacks / 5,
+                    background: 'radial-gradient(ellipse at bottom, rgba(249,115,22,0.38), transparent 68%)',
+                    boxShadow: 'inset 0 -8px 22px rgba(249,115,22,0.58)',
+                  }}
+                />
+              )}
+              {isHeroFireExploding && (
+                <div
+                  key={`hero-fire-explosion-${heroFireExplosionKey}`}
+                  className="absolute inset-[-38%] pointer-events-none z-[35] flex items-center justify-center"
+                >
+                  <div
+                    className="absolute inset-0 rounded-full animate-[enemySlamBurstPop_0.68s_cubic-bezier(0.16,1,0.3,1)_forwards]"
+                    style={{
+                      background:
+                        'radial-gradient(circle, rgba(254,249,195,0.98) 0%, rgba(251,146,60,0.88) 38%, rgba(220,38,38,0.55) 65%, transparent 82%)',
+                      mixBlendMode: 'screen',
+                    }}
+                  />
+                  <div className="absolute inset-4 rounded-full border-4 border-amber-200/95 shadow-[0_0_32px_rgba(249,115,22,0.95)] animate-ping" />
+                </div>
+              )}
+              {activeHeroThunderStacks > 0 && (
+                <div
+                  className="absolute inset-[-4%] pointer-events-none z-[18] rounded-[42%]"
+                  style={{
+                    opacity: activeHeroThunderStacks / 4,
+                    background: 'radial-gradient(ellipse at bottom, rgba(34,211,238,0.36), transparent 68%)',
+                    boxShadow: 'inset 0 -8px 22px rgba(56,189,248,0.58)',
+                  }}
+                />
+              )}
+              {isHeroThunderBursting && (
+                <div
+                  key={`hero-thunder-burst-${heroThunderBurstKey}`}
+                  className="absolute inset-[-38%] pointer-events-none z-[35] flex items-center justify-center"
+                >
+                  <div
+                    className="absolute inset-0 rounded-full animate-[enemySlamBurstPop_0.68s_cubic-bezier(0.16,1,0.3,1)_forwards]"
+                    style={{
+                      background:
+                        'radial-gradient(circle, rgba(236,254,255,0.98) 0%, rgba(34,211,238,0.88) 38%, rgba(2,132,199,0.55) 65%, transparent 82%)',
+                      mixBlendMode: 'screen',
+                    }}
+                  />
+                  <div className="absolute inset-4 rounded-full border-4 border-cyan-200/95 shadow-[0_0_32px_rgba(34,211,238,0.95)] animate-ping" />
+                </div>
+              )}
+              {isHeroHitShaking && heroImpactDamageType === 'cold' && (
+                <div
+                  className="absolute inset-[-10%] pointer-events-none z-[19] rounded-full animate-pulse"
+                  style={{
+                    background:
+                      'radial-gradient(circle, rgba(224,242,254,0.75) 0%, rgba(56,189,248,0.45) 48%, transparent 76%)',
+                    mixBlendMode: 'screen',
+                  }}
+                />
+              )}
+            </div>
+
             {activeHeroFrostStacks > 0 && (
               <div
-                aria-hidden="true"
-                className={`absolute inset-[-3%] pointer-events-none z-[18] rounded-[42%] ${isCurrentHeroFrostFrozen ? 'combat-frost-frozen' : 'combat-frost-building'}`}
-                style={{
-                  opacity: activeHeroFrostStacks / 3,
-                  background: isCurrentHeroFrostFrozen
-                    ? 'linear-gradient(135deg, rgba(224,242,254,0.58), rgba(56,189,248,0.28) 45%, rgba(186,230,253,0.52))'
-                    : 'radial-gradient(ellipse at bottom, rgba(125,211,252,0.34), transparent 68%)',
-                  boxShadow: isCurrentHeroFrostFrozen
-                    ? 'inset 0 0 34px rgba(186,230,253,0.9), 0 0 24px rgba(56,189,248,0.7)'
-                    : 'inset 0 -8px 22px rgba(56,189,248,0.55)',
-                  backdropFilter: isCurrentHeroFrostFrozen ? 'saturate(0.55) brightness(1.22)' : 'none',
-                }}
+                style={heroBossScaleMul < 1 ? { bottom: `${Math.round(256 * heroBossScaleMul) + 8}px`, top: 'auto' } : undefined}
+                className="absolute -top-8 left-1/2 -translate-x-1/2 z-30 pointer-events-none whitespace-nowrap rounded-full border border-sky-300/70 bg-slate-950/90 px-2 py-0.5 text-[9px] font-black tracking-wider text-sky-100 shadow-[0_0_14px_rgba(56,189,248,0.65)]"
               >
-                {isCurrentHeroFrostFrozen && <span className="absolute inset-0 rounded-[42%] border-[3px] border-sky-100/70 animate-pulse" />}
-              </div>
-            )}
-            {activeHeroFrostStacks > 0 && (
-              <div className="absolute -top-8 left-1/2 -translate-x-1/2 z-30 pointer-events-none whitespace-nowrap rounded-full border border-sky-300/70 bg-slate-950/90 px-2 py-0.5 text-[9px] font-black tracking-wider text-sky-100 shadow-[0_0_14px_rgba(56,189,248,0.65)]">
                 ❄️ {isCurrentHeroFrostFrozen ? 'CONGELADO' : `ESCARCHA ${activeHeroFrostStacks}/3`}
               </div>
             )}
             {activeHeroInsectVenomStacks > 0 && (
               <div
+                style={
+                  heroBossScaleMul < 1
+                    ? { bottom: `${Math.round(256 * heroBossScaleMul) + (activeHeroFrostStacks > 0 ? 30 : 8)}px`, top: 'auto' }
+                    : undefined
+                }
                 className={`absolute ${activeHeroFrostStacks > 0 ? '-top-14' : '-top-8'} left-1/2 -translate-x-1/2 z-30 pointer-events-none whitespace-nowrap rounded-full border border-emerald-400/80 bg-emerald-950/90 px-2 py-0.5 text-[9px] font-black tracking-wider text-emerald-200 shadow-[0_0_14px_rgba(34,197,94,0.7)] animate-pulse`}
               >
                 ☣️ VENENO x{activeHeroInsectVenomStacks} · -{getInsectVenomAtkPenaltyPct(activeHeroInsectVenomStacks)}% ATQ
               </div>
             )}
-
-            {/* Aura helada reactiva cuando el héroe recibe daño de hielo */}
-            {isHeroHitShaking && heroImpactDamageType === 'cold' && (
+            {activeHeroFireStacks > 0 && (
               <div
-                aria-hidden="true"
-                className="absolute inset-[-10%] pointer-events-none z-[19] rounded-full animate-pulse"
-                style={{
-                  background:
-                    'radial-gradient(circle, rgba(224,242,254,0.75) 0%, rgba(56,189,248,0.45) 48%, transparent 76%)',
-                  mixBlendMode: 'screen',
-                }}
-              />
+                style={
+                  heroBossScaleMul < 1
+                    ? {
+                        bottom: `${
+                          Math.round(256 * heroBossScaleMul) +
+                          (activeHeroFrostStacks > 0 && activeHeroInsectVenomStacks > 0
+                            ? 52
+                            : activeHeroFrostStacks > 0 || activeHeroInsectVenomStacks > 0
+                            ? 30
+                            : 8)
+                        }px`,
+                        top: 'auto',
+                      }
+                    : undefined
+                }
+                className={`absolute ${
+                  activeHeroFrostStacks > 0 && activeHeroInsectVenomStacks > 0
+                    ? '-top-20'
+                    : activeHeroFrostStacks > 0 || activeHeroInsectVenomStacks > 0
+                    ? '-top-14'
+                    : '-top-8'
+                } left-1/2 -translate-x-1/2 z-30 pointer-events-none whitespace-nowrap rounded-full border border-orange-400/85 bg-orange-950/92 px-2 py-0.5 text-[9px] font-black tracking-wider text-amber-200 shadow-[0_0_14px_rgba(249,115,22,0.78)] ${
+                  activeHeroFireStacks >= 4 ? 'animate-pulse border-rose-400 text-rose-100' : ''
+                }`}
+              >
+                🔥 FUEGO {activeHeroFireStacks}/5
+              </div>
+            )}
+            {activeHeroThunderStacks > 0 && (
+              <div
+                style={
+                  heroBossScaleMul < 1
+                    ? {
+                        bottom: `${
+                          Math.round(256 * heroBossScaleMul) +
+                          (activeHeroFrostStacks > 0 || activeHeroInsectVenomStacks > 0 || activeHeroFireStacks > 0
+                            ? 30
+                            : 8)
+                        }px`,
+                        top: 'auto',
+                      }
+                    : undefined
+                }
+                className={`absolute ${
+                  activeHeroFrostStacks > 0 || activeHeroInsectVenomStacks > 0 || activeHeroFireStacks > 0
+                    ? '-top-14'
+                    : '-top-8'
+                } left-1/2 -translate-x-1/2 z-30 pointer-events-none whitespace-nowrap rounded-full border border-cyan-400/85 bg-cyan-950/92 px-2 py-0.5 text-[9px] font-black tracking-wider text-cyan-200 shadow-[0_0_14px_rgba(34,211,238,0.78)] ${
+                  activeHeroThunderStacks >= 3 ? 'animate-pulse border-sky-200 text-white' : ''
+                }`}
+              >
+                ⚡ TRUENO {activeHeroThunderStacks}/4
+              </div>
             )}
 
             <img
@@ -22774,6 +27445,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         {isMagorditoCombat && (
           <MagorditoSkillVfxOverlay
             enemyFrame={enemyVfxFrame}
+            heroFrame={heroVfxFrame}
             skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
             tier={activeVfx.tier}
             enemySpriteUrl={targetEnemy ? getEnemySpriteUrl(targetEnemy) : null}
@@ -22785,6 +27457,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         {isArlemCombat && (
           <ArlemSkillVfxOverlay
             enemyFrame={enemyVfxFrame}
+            heroFrame={heroVfxFrame}
             skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
             tier={activeVfx.tier}
             vfxKey={magorditoVfxKey}
@@ -22795,6 +27468,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         {isPepeCombat && (
           <PepeSkillVfxOverlay
             enemyFrame={enemyVfxFrame}
+            heroFrame={heroVfxFrame}
             skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
             tier={activeVfx.tier}
             vfxKey={magorditoVfxKey}
@@ -22805,6 +27479,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         {isEdacornCombat && (
           <EdacornSkillVfxOverlay
             enemyFrame={enemyVfxFrame}
+            heroFrame={heroVfxFrame}
             skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
             tier={activeVfx.tier}
             isStealthed={isEdacornStealthed}
@@ -22816,6 +27491,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         {isGiovaniCombat && (
           <GiovaniSkillVfxOverlay
             enemyFrame={enemyVfxFrame}
+            heroFrame={heroVfxFrame}
             skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
             tier={activeVfx.tier}
             vfxKey={magorditoVfxKey}
@@ -22826,6 +27502,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         {isPrometeoCombat && (
           <PrometeoSkillVfxOverlay
             enemyFrame={enemyVfxFrame}
+            heroFrame={heroVfxFrame}
             skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
             tier={activeVfx.tier}
             vfxKey={magorditoVfxKey}
@@ -22836,6 +27513,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         {isKaironCombat && (
           <KaironSkillVfxOverlay
             enemyFrame={enemyVfxFrame}
+            heroFrame={heroVfxFrame}
             skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
             tier={activeVfx.tier}
             vfxKey={magorditoVfxKey}
@@ -22846,6 +27524,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         {isBarledCombat && (
           <BarledSkillVfxOverlay
             enemyFrame={enemyVfxFrame}
+            heroFrame={heroVfxFrame}
             skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
             tier={activeVfx.tier}
             vfxKey={magorditoVfxKey}
@@ -22856,6 +27535,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         {isRaxxarCombat && (
           <RaxxarSkillVfxOverlay
             enemyFrame={enemyVfxFrame}
+            heroFrame={heroVfxFrame}
             skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
             tier={activeVfx.tier}
             vfxKey={magorditoVfxKey}
@@ -22866,6 +27546,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         {isRagnavaldrCombat && (
           <RagnavaldrSkillVfxOverlay
             enemyFrame={enemyVfxFrame}
+            heroFrame={heroVfxFrame}
             skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
             tier={activeVfx.tier}
             vfxKey={magorditoVfxKey}
@@ -22876,6 +27557,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         {isSmurphCombat && (
           <SmurphSkillVfxOverlay
             enemyFrame={enemyVfxFrame}
+            heroFrame={heroVfxFrame}
             skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
             tier={activeVfx.tier}
             vfxKey={magorditoVfxKey}
@@ -22886,6 +27568,18 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         {isRoxanneCombat && (
           <RoxanneSkillVfxOverlay
             enemyFrame={enemyVfxFrame}
+            heroFrame={heroVfxFrame}
+            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
+            tier={activeVfx.tier}
+            vfxKey={magorditoVfxKey}
+          />
+        )}
+
+        {/* MIDAS NIÑA SKILL VFX OVERLAY */}
+        {isMidasNinaCombat && (
+          <MidasNinaSkillVfxOverlay
+            enemyFrame={enemyVfxFrame}
+            heroFrame={heroVfxFrame}
             skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
             tier={activeVfx.tier}
             vfxKey={magorditoVfxKey}
@@ -22980,14 +27674,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         <EnemyAttackVfxOverlay
           activeAttack={activeEnemyAttackVisual}
           enemyFrame={enemyVfxFrame}
-          isSmallHeroScale={isAranaBossCombat || isIgnivraxBossCombat}
-          heroScaleMul={
-            isAranaBossCombat || isIgnivraxBossCombat
-              ? 0.5
-              : isTenPiedadBossCombat || isMimicoBossCombat
-              ? 0.75
-              : 1
-          }
+          heroFrame={heroVfxFrame}
+          isSmallHeroScale={isAranaBossCombat || isIgnivraxBossCombat || isMidasP2BossCombat}
+          heroScaleMul={heroBossScaleMul}
         />
         {/* SINGLE ACTIVE ENEMY IN ARENA (1 vs 1 Pokemon Style, Stably Mounted) */}
         {targetEnemy && (
@@ -22997,7 +27686,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               targetEnemy.configId === 'ignivrax_boss' ||
               isAranaBossConfigId(targetEnemy.configId) ||
               targetEnemy.configId === 'ten_piedad' ||
-              targetEnemy.configId === 'mimico_boss'
+              targetEnemy.configId === 'mimico_boss' ||
+              targetEnemy.configId === 'midas_poseida_boss_p2'
                 ? 'absolute inset-0 overflow-hidden pointer-events-none z-[14]'
                 : 'absolute inset-0 overflow-visible pointer-events-none z-20'
             }
@@ -23211,8 +27901,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                           ? tenPiedadAttackPose === 'barrido'
                             ? 'translateX(-24px)'
                             : 'translateX(-6px)'
-                          : targetEnemy.configId === 'mimico_boss'
+                          : targetEnemy.configId === 'mimico_boss' || targetEnemy.configId === 'midas_poseida_boss_p2'
                           ? 'translateX(-14px)'
+                          : targetEnemy.configId === 'midas_poseida_boss_p3'
+                          ? undefined
                           : 'translateX(-40px)'
                         : enemySwitchState === 'exit'
                         ? 'translateX(120px)'
@@ -23228,6 +27920,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 ? 'left-[calc(60%-143px)] bottom-[2%] z-[14] transition-all duration-300'
                 : targetEnemy.configId === 'mimico_boss'
                 ? 'left-[calc(64%-120px)] bottom-[4%] z-[14] transition-all duration-300'
+                : targetEnemy.configId === 'midas_poseida_boss_p2'
+                ? 'right-[-6%] sm:right-[-2%] bottom-[2%] z-[14] transition-all duration-300'
                 : isAranaBossConfigId(targetEnemy.configId)
                 ? 'left-[calc(58%-164px)] z-[14]'
                 : 'right-[5%] bottom-[21%] z-20 transition-all duration-300'
@@ -23237,12 +27931,27 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               !(
                 (targetEnemy.configId === 'devorador_quitinoso' || targetEnemy.configId === 'devorador_quitinoso_p2') &&
                 (targetEnemy.hasPhaseTwo || isDevoradorRoaring || isDevoradorRefilling)
+              ) &&
+              !(
+                (targetEnemy.configId === 'midas_poseida_boss' ||
+                  targetEnemy.configId === 'midas_poseida_boss_p2' ||
+                  targetEnemy.configId === 'midas_poseida_boss_p3') &&
+                (targetEnemy.hasPhaseTwo ||
+                  isMidasP2Transforming ||
+                  isMidasP2Refilling ||
+                  isMidasP3Transforming ||
+                  isMidasP3Refilling)
               )
                 ? 'pointer-events-none opacity-0'
                 : ''
             } ${
               isDevoradorRoaring && (targetEnemy.configId === 'devorador_quitinoso' || targetEnemy.configId === 'devorador_quitinoso_p2')
                 ? 'animate-[devoradorRoarTremor_0.34s_ease-in-out_infinite] filter drop-shadow-[0_0_26px_rgba(220,38,38,0.85)]'
+                : (isMidasP2Transforming || isMidasP3Transforming) &&
+                  (targetEnemy.configId === 'midas_poseida_boss' ||
+                    targetEnemy.configId === 'midas_poseida_boss_p2' ||
+                    targetEnemy.configId === 'midas_poseida_boss_p3')
+                ? 'animate-midas-gold-purple-glitch'
                 : isZancudoRoaring && targetEnemy.configId === 'semiboss_zancudo'
                 ? 'animate-[devoradorRoarTremor_0.34s_ease-in-out_infinite] filter drop-shadow-[0_0_28px_rgba(168,85,247,0.9)]'
                 : isCryovainRoaring && targetEnemy.configId === 'cryovain_boss'
@@ -23251,6 +27960,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 ? 'animate-[devoradorRoarTremor_0.34s_ease-in-out_infinite] filter drop-shadow-[0_0_30px_rgba(249,115,22,0.92)]'
                 : isAranaRoaring && isAranaBossConfigId(targetEnemy.configId)
                 ? 'animate-[devoradorRoarTremor_0.34s_ease-in-out_infinite] filter drop-shadow-[0_0_30px_rgba(249,115,22,0.92)]'
+                : targetEnemy.configId === 'caballero_savana_boss' && isSavanaCaballeroImpaled
+                ? 'filter drop-shadow-[0_0_24px_rgba(249,115,22,0.88)]'
                 : isEnemyHitShaking
                 ? 'animate-[enemyHitShake_0.42s_cubic-bezier(0.2,0.8,0.2,1)_forwards]'
                 : enemyTwitching
@@ -23280,9 +27991,37 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               )}
             />
 
+            {/* Bruma áurea-violeta del Núcleo en la base de la estatua gigante (Fase 2, sin sombra de pies) */}
+            {targetEnemy.configId === 'midas_poseida_boss_p2' && !targetEnemy.isAshDissolving && targetEnemy.hp > 0 && (
+              <div
+                aria-hidden="true"
+                className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[360px] h-[54px] pointer-events-none z-[1] animate-pulse"
+                style={{
+                  background:
+                    'radial-gradient(ellipse at 50% 85%, rgba(250,204,21,0.52) 0%, rgba(168,85,247,0.44) 45%, rgba(88,28,135,0) 78%)',
+                  filter: 'blur(6px)',
+                }}
+              />
+            )}
+
+            {/* Halo radiante bajo Midas Valquiria Áurea en Fase 3 */}
+            {targetEnemy.configId === 'midas_poseida_boss_p3' && !targetEnemy.isAshDissolving && targetEnemy.hp > 0 && (
+              <div
+                aria-hidden="true"
+                className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-[195px] h-[34px] rounded-full pointer-events-none z-0 animate-pulse"
+                style={{
+                  background:
+                    'radial-gradient(ellipse at 50% 50%, rgba(250,204,21,0.55) 0%, rgba(192,132,252,0.34) 48%, transparent 78%)',
+                  filter: 'blur(6px)',
+                }}
+              />
+            )}
+
             {/* Authentic Shadow anchored in the exact middle of enemy feet / claws contact plane */}
             {!isAranaBossConfigId(targetEnemy.configId) &&
-              targetEnemy.configId !== 'ignivrax_boss' && (
+              targetEnemy.configId !== 'ignivrax_boss' &&
+              targetEnemy.configId !== 'midas_poseida_boss_p2' &&
+              targetEnemy.configId !== 'midas_poseida_boss_p3' && (
               <img
                 src="/assets/aistudio/sombra_6ce1cba3.webp"
                 alt="Sombra"
@@ -23299,10 +28038,29 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                         : 220
                       : targetEnemy.configId === 'devorador_hierro'
                       ? 210
-                      : targetEnemy.configId === 'insecto_joya' ||
+                      : targetEnemy.configId === 'murcielago_carmesi' ||
+                        targetEnemy.configId === 'elefante_savana' ||
+                        targetEnemy.configId === 'gorila_jungla' ||
+                        targetEnemy.configId === 'grifo_feerico'
+                      ? 172
+                      : targetEnemy.configId === 'ciervo_tundra' ||
+                        targetEnemy.configId === 'rinoceronte_savana' ||
+                        targetEnemy.configId === 'cocodrilo_jungla' ||
+                        targetEnemy.configId === 'unicornio_feerico' ||
+                        targetEnemy.configId === 'lobo_tundra' ||
+                        targetEnemy.configId === 'zorro_tundra' ||
+                        targetEnemy.configId === 'conejo_tundra' ||
+                        targetEnemy.configId === 'leon_savana' ||
+                        targetEnemy.configId === 'tigre_jungla' ||
+                        targetEnemy.configId === 'pantera_jungla' ||
+                        targetEnemy.configId === 'dragon_feerico' ||
+                        targetEnemy.configId === 'insecto_joya' ||
                         targetEnemy.configId === 'insecto_moneda' ||
-                        targetEnemy.configId === 'insecto_collar_perlas'
-                      ? 96
+                        targetEnemy.configId === 'insecto_collar_perlas' ||
+                        targetEnemy.configId === 'escorpion_aureo' ||
+                        targetEnemy.configId === 'escarabajo_aureo' ||
+                        targetEnemy.configId === 'arana_coronada'
+                      ? 148
                       : 140,
                   height: targetEnemy.configId === 'cryovain_boss' ? 38 : targetEnemy.configId === 'ten_piedad' ? 34 : targetEnemy.configId === 'mimico_boss' ? 28 : 18,
                   bottom: targetEnemy.configId === 'cryovain_boss' ? '6%' : targetEnemy.configId === 'ten_piedad' || targetEnemy.configId === 'mimico_boss' ? '2%' : -9,
@@ -23313,6 +28071,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                     !(
                       (targetEnemy.configId === 'devorador_quitinoso' || targetEnemy.configId === 'devorador_quitinoso_p2') &&
                       (targetEnemy.hasPhaseTwo || isDevoradorRoaring || isDevoradorRefilling)
+                    ) &&
+                    !(
+                      targetEnemy.configId === 'midas_poseida_boss' &&
+                      (targetEnemy.hasPhaseTwo ||
+                        isMidasP2Transforming ||
+                        isMidasP2Refilling)
                     ))
                     ? 'opacity-0'
                     : targetEnemy.configId === 'elemental_aire'
@@ -23432,8 +28196,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                       src={getEnemySpriteUrl(targetEnemy)}
                       style={{
                         ...(!isEnemyHitShaking && !targetEnemy.isAshDissolving
-                          ? enemyStatusShaderFilter
-                            ? { filter: enemyStatusShaderFilter }
+                          ? effectiveEnemyStatusFilter
+                            ? { filter: effectiveEnemyStatusFilter }
                             : undefined
                           : undefined),
                       }}
@@ -23586,8 +28350,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                     style={{
                       transformOrigin: 'bottom center',
                       ...(!isEnemyHitShaking && !targetEnemy.isAshDissolving
-                        ? enemyStatusShaderFilter
-                          ? { filter: enemyStatusShaderFilter }
+                        ? effectiveEnemyStatusFilter
+                          ? { filter: effectiveEnemyStatusFilter }
                           : undefined
                         : undefined),
                     }}
@@ -23741,8 +28505,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                       referrerPolicy="no-referrer"
                       style={{
                         ...(!isEnemyHitShaking && !targetEnemy.isAshDissolving
-                          ? enemyStatusShaderFilter
-                            ? { filter: enemyStatusShaderFilter }
+                          ? effectiveEnemyStatusFilter
+                            ? { filter: effectiveEnemyStatusFilter }
                             : undefined
                           : undefined),
                       }}
@@ -23826,8 +28590,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                       key={`enemy-medusa-img-${targetEnemy.uid}`}
                       src={getEnemySpriteUrl(targetEnemy)}
                       style={
-                        !isEnemyHitShaking && !targetEnemy.isAshDissolving && enemyStatusShaderFilter
-                          ? { filter: enemyStatusShaderFilter }
+                        !isEnemyHitShaking && !targetEnemy.isAshDissolving && effectiveEnemyStatusFilter
+                          ? { filter: effectiveEnemyStatusFilter }
                           : undefined
                       }
                       alt="Medusa Abisal"
@@ -23873,7 +28637,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                               <span
                                 style={{
                                   transformOrigin: 'bottom center',
-                                  filter: enemyStatusShaderFilter || undefined,
+                                  filter: effectiveEnemyStatusFilter || undefined,
                                 }}
                                 className="relative flex h-full shrink-0 items-end justify-center animate-[devoradorShellBreath_3.4s_ease-in-out_infinite] filter drop-shadow-[0_0_18px_rgba(217,119,6,0.52)]"
                               >
@@ -23929,8 +28693,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                                   ...getBreathVars(activeSpriteUrl, 1.5),
                                   ...({ '--atk-lunge': '-6px' } as React.CSSProperties),
                                   filter:
-                                    !isEnemyHitShaking && !targetEnemy.isAshDissolving && enemyStatusShaderFilter
-                                      ? enemyStatusShaderFilter
+                                    !isEnemyHitShaking && !targetEnemy.isAshDissolving && effectiveEnemyStatusFilter
+                                      ? effectiveEnemyStatusFilter
                                       : undefined,
                                 }}
                                 alt={targetEnemy.name}
@@ -23974,6 +28738,19 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                       <div className="w-[240px] h-[240px] rounded-full border-4 border-red-500/80 bg-red-600/15 shadow-[0_0_36px_rgba(239,68,68,0.85)] animate-[devoradorRoarWave_0.55s_ease-out_infinite]" />
                       <div
                         className="absolute w-[200px] h-[200px] rounded-full border-2 border-amber-400/75 animate-[devoradorRoarWave_0.55s_ease-out_infinite]"
+                        style={{ animationDelay: '0.22s' }}
+                      />
+                    </div>
+                  )}
+
+                  {(isMidasP2Transforming || isMidasP3Transforming) &&
+                    (targetEnemy.configId === 'midas_poseida_boss' ||
+                      targetEnemy.configId === 'midas_poseida_boss_p2' ||
+                      targetEnemy.configId === 'midas_poseida_boss_p3') && (
+                    <div className="absolute inset-0 pointer-events-none z-15 flex items-center justify-center">
+                      <div className="w-[260px] h-[260px] rounded-full border-4 border-amber-400/85 bg-purple-600/20 shadow-[0_0_42px_rgba(245,158,11,0.9)] animate-[devoradorRoarWave_0.55s_ease-out_infinite]" />
+                      <div
+                        className="absolute w-[210px] h-[210px] rounded-full border-2 border-purple-300/85 animate-[devoradorRoarWave_0.55s_ease-out_infinite]"
                         style={{ animationDelay: '0.22s' }}
                       />
                     </div>
@@ -24038,6 +28815,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                       </div>
                     )}
 
+                  {isTargetGoldParalyzed && (
+                    <div className="absolute -top-6 inset-x-0 flex justify-center items-center z-30 pointer-events-none">
+                      <span className="px-2.5 py-0.5 rounded-full bg-amber-950/95 text-amber-200 border border-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.9)] text-[10px] font-black uppercase tracking-wider font-mono whitespace-nowrap">
+                        ✋ ORO SÓLIDO • PARALIZADO
+                      </span>
+                    </div>
+                  )}
+
                   {/* Anillo giratorio sutil de vórtice en la base del Elemental de Aire */}
                   {targetEnemy.configId === 'elemental_aire' && !targetEnemy.isAshDissolving && targetEnemy.hp > 0 && (
                     <div
@@ -24082,6 +28867,21 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                       !targetEnemy.isAshDissolving &&
                       !isEnemyHitShaking
                         ? 'animate-[airElementalFloat_3.4s_ease-in-out_infinite]'
+                        : targetEnemy.configId === 'midas_poseida_boss' &&
+                          !targetEnemy.isAshDissolving &&
+                          !isEnemyHitShaking &&
+                          !isTargetGoldParalyzed
+                        ? 'animate-midas-hover-gentle'
+                        : targetEnemy.configId === 'midas_poseida_boss_p2' &&
+                          !targetEnemy.isAshDissolving &&
+                          !isEnemyHitShaking &&
+                          !isTargetGoldParalyzed
+                        ? 'animate-midas-colossus-hover'
+                        : targetEnemy.configId === 'midas_poseida_boss_p3' &&
+                          !targetEnemy.isAshDissolving &&
+                          !isEnemyHitShaking &&
+                          !isTargetGoldParalyzed
+                        ? 'animate-midas-valkyrie-hover'
                         : ''
                     }`}
                   >
@@ -24104,32 +28904,54 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                             className="absolute inset-0 h-full w-auto shrink-0 max-w-none object-contain pointer-events-none z-[8] animate-[airElementalSlipstream_2.1s_ease-in-out_infinite]"
                           />
                         )}
-                      <img
-                        ref={enemySpriteImgRef}
-                        key={`enemy-sprite-img-${targetEnemy.uid}`}
-                        src={getEnemySpriteUrl(targetEnemy)}
-                        style={{
-                          ...getBreathVars(
-                            getEnemySpriteUrl(targetEnemy),
-                            targetEnemy.isBoss || targetEnemy.isSemiboss ? 1.5 : 1,
-                          ),
-                          // Acento del ataque: el enemigo empuja hacia el héroe (que está a su izquierda).
-                          ...({ '--atk-lunge': '-6px' } as React.CSSProperties),
-                          filter:
-                            !isEnemyHitShaking && !targetEnemy.isAshDissolving
-                              ? enemyStatusShaderFilter
-                                ? enemyStatusShaderFilter
-                                : targetEnemy.configId === 'elemental_aire'
-                                ? 'url(#enemy-shader-elemental-aire)'
-                                : undefined
-                              : undefined,
-                        }}
-                        alt={targetEnemy.name}
-                        className={`relative h-full w-auto shrink-0 max-w-none object-contain pointer-events-none z-10 ${
+                      {/* Capas fantasma cromáticas (dorado y morado) durante el glitch digital entre fases de Midas */}
+                      {(isMidasP2Transforming || isMidasP3Transforming) &&
+                        (targetEnemy.configId === 'midas_poseida_boss' ||
+                          targetEnemy.configId === 'midas_poseida_boss_p2' ||
+                          targetEnemy.configId === 'midas_poseida_boss_p3') && (
+                          <>
+                            <img
+                              src={getEnemySpriteUrl(targetEnemy)}
+                              alt=""
+                              aria-hidden="true"
+                              style={{
+                                mixBlendMode: 'screen',
+                                filter: 'sepia(1) saturate(4) hue-rotate(-10deg) brightness(1.6)',
+                                clipPath: 'inset(12% 0% 42% 0%)',
+                              }}
+                              className="absolute inset-0 h-full w-auto shrink-0 max-w-none object-contain pointer-events-none z-[12] opacity-85 animate-midas-digital-bar"
+                            />
+                            <img
+                              src={getEnemySpriteUrl(targetEnemy)}
+                              alt=""
+                              aria-hidden="true"
+                              style={{
+                                mixBlendMode: 'screen',
+                                filter: 'sepia(1) saturate(4) hue-rotate(235deg) brightness(1.45)',
+                                clipPath: 'inset(48% 0% 10% 0%)',
+                                animationDelay: '0.12s',
+                              }}
+                              className="absolute inset-0 h-full w-auto shrink-0 max-w-none object-contain pointer-events-none z-[12] opacity-85 animate-midas-digital-bar"
+                            />
+                          </>
+                        )}
+                      {(() => {
+                        const enemySpriteUrl = getEnemySpriteUrl(targetEnemy);
+                        const isMidasSprite =
+                          targetEnemy.configId === 'midas_poseida_boss' ||
+                          targetEnemy.configId === 'midas_poseida_boss_p2' ||
+                          targetEnemy.configId === 'midas_poseida_boss_p3';
+                        const midasAnimatedSpec = isMidasSprite ? undefined : MIDAS_ANIMATED_PARTS[enemySpriteUrl];
+                        const spriteMotionClasses = `${
                           targetEnemy.isAshDissolving
                             ? 'animate-[spriteDefeatFade_1.2s_ease-out_forwards]'
-                            : isEnemyHitShaking
+                            : isEnemyHitShaking &&
+                              !(targetEnemy.configId === 'caballero_savana_boss' && isSavanaCaballeroImpaled)
                             ? getDndImpactAnimationClass(enemyImpactDamageType)
+                            : targetEnemy.configId === 'midas_poseida_boss_p3'
+                            ? isMidasP3Morphing || targetEnemy.animation === 'strike'
+                              ? 'filter drop-shadow-[0_0_32px_rgba(250,204,21,0.95)] brightness-110'
+                              : 'filter drop-shadow-[0_0_24px_rgba(251,191,36,0.78)]'
                             : targetEnemy.configId === 'elemental_aire'
                             ? 'filter drop-shadow-[0_0_18px_rgba(34,211,238,0.68)]'
                             : targetEnemy.configId === 'semiboss_melenudo'
@@ -24144,19 +28966,85 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                             ? 'filter drop-shadow-[0_0_18px_rgba(220,38,38,0.6)]'
                             : ''
                         } ${
+                          !isMidasSprite &&
                           !targetEnemy.isAshDissolving &&
                           !isEnemyHitShaking &&
+                          !isTargetGoldParalyzed &&
+                          !(targetEnemy.configId === 'caballero_savana_boss' && isSavanaCaballeroImpaled) &&
                           targetEnemy.animation === 'idle'
                             ? 'combat-sprite-breath'
                             : ''
                         } ${
                           !targetEnemy.isAshDissolving &&
                           !isEnemyHitShaking &&
+                          !(targetEnemy.configId === 'caballero_savana_boss' && isSavanaCaballeroImpaled) &&
                           targetEnemy.animation === 'strike'
-                            ? 'combat-sprite-attack'
+                            ? isMidasSprite
+                              ? 'combat-sprite-attack-rigid'
+                              : 'combat-sprite-attack'
                             : ''
-                        }`}
-                      />
+                        }`;
+                        const spriteMotionStyle: React.CSSProperties = {
+                          ...getBreathVars(
+                            enemySpriteUrl,
+                            targetEnemy.isBoss || targetEnemy.isSemiboss ? 1.5 : 1,
+                          ),
+                          // Acento del ataque: el enemigo empuja hacia el héroe (que está a su izquierda).
+                          ...({ '--atk-lunge': '-6px' } as React.CSSProperties),
+                          filter:
+                            !isEnemyHitShaking && !targetEnemy.isAshDissolving
+                              ? effectiveEnemyStatusFilter
+                                ? effectiveEnemyStatusFilter
+                                : targetEnemy.configId === 'elemental_aire'
+                                ? 'url(#enemy-shader-elemental-aire)'
+                                : undefined
+                              : undefined,
+                        };
+
+                        if (midasAnimatedSpec) {
+                          const canAnimateParts =
+                            !targetEnemy.isAshDissolving &&
+                            !isEnemyHitShaking &&
+                            !isTargetGoldParalyzed;
+                          return (
+                            <span
+                              className={`relative flex h-full shrink-0 items-end justify-center ${spriteMotionClasses}`}
+                              style={spriteMotionStyle}
+                            >
+                              {midasAnimatedSpec.parts.map((part) => (
+                                <img
+                                  key={part.url}
+                                  src={part.url}
+                                  alt=""
+                                  aria-hidden="true"
+                                  style={{ transformOrigin: part.transformOrigin }}
+                                  className={`absolute inset-0 h-full w-full object-contain pointer-events-none ${part.zClass} ${
+                                    canAnimateParts ? part.animClass : ''
+                                  }`}
+                                />
+                              ))}
+                              <img
+                                ref={enemySpriteImgRef}
+                                key={`enemy-sprite-img-${targetEnemy.uid}`}
+                                src={midasAnimatedSpec.bodyUrl}
+                                alt={targetEnemy.name}
+                                className="relative h-full w-auto shrink-0 max-w-none object-contain pointer-events-none z-10"
+                              />
+                            </span>
+                          );
+                        }
+
+                        return (
+                          <img
+                            ref={enemySpriteImgRef}
+                            key={`enemy-sprite-img-${targetEnemy.uid}`}
+                            src={enemySpriteUrl}
+                            style={spriteMotionStyle}
+                            alt={targetEnemy.name}
+                            className={`relative h-full w-auto shrink-0 max-w-none object-contain pointer-events-none z-10 ${spriteMotionClasses}`}
+                          />
+                        );
+                      })()}
                     </span>
                   </div>
 
@@ -24172,20 +29060,89 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   />
                 </div>
               )}
-
-              {/* Ragnavaldr Cuchillo de Hielo: Daga Glacial que cae desde el cielo sobre el enemigo */}
-              {heroCastSkill === 'ragnavaldr_cuchillo_hielo' && (
-                <div className="absolute -top-32 left-1/2 -translate-x-1/2 pointer-events-none z-50 flex flex-col items-center animate-[iceDaggerFall_0.45s_cubic-bezier(0.25,1,0.5,1)_forwards]">
-                  <img
-                    src="/assets/skills/ragnavaldr_cuchillo_hielo.webp"
-                    alt="Cuchillo de Hielo"
-                    className="w-24 h-24 object-contain filter drop-shadow-[0_0_25px_#38bdf8] rotate-[135deg]"
-                  />
-                  <div className="w-16 h-16 rounded-full bg-cyan-400/50 blur-lg -mt-10" />
-                </div>
-              )}
             </div>
           </div>
+          </div>
+        )}
+
+        {/* Ragnavaldr Cuchillo de Hielo: Daga Glacial que cae desde el cielo centrada sobre el enemigo real */}
+        {heroCastSkill === 'ragnavaldr_cuchillo_hielo' && !pvp && targetEnemy && (
+          <div
+            className="absolute -translate-x-1/2 pointer-events-none z-50"
+            style={{
+              left: `${(enemyVfxFrame.headX * 100).toFixed(2)}%`,
+              top: `${Math.max(2, enemyVfxFrame.headY * 100 - 24).toFixed(2)}%`,
+              ...(heroBossScaleMul < 1
+                ? {
+                    transform: `translateX(-50%) scale(${heroBossScaleMul})`,
+                    transformOrigin: 'bottom center',
+                  }
+                : undefined),
+            }}
+          >
+            <div className="flex flex-col items-center animate-[iceDaggerFall_0.45s_cubic-bezier(0.25,1,0.5,1)_forwards]">
+              <img
+                src="/assets/skills/ragnavaldr_cuchillo_hielo.webp"
+                alt="Cuchillo de Hielo"
+                className="w-24 h-24 object-contain filter drop-shadow-[0_0_25px_#38bdf8] rotate-[135deg]"
+              />
+              <div className="w-16 h-16 rounded-full bg-cyan-400/50 blur-lg -mt-10" />
+            </div>
+          </div>
+        )}
+
+        {/* CAPA DE PRIMER PLANO (FASE 2 DEL COLOSO): Bruma del abismo (z-18) + Plataforma rúnica de primer plano (z-22) ocultando el corte inferior del coloso */}
+        {!pvp && targetEnemy?.configId === 'midas_poseida_boss_p2' && (
+          <>
+            {/* Capa intermedia: Velo suave del abismo áureo-violeta emergiendo tras el borde del balcón */}
+            <div
+              aria-hidden="true"
+              className="absolute bottom-0 inset-x-0 h-[31%] pointer-events-none z-[18]"
+              style={{
+                background:
+                  'linear-gradient(to top, rgba(10,4,20,0.86) 0%, rgba(42,14,74,0.42) 56%, rgba(42,14,74,0) 100%)',
+              }}
+            />
+            {/* Capa 1 (Primer plano): Plataforma rúnica esculpida donde combaten los héroes, delante del gigante */}
+            <img
+              src="/assets/backgrounds/boveda_midas_p2_platform.webp"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className="absolute bottom-0 inset-x-0 w-full h-[27%] min-h-[108px] max-h-[164px] object-cover object-top pointer-events-none select-none z-[22] filter drop-shadow-[0_-8px_18px_rgba(9,4,18,0.85)]"
+            />
+          </>
+        )}
+
+        {/* OVERLAY DE GLITCH DIGITAL DORADO Y MORADO DURANTE LA TRANSICIÓN ENTRE FASES DE MIDAS */}
+        {!pvp && (isMidasP2Transforming || isMidasP3Transforming) && (
+          <div aria-hidden="true" className="absolute inset-0 pointer-events-none z-[38] overflow-hidden">
+            {/* Líneas de escaneo alternadas en dorado y morado */}
+            <div className="absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(250,204,21,0.22)_0px,rgba(250,204,21,0.22)_2px,rgba(168,85,247,0.2)_2px,rgba(168,85,247,0.2)_4px,transparent_4px,transparent_8px)] opacity-90" />
+            {/* Dos barridos digitales cruzados (dorado y morado) */}
+            <div className="animate-midas-scanline absolute inset-x-0 h-24 bg-gradient-to-b from-transparent via-amber-300/45 to-transparent" />
+            <div
+              className="animate-midas-scanline absolute inset-x-0 h-20 bg-gradient-to-b from-transparent via-purple-500/45 to-transparent"
+              style={{ animationDelay: '-0.75s' }}
+            />
+            {/* Desgarros horizontales digitales dorado/morado */}
+            <div className="animate-midas-digital-bar absolute top-[18%] inset-x-0 h-4 bg-gradient-to-r from-amber-300/75 via-purple-500/70 to-yellow-200/75 blur-[0.5px] mix-blend-screen" />
+            <div
+              className="animate-midas-digital-bar absolute top-[44%] inset-x-0 h-6 bg-gradient-to-r from-purple-500/70 via-amber-300/80 to-fuchsia-400/70 blur-[0.5px] mix-blend-screen"
+              style={{ animationDelay: '0.09s' }}
+            />
+            <div
+              className="animate-midas-digital-bar absolute top-[72%] inset-x-0 h-5 bg-gradient-to-r from-yellow-300/75 via-violet-500/75 to-amber-400/70 blur-[0.5px] mix-blend-screen"
+              style={{ animationDelay: '0.18s' }}
+            />
+            {/* Destello y viñeta cromática dorada/morada */}
+            <div
+              className="absolute inset-0 animate-pulse"
+              style={{
+                boxShadow:
+                  'inset 0 0 95px rgba(168, 85, 247, 0.72), inset 0 0 42px rgba(250, 204, 21, 0.65)',
+              }}
+            />
           </div>
         )}
 
@@ -24389,12 +29346,16 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                     ? '56%'
                     : targetEnemy?.configId === 'mimico_boss'
                     ? '64%'
+                    : targetEnemy?.configId === 'midas_poseida_boss_p2'
+                    ? '68%'
                     : '78%'
                   : item.slotIndex === 1
                   ? '62%'
                   : item.slotIndex === 2
                   ? '46%'
                   : '72%'
+                : isMidasP2BossCombat
+                ? '12%'
                 : isAranaBossCombat || isIgnivraxBossCombat
                 ? '15%'
                 : isTenPiedadBossCombat || isMimicoBossCombat
@@ -24409,9 +29370,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   ? ignivraxVerticalPhase === 'flying' || ignivraxVerticalPhase === 'taking_off'
                     ? '20%'
                     : '46%'
+                  : targetEnemy?.configId === 'midas_poseida_boss_p2'
+                  ? '26%'
                   : item.tier === 3
                   ? '30%'
                   : '35%'
+                : isMidasP2BossCombat
+                ? '52%'
                 : isAranaBossCombat || isIgnivraxBossCombat
                 ? '62%'
                 : isTenPiedadBossCombat || isMimicoBossCombat
@@ -24485,7 +29450,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   : selectedCombatMissionId === 'midas_dungeon_boss_devorador'
                   ? '¡DEVORADOR DE HIERRO ABATIDO!'
                   : selectedCombatMissionId === 'midas_dungeon_boss_mimico'
-                  ? '¡ARACNIA, LA VIUDA ENJOYADA, HA CAÍDO!'
+                  ? '¡CABALLERO DE LOS PANTANOS ABATIDO!'
                   : selectedCombatMissionId === 'midas_dungeon_boss_ignivrax'
                   ? '¡IGNIVRAX, EL TIRANO CARMESÍ, ABATIDO!'
                   : selectedCombatMissionId === 'midas_dungeon_easy_insectos'
@@ -24599,17 +29564,21 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   : selectedCombatMissionId === 'midas_dungeon_boss_devorador'
                   ? 'El monstruo del óxido dorado se desmorona sobre las monedas de la bóveda...'
                   : selectedCombatMissionId === 'midas_dungeon_boss_mimico'
-                  ? 'La viuda enjoyada se desploma entre gemas y monedas doradas...'
+                  ? 'La armadura animada se desploma entre musgo, gemas y vapores de ponzoña...'
                   : selectedCombatMissionId === 'midas_dungeon_boss_ignivrax'
                   ? 'Las llamas del dragón rojo se apagan entre monedas fundidas y escamas incandescentes...'
+                  : selectedCombatMissionId?.startsWith('midas_dungeon_rematch_')
+                  ? 'El eco del guardián se disipa en el Núcleo, despejando un sello más hacia la Diosa Midas...'
+                  : selectedCombatMissionId === 'midas_dungeon_boss_midas_poseida'
+                  ? 'Las cadenas arcanas del Núcleo se quiebran y la Diosa Midas recupera el control de su semiplano...'
                   : selectedCombatMissionId === 'midas_dungeon_easy_insectos'
                   ? waveClearBanner.floor >= 10
-                    ? 'El enjambre venenoso de joyas y perlas se disipa entre las monedas de Midas...'
+                    ? 'La guardia gólem venenosa del Pantano cae entre las monedas de Midas...'
                     : `¡El veneno persiste! Siguiente oleada: Sala ${waveClearBanner.nextFloor} de 10...`
                   : selectedCombatMissionId === 'midas_dungeon_easy_aurumvorax'
                   ? waveClearBanner.floor >= 10
-                    ? 'Toda la manada de Aurumvorax cae vencida entre lingotes y monedas áureas...'
-                    : `¡Más rugidos dorados resuenan en la bóveda! Sala ${waveClearBanner.nextFloor} de 10...`
+                    ? 'Toda la guardia gólem de Midas cae vencida entre lingotes y monedas áureas...'
+                    : `¡Más estruendos dorados resuenan en la bóveda! Sala ${waveClearBanner.nextFloor} de 10...`
                   : selectedCombatMissionId?.startsWith('midas_dungeon_n2_')
                   ? waveClearBanner.floor >= 10
                     ? 'Has quebrado la línea dracónica de kobolds, dracos guardianes y semidragones rojos...'
@@ -24672,6 +29641,63 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   <span>
                     +{selectedCombatMissionId === 'midas_dungeon_n2_c2_escudos_dragon' ? 3 : 2} Escama Dracónica Roja (SR)
                   </span>
+                </div>
+              )}
+              {selectedCombatMissionId === 'midas_dungeon_n2_c2b_jungla_trueno' &&
+                waveClearBanner.floor >= 10 && (
+                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-950/95 border border-cyan-400/70 text-cyan-100 text-[11px] font-black shadow">
+                  <img
+                    src="/assets/portraits/golem_maya_jaguar_thumb.webp"
+                    alt="Gema de Trueno Áurea"
+                    referrerPolicy="no-referrer"
+                    className="w-5 h-5 object-contain rounded-full"
+                  />
+                  <span>+3 Gema de Trueno Áurea (SR)</span>
+                </div>
+              )}
+              {selectedCombatMissionId === 'midas_dungeon_boss_jungla' && (
+                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-950/95 border border-cyan-400/80 text-cyan-100 text-[11px] font-black shadow">
+                  <img
+                    src="/assets/portraits/jungla_caballero_boss_thumb.webp"
+                    alt="Alabarda de Trueno de la Jungla"
+                    referrerPolicy="no-referrer"
+                    className="w-5 h-5 object-contain rounded-full"
+                  />
+                  <span>+1 Alabarda de Trueno de la Jungla (SSR)</span>
+                </div>
+              )}
+              {selectedCombatMissionId === 'midas_dungeon_n2_c2c_bosque_feerico' &&
+                waveClearBanner.floor >= 10 && (
+                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-fuchsia-950/95 border border-pink-400/75 text-pink-100 text-[11px] font-black shadow">
+                  <img
+                    src="/assets/portraits/golem_fey_silfo_thumb.webp"
+                    alt="Polvo Feérico Dorado"
+                    referrerPolicy="no-referrer"
+                    className="w-5 h-5 object-contain rounded-full"
+                  />
+                  <span>+3 Polvo Feérico Dorado (SSR)</span>
+                </div>
+              )}
+              {selectedCombatMissionId === 'midas_dungeon_boss_feerico' && (
+                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-fuchsia-950/95 border border-pink-400/80 text-pink-100 text-[11px] font-black shadow">
+                  <img
+                    src="/assets/portraits/feerico_caballero_boss_thumb.webp"
+                    alt="Alabarda de Cristal Feérico"
+                    referrerPolicy="no-referrer"
+                    className="w-5 h-5 object-contain rounded-full"
+                  />
+                  <span>+1 Alabarda de Cristal Feérico (SSR)</span>
+                </div>
+              )}
+              {selectedCombatMissionId === 'midas_dungeon_boss_midas_poseida' && (
+                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-950/95 border border-purple-400/80 text-purple-100 text-[11px] font-black shadow">
+                  <img
+                    src="/assets/portraits/midas_poseida_boss_thumb.webp"
+                    alt="Corona del Núcleo Liberado"
+                    referrerPolicy="no-referrer"
+                    className="w-5 h-5 object-contain rounded-full"
+                  />
+                  <span>+1 Corona del Núcleo Liberado (SSR)</span>
                 </div>
               )}
               {selectedCombatMissionId === 'midas_dungeon_n2_c3_dracos_guardianes' &&
@@ -24966,8 +29992,32 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         }}
       >
         {/* MAGORDITO GACHA ACTIVE STATUS TRAY (CLEAN COMPACT STATUS TOKENS) */}
-        {(heroConditions.length > 0 || activeFoodBuff || totalPartyInsectVenomStacks > 0) && (
+        {(heroConditions.length > 0 || activeFoodBuff || totalPartyInsectVenomStacks > 0 || activeHeroFireStacks > 0 || activeHeroThunderStacks > 0) && (
           <div className="absolute -top-9 left-7 z-30 flex items-center gap-1.5 flex-wrap">
+            {activeHeroThunderStacks > 0 && (
+              <div
+                key="jungla-thunder-stacks"
+                title={`Cargas de Trueno (${activeHeroThunderStacks}/4): al alcanzar 4 cargas, ${getHeroName()} sufre una Descarga Eléctrica y pierde 1 orbe de definitiva.`}
+                className="relative w-7 h-7 rounded-lg border border-cyan-400/90 bg-cyan-950/90 shadow-[0_0_12px_rgba(34,211,238,0.7)] flex items-center justify-center backdrop-blur-md"
+              >
+                <span className="text-sm select-none">⚡</span>
+                <span className="absolute -top-1.5 -right-1 px-1 py-0.2 rounded-full bg-cyan-400 text-slate-950 text-[8px] font-black font-mono leading-none shadow-sm border border-slate-900">
+                  {activeHeroThunderStacks}/4
+                </span>
+              </div>
+            )}
+            {activeHeroFireStacks > 0 && (
+              <div
+                key="savana-fire-stacks"
+                title={`Cargas de Fuego (${activeHeroFireStacks}/5): al alcanzar 5 cargas, ${getHeroName()} sufre una Explosión de Fuego devastadora.`}
+                className="relative w-7 h-7 rounded-lg border border-orange-400/90 bg-orange-950/90 shadow-[0_0_12px_rgba(249,115,22,0.7)] flex items-center justify-center backdrop-blur-md"
+              >
+                <span className="text-sm select-none">🔥</span>
+                <span className="absolute -top-1.5 -right-1 px-1 py-0.2 rounded-full bg-orange-400 text-slate-950 text-[8px] font-black font-mono leading-none shadow-sm border border-slate-900">
+                  {activeHeroFireStacks}/5
+                </span>
+              </div>
+            )}
             {totalPartyInsectVenomStacks > 0 && (
               <div
                 key="insect-venom-persistent"
@@ -25068,6 +30118,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 ? '/assets/portraits/arlem_diaz_icono.webp'
                 : heroId === 'edacorn'
                 ? '/assets/portraits/edacorn_icono.webp'
+                : heroId === 'midas_nina'
+                ? '/assets/portraits/midas_nina_icono.webp'
                 : '/assets/portraits/magordito.webp';
             const heroLabel =
               heroId === 'smurph_draco' || heroId === 'smurph'
@@ -25094,6 +30146,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 ? 'Arlem Díaz'
                 : heroId === 'edacorn'
                 ? 'Edacorn'
+                : heroId === 'midas_nina'
+                ? 'Midas Niña'
                 : 'Magordito';
             const isHeroInAirPrison =
               Boolean(airPrisonHero) &&
@@ -25161,7 +30215,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 const isFilled = slotIdx < ultimateOrbs;
                 const isMax = ultimateOrbs >= 5;
                 const isGaining = newlyGainedOrbIdx === slotIdx;
-                // El Conejo de Escarcha hiela orbes desde el final de la barra.
+                // El Escudero Gólem Nórdico hiela orbes desde el final de la barra.
                 const isFrozenOrb =
                   frozenUltOrbs > 0 && slotIdx >= MAX_ULTIMATE_ORBS - frozenUltOrbs;
                 return (
@@ -25304,7 +30358,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   className="absolute inset-0 w-full h-full object-fill pointer-events-none z-10 transition-all duration-500"
                 />
 
-                {/* Escarcha del Lobo de Tundra: avanza por la barra con cada carga (1-3) */}
+                {/* Escarcha del Berserker Gólem de Tundra: avanza por la barra con cada carga (1-3) */}
                 <FrostFreezeOverlay intensity={frostRatio} mode="bar" className="z-20" />
               </div>
             );
@@ -25415,8 +30469,18 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             '/assets/skills/raxxar_ultimate.webp',
             '/assets/skills/roxanne_ultimate.webp',
             '/assets/skills/smurph_ultimate.webp',
+            '/assets/skills/midas_nina_ultimate.webp',
+            '/assets/skills/midas_nina_toque_tier_1.webp',
+            '/assets/skills/midas_nina_toque_tier_2.webp',
+            '/assets/skills/midas_nina_toque_tier_3.webp',
+            '/assets/skills/midas_nina_polvo_tier_1.webp',
+            '/assets/skills/midas_nina_polvo_tier_2.webp',
+            '/assets/skills/midas_nina_polvo_tier_3.webp',
+            '/assets/skills/midas_nina_espada_tier_1.webp',
+            '/assets/skills/midas_nina_espada_tier_2.webp',
+            '/assets/skills/midas_nina_espada_tier_3.webp',
           ].map((src) => (
-            <img key={src} src={src} alt="" loading="eager" decoding="sync" />
+            <img key={src} src={src} alt="" loading="eager" decoding="sync" referrerPolicy="no-referrer" />
           ))}
         </div>
 

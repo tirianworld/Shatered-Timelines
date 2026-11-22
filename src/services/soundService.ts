@@ -80,6 +80,7 @@ class SoundService {
     shield: ['shield-block.mp3', 'force-field.mp3'],
     // Debuffs y esquivas
     debuff: ['monster-growl.mp3', 'error.mp3'],
+    whistle: ['whistle_1.wav', 'whistle_2.wav'],
     miss: ['dash.mp3'],
     // Botín
     coin: ['coin-bell.mp3', 'coin-glockenspiel.mp3', 'coin-drop.mp3'],

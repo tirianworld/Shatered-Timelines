@@ -41,7 +41,7 @@ export const GitHubDataManagerModal: React.FC<Props> = ({ isOpen, onClose }) => 
   const [editingHero, setEditingHero] = useState<Hero | null>(null);
 
   // Banners tab state
-  const [selectedBannerId, setSelectedBannerId] = useState<string>(banners[0]?.id || 'banner_icespear');
+  const [selectedBannerId, setSelectedBannerId] = useState<string>(banners[0]?.id || 'banner_latentes');
   const selectedBanner = banners.find((b) => b.id === selectedBannerId) || banners[0];
   const [editingBanner, setEditingBanner] = useState<SummonBanner | null>(null);
 

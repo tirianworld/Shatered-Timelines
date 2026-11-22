@@ -49,6 +49,29 @@
   animation: combatSpriteAttack var(--atk-dur, 0.54s) cubic-bezier(0.22, 0.9, 0.3, 1) both;
 }
 
+@keyframes combatSpriteAttackRigid {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  20% {
+    transform: translate3d(calc(var(--atk-lunge, 5px) * 0.45), 1px, 0);
+  }
+  38% {
+    transform: translate3d(var(--atk-lunge, 5px), -2px, 0);
+  }
+  62% {
+    transform: translate3d(calc(var(--atk-lunge, 5px) * 0.3), 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.combat-sprite-attack-rigid {
+  transform-origin: bottom center;
+  animation: combatSpriteAttackRigid var(--atk-dur, 0.54s) cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+
 /* Paso del héroe al atacar: arranca en 0 (la pose aparece donde está el idle, sin salto) y avanza
    hacia el enemigo, que siempre está a su derecha, para volver a su sitio. */
 @keyframes heroAttackStep {
@@ -67,7 +90,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .combat-sprite-attack {
+  .combat-sprite-attack,
+  .combat-sprite-attack-rigid {
     animation: none;
   }
 }
@@ -429,6 +453,20 @@
   to {
     transform: translate3d(var(--fx-drift, 20px), -95vh, 0) scale(1.1);
   }
+}
+
+.stage-fx--feywild .stage-fx__p {
+  background: radial-gradient(circle, #f9a8d4 0%, #c084fc 55%, #34d399 100%);
+  box-shadow: 0 0 12px rgba(232, 121, 249, 0.9), 0 0 18px rgba(52, 211, 153, 0.55);
+  animation-name: stageFxEmbers;
+  animation-timing-function: ease-in-out;
+}
+
+.stage-fx--gold-dust .stage-fx__p {
+  background: radial-gradient(circle, #fef08a 0%, #fbbf24 60%, #d97706 100%);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.95), 0 0 22px rgba(253, 224, 71, 0.65);
+  animation-name: stageFxEmbers;
+  animation-timing-function: ease-in-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1000,4 +1038,900 @@
 @keyframes roxannePinkShaderPulse {
   0%, 100% { opacity: 0.6; }
   50% { opacity: 1; }
+}
+
+/* Cinemática Midas V2: transformación repentina de Capítulo I -> Capítulo II */
+@keyframes midasGlitchTear {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+    filter: contrast(1.1) saturate(1.2);
+    clip-path: inset(0% 0% 0% 0%);
+  }
+  18% {
+    opacity: 0.95;
+    transform: translate(-10px, 2px) scale(1.03);
+    filter: hue-rotate(45deg) contrast(1.7) brightness(1.4);
+    clip-path: inset(8% 0% 18% 0%);
+  }
+  36% {
+    opacity: 0.85;
+    transform: translate(12px, -4px) scale(1.05);
+    filter: hue-rotate(155deg) contrast(2) brightness(1.7);
+    clip-path: inset(28% 0% 10% 0%);
+  }
+  58% {
+    opacity: 0.65;
+    transform: translate(-14px, 3px) scale(1.08);
+    filter: hue-rotate(190deg) saturate(2) brightness(1.9);
+    clip-path: inset(45% 0% 25% 0%);
+  }
+  82% {
+    opacity: 0.25;
+    transform: translate(8px, -2px) scale(1.1);
+    filter: brightness(2.4) blur(2px);
+    clip-path: inset(72% 0% 5% 0%);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1.12);
+    clip-path: inset(100% 0% 0% 0%);
+  }
+}
+
+@keyframes midasTundraBurstIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.14);
+    filter: brightness(2.4) saturate(1.7) blur(4px);
+  }
+  35% {
+    opacity: 0.92;
+    transform: scale(1.04);
+    filter: brightness(1.55) contrast(1.25) blur(1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1) contrast(1) blur(0px);
+  }
+}
+
+@keyframes midasScanlineSweep {
+  0% { transform: translateY(-25%); }
+  100% { transform: translateY(125%); }
+}
+
+@keyframes midasVoiceBar {
+  0%, 100% { transform: scaleY(0.24); opacity: 0.55; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+
+@keyframes midasSavanaBurstIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.14);
+    filter: brightness(2.5) saturate(1.9) sepia(0.35) blur(4px);
+  }
+  35% {
+    opacity: 0.94;
+    transform: scale(1.04);
+    filter: brightness(1.6) contrast(1.28) blur(1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1) contrast(1) blur(0px);
+  }
+}
+
+@keyframes midasJunglaBurstIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.14);
+    filter: brightness(2.5) hue-rotate(40deg) saturate(1.8) blur(4px);
+  }
+  35% {
+    opacity: 0.94;
+    transform: scale(1.04);
+    filter: brightness(1.55) contrast(1.25) blur(1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1) contrast(1) blur(0px);
+  }
+}
+
+@keyframes midasDizzySway {
+  0%, 100% {
+    transform: translateX(0px) rotate(0deg);
+  }
+  22% {
+    transform: translateX(-5px) translateY(3px) rotate(-1.8deg);
+  }
+  50% {
+    transform: translateX(3px) translateY(-2px) rotate(1.1deg);
+  }
+  78% {
+    transform: translateX(5px) translateY(2px) rotate(1.9deg);
+  }
+}
+
+@keyframes midasSeatedRest {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+@keyframes midasFeywildBurstIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.16);
+    filter: brightness(2.6) hue-rotate(-35deg) saturate(1.9) blur(5px);
+  }
+  35% {
+    opacity: 0.95;
+    transform: scale(1.04);
+    filter: brightness(1.6) contrast(1.25) blur(1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1) contrast(1) blur(0px);
+  }
+}
+
+@keyframes midasScreamCollapse {
+  0% {
+    transform: translateY(-18px) scale(1.04);
+    opacity: 1;
+  }
+  18% {
+    transform: translate(-4px, -12px) scale(1.02);
+    opacity: 1;
+  }
+  36% {
+    transform: translate(4px, -4px) scale(1);
+    opacity: 0.96;
+  }
+  70% {
+    transform: translate(0px, 4px) scale(0.99);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate(0px, 6px) scale(0.98);
+    opacity: 0.9;
+  }
+}
+
+@keyframes midasGoldenBeamVanish {
+  0% {
+    transform: translateY(12px) scale(0.96);
+    opacity: 0.95;
+    filter: brightness(1) saturate(0.95) drop-shadow(0 0 18px rgba(251, 191, 36, 0.65));
+  }
+  28% {
+    transform: translateY(-6px) scale(1);
+    opacity: 1;
+    filter: brightness(1.45) sepia(0.55) saturate(2) drop-shadow(0 0 32px rgba(253, 224, 71, 0.95));
+  }
+  62% {
+    transform: translateY(-28px) scale(1.03);
+    opacity: 0.72;
+    filter: brightness(2.2) sepia(0.85) saturate(2.4) blur(1px) drop-shadow(0 0 42px rgba(251, 191, 36, 1));
+  }
+  100% {
+    transform: translateY(-54px) scale(0.86);
+    opacity: 0;
+    filter: brightness(2.8) sepia(1) saturate(2.6) blur(6px);
+  }
+}
+
+@keyframes midasGoldenPillarPulse {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.35);
+  }
+  25% {
+    opacity: 0.95;
+    transform: scaleX(1.12);
+  }
+  70% {
+    opacity: 0.85;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0.45;
+    transform: scaleX(0.82);
+  }
+}
+
+@keyframes midasNucleoBurstIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.18);
+    filter: brightness(2.8) sepia(0.65) saturate(2.2) blur(6px);
+  }
+  35% {
+    opacity: 0.95;
+    transform: scale(1.05);
+    filter: brightness(1.75) sepia(0.3) contrast(1.25) blur(1.5px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1) contrast(1) blur(0px);
+  }
+}
+
+@keyframes midasFloatGold {
+  0%, 100% {
+    transform: translateY(-28px) scale(1);
+  }
+  50% {
+    transform: translateY(-44px) scale(1.025);
+  }
+}
+
+.animate-midas-glitch-tear {
+  animation: midasGlitchTear 0.95s steps(5, end) forwards;
+}
+
+.animate-midas-tundra-burst {
+  animation: midasTundraBurstIn 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-midas-savana-burst {
+  animation: midasSavanaBurstIn 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-midas-jungla-burst {
+  animation: midasJunglaBurstIn 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-midas-feywild-burst {
+  animation: midasFeywildBurstIn 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-midas-nucleo-burst {
+  animation: midasNucleoBurstIn 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-midas-float-gold {
+  animation: midasFloatGold 3.4s ease-in-out infinite;
+}
+
+.animate-midas-dizzy {
+  animation: midasDizzySway 2.8s ease-in-out infinite;
+}
+
+.animate-midas-seated {
+  animation: midasSeatedRest 3.2s ease-in-out infinite;
+}
+
+.animate-midas-collapse {
+  animation: midasScreamCollapse 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-midas-golden-vanish {
+  animation: midasGoldenBeamVanish 2.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-midas-golden-pillar {
+  animation: midasGoldenPillarPulse 2.35s ease-in-out forwards;
+}
+
+.animate-midas-scanline {
+  animation: midasScanlineSweep 1.6s linear infinite;
+}
+
+.animate-midas-voice-bar {
+  transform-origin: bottom center;
+  animation: midasVoiceBar 0.42s ease-in-out infinite;
+}
+
+@keyframes midasCorruptionPossess {
+  0% {
+    filter: brightness(1) drop-shadow(0 0 18px rgba(251, 191, 36, 0.75));
+    transform: scale(0.96);
+  }
+  35% {
+    filter: brightness(1.85) hue-rotate(-32deg) saturate(1.9) drop-shadow(0 0 38px rgba(239, 68, 68, 0.95));
+    transform: scale(1.04) translate(-3px, 2px);
+  }
+  65% {
+    filter: brightness(1.4) contrast(1.25) saturate(1.5) drop-shadow(0 0 36px rgba(168, 85, 247, 0.9));
+    transform: scale(1.02) translate(3px, -2px);
+  }
+  100% {
+    filter: brightness(1.05) drop-shadow(0 0 28px rgba(245, 158, 11, 0.8));
+    transform: scale(1) translate(0, 0);
+  }
+}
+
+@keyframes midasSoulEmerge {
+  0% {
+    opacity: 0;
+    transform: translateY(45px) scale(0.5);
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1.1);
+  }
+  100% {
+    opacity: 0.92;
+    transform: translateY(-78px) scale(1);
+  }
+}
+
+@keyframes midasHellDrag {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  25% {
+    transform: translate(-3px, 4px) rotate(-0.8deg);
+  }
+  50% {
+    transform: translate(2px, 8px) rotate(0.7deg);
+  }
+  75% {
+    transform: translate(-2px, 5px) rotate(-0.5deg);
+  }
+}
+
+.animate-midas-corruption-possess {
+  animation: midasCorruptionPossess 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-midas-soul-emerge {
+  animation: midasSoulEmerge 2.2s ease-out infinite;
+}
+
+.animate-midas-hell-drag {
+  animation: midasHellDrag 1.6s ease-in-out infinite;
+}
+
+@keyframes midasVenenoBurstIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.14);
+    filter: brightness(2.4) hue-rotate(-25deg) saturate(1.85) blur(4px);
+  }
+  35% {
+    opacity: 0.94;
+    transform: scale(1.04);
+    filter: brightness(1.55) contrast(1.25) blur(1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1) contrast(1) blur(0px);
+  }
+}
+
+.animate-midas-veneno-burst {
+  animation: midasVenenoBurstIn 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes midasValkyrieHover {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+.animate-midas-valkyrie-hover {
+  animation: midasValkyrieHover 3.1s ease-in-out infinite;
+}
+
+@keyframes midasHoverGentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-midas-hover-gentle {
+  animation: midasHoverGentle 3.2s ease-in-out infinite;
+}
+
+@keyframes midasColossusHover {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.animate-midas-colossus-hover {
+  animation: midasColossusHover 3.8s ease-in-out infinite;
+}
+
+/* Glitch digital dorado y morado para la transición entre fases de Midas */
+@keyframes midasGoldPurpleGlitch {
+  0% {
+    transform: translate3d(0, 0, 0) skewX(0deg);
+    filter: brightness(1.1) contrast(1.2) drop-shadow(-3px 0 12px rgba(250, 204, 21, 0.95)) drop-shadow(3px 0 12px rgba(168, 85, 247, 0.95));
+  }
+  16% {
+    transform: translate3d(-8px, 2px, 0) skewX(-6deg) scale(1.03);
+    filter: brightness(1.75) contrast(1.65) saturate(1.8) drop-shadow(-8px 0 18px rgba(250, 204, 21, 1)) drop-shadow(8px 0 18px rgba(192, 132, 252, 1));
+    clip-path: inset(4% 0% 10% 0%);
+  }
+  32% {
+    transform: translate3d(9px, -3px, 0) skewX(7deg) scale(0.98);
+    filter: brightness(1.9) hue-rotate(-14deg) contrast(1.8) drop-shadow(10px 0 20px rgba(250, 204, 21, 1)) drop-shadow(-10px 0 20px rgba(147, 51, 234, 1));
+    clip-path: inset(14% 0% 3% 0%);
+  }
+  48% {
+    transform: translate3d(-6px, -2px, 0) skewX(-4deg) scale(1.04);
+    filter: brightness(2.1) contrast(1.9) saturate(2) drop-shadow(-6px 0 22px rgba(253, 224, 71, 1)) drop-shadow(6px 0 22px rgba(168, 85, 247, 1));
+    clip-path: inset(0% 0% 0% 0%);
+  }
+  64% {
+    transform: translate3d(7px, 3px, 0) skewX(5deg) scale(1.01);
+    filter: brightness(1.65) hue-rotate(12deg) contrast(1.6) drop-shadow(8px 0 18px rgba(250, 204, 21, 0.95)) drop-shadow(-8px 0 18px rgba(168, 85, 247, 0.95));
+    clip-path: inset(8% 0% 18% 0%);
+  }
+  82% {
+    transform: translate3d(-5px, 1px, 0) skewX(-3deg) scale(1.02);
+    filter: brightness(1.85) contrast(1.7) drop-shadow(-5px 0 18px rgba(250, 204, 21, 1)) drop-shadow(5px 0 18px rgba(192, 132, 252, 1));
+    clip-path: inset(2% 0% 6% 0%);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) skewX(0deg) scale(1);
+    filter: brightness(1.35) contrast(1.3) drop-shadow(-4px 0 16px rgba(250, 204, 21, 0.95)) drop-shadow(4px 0 16px rgba(168, 85, 247, 0.95));
+    clip-path: inset(0% 0% 0% 0%);
+  }
+}
+
+@keyframes midasDigitalBarShift {
+  0% {
+    transform: translateX(-16px) scaleX(0.92);
+    opacity: 0.9;
+  }
+  33% {
+    transform: translateX(18px) scaleX(1.08);
+    opacity: 0.45;
+  }
+  66% {
+    transform: translateX(-12px) scaleX(1.04);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(14px) scaleX(0.96);
+    opacity: 0.65;
+  }
+}
+
+.animate-midas-gold-purple-glitch {
+  animation: midasGoldPurpleGlitch 0.44s steps(4, end) infinite;
+}
+
+.animate-midas-digital-bar {
+  animation: midasDigitalBarShift 0.28s steps(3, end) infinite;
+}
+
+/* Animaciones independientes para alas, brazos extras y cadenas de Midas */
+@keyframes midasWingFlapL {
+  0%, 100% {
+    transform: rotate(0deg) scaleX(1) translate3d(0, 0, 0);
+  }
+  40% {
+    transform: rotate(5.5deg) scaleX(0.95) translate3d(2px, -3px, 0);
+  }
+  75% {
+    transform: rotate(-4deg) scaleX(1.03) translate3d(-2px, 2px, 0);
+  }
+}
+
+@keyframes midasWingFlapR {
+  0%, 100% {
+    transform: rotate(0deg) scaleX(1) translate3d(0, 0, 0);
+  }
+  40% {
+    transform: rotate(-5.5deg) scaleX(0.95) translate3d(-2px, -3px, 0);
+  }
+  75% {
+    transform: rotate(4deg) scaleX(1.03) translate3d(2px, 2px, 0);
+  }
+}
+
+@keyframes midasGiantArmReach {
+  0%, 100% {
+    transform: rotate(-2.5deg) translate3d(0, 1px, 0);
+  }
+  50% {
+    transform: rotate(3.8deg) translate3d(-3px, -3px, 0);
+  }
+}
+
+@keyframes midasArmReachL {
+  0%, 100% {
+    transform: rotate(-4.5deg) translate3d(-1px, 1px, 0);
+  }
+  50% {
+    transform: rotate(4.5deg) translate3d(2px, -3px, 0);
+  }
+}
+
+@keyframes midasArmReachR {
+  0%, 100% {
+    transform: rotate(4.5deg) translate3d(1px, 1px, 0);
+  }
+  50% {
+    transform: rotate(-4.5deg) translate3d(-2px, -3px, 0);
+  }
+}
+
+@keyframes midasChainSwayL {
+  0%, 100% {
+    transform: rotate(-3.5deg) translate3d(-2px, -2px, 0);
+  }
+  50% {
+    transform: rotate(3.8deg) translate3d(2px, 3px, 0);
+  }
+}
+
+@keyframes midasChainSwayR {
+  0%, 100% {
+    transform: rotate(3.8deg) translate3d(2px, -2px, 0);
+  }
+  50% {
+    transform: rotate(-3.5deg) translate3d(-2px, 3px, 0);
+  }
+}
+
+@keyframes midasChainWhipLow {
+  0%, 100% {
+    transform: rotate(-2.4deg) translate3d(-2px, 2px, 0) scale(0.99);
+  }
+  50% {
+    transform: rotate(2.6deg) translate3d(2px, -3px, 0) scale(1.015);
+  }
+}
+
+@keyframes midasGauntletFloatL {
+  0%, 100% {
+    transform: translate3d(0, 4px, 0) rotate(-4deg);
+  }
+  50% {
+    transform: translate3d(-3px, -8px, 0) rotate(4.5deg);
+  }
+}
+
+@keyframes midasGauntletFloatR {
+  0%, 100% {
+    transform: translate3d(0, -6px, 0) rotate(4deg);
+  }
+  50% {
+    transform: translate3d(3px, 6px, 0) rotate(-4.5deg);
+  }
+}
+
+@keyframes midasHaloPulse {
+  0%, 100% {
+    transform: rotate(-4deg) scale(0.97);
+  }
+  50% {
+    transform: rotate(4deg) scale(1.04);
+  }
+}
+
+.animate-midas-wing-l {
+  animation: midasWingFlapL 2.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-midas-wing-r {
+  animation: midasWingFlapR 2.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-midas-wing-ll {
+  animation: midasWingFlapL 2.1s ease-in-out -0.55s infinite;
+  will-change: transform;
+}
+
+.animate-midas-wing-lr {
+  animation: midasWingFlapR 2.1s ease-in-out -0.55s infinite;
+  will-change: transform;
+}
+
+.animate-midas-giant-arm {
+  animation: midasGiantArmReach 2.9s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-midas-arm-l {
+  animation: midasArmReachL 2.5s ease-in-out -0.35s infinite;
+  will-change: transform;
+}
+
+.animate-midas-arm-r {
+  animation: midasArmReachR 2.7s ease-in-out -0.8s infinite;
+  will-change: transform;
+}
+
+.animate-midas-arm-mr {
+  animation: midasArmReachR 2.3s ease-in-out -1.2s infinite;
+  will-change: transform;
+}
+
+.animate-midas-chain-l {
+  animation: midasChainSwayL 2.8s ease-in-out -0.4s infinite;
+  will-change: transform;
+}
+
+.animate-midas-chain-r {
+  animation: midasChainSwayR 3.1s ease-in-out -0.9s infinite;
+  will-change: transform;
+}
+
+.animate-midas-chain-low {
+  animation: midasChainWhipLow 2.4s ease-in-out -0.2s infinite;
+  will-change: transform;
+}
+
+.animate-midas-gauntlet-l {
+  animation: midasGauntletFloatL 2.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-midas-gauntlet-r {
+  animation: midasGauntletFloatR 2.2s ease-in-out -0.5s infinite;
+  will-change: transform;
+}
+
+.animate-midas-halo {
+  animation: midasHaloPulse 2.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* ========================================================================= */
+/* GACHA AAA FLYING REVEAL OVER LIVE EXPLODING PORTAL VIDEO                 */
+/* ========================================================================= */
+
+@keyframes gachaPortalFlash {
+  0% {
+    opacity: 0.96;
+    transform: scale(0.85);
+  }
+  30% {
+    opacity: 0.85;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes gachaShockwaveRing {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.25);
+  }
+  65% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+@keyframes gachaTrayFlyUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--fly-x, 0px), var(--fly-y, 340px), 0) scale(0.18) rotate(var(--fly-rot, -14deg));
+    filter: brightness(2.8) saturate(1.5);
+  }
+  42% {
+    opacity: 1;
+    transform: translate3d(calc(var(--fly-x, 0px) * 0.16), -18px, 0) scale(1.13) rotate(3deg);
+    filter: brightness(1.55) saturate(1.25);
+  }
+  72% {
+    transform: translate3d(0, 4px, 0) scale(0.96) rotate(-1deg);
+    filter: brightness(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+    filter: brightness(1);
+  }
+}
+
+@keyframes gachaAaaCardFlip {
+  0% {
+    transform: perspective(700px) rotateY(165deg) scale(0.85);
+  }
+  58% {
+    transform: perspective(700px) rotateY(-12deg) scale(1.06);
+  }
+  82% {
+    transform: perspective(700px) rotateY(4deg) scale(0.99);
+  }
+  100% {
+    transform: perspective(700px) rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes gachaBeamAscend {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 260px, 0) scaleY(1.8) scaleX(0.35);
+  }
+  28% {
+    opacity: 1;
+  }
+  68% {
+    opacity: 0.85;
+    transform: translate3d(0, -18px, 0) scaleY(1.2) scaleX(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -48px, 0) scaleY(0.5) scaleX(1.35);
+  }
+}
+
+@keyframes gachaLightMaskDissolve {
+  0% {
+    opacity: 0.98;
+    transform: translate3d(0, 20%, 0) scale(0.94);
+  }
+  44% {
+    opacity: 0.94;
+    transform: translate3d(0, 0, 0) scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -50%, 0) scale(1.15);
+  }
+}
+
+@keyframes gachaRainbowAuraSpin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes gachaHeroFloatIdle {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.animate-gacha-portal-flash {
+  animation: gachaPortalFlash 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-gacha-shockwave {
+  animation: gachaShockwaveRing 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-gacha-tray-fly {
+  animation: gachaTrayFlyUp 0.72s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-gacha-card-flip {
+  animation: gachaAaaCardFlip 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+.animate-gacha-beam-ascend {
+  animation: gachaBeamAscend 0.78s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-gacha-mask-dissolve {
+  animation: gachaLightMaskDissolve 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-gacha-aura-spin {
+  animation: gachaRainbowAuraSpin 9s linear infinite;
+  will-change: transform;
+}
+
+.animate-gacha-float-idle {
+  animation: gachaHeroFloatIdle 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes gachaFgoRingSpin {
+  0% {
+    transform: rotate(0deg) scale(0.96);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.03);
+  }
+  100% {
+    transform: rotate(360deg) scale(0.96);
+  }
+}
+
+@keyframes gachaFgoRingSpinReverse {
+  0% {
+    transform: rotate(360deg) scale(1.02);
+  }
+  50% {
+    transform: rotate(180deg) scale(0.95);
+  }
+  100% {
+    transform: rotate(0deg) scale(1.02);
+  }
+}
+
+@keyframes gachaFgoSpotlightEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0) scale(0.84);
+  }
+  55% {
+    opacity: 1;
+    transform: translate3d(0, -4px, 0) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-gacha-fgo-ring {
+  animation: gachaFgoRingSpin 7s linear infinite;
+  will-change: transform;
+}
+
+.animate-gacha-fgo-ring-reverse {
+  animation: gachaFgoRingSpinReverse 5.5s linear infinite;
+  will-change: transform;
+}
+
+.animate-gacha-fgo-spotlight {
+  animation: gachaFgoSpotlightEnter 0.52s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-gacha-portal-flash,
+  .animate-gacha-shockwave,
+  .animate-gacha-tray-fly,
+  .animate-gacha-card-flip,
+  .animate-gacha-beam-ascend,
+  .animate-gacha-mask-dissolve,
+  .animate-gacha-aura-spin,
+  .animate-gacha-float-idle,
+  .animate-gacha-fgo-ring,
+  .animate-gacha-fgo-ring-reverse,
+  .animate-gacha-fgo-spotlight {
+    animation: none !important;
+  }
+}
+
+.heroes-paper-mask {
+  -webkit-mask-image: url('/assets/items/heroes_ledger_paper_full_mask.png');
+  mask-image: url('/assets/items/heroes_ledger_paper_full_mask.png');
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
 }

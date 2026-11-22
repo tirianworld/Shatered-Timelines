@@ -1,4 +1,16 @@
-import { resolveEnemyVfxFrame, type EnemyVfxFrame } from '../utils/enemyVfxFrame';
+import {
+  getEnemyDomPositionStyle,
+  getHeroToEnemyVectorPx,
+  resolveEnemyVfxFrame,
+  useVfxContainerSize,
+  type EnemyVfxFrame,
+} from '../utils/enemyVfxFrame';
+import {
+  resolveHeroVfxFrame,
+  getHeroAuraScaleStyle,
+  getHeroScaledImpactStyle,
+  type HeroVfxFrame,
+} from '../utils/heroVfxFrame';
 import React, { useEffect, useRef, useState } from 'react';
 
 export interface RoxanneSkillVfxOverlayProps {
@@ -6,6 +18,7 @@ export interface RoxanneSkillVfxOverlayProps {
   tier?: 1 | 2 | 3;
   vfxKey?: number;
   enemyFrame?: EnemyVfxFrame;
+  heroFrame?: HeroVfxFrame;
 }
 
 interface CanvasParticle {
@@ -118,12 +131,22 @@ const ESTOCADA_ONOS_T3: readonly TshkOnoSpec[] = [
 
 export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
   enemyFrame,
+  heroFrame,
   skillType,
   tier = 1,
   vfxKey = 0,
 }) => {
+  const { heroScale, feetXPct: heroFeetXPct, heroBottomPct, isHeroScaled } = resolveHeroVfxFrame(
+    heroFrame,
+    407,
+    380,
+    0.245,
+    0.62
+  );
+  const heroAuraScaleStyle = getHeroAuraScaleStyle(heroFrame, 212, -2);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const containerSize = useVfxContainerSize(containerRef, `${skillType}-${tier}-${vfxKey}`);
   const [triggeredRibbons, setTriggeredRibbons] = useState<number[]>([]);
   const [triggeredCharms, setTriggeredCharms] = useState<number[]>([]);
   const [triggeredThrusts, setTriggeredThrusts] = useState<number[]>([]);
@@ -209,10 +232,10 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const heroX = width * 0.245;
-    const heroY = height * 0.62;
+    const { heroX, heroY, heroScale } = resolveHeroVfxFrame(heroFrame, width, height, 0.245, 0.62);
     const { enemyX, enemyY } = resolveEnemyVfxFrame(enemyFrame, width, height);
     const countMult = tier === 3 ? 1.55 : tier === 2 ? 1.25 : 1.0;
+    const speedScale = 0.4 + 0.6 * heroScale;
 
     const particles: CanvasParticle[] = [];
 
@@ -221,11 +244,11 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
       const count = Math.round(26 * countMult);
       for (let i = 0; i < count; i++) {
         particles.push({
-          x: heroX + (Math.random() - 0.5) * 98,
-          y: heroY + 48 + (Math.random() - 0.5) * 44,
-          vx: (Math.random() - 0.5) * 1.15,
-          vy: -(1.7 + Math.random() * (2.6 + tier * 0.5)),
-          size: 2.2 + Math.random() * 2.9,
+          x: heroX + (Math.random() - 0.5) * 98 * heroScale,
+          y: heroY + (48 + (Math.random() - 0.5) * 44) * heroScale,
+          vx: (Math.random() - 0.5) * 1.15 * speedScale,
+          vy: -(1.7 + Math.random() * (2.6 + tier * 0.5)) * speedScale,
+          size: (2.2 + Math.random() * 2.9) * heroScale,
           life: -Math.random() * 12,
           maxLife: 28 + Math.random() * 16,
           color: palette[i % palette.length],
@@ -238,13 +261,13 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
       const count = Math.round(28 * countMult);
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = 1.1 + Math.random() * (2.6 + tier * 0.6);
+        const speed = (1.1 + Math.random() * (2.6 + tier * 0.6)) * speedScale;
         particles.push({
-          x: enemyX + (Math.random() - 0.5) * 66,
-          y: enemyY + 8 + (Math.random() - 0.5) * 58,
+          x: enemyX + (Math.random() - 0.5) * 66 * heroScale,
+          y: enemyY + (8 + (Math.random() - 0.5) * 58) * heroScale,
           vx: Math.cos(angle) * speed * 0.6,
-          vy: -(1.3 + Math.random() * 2.2) + Math.sin(angle) * 0.6,
-          size: 2.4 + Math.random() * 3.1,
+          vy: -(1.3 + Math.random() * 2.2) * speedScale + Math.sin(angle) * 0.6 * speedScale,
+          size: (2.4 + Math.random() * 3.1) * heroScale,
           life: -4 - Math.random() * 12,
           maxLife: 26 + Math.random() * 16,
           color: charmPalette[i % charmPalette.length],
@@ -257,13 +280,13 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
       const count = Math.round(32 * countMult);
       for (let i = 0; i < count; i++) {
         const angle = (Math.random() - 0.5) * 1.65;
-        const speed = 4.2 + Math.random() * (6.2 + tier * 1.4);
+        const speed = (4.2 + Math.random() * (6.2 + tier * 1.4)) * speedScale;
         particles.push({
-          x: enemyX - 18 + (Math.random() - 0.5) * 28,
-          y: enemyY + (Math.random() - 0.5) * 52,
+          x: enemyX - 18 * heroScale + (Math.random() - 0.5) * 28 * heroScale,
+          y: enemyY + (Math.random() - 0.5) * 52 * heroScale,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed * 0.65,
-          size: 2.0 + Math.random() * 2.8,
+          size: (2.0 + Math.random() * 2.8) * heroScale,
           life: -3 - Math.random() * 14,
           maxLife: 18 + Math.random() * 13,
           color: sonicPalette[i % sonicPalette.length],
@@ -322,9 +345,9 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
             ctx.beginPath();
             ctx.ellipse(
               heroX,
-              heroY + 74,
-              24 + p * (62 + tier * 10),
-              7 + p * (18 + tier * 3),
+              heroY + 74 * heroScale,
+              (24 + p * (62 + tier * 10)) * heroScale,
+              (7 + p * (18 + tier * 3)) * heroScale,
               0,
               0,
               Math.PI * 2
@@ -333,9 +356,9 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
               r % 2 === 0
                 ? `rgba(244, 114, 182, ${(1 - p) * 0.86})`
                 : `rgba(253, 224, 71, ${(1 - p) * 0.76})`;
-            ctx.lineWidth = (2.8 - r * 0.35) * (1 - p * 0.42);
+            ctx.lineWidth = Math.max(1, (2.8 - r * 0.35) * (1 - p * 0.42) * heroScale);
             ctx.shadowColor = '#ec4899';
-            ctx.shadowBlur = 14;
+            ctx.shadowBlur = 14 * heroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -349,43 +372,44 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
           ctx.beginPath();
           ctx.ellipse(
             enemyX,
-            enemyY + 48,
-            28 + tier * 12 + p * 28,
-            9 + tier * 3 + p * 9,
+            enemyY + 48 * heroScale,
+            (28 + tier * 12 + p * 28) * heroScale,
+            (9 + tier * 3 + p * 9) * heroScale,
             0,
             0,
             Math.PI * 2
           );
           ctx.strokeStyle = `rgba(244, 114, 182, ${ringAlpha})`;
-          ctx.lineWidth = 2.8;
+          ctx.lineWidth = Math.max(1, 2.8 * heroScale);
           ctx.shadowColor = '#ec4899';
-          ctx.shadowBlur = 16;
+          ctx.shadowBlur = 16 * heroScale;
           ctx.stroke();
 
           ctx.beginPath();
           ctx.ellipse(
             enemyX,
-            enemyY + 48,
-            19 + tier * 8 + p * 18,
-            6 + tier * 2 + p * 6,
+            enemyY + 48 * heroScale,
+            (19 + tier * 8 + p * 18) * heroScale,
+            (6 + tier * 2 + p * 6) * heroScale,
             0,
             0,
             Math.PI * 2
           );
-          ctx.setLineDash([7, 5]);
-          ctx.lineDashOffset = -p * 48;
+          ctx.setLineDash([7 * heroScale, 5 * heroScale]);
+          ctx.lineDashOffset = -p * 48 * heroScale;
           ctx.strokeStyle = `rgba(251, 207, 232, ${ringAlpha * 0.92})`;
-          ctx.lineWidth = 1.8;
+          ctx.lineWidth = Math.max(1, 1.8 * heroScale);
           ctx.stroke();
           ctx.setLineDash([]);
 
-          const grad = ctx.createRadialGradient(enemyX, enemyY, 4, enemyX, enemyY, 50 + tier * 14);
+          const charmRadius = (50 + tier * 14) * heroScale;
+          const grad = ctx.createRadialGradient(enemyX, enemyY, 4 * heroScale, enemyX, enemyY, charmRadius);
           grad.addColorStop(0, `rgba(251, 207, 232, ${ringAlpha * 0.56})`);
           grad.addColorStop(0.5, `rgba(236, 72, 153, ${ringAlpha * 0.38})`);
           grad.addColorStop(1, 'rgba(219, 39, 119, 0)');
           ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.arc(enemyX, enemyY, 50 + tier * 14, 0, Math.PI * 2);
+          ctx.arc(enemyX, enemyY, charmRadius, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
@@ -401,8 +425,8 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
             ctx.ellipse(
               enemyX,
               enemyY,
-              12 + p * (22 + tier * 5),
-              22 + p * (48 + tier * 9),
+              (12 + p * (22 + tier * 5)) * heroScale,
+              (22 + p * (48 + tier * 9)) * heroScale,
               0.12 * (r % 2 === 0 ? 1 : -1),
               0,
               Math.PI * 2
@@ -411,9 +435,9 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
               r % 2 === 0
                 ? `rgba(244, 114, 182, ${(1 - p) * 0.88})`
                 : `rgba(253, 242, 248, ${(1 - p) * 0.82})`;
-            ctx.lineWidth = (3.1 - r * 0.4) * (1 - p * 0.45);
+            ctx.lineWidth = Math.max(1, (3.1 - r * 0.4) * (1 - p * 0.45) * heroScale);
             ctx.shadowColor = '#ec4899';
-            ctx.shadowBlur = 15;
+            ctx.shadowBlur = 15 * heroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -425,7 +449,7 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
         if (pt.life < 0 || pt.life > pt.maxLife) continue;
         const prevX = pt.x;
         const prevY = pt.y;
-        pt.x += pt.vx + (skillType === 'roxanne_estocada' ? 0 : Math.sin(pt.life * 0.24) * 0.55);
+        pt.x += pt.vx + (skillType === 'roxanne_estocada' ? 0 : Math.sin(pt.life * 0.24) * 0.55 * heroScale);
         pt.y += pt.vy;
 
         const lifeFrac = pt.life / pt.maxLife;
@@ -436,13 +460,13 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
         ctx.strokeStyle = pt.color;
         ctx.fillStyle = pt.color;
         ctx.shadowColor = pt.color;
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 10 * heroScale;
 
         if (pt.trail) {
           ctx.beginPath();
           ctx.moveTo(prevX - pt.vx * 1.25, prevY - pt.vy * 1.25);
           ctx.lineTo(pt.x, pt.y);
-          ctx.lineWidth = pt.size * 0.58;
+          ctx.lineWidth = Math.max(0.8, pt.size * 0.58);
           ctx.lineCap = 'round';
           ctx.stroke();
         }
@@ -476,7 +500,7 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
 
     frameId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(frameId);
-  }, [isActiveSkill, skillType, tier, vfxKey]);
+  }, [enemyFrame, heroFrame, isActiveSkill, skillType, tier, vfxKey]);
 
   const ribbonFilter =
     tier === 3
@@ -728,15 +752,15 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
                 opacity: 0;
               }
               20% {
-                transform: translate(45px, -8px) scale(1.02) rotate(-2deg);
+                transform: translate(calc(var(--fly-x, 225px) * 0.2), calc(var(--fly-y, -12px) * 0.2 - 10px)) scale(1.02) rotate(-2deg);
                 opacity: 1;
               }
               76% {
-                transform: translate(185px, -4px) scale(1.06) rotate(4deg);
+                transform: translate(calc(var(--fly-x, 225px) * 0.85), calc(var(--fly-y, -12px) * 0.85 - 2px)) scale(1.06) rotate(4deg);
                 opacity: 0.95;
               }
               100% {
-                transform: translate(225px, -12px) scale(0.84) rotate(8deg);
+                transform: translate(var(--fly-x, 225px), var(--fly-y, -12px)) scale(0.84) rotate(8deg);
                 opacity: 0;
               }
             }
@@ -828,26 +852,28 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
           {/* ================================================================= */}
           {(skillType === 'roxanne_inspiracion' || skillType === 'roxanne_velada') && (
             <div
-              className="absolute left-[3.5%] bottom-[3%] w-[212px] h-[296px] pointer-events-none z-0 flex items-end justify-center origin-bottom animate-[roxanneAuraPillarBloom_0.98s_cubic-bezier(0.22,1,0.36,1)_forwards]"
-              style={{ mixBlendMode: 'screen' }}
+              className="absolute left-[3.5%] bottom-[3%] w-[212px] h-[296px] pointer-events-none z-0 flex items-end justify-center"
+              style={{ mixBlendMode: 'screen', ...heroAuraScaleStyle }}
             >
-              <div
-                className="w-full h-full rounded-full animate-[roxanneAuraFeel_1.6s_ease-in-out_infinite]"
-                style={{
-                  background:
-                    skillType === 'roxanne_velada'
-                      ? tier === 3
-                        ? 'radial-gradient(ellipse at 50% 62%, rgba(253,224,241,0.6) 0%, rgba(232,121,199,0.4) 36%, rgba(192,38,211,0.16) 64%, transparent 80%)'
+              <div className="w-full h-full origin-bottom animate-[roxanneAuraPillarBloom_0.98s_cubic-bezier(0.22,1,0.36,1)_forwards]">
+                <div
+                  className="w-full h-full rounded-full animate-[roxanneAuraFeel_1.6s_ease-in-out_infinite]"
+                  style={{
+                    background:
+                      skillType === 'roxanne_velada'
+                        ? tier === 3
+                          ? 'radial-gradient(ellipse at 50% 62%, rgba(253,224,241,0.6) 0%, rgba(232,121,199,0.4) 36%, rgba(192,38,211,0.16) 64%, transparent 80%)'
+                          : tier === 2
+                          ? 'radial-gradient(ellipse at 50% 62%, rgba(253,224,241,0.46) 0%, rgba(232,121,199,0.3) 36%, rgba(192,38,211,0.11) 62%, transparent 78%)'
+                          : 'radial-gradient(ellipse at 50% 64%, rgba(232,121,199,0.36) 0%, rgba(192,38,211,0.18) 40%, transparent 74%)'
+                        : tier === 3
+                        ? 'radial-gradient(ellipse at 50% 62%, rgba(255,228,238,0.62) 0%, rgba(244,114,182,0.42) 36%, rgba(219,39,119,0.16) 64%, transparent 80%)'
                         : tier === 2
-                        ? 'radial-gradient(ellipse at 50% 62%, rgba(253,224,241,0.46) 0%, rgba(232,121,199,0.3) 36%, rgba(192,38,211,0.11) 62%, transparent 78%)'
-                        : 'radial-gradient(ellipse at 50% 64%, rgba(232,121,199,0.36) 0%, rgba(192,38,211,0.18) 40%, transparent 74%)'
-                      : tier === 3
-                      ? 'radial-gradient(ellipse at 50% 62%, rgba(255,228,238,0.62) 0%, rgba(244,114,182,0.42) 36%, rgba(219,39,119,0.16) 64%, transparent 80%)'
-                      : tier === 2
-                      ? 'radial-gradient(ellipse at 50% 62%, rgba(255,228,238,0.48) 0%, rgba(244,114,182,0.3) 36%, rgba(219,39,119,0.11) 62%, transparent 78%)'
-                      : 'radial-gradient(ellipse at 50% 64%, rgba(244,114,182,0.36) 0%, rgba(219,39,119,0.18) 40%, transparent 74%)',
-                }}
-              />
+                        ? 'radial-gradient(ellipse at 50% 62%, rgba(255,228,238,0.48) 0%, rgba(244,114,182,0.3) 36%, rgba(219,39,119,0.11) 62%, transparent 78%)'
+                        : 'radial-gradient(ellipse at 50% 64%, rgba(244,114,182,0.36) 0%, rgba(219,39,119,0.18) 40%, transparent 74%)',
+                  }}
+                />
+              </div>
             </div>
           )}
 
@@ -859,15 +885,21 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
               {triggeredRibbons.map((rbIdx) => {
                 const rb = activeRibbons[rbIdx];
                 if (!rb) return null;
+                const ribbonLeftPct = isHeroScaled
+                  ? Math.max(2, heroFeetXPct + (rb.leftPct - 24.8) * heroScale)
+                  : rb.leftPct;
+                const ribbonBottomPct = isHeroScaled
+                  ? heroBottomPct + (rb.bottomPct - 5) * heroScale
+                  : rb.bottomPct;
                 return (
                   <div
                     key={`roxanne-ribbon-${vfxKey}-${rbIdx}`}
                     className="absolute pointer-events-none z-20 overflow-visible"
                     style={{
-                      left: `${rb.leftPct}%`,
-                      bottom: `${rb.bottomPct}%`,
-                      width: `${rb.widthPx}px`,
-                      height: `${Math.round(rb.widthPx * 0.62)}px`,
+                      left: `${ribbonLeftPct.toFixed(2)}%`,
+                      bottom: `${ribbonBottomPct.toFixed(2)}%`,
+                      width: `${Math.round(rb.widthPx * heroScale)}px`,
+                      height: `${Math.round(rb.widthPx * 0.62 * heroScale)}px`,
                       transform: `rotate(${rb.rotateDeg}deg) scaleX(${rb.scaleX ?? 1})`,
                     }}
                   >
@@ -887,19 +919,54 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
           {/* ================================================================= */}
           {/* 2. VELADA ENCANTADORA (roxanne_velada)                            */}
           {/* ================================================================= */}
-          {skillType === 'roxanne_velada' && (
-            <>
-              <div
-                className="absolute left-[18%] bottom-[38%] w-[166px] h-[104px] pointer-events-none z-20 overflow-visible"
-              >
-                <img
-                  src="/assets/combat/roxanne_vfx_melodia.webp"
-                  alt="Onda Encantadora"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-contain animate-[roxanneMelodyFly_0.48s_cubic-bezier(0.2,0.85,0.3,1)_forwards]"
-                  style={{ filter: ribbonFilter }}
-                />
-              </div>
+          {skillType === 'roxanne_velada' && (() => {
+            const melLeftPct = isHeroScaled
+              ? Math.max(4, heroFeetXPct + (18 - 24.8) * heroScale)
+              : 18;
+            const melBottomPct = isHeroScaled
+              ? heroBottomPct + Math.max(4, (38 - 5) * heroScale)
+              : 38;
+            const melW = Math.round(166 * heroScale);
+            const melH = Math.round(104 * heroScale);
+            const melVec = getHeroToEnemyVectorPx(
+              melLeftPct,
+              melBottomPct,
+              enemyFrame,
+              containerSize.w,
+              containerSize.h,
+              {
+                elemWidthPx: melW,
+                elemHeightPx: melH,
+                overshootMult: 1.05,
+              }
+            );
+            return (
+              <>
+                <div
+                  className="absolute pointer-events-none z-20 overflow-visible"
+                  style={
+                    {
+                      left: `${melLeftPct.toFixed(2)}%`,
+                      bottom: `${melBottomPct.toFixed(2)}%`,
+                      width: `${melW}px`,
+                      height: `${melH}px`,
+                      '--fly-x': `${melVec.flyX.toFixed(1)}px`,
+                      '--fly-y': `${melVec.flyY.toFixed(1)}px`,
+                      animation: 'roxanneMelodyFly 0.48s cubic-bezier(0.2,0.85,0.3,1) forwards',
+                    } as React.CSSProperties
+                  }
+                >
+                  <img
+                    src="/assets/combat/roxanne_vfx_melodia.webp"
+                    alt="Onda Encantadora"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-contain"
+                    style={{
+                      filter: ribbonFilter,
+                      transform: `rotate(${(melVec.angleDeg * 0.35).toFixed(2)}deg)`,
+                    }}
+                  />
+                </div>
 
               {triggeredCharms.map((chIdx) => {
                 const ch = activeCharms[chIdx];
@@ -914,6 +981,8 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
                       width: `${ch.sizePx}px`,
                       height: `${ch.sizePx}px`,
                       transform: `rotate(${ch.rotateDeg}deg)`,
+                      ...getHeroScaledImpactStyle(heroFrame, `rotate(${ch.rotateDeg}deg)`),
+                      ...getEnemyDomPositionStyle(enemyFrame, ch.rightPct, ch.bottomPct, 'body'),
                     }}
                   >
                     <img
@@ -926,8 +995,9 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
                   </div>
                 );
               })}
-            </>
-          )}
+              </>
+            );
+          })()}
 
           {/* ================================================================= */}
           {/* 3. ESTOCADA SONORA (roxanne_estocada)                             */}
@@ -937,16 +1007,35 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
               {triggeredThrusts.map((thIdx) => {
                 const th = activeThrusts[thIdx];
                 if (!th) return null;
+                const handLeftPct = isHeroScaled
+                  ? Math.max(4, heroFeetXPct + (th.leftPct - 24.8) * heroScale)
+                  : th.leftPct;
+                const handBottomPct = isHeroScaled
+                  ? heroBottomPct + Math.max(4, (th.bottomPct - 5) * heroScale)
+                  : th.bottomPct;
+                const elemH = Math.round(th.widthPx * 0.4 * heroScale);
+                const vec = getHeroToEnemyVectorPx(
+                  handLeftPct,
+                  handBottomPct,
+                  enemyFrame,
+                  containerSize.w,
+                  containerSize.h,
+                  {
+                    elemHeightPx: elemH,
+                    anchorOrigin: 'left-center',
+                  }
+                );
+                const thrustWidthPx = Math.max(96, Math.round(vec.distancePx + 36 * heroScale));
                 return (
                   <div
                     key={`roxanne-thrust-${vfxKey}-${thIdx}`}
                     className="absolute pointer-events-none z-20 overflow-visible origin-left"
                     style={{
-                      left: `${th.leftPct}%`,
-                      bottom: `${th.bottomPct}%`,
-                      width: `${th.widthPx}px`,
-                      height: `${Math.round(th.widthPx * 0.4)}px`,
-                      transform: `rotate(${th.rotateDeg}deg) scaleY(${th.scaleY ?? 1})`,
+                      left: `${handLeftPct.toFixed(2)}%`,
+                      bottom: `${handBottomPct.toFixed(2)}%`,
+                      width: `${thrustWidthPx}px`,
+                      height: `${elemH}px`,
+                      transform: `rotate(${(vec.angleDeg + th.rotateDeg * 0.35).toFixed(2)}deg) scaleY(${th.scaleY ?? 1})`,
                     }}
                   >
                     <img
@@ -973,6 +1062,8 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
                       width: `${ono.widthPx}px`,
                       height: `${Math.round(ono.widthPx * 0.56)}px`,
                       transform: `rotate(${ono.rotateDeg}deg)`,
+                      ...getHeroScaledImpactStyle(heroFrame, `rotate(${ono.rotateDeg}deg)`),
+                      ...getEnemyDomPositionStyle(enemyFrame, ono.rightPct, ono.bottomPct, 'head'),
                     }}
                   >
                     <img

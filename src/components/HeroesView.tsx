@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
-import { X, Check, Heart, Search, Eye, Users, Zap, Shield, Sparkles, BookOpen, Lock } from 'lucide-react';
+import { X, Zap, Shield, Sparkles, BookOpen, Lock } from 'lucide-react';
 import { INITIAL_HEROES } from '../data/heroesData';
 import { HeroCleanAura, CleanVFXStatus } from './CleanHeroVisualEffects';
 import { DND_DAMAGE_TYPES_REGISTRY, DndDamageType, DND_DAMAGE_TYPES_LIST } from '../types/dndCombatDamage';
@@ -359,6 +359,22 @@ export const CANONICAL_HEROES_LIST: CanonicalHeroItem[] = [
     cc: 1405,
     bio: 'Gladiador esclavo que sobrevivió a la arena sellando un pacto con un filo del Páramo: cambió las cadenas por acero propio y ahora pelea por su cuenta. Conserva de sus años de cautiverio el pulso firme para mezclar venenos.',
   },
+  {
+    id: 'midas_nina',
+    name: 'Midas Niña',
+    title: 'Alma Áurea Renacida',
+    rarity: 'SSR',
+    attribute: 'Divino',
+    portrait: '/assets/portraits/midas_nina_icono.webp',
+    frame: '/assets/ui/marco_ssr.webp',
+    orb: '/assets/items/atributo fe.webp',
+    level: 1,
+    hp: 1120,
+    attack: 325,
+    defense: 195,
+    cc: 1580,
+    bio: 'Encarnación infantil del alma purificada de la Diosa Midas tras liberarse de la corrupción y desterrar a Midas Nega al inframundo. Paraliza en oro sólido, purifica aflicciones con polvo áureo y combate a melé con su espada dorada.',
+  },
 ];
 
 export const HeroesView: React.FC = () => {
@@ -367,7 +383,6 @@ export const HeroesView: React.FC = () => {
   // Solo los héroes desbloqueados son jugables; el resto se muestra bloqueado.
   const ownedHeroIds = useMemo(() => new Set(ownedHeroes.map((h) => h.id)), [ownedHeroes]);
 
-  const [filterCarouselIndex, setFilterCarouselIndex] = useState(0);
   const [activeFilterId, setActiveFilterId] = useState<string>('cc');
   const [showStats, setShowStats] = useState(false);
   const [partyMode, setPartyMode] = useState(false);
@@ -380,30 +395,6 @@ export const HeroesView: React.FC = () => {
   const [previewStatus, setPreviewStatus] = useState<CleanVFXStatus>('frozen');
   const [showDndCodex, setShowDndCodex] = useState(false);
   const [selectedDndCodexType, setSelectedDndCodexType] = useState<DndDamageType | undefined>(undefined);
-
-  // 5 Authentic top filter cards: CC, Vida, Damage, Bond, Defense
-  const allFilterCards = [
-    { id: 'cc', label: 'CC', img: '/assets/items/Combat Class.webp' },
-    { id: 'vida', label: 'Vida', img: '/assets/items/vida_ui.webp' },
-    { id: 'damage', label: 'Damage', img: '/assets/items/dano_ui.webp' },
-    { id: 'bond', label: 'Bond', img: '/assets/items/recurso_18_4x_ui.webp' },
-    { id: 'defense', label: 'Defense', img: '/assets/items/defense_ui.webp' },
-  ];
-
-  // Exactly 4 filter cards visible on the wooden plaque at a time
-  const visibleFilterCards = allFilterCards.slice(filterCarouselIndex, filterCarouselIndex + 4);
-
-  // Shift top filter carousel between [CC, Vida, Damage, Bond] and [Vida, Damage, Bond, Defense]
-  const maxCarouselIndex = allFilterCards.length - 4; // 1
-  const handlePrevFilter = () => {
-    sound.playSFX('click');
-    setFilterCarouselIndex((prev) => (prev > 0 ? prev - 1 : maxCarouselIndex));
-  };
-
-  const handleNextFilter = () => {
-    sound.playSFX('click');
-    setFilterCarouselIndex((prev) => (prev < maxCarouselIndex ? prev + 1 : 0));
-  };
 
   // Heroes list remains canonical and never re-sorted by arrows or filter badges
   const sortedHeroes = useMemo(() => {
@@ -444,154 +435,151 @@ export const HeroesView: React.FC = () => {
   };
 
   return (
-    <div className="relative w-full h-full flex flex-col justify-start bg-transparent p-1.5 sm:p-2 space-y-1 select-none overflow-hidden">
-      {/* 1. TOP WOODEN SORT/FILTER BAR (Authentic recurso_24_4x.webp Wooden Board) */}
-      <div className="relative w-full h-[72px] sm:h-[80px] overflow-hidden rounded-xl flex items-center justify-between px-2 sm:px-3 shrink-0 shadow-xl border-2 border-[#541e0b] bg-[#3a180b]">
-        {/* Carved Wood Plaque Asset (wide wood board) */}
+    <div className="relative w-full h-full flex flex-col justify-start bg-[#5e2d13] p-1.5 sm:p-2 pb-0 space-y-1.5 select-none overflow-hidden">
+      {/* 1. MARCO SUPERIOR DE MADERA Y PERGAMINO SIN JUNTAS PARA LOS 4 BOTONES */}
+      <div className="relative z-10 w-full h-[68px] sm:h-[74px] flex items-center justify-center px-4 sm:px-5 py-2 shrink-0">
         <img
-          src="/assets/items/recurso_24_4x.webp"
+          src="/assets/items/heroes_top_ledger_panel.webp"
           alt=""
-          className="absolute inset-0 w-full h-[180%] -top-[52%] object-cover pointer-events-none select-none drop-shadow"
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-0"
         />
 
-        {/* Left Wooden Arrow Button (<) - Shifts top filter badges */}
-        <button
-          type="button"
-          onClick={handlePrevFilter}
-          className="relative z-10 w-8 h-12 sm:w-9 sm:h-14 flex items-center justify-center cursor-pointer active:scale-90 transition-transform shrink-0"
-          title="Filtro Anterior"
-          aria-label="Filtro Anterior"
-        >
-          <img
-            src="/assets/items/recurso_25_4x.webp"
-            alt="Anterior"
-            className="w-full h-full object-contain filter drop-shadow scale-x-[-1]"
-          />
-        </button>
-
-        {/* 4 Visible Filter Badges (CC, Vida, Damage, Bond) - LARGER ICONS */}
-        <div className="relative z-10 grid grid-cols-4 gap-2 sm:gap-3 flex-1 h-full items-center justify-items-center px-1 sm:px-2">
-          {visibleFilterCards.map((card) => {
-            const isSelected = activeFilterId === card.id;
-            return (
-              <button
-                key={card.id}
-                type="button"
-                onClick={() => {
-                  sound.playSFX('click');
-                  setActiveFilterId(card.id);
-                }}
-                className={`group relative h-full flex flex-col items-center justify-center cursor-pointer transition-all ${
-                  isSelected
-                    ? 'scale-108 drop-shadow-[0_0_12px_rgba(251,191,36,0.95)] filter brightness-115'
-                    : 'opacity-85 hover:opacity-100 hover:scale-103'
-                }`}
-                title={card.label}
-              >
-                <img
-                  src={card.img}
-                  alt={card.label}
-                  className="w-auto h-[54px] sm:h-[62px] max-h-[82%] object-contain drop-shadow"
-                />
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Right Wooden Arrow Button (>) - Shifts top filter badges */}
-        <button
-          type="button"
-          onClick={handleNextFilter}
-          className="relative z-10 w-8 h-12 sm:w-9 sm:h-14 flex items-center justify-center cursor-pointer active:scale-90 transition-transform shrink-0"
-          title="Siguiente Filtro"
-          aria-label="Siguiente Filtro"
-        >
-          <img
-            src="/assets/items/recurso_25_4x.webp"
-            alt="Siguiente"
-            className="w-full h-full object-contain filter drop-shadow"
-          />
-        </button>
-      </div>
-
-      {/* 2. EXACT 4 COLORED BUTTONS ROW (Matching Image 2: Red Afecto, Blue Filtros, Green stats, Brown PARTY) */}
-      <div className="grid grid-cols-4 gap-1.5 sm:gap-2 px-0.5 shrink-0 h-8 sm:h-8.5 items-center my-0.5">
-        {/* Button 1: Afecto (Red button) */}
+        {/* 4 CARTOONY WOOD-AND-BRASS RPG PLAQUE BUTTONS ROW (Afecto, Filtros, stats, PARTY) */}
+        <div className="relative z-10 grid grid-cols-4 gap-1 sm:gap-1.5 w-full h-[38px] sm:h-[42px] items-center">
+        {/* Button 1: Afecto */}
         <button
           type="button"
           onClick={() => {
             sound.playSFX('click');
             setActiveFilterId((prev) => (prev === 'bond' ? 'cc' : 'bond'));
           }}
-          className={`h-full flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 rounded-lg border-2 transition-all cursor-pointer ${
+          className={`relative h-full w-full flex items-center justify-center cursor-pointer transition-all duration-150 active:scale-95 ${
             activeFilterId === 'bond'
-              ? 'bg-[#991b1b] border-[#ef4444] text-white shadow-[0_0_10px_rgba(239,68,68,0.7)] scale-102'
-              : 'bg-[#7f1d1d]/90 border-[#991b1b] text-stone-200 hover:text-white hover:bg-[#991b1b]'
+              ? 'scale-103 brightness-110 drop-shadow-[0_0_8px_rgba(245,158,11,0.75)]'
+              : 'hover:brightness-110 drop-shadow-[0_3px_5px_rgba(0,0,0,0.75)]'
           }`}
           title="Afecto"
         >
-          <Heart className="w-3.5 h-3.5 text-rose-300 fill-rose-400 shrink-0 drop-shadow" />
-          <span className="text-[11px] sm:text-xs font-black tracking-wide text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
-            Afecto
+          <img
+            src="/assets/items/heroes_btn_afecto.webp"
+            alt=""
+            referrerPolicy="no-referrer"
+            className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none"
+          />
+          <span className="relative z-10 flex items-center justify-center gap-1 px-2">
+            <img
+              src="/assets/items/heroes_icon_afecto.webp"
+              alt=""
+              referrerPolicy="no-referrer"
+              className="w-4 h-4 sm:w-[18px] sm:h-[18px] object-contain shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
+            />
+            <span className="text-[11px] sm:text-xs font-serif font-black tracking-wide text-[#f6e3c2] drop-shadow-[0_1.5px_1px_rgba(18,7,3,0.95)] whitespace-nowrap">
+              Afecto
+            </span>
           </span>
         </button>
 
-        {/* Button 2: Filtros (Blue button) */}
+        {/* Button 2: Filtros */}
         <button
           type="button"
           onClick={() => {
             sound.playSFX('click');
             setShowFilterModal(true);
           }}
-          className="h-full flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 rounded-lg border-2 bg-[#1d4ed8]/90 border-[#3b82f6] text-white hover:bg-[#2563eb] transition-all cursor-pointer shadow-md active:scale-95"
+          className={`relative h-full w-full flex items-center justify-center cursor-pointer transition-all duration-150 active:scale-95 ${
+            filterRarity !== 'ALL' || filterAttribute !== 'ALL' || filterDndDamage !== 'ALL'
+              ? 'scale-103 brightness-110 drop-shadow-[0_0_8px_rgba(245,158,11,0.75)]'
+              : 'hover:brightness-110 drop-shadow-[0_3px_5px_rgba(0,0,0,0.75)]'
+          }`}
           title="Filtros"
         >
-          <Search className="w-3.5 h-3.5 text-sky-200 shrink-0 drop-shadow" />
-          <span className="text-[11px] sm:text-xs font-black tracking-wide text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
-            Filtros
+          <img
+            src="/assets/items/heroes_btn_filtros.webp"
+            alt=""
+            referrerPolicy="no-referrer"
+            className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none"
+          />
+          <span className="relative z-10 flex items-center justify-center gap-1 px-2">
+            <img
+              src="/assets/items/heroes_icon_filtros.webp"
+              alt=""
+              referrerPolicy="no-referrer"
+              className="w-4 h-4 sm:w-[18px] sm:h-[18px] object-contain shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
+            />
+            <span className="text-[11px] sm:text-xs font-serif font-black tracking-wide text-[#f6e3c2] drop-shadow-[0_1.5px_1px_rgba(18,7,3,0.95)] whitespace-nowrap">
+              Filtros
+            </span>
           </span>
         </button>
 
-        {/* Button 3: stats (Green button) */}
+        {/* Button 3: stats */}
         <button
           type="button"
           onClick={() => {
             sound.playSFX('click');
             setShowStats((prev) => !prev);
           }}
-          className={`h-full flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 rounded-lg border-2 transition-all cursor-pointer ${
+          className={`relative h-full w-full flex items-center justify-center cursor-pointer transition-all duration-150 active:scale-95 ${
             showStats
-              ? 'bg-[#15803d] border-[#22c55e] text-white shadow-[0_0_10px_rgba(34,197,94,0.7)] scale-102'
-              : 'bg-[#14532d]/90 border-[#15803d] text-emerald-100 hover:text-white hover:bg-[#15803d]'
+              ? 'scale-103 brightness-110 drop-shadow-[0_0_8px_rgba(245,158,11,0.75)]'
+              : 'hover:brightness-110 drop-shadow-[0_3px_5px_rgba(0,0,0,0.75)]'
           }`}
           title="Mostrar Estadísticas"
         >
-          <Eye className="w-3.5 h-3.5 text-emerald-200 shrink-0 drop-shadow" />
-          <span className="text-[11px] sm:text-xs font-black tracking-wide text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)] lowercase">
-            stats
+          <img
+            src="/assets/items/heroes_btn_stats.webp"
+            alt=""
+            referrerPolicy="no-referrer"
+            className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none"
+          />
+          <span className="relative z-10 flex items-center justify-center gap-1 px-2">
+            <img
+              src="/assets/items/heroes_icon_stats.webp"
+              alt=""
+              referrerPolicy="no-referrer"
+              className="w-4 h-4 sm:w-[18px] sm:h-[18px] object-contain shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
+            />
+            <span className="text-[11px] sm:text-xs font-serif font-black tracking-wide text-[#f6e3c2] drop-shadow-[0_1.5px_1px_rgba(18,7,3,0.95)] lowercase whitespace-nowrap">
+              stats
+            </span>
           </span>
         </button>
 
-        {/* Button 4: PARTY (Brown button) */}
+        {/* Button 4: PARTY (Morado) */}
         <button
           type="button"
           onClick={() => {
             sound.playSFX('click');
             navigateTo('party');
           }}
-          className="h-full flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 rounded-lg border-2 border-[#92400e] bg-[#78350f]/90 text-amber-200 hover:text-white hover:bg-[#92400e] transition-all cursor-pointer shadow-md active:scale-95"
+          className="relative h-full w-full flex items-center justify-center cursor-pointer transition-all duration-150 hover:brightness-110 active:scale-95 drop-shadow-[0_3px_5px_rgba(0,0,0,0.75)]"
           title="Equipo / Party"
         >
-          <Users className="w-3.5 h-3.5 text-amber-300 shrink-0 drop-shadow" />
-          <span className="text-[11px] sm:text-xs font-black tracking-wide text-amber-100 drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
-            PARTY
+          <img
+            src="/assets/items/heroes_btn_party_purple.webp"
+            alt=""
+            referrerPolicy="no-referrer"
+            className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none"
+          />
+          <span className="relative z-10 flex items-center justify-center gap-1 px-2">
+            <img
+              src="/assets/items/heroes_icon_party.webp"
+              alt=""
+              referrerPolicy="no-referrer"
+              className="w-[18px] h-[18px] sm:w-5 sm:h-5 object-contain shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
+            />
+            <span className="text-[11px] sm:text-xs font-serif font-black tracking-wide text-[#f6e3c2] drop-shadow-[0_1.5px_1px_rgba(18,7,3,0.95)] whitespace-nowrap">
+              PARTY
+            </span>
           </span>
         </button>
+        </div>
       </div>
 
       {/* Party Assignment Notice when Party Mode is enabled */}
       {partyMode && (
-        <div className="bg-[#451a03] border-2 border-amber-400 text-amber-200 p-1.5 rounded-xl text-center shadow-lg text-[10px] sm:text-[11px] font-bold shrink-0">
+        <div className="relative z-10 bg-[#2e1207]/95 border-2 border-[#a16207] text-amber-200 p-1.5 rounded-xl text-center shadow-lg text-[10px] sm:text-[11px] font-bold shrink-0">
           Modo Equipo Activo: Toca un héroe para añadirlo o quitarlo de las 4 ranuras de combate.
           <div className="flex items-center justify-center gap-1.5 mt-1">
             {team.map((slotId, idx) => {
@@ -602,7 +590,12 @@ export const HeroesView: React.FC = () => {
                   className="w-7 h-7 rounded border border-amber-500/80 bg-black/60 flex items-center justify-center overflow-hidden text-[9px] font-bold text-stone-300"
                 >
                   {h ? (
-                    <img src={h.portrait} alt="" className="w-full h-full object-cover" />
+                    <img
+                      src={h.portrait}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
                   ) : (
                     <span>{idx + 1}</span>
                   )}
@@ -613,120 +606,102 @@ export const HeroesView: React.FC = () => {
         </div>
       )}
 
-      {/* 4. MAIN HERO PARCHMENT CONTAINER ENCLOSED BY MARCO_6770fadb.webp FRAME */}
-      <div className="relative flex-1 w-full rounded-[22px] sm:rounded-[26px] overflow-hidden flex flex-col min-h-0 bg-[#deb77c] shadow-2xl mb-20 sm:mb-22">
-        {/* Authentic Parchment Texture Background Asset */}
+      {/* 2. MARCO PRINCIPAL DE MADERA Y PERGAMINO PARA LOS PERSONAJES */}
+      <div className="relative z-10 flex-1 w-full overflow-hidden flex flex-col min-h-0 mb-0">
         <img
-          src="/assets/backgrounds/fondo_personajes.webp"
-          alt=""
-          className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none opacity-95"
+          src="/assets/items/heroes_ledger_panel.webp"
+          alt="Libro de Héroes"
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-0"
         />
 
-        {/* Authentic Inner Double-Line Looped Border Asset (fondo_basec.webp) */}
-        <img
-          src="/assets/backgrounds/fondo_basec.webp"
-          alt=""
-          className="absolute inset-3 w-[calc(100%-24px)] h-[calc(100%-24px)] object-cover pointer-events-none select-none mix-blend-multiply opacity-65 z-0"
-        />
+        <div className="relative z-10 w-full h-full overflow-hidden heroes-paper-mask">
+          <div className="absolute inset-x-[7.6%] inset-y-[8.7%] pb-[72px] sm:pb-[76px] overflow-y-auto no-scrollbar flex flex-col justify-start">
+            {/* 5-Column Grid */}
+            <div className="grid grid-cols-5 gap-[1px]">
+              {sortedHeroes.map((hero) => {
+                const isLocked = !ownedHeroIds.has(hero.id);
 
-        {/* USER FRAME ASSET: MARCO_6770fadb.webp enclosing the heroes parchment paper */}
-        <img
-          src="/assets/aistudio/MARCO_6770fadb.webp"
-          alt="Marco Pergamino"
-          className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-20 drop-shadow-xl"
-        />
-
-        {/* Scrollable Hero Cards Area - Padded so cards sit comfortably inside MARCO_6770fadb.webp */}
-        <div className="relative z-10 w-full h-full pt-4 px-4 pb-3 overflow-y-auto no-scrollbar flex flex-col justify-start">
-          {/* 5-Column Grid */}
-          <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
-            {sortedHeroes.map((hero) => {
-              const inTeam = team.includes(hero.id);
-              const isLocked = !ownedHeroIds.has(hero.id);
-
-              return (
-                <div
-                  key={hero.id}
-                  onClick={() => {
-                    if (isLocked) return;
-                    if (partyMode) {
-                      handleToggleTeam(hero.id);
-                    } else {
-                      // Abre directamente la página de héroe en la pestaña Descripción.
+                return (
+                  <div
+                    key={hero.id}
+                    onClick={() => {
+                      if (isLocked) return;
+                      if (partyMode) {
+                        handleToggleTeam(hero.id);
+                      } else {
+                        // Abre directamente la página de héroe en la pestaña Descripción.
+                        sound.playSFX('click');
+                        setHeroPageId(hero.id);
+                      }
+                    }}
+                    onContextMenu={(e) => {
+                      // Mantener pulsado (o clic derecho) abre la ficha clásica del héroe.
+                      e.preventDefault();
+                      if (isLocked || partyMode) return;
                       sound.playSFX('click');
-                      setHeroPageId(hero.id);
-                    }
-                  }}
-                  onContextMenu={(e) => {
-                    // Mantener pulsado (o clic derecho) abre la ficha clásica del héroe.
-                    e.preventDefault();
-                    if (isLocked || partyMode) return;
-                    sound.playSFX('click');
-                    setSelectedHero(hero);
-                  }}
-                  className={`relative aspect-square cursor-pointer transition-transform duration-100 active:scale-95 hover:scale-102 select-none ${
-                    inTeam ? 'ring-2 ring-emerald-500 rounded-lg' : ''
-                  } ${isLocked ? 'cursor-not-allowed opacity-70' : ''}`}
-                  title={isLocked ? `${hero.name} · bloqueado` : `${hero.name} · mantén pulsado para la ficha`}
-                >
-                  {/* Underneath: Hero Portrait safely contained inside the frame */}
-                  <div className="absolute inset-[3px] sm:inset-[3.5px] rounded-[5px] overflow-hidden bg-[#18110c] flex items-center justify-center">
+                      setSelectedHero(hero);
+                    }}
+                    className={`relative aspect-square cursor-pointer transition-transform duration-100 active:scale-95 hover:scale-102 select-none ${
+                      isLocked ? 'cursor-not-allowed opacity-70' : ''
+                    }`}
+                    title={isLocked ? `${hero.name} · bloqueado` : `${hero.name} · mantén pulsado para la ficha`}
+                  >
+                    {/* Underneath: Hero Portrait safely contained inside the frame */}
+                    <div className="absolute inset-[2px] rounded-[5px] overflow-hidden bg-[#18110c] flex items-center justify-center">
+                      <img
+                        src={hero.portrait}
+                        alt={hero.name}
+                        referrerPolicy="no-referrer"
+                        className={`w-full h-full object-cover object-center ${isLocked ? LOCKED_TINT : ''}`}
+                      />
+                    </div>
+
+                    {/* Overlaid Authentic Frame PNG (with bottom-left rarity emblem) */}
                     <img
-                      src={hero.portrait}
-                      alt={hero.name}
-                      className={`w-full h-full object-cover object-center ${isLocked ? LOCKED_TINT : ''}`}
+                      src={hero.frame}
+                      alt={hero.rarity}
+                      referrerPolicy="no-referrer"
+                      className={`absolute inset-0 w-full h-full object-contain pointer-events-none z-10 ${
+                        isLocked ? LOCKED_TINT : ''
+                      }`}
                     />
-                  </div>
 
-                  {/* Overlaid Authentic Frame PNG (with bottom-left rarity emblem) */}
-                  <img
-                    src={hero.frame}
-                    alt={hero.rarity}
-                    className={`absolute inset-0 w-full h-full object-contain pointer-events-none z-10 ${
-                      isLocked ? LOCKED_TINT : ''
-                    }`}
-                  />
+                    {/* Top-Right Authentic Element Bead Orb */}
+                    <img
+                      src={hero.orb}
+                      alt={hero.attribute}
+                      referrerPolicy="no-referrer"
+                      className={`absolute top-0 right-0 w-[30%] h-[30%] object-contain z-20 pointer-events-none drop-shadow ${
+                        isLocked ? LOCKED_TINT : ''
+                      }`}
+                    />
 
-                  {/* Top-Right Authentic Element Bead Orb */}
-                  <img
-                    src={hero.orb}
-                    alt={hero.attribute}
-                    className={`absolute top-0 right-0 w-[30%] h-[30%] object-contain z-20 pointer-events-none drop-shadow ${
-                      isLocked ? LOCKED_TINT : ''
-                    }`}
-                  />
-
-                  {/* In-Team Indicator Checkmark */}
-                  {inTeam && (
-                    <div className="absolute top-0.5 left-0.5 z-30 w-3.5 h-3.5 rounded-full bg-emerald-500 border border-white flex items-center justify-center text-white shadow">
-                      <Check className="w-2.5 h-2.5 text-white" />
-                    </div>
-                  )}
-
-                  {/* Candado de héroe bloqueado */}
-                  {isLocked && (
-                    <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
-                      <div
-                        className={`w-6 h-6 rounded-full bg-black/80 border border-amber-700/70 flex items-center justify-center shadow ${LOCKED_TINT}`}
-                      >
-                        <Lock className="w-3 h-3 text-amber-300/80" />
+                    {/* Candado de héroe bloqueado */}
+                    {isLocked && (
+                      <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
+                        <div
+                          className={`w-6 h-6 rounded-full bg-black/80 border border-amber-700/70 flex items-center justify-center shadow ${LOCKED_TINT}`}
+                        >
+                          <Lock className="w-3 h-3 text-amber-300/80" />
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  {/* Stats overlay if stats button is toggled */}
-                  {showStats && !isLocked && (
-                    <div className="absolute inset-x-0 bottom-0 z-20 bg-black/85 text-center text-[7.5px] font-mono font-bold text-amber-300 py-0.2">
-                      CC:{hero.cc}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                    {/* Stats overlay if stats button is toggled */}
+                    {showStats && !isLocked && (
+                      <div className="absolute inset-x-0 bottom-0 z-20 bg-[#1a0b05]/90 border-t border-amber-700/50 text-center text-[7.5px] font-mono font-bold text-amber-200 py-0.2">
+                        CC:{hero.cc}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Empty bottom parchment area showing the aged parchment & inner double border lines */}
+            <div className="flex-1 w-full min-h-[24px]" />
           </div>
-
-          {/* Empty bottom parchment area showing the authentic parchment and bottom double border lines */}
-          <div className="flex-1 w-full min-h-[60px]" />
         </div>
       </div>
 
@@ -743,6 +718,7 @@ export const HeroesView: React.FC = () => {
             <img
               src="/assets/backgrounds/fondo_personajes_1.webp"
               alt=""
+              referrerPolicy="no-referrer"
               className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none drop-shadow-2xl"
             />
 
@@ -759,6 +735,7 @@ export const HeroesView: React.FC = () => {
               <img
                 src="/assets/ui/sello_cerrar.webp"
                 alt="Cerrar"
+                referrerPolicy="no-referrer"
                 className="w-full h-full object-contain filter group-hover:brightness-110 drop-shadow"
               />
             </button>
@@ -772,17 +749,20 @@ export const HeroesView: React.FC = () => {
                     <img
                       src={selectedHero.portrait}
                       alt={selectedHero.name}
+                      referrerPolicy="no-referrer"
                       className="w-full h-full object-cover object-top"
                     />
                   </div>
                   <img
                     src={selectedHero.frame}
                     alt=""
+                    referrerPolicy="no-referrer"
                     className="absolute inset-0 w-full h-full object-contain pointer-events-none z-10"
                   />
                   <img
                     src={selectedHero.orb}
                     alt=""
+                    referrerPolicy="no-referrer"
                     className="absolute top-0 right-0 w-7 h-7 object-contain z-20 pointer-events-none drop-shadow"
                   />
                   {/* Biblioteca de Efectos Visuales CSS/SVG Clean asignada dinámicamente */}
@@ -1020,6 +1000,7 @@ export const HeroesView: React.FC = () => {
                   <img
                     src="/assets/items/BOTON BOTON TIENDA.webp"
                     alt=""
+                    referrerPolicy="no-referrer"
                     className="absolute inset-0 w-full h-full object-cover rounded pointer-events-none"
                   />
                   <span className="relative z-10 drop-shadow-[0_1px_0_rgba(255,255,255,0.4)]">
@@ -1049,15 +1030,15 @@ export const HeroesView: React.FC = () => {
           }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4 animate-fade-in"
         >
-          <div className="relative w-full max-w-xs bg-[#240c03] border-4 border-[#78350f] rounded-2xl p-4 text-stone-200 shadow-2xl space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-amber-900/60">
-              <h4 className="font-serif font-black text-amber-300 text-sm uppercase tracking-wider">
+          <div className="relative w-full max-w-xs bg-[#1d0d06] border-[3px] border-[#8b451b] rounded-2xl p-4 text-stone-200 shadow-2xl space-y-3">
+            <div className="flex items-center justify-between pb-2 border-b border-[#5a260e]">
+              <h4 className="font-serif font-black text-amber-200 text-sm uppercase tracking-wider">
                 Filtros de Héroes
               </h4>
               <button
                 type="button"
                 onClick={() => setShowFilterModal(false)}
-                className="text-stone-400 hover:text-white"
+                className="text-stone-400 hover:text-amber-100 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1065,17 +1046,17 @@ export const HeroesView: React.FC = () => {
 
             {/* Filter by Rarity */}
             <div>
-              <p className="text-xs font-bold text-amber-400 mb-1.5">Rareza:</p>
+              <p className="text-xs font-bold text-amber-300/90 mb-1.5">Rareza:</p>
               <div className="grid grid-cols-4 gap-1.5">
                 {['ALL', 'SSR', 'SR', 'R'].map((r) => (
                   <button
                     key={r}
                     type="button"
                     onClick={() => setFilterRarity(r)}
-                    className={`py-1 text-xs font-black rounded border cursor-pointer ${
+                    className={`py-1 text-xs font-black rounded border cursor-pointer transition-colors ${
                       filterRarity === r
-                        ? 'bg-amber-600 border-amber-300 text-white shadow'
-                        : 'bg-[#150602] border-[#5a210c] text-stone-400 hover:text-white'
+                        ? 'bg-[#8a4419] border-[#d99b52] text-amber-100 shadow'
+                        : 'bg-[#130703] border-[#5a260e] text-stone-400 hover:text-amber-100'
                     }`}
                   >
                     {r}
@@ -1086,17 +1067,17 @@ export const HeroesView: React.FC = () => {
 
             {/* Filter by Attribute */}
             <div>
-              <p className="text-xs font-bold text-amber-400 mb-1.5">Atributo:</p>
+              <p className="text-xs font-bold text-amber-300/90 mb-1.5">Atributo:</p>
               <div className="grid grid-cols-3 gap-1.5">
                 {['ALL', 'Divino', 'Natural', 'Arcano', 'Profano'].map((attr) => (
                   <button
                     key={attr}
                     type="button"
                     onClick={() => setFilterAttribute(attr)}
-                    className={`py-1 text-[11px] font-black rounded border cursor-pointer ${
+                    className={`py-1 text-[11px] font-black rounded border cursor-pointer transition-colors ${
                       filterAttribute === attr
-                        ? 'bg-amber-600 border-amber-300 text-white shadow'
-                        : 'bg-[#150602] border-[#5a210c] text-stone-400 hover:text-white'
+                        ? 'bg-[#8a4419] border-[#d99b52] text-amber-100 shadow'
+                        : 'bg-[#130703] border-[#5a260e] text-stone-400 hover:text-amber-100'
                     }`}
                   >
                     {attr}
@@ -1108,7 +1089,7 @@ export const HeroesView: React.FC = () => {
             {/* Filter by D&D Damage Type */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <p className="text-xs font-bold text-amber-400">Tipo de Daño D&D:</p>
+                <p className="text-xs font-bold text-amber-300/90">Tipo de Daño D&D:</p>
                 <button
                   type="button"
                   onClick={() => {
@@ -1116,7 +1097,7 @@ export const HeroesView: React.FC = () => {
                     setSelectedDndCodexType(undefined);
                     setShowDndCodex(true);
                   }}
-                  className="text-[9px] font-bold text-amber-300 hover:text-white underline cursor-pointer"
+                  className="text-[9px] font-bold text-amber-200/90 hover:text-white underline cursor-pointer"
                 >
                   Ver Códice Completo
                 </button>
@@ -1125,10 +1106,10 @@ export const HeroesView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setFilterDndDamage('ALL')}
-                  className={`px-2 py-0.5 text-[10px] font-black rounded border cursor-pointer ${
+                  className={`px-2 py-0.5 text-[10px] font-black rounded border cursor-pointer transition-colors ${
                     filterDndDamage === 'ALL'
-                      ? 'bg-amber-600 border-amber-300 text-white shadow'
-                      : 'bg-[#150602] border-[#5a210c] text-stone-400 hover:text-white'
+                      ? 'bg-[#8a4419] border-[#d99b52] text-amber-100 shadow'
+                      : 'bg-[#130703] border-[#5a260e] text-stone-400 hover:text-amber-100'
                   }`}
                 >
                   TODOS
@@ -1142,11 +1123,11 @@ export const HeroesView: React.FC = () => {
                       onClick={() => setFilterDndDamage(typeId)}
                       className={`px-1.5 py-0.5 text-[9px] font-black rounded border cursor-pointer flex items-center gap-1 ${
                         filterDndDamage === typeId
-                          ? 'border-white text-white shadow font-bold'
-                          : 'border-[#5a210c] text-stone-300 hover:text-white'
+                          ? 'border-amber-200 text-white shadow font-bold'
+                          : 'border-[#5a260e] text-stone-300 hover:text-white'
                       }`}
                       style={{
-                        backgroundColor: filterDndDamage === typeId ? `${typeMeta.colorHex}80` : '#150602',
+                        backgroundColor: filterDndDamage === typeId ? `${typeMeta.colorHex}75` : '#130703',
                       }}
                     >
                       <span>{typeMeta.icon}</span>
@@ -1160,7 +1141,7 @@ export const HeroesView: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowFilterModal(false)}
-              className="w-full mt-2 py-1.5 bg-[#451a03] hover:bg-[#5a2405] text-amber-200 border border-amber-500/80 rounded-lg text-xs font-black uppercase tracking-wider cursor-pointer"
+              className="w-full mt-2 py-1.5 bg-[#5c2810] hover:bg-[#703215] text-amber-100 border border-[#b46d34] rounded-lg text-xs font-black uppercase tracking-wider cursor-pointer transition-colors"
             >
               Aplicar Filtros
             </button>

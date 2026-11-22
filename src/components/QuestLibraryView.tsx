@@ -1,28 +1,46 @@
 import React, { useRef, useState } from 'react';
-import { BookOpen, Lock } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
 import { QUEST_TOMES, QuestTomeEntry } from '../data/questTomesData';
-import libraryAlcoveCartoonyBg from '../assets/images/library_alcove_cartoony_bg_1794928529559.jpg';
 
 interface QuestLibraryViewProps {
   onSelectTome: (tomeId: string) => void;
 }
 
-const SHELF_META: Record<1 | 2 | 3, { label: string; caption: string }> = {
-  1: {
-    label: 'Balda I',
-    caption: 'Historia disponible',
-  },
-  2: {
-    label: 'Balda II',
-    caption: 'Historia disponible',
-  },
-  3: {
-    label: 'Balda III',
-    caption: 'Archivo sellado',
-  },
+interface ShelfBay {
+  id: string;
+  ariaLabel: string;
+  tomes: QuestTomeEntry[];
+  isSealedShelf: boolean;
+}
+
+const SHELF_ARIA_LABELS: Record<string, string> = {
+  omega_icespear: 'Balda I · Historia Principal',
+  training_bastion: 'Balda II · Entrenamiento',
+  tome_2_boletaria: 'Balda III · Crónicas Nuevas',
 };
+
+const BookcaseShelfBeam: React.FC<{ showCandleProp?: boolean }> = ({ showCandleProp = false }) => (
+  <div className="relative -mt-2 z-20 w-full select-none pointer-events-none">
+    {showCandleProp && (
+      <img
+        src="/assets/items/quest_shelf_candle_prop.webp"
+        alt=""
+        referrerPolicy="no-referrer"
+        draggable={false}
+        className="absolute left-[78px] -top-[30px] z-30 w-9 h-auto object-contain drop-shadow-[0_3px_5px_rgba(16,5,1,0.8)]"
+      />
+    )}
+    <img
+      src="/assets/items/quest_shelf_beam.webp"
+      alt=""
+      referrerPolicy="no-referrer"
+      draggable={false}
+      className="w-full aspect-[1248/235] object-fill drop-shadow-[0_8px_12px_rgba(14,5,1,0.88)]"
+    />
+  </div>
+);
 
 export const QuestLibraryView: React.FC<QuestLibraryViewProps> = ({ onSelectTome }) => {
   const { isMissionCompleted } = useGame();
@@ -39,8 +57,6 @@ export const QuestLibraryView: React.FC<QuestLibraryViewProps> = ({ onSelectTome
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    const target = e.target as HTMLElement;
-    if (target.closest('button')) return;
     isDraggingRef.current = true;
     didDragRef.current = false;
     startYRef.current = e.clientY;
@@ -86,23 +102,39 @@ export const QuestLibraryView: React.FC<QuestLibraryViewProps> = ({ onSelectTome
     onSelectTome(tome.id);
   };
 
-  const shelves: (1 | 2 | 3)[] = [1, 2, 3];
+  // Every unlocked tome stands directly on its own carved wooden shelf plank ("balda"),
+  // and sealed tomes share the bottom archive shelf ("Archivo Sellado").
+  const shelfBays: ShelfBay[] = [
+    ...QUEST_TOMES.filter((t) => t.unlocked).map((tome) => ({
+      id: `bay_${tome.id}`,
+      ariaLabel: SHELF_ARIA_LABELS[tome.id] ?? `${tome.tomeNumber} · ${tome.arcType}`,
+      tomes: [tome],
+      isSealedShelf: false,
+    })),
+    {
+      id: 'bay_sealed_archive',
+      ariaLabel: 'Balda IV · Archivo Sellado',
+      tomes: QUEST_TOMES.filter((t) => !t.unlocked),
+      isSealedShelf: true,
+    },
+  ];
 
   return (
-    <div className="relative w-full h-full flex flex-col justify-start bg-[#261005] select-none overflow-hidden">
-      {/* Cartoony Stylized Bookcase Backdrop */}
+    <div className="relative w-full h-full flex flex-col justify-start bg-[#1b0b04] select-none overflow-hidden">
+      {/* Muted Warm Cartoony Carved Oak Bookcase Alcove Backdrop */}
       <img
-        src={libraryAlcoveCartoonyBg}
+        src="/assets/items/quest_library_bg.webp"
         alt="Estantería de Crónicas"
         referrerPolicy="no-referrer"
+        draggable={false}
         className="absolute inset-0 w-full h-full object-cover object-top pointer-events-none select-none z-0"
       />
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-b from-[#1f0b04]/55 via-[#240d04]/38 to-[#160702]/82 pointer-events-none z-0"
+        className="absolute inset-0 bg-gradient-to-b from-[#160702]/32 via-[#1a0903]/20 to-[#0e0401]/72 pointer-events-none z-0"
       />
 
-      {/* Scrollable Bookshelf Baldas (starts directly at top without header box) */}
+      {/* Scrollable Bookshelf Baldas nestled between the runic columns */}
       <div
         ref={scrollRef}
         onPointerDown={handlePointerDown}
@@ -110,183 +142,197 @@ export const QuestLibraryView: React.FC<QuestLibraryViewProps> = ({ onSelectTome
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         onPointerLeave={handlePointerUp}
-        className="relative z-10 flex-1 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden px-3.5 pt-3 pb-28 space-y-4 cursor-grab active:cursor-grabbing touch-pan-y"
+        className="relative z-10 flex-1 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden px-3.5 pt-7 pb-28 space-y-4 cursor-grab active:cursor-grabbing touch-pan-y"
       >
-        {shelves.map((shelfNum) => {
-          const shelfTomes = QUEST_TOMES.filter((t) => t.shelfIndex === shelfNum);
-          const meta = SHELF_META[shelfNum];
+        {shelfBays.map((bay, bayIndex) => (
+          <section key={bay.id} aria-label={bay.ariaLabel} className="relative">
+            {/* Shelf Bay Contents */}
+            <div className="relative px-1 pt-1 pb-0">
+              {!bay.isSealedShelf ? (
+                bay.tomes.map((tome) => {
+                  const completedCount = tome.missionIds.filter((id) =>
+                    isMissionCompleted(id)
+                  ).length;
+                  const totalCount = tome.missionIds.length;
+                  const hasMissionProgress = totalCount > 0;
+                  const pct = hasMissionProgress
+                    ? Math.min(100, Math.round((completedCount / totalCount) * 100))
+                    : 0;
 
-          return (
-            <section key={shelfNum} aria-label={meta.label} className="relative">
-              {/* Shelf Spacing (text removed) */}
-              <div className="h-4 mb-1.5" aria-hidden="true" />
+                  return (
+                    <div key={tome.id} className="relative z-10 flex items-end gap-2">
+                      {/* Cutout 3/4 Cartoony Grimoire standing directly on the shelf */}
+                      <button
+                        type="button"
+                        onClick={() => handleTomePress(tome)}
+                        aria-label={`Abrir ${tome.title}`}
+                        className="group relative w-[104px] shrink-0 -mb-0.5 flex items-end justify-center cursor-pointer transition-transform duration-200 hover:-translate-y-1.5 hover:-rotate-1 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-amber-300"
+                      >
+                        <img
+                          src={tome.coverImage}
+                          alt={tome.title}
+                          referrerPolicy="no-referrer"
+                          draggable={false}
+                          className="w-full h-auto object-contain drop-shadow-[3px_6px_6px_rgba(12,4,1,0.88)] transition-transform duration-200 group-hover:scale-[1.03]"
+                        />
+                      </button>
 
-              {/* Cartoony Stylized Recessed Wooden Shelf Niche */}
-              <div className="relative rounded-t-xl bg-gradient-to-b from-[#2f1307]/88 via-[#441c0a]/85 to-[#54230c]/90 border-x-2 border-t-2 border-[#230c03] px-2.5 pt-2.5 pb-1 shadow-[inset_0_8px_16px_rgba(0,0,0,0.65)]">
-                {shelfTomes.some((t) => t.unlocked) ? (
-                  /* Featured Shelf: Active Cartoony Tome + Mission-Style Parchment Plaque */
-                  <div className="space-y-3">
-                    {shelfTomes.map((tome) => {
-                      const completedCount = tome.missionIds.filter((id) =>
-                        isMissionCompleted(id)
-                      ).length;
-                      const totalCount = tome.missionIds.length;
-                      const pct =
-                        totalCount > 0 ? Math.min(100, Math.round((completedCount / totalCount) * 100)) : 0;
+                      {/* Clickable Muted Cartoony Parchment Chronicle Card with Paper Mask */}
+                      <button
+                        type="button"
+                        onClick={() => handleTomePress(tome)}
+                        aria-label={`Abrir ${tome.title}`}
+                        className="group relative flex-1 min-w-0 min-h-[150px] text-left cursor-pointer drop-shadow-[0_5px_7px_rgba(16,5,1,0.82)] transition-transform duration-150 hover:-translate-y-1 hover:rotate-[0.35deg] hover:brightness-[1.04] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-amber-300"
+                      >
+                        <img
+                          src="/assets/items/quest_tome_parchment_card.webp"
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          draggable={false}
+                          className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-0"
+                        />
 
-                      return (
-                        <div
-                          key={tome.id}
-                          className="flex items-end gap-2.5 pb-0.5"
-                        >
-                          {/* Upright Cartoony Hardcover Tome */}
-                          <button
-                            type="button"
-                            onClick={() => handleTomePress(tome)}
-                            aria-label={`Abrir ${tome.title}`}
-                            className="group relative w-[108px] shrink-0 aspect-[3/4] rounded-r-lg rounded-l-[4px] overflow-hidden bg-[#1e3a5f] border-2 border-[#230c03] shadow-[4px_6px_0_rgba(20,7,2,0.75)] cursor-pointer transition-transform duration-200 hover:-translate-y-1 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-amber-300"
-                          >
-                            <img
-                              src={tome.coverImage}
-                              alt={tome.title}
-                              referrerPolicy="no-referrer"
-                              className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
-                            />
-                            <div
-                              aria-hidden="true"
-                              className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none"
-                            />
-                            <div className="absolute inset-x-1.5 bottom-1.5 text-left pointer-events-none">
-                              <span className="block font-serif font-black text-[9.5px] leading-tight text-amber-100 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] line-clamp-2">
-                                {tome.id === 'omega_icespear'
-                                  ? 'Consejo Omega: Icespear'
-                                  : tome.title}
-                              </span>
-                            </div>
-                          </button>
-
-                          {/* Mission-Style Parchment Synopsis Card */}
-                          <div className="relative flex-1 min-w-0 rounded-xl overflow-hidden border-2 border-[#230c03] shadow-[0_4px_0_rgba(20,7,2,0.7)] p-2.5 flex flex-col justify-between space-y-2">
-                            <img
-                              src="/assets/items/HISTORIA NIVEL BOTON.webp"
-                              alt=""
-                              referrerPolicy="no-referrer"
-                              className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none z-0"
-                            />
-
-                            <div className="relative z-10 space-y-1">
-                              <div className="flex items-center gap-1.5 text-[10px] text-[#5c2a0f] font-bold">
-                                <span>{tome.tomeNumber}</span>
+                        {/* Strictly masked inner paper area */}
+                        <div className="relative z-10 h-full px-[13.5%] py-[14%]">
+                          <div className="h-full w-full overflow-hidden flex flex-col justify-between gap-1.5 px-1 py-0.5">
+                            <div className="space-y-0.5 min-w-0">
+                              <div className="flex items-center gap-1 text-[8.5px] text-[#6d3211] font-black uppercase tracking-wide leading-tight">
+                                <span className="shrink-0">{tome.tomeNumber}</span>
                                 <span aria-hidden="true">·</span>
                                 <span className="truncate">{tome.arcType}</span>
                               </div>
-                              <h2 className="font-serif font-black text-[13.5px] leading-tight text-[#3d1908] text-balance drop-shadow-[0_1px_0_rgba(255,255,255,0.45)]">
+                              <h2 className="font-serif font-black text-[11.5px] leading-[1.14] text-[#281004] text-balance line-clamp-2 drop-shadow-[0_1px_0_rgba(245,236,214,0.5)]">
                                 {tome.title}
                               </h2>
-                              <p className="text-[10px] leading-snug text-[#4d240e] font-medium line-clamp-3">
+                              <p className="text-[9px] leading-[1.28] text-[#46220d] font-semibold line-clamp-3">
                                 {tome.synopsis}
                               </p>
                             </div>
 
-                            {/* Real Progress Bar */}
-                            <div className="relative z-10 space-y-1">
-                              <div className="flex items-center justify-between text-[10px] text-[#3d1908] font-mono font-bold tabular-nums">
-                                <span>
-                                  {tome.chaptersCount === 1 ? '1 Capítulo' : `${tome.chaptersCount} Capítulos`}
-                                </span>
-                                <span>
-                                  {totalCount > 0 ? `${completedCount}/${totalCount} (${pct}%)` : 'Sin misiones'}
-                                </span>
+                            {/* Muted Cel-Shaded Progress Bar contained strictly inside paper mask */}
+                            {hasMissionProgress ? (
+                              <div className="space-y-1 min-w-0">
+                                <div className="flex items-center justify-between gap-1 text-[8.5px] text-[#3a1706] font-mono font-extrabold tabular-nums leading-none">
+                                  <span className="truncate">
+                                    {tome.chaptersCount === 1
+                                      ? '1 Capítulo'
+                                      : `${tome.chaptersCount} Capítulos`}
+                                  </span>
+                                  <span className="shrink-0">
+                                    {completedCount}/{totalCount} ({pct}%)
+                                  </span>
+                                </div>
+                                <div className="w-full h-2.5 rounded-full bg-[#240d04] border-[1.5px] border-[#1a0903] p-[1.5px] overflow-hidden shadow-inner">
+                                  <div
+                                    className="relative h-full rounded-full bg-gradient-to-r from-[#9a3412] via-[#c26114] to-[#d69e2e] transition-all duration-300 overflow-hidden"
+                                    style={{ width: `${pct}%` }}
+                                  >
+                                    <div className="h-[2px] w-full bg-white/25 rounded-full mt-[1px]" />
+                                  </div>
+                                </div>
                               </div>
-                              <div className="w-full h-2.5 rounded-full bg-[#1a0803] border border-[#521c08] p-[1.5px] overflow-hidden shadow-inner">
-                                <div
-                                  className="h-full rounded-full bg-gradient-to-r from-[#dc2626] via-[#ea580c] to-[#f59e0b] transition-all duration-300"
-                                  style={{ width: `${pct}%` }}
-                                />
+                            ) : (
+                              <div className="flex items-center justify-between gap-1 text-[8.5px] text-[#46220d] font-extrabold pt-1 border-t border-[#9f7445]/40 tabular-nums leading-tight">
+                                <span className="truncate">Desafío repetible</span>
+                                <span className="shrink-0">3 Niveles · Oro/EXP</span>
                               </div>
-                            </div>
-
-                            {/* Mission-Style Vibrant Orange CTA */}
-                            <button
-                              type="button"
-                              onClick={() => handleTomePress(tome)}
-                              className="relative z-10 w-full min-h-[38px] py-1.5 px-4 rounded-lg border-2 border-[#fed7aa]/60 bg-gradient-to-b from-[#f97316] via-[#ea580c] to-[#c2410c] text-white font-black text-[11px] uppercase tracking-wider shadow-[0_2px_0_#7c2d12,0_4px_10px_rgba(234,88,12,0.5)] hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-amber-200"
-                            >
-                              <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                              <span>Abrir Tomo</span>
-                            </button>
+                            )}
                           </div>
                         </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  /* Balda II & III: Sealed Cartoony Grimoires with Mission-Style Parchment Labels */
-                  <div className="grid grid-cols-2 gap-2.5 pb-0.5">
-                    {shelfTomes.map((tome) => {
-                      const isShaking = shakingTomeId === tome.id;
-                      return (
-                        <button
-                          key={tome.id}
-                          type="button"
-                          onClick={() => handleTomePress(tome)}
-                          className={`group relative flex items-end gap-2 text-left rounded-xl p-1.5 bg-[#230d05]/70 border-2 border-[#3b1808] hover:border-[#7c3f18] transition-transform duration-150 cursor-pointer active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-amber-300 ${
-                            isShaking ? '-translate-x-1' : ''
-                          }`}
-                          title={`${tome.title} (Próximamente)`}
-                        >
-                          {/* Sealed Cartoony Grimoire */}
-                          <div className="relative w-[60px] shrink-0 aspect-[3/4] rounded-r-md rounded-l-[3px] overflow-hidden bg-[#2b150b] border-2 border-[#1f0b03] shadow-[2px_4px_0_rgba(15,5,1,0.8)]">
+
+                        {/* Top Frame Mask Overlay guarantees border & brass corners stay clean */}
+                        <img
+                          src="/assets/items/quest_tome_parchment_frame.webp"
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          draggable={false}
+                          className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-20"
+                        />
+                      </button>
+                    </div>
+                  );
+                })
+              ) : (
+                /* Sealed Archive Shelf (Balda IV) */
+                <div className="relative z-10 grid grid-cols-2 gap-2">
+                  {bay.tomes.map((tome) => {
+                    const isShaking = shakingTomeId === tome.id;
+                    return (
+                      <button
+                        key={tome.id}
+                        type="button"
+                        onClick={() => handleTomePress(tome)}
+                        className={`group relative text-left cursor-pointer transition-transform duration-150 hover:-translate-y-0.5 hover:-rotate-[0.5deg] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-amber-300 ${
+                          isShaking ? '-translate-x-1' : ''
+                        }`}
+                        title={`${tome.title} (Próximamente)`}
+                      >
+                        <img
+                          src="/assets/items/quest_sealed_plaque.webp"
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          draggable={false}
+                          className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none drop-shadow-[0_4px_6px_rgba(12,4,1,0.85)] z-0"
+                        />
+
+                        <div className="relative z-10 px-4 py-3.5 flex items-center gap-2 overflow-hidden">
+                          <div className="relative w-[42px] shrink-0 flex items-center justify-center">
                             <img
                               src={tome.coverImage}
                               alt={tome.title}
                               referrerPolicy="no-referrer"
-                              className="w-full h-full object-cover brightness-95 group-hover:brightness-105 transition-all duration-200"
+                              draggable={false}
+                              className="w-full h-auto object-contain drop-shadow-[2px_4px_4px_rgba(8,2,0,0.92)] brightness-95 group-hover:brightness-105 transition-all duration-200"
                             />
                           </div>
 
-                          {/* Clean Cartoony Bookplate Info */}
-                          <div className="flex-1 min-w-0 pb-0.5 space-y-0.5">
-                            <div className="flex items-center gap-1 text-[9.5px] font-bold text-amber-300/90">
-                              <Lock className="w-2.5 h-2.5 text-amber-400 shrink-0" />
+                          <div className="flex-1 min-w-0 space-y-0.5">
+                            <div className="flex items-center gap-1 text-[8px] font-black uppercase tracking-wide text-amber-300/90">
+                              <Lock className="w-2.5 h-2.5 text-amber-400/90 shrink-0" />
                               <span className="truncate">{tome.tomeNumber}</span>
                             </div>
-                            <div className="font-serif font-black text-[11.5px] leading-tight text-amber-50 line-clamp-2 drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">
+                            <div className="font-serif font-black text-[10px] leading-tight text-amber-50/95 line-clamp-2 drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.95)]">
                               {tome.title}
                             </div>
-                            <div className="text-[9.5px] text-stone-300/85 leading-snug truncate">
+                            <div className="text-[8px] text-amber-200/70 leading-snug truncate">
                               {tome.arcType}
                             </div>
-                            <div className="text-[9.5px] font-bold text-orange-300 pt-0.5">
+                            <div className="text-[8.5px] font-black text-amber-400/90 pt-0.5">
                               Próximamente
                             </div>
                           </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
 
-              {/* Cartoony Carved Oak Shelf Plank ("Balda") */}
-              <div
-                aria-hidden="true"
-                className="relative h-4 w-full rounded-b-md bg-gradient-to-b from-[#a85923] via-[#7c3912] to-[#4b1e07] border-2 border-[#230c03] shadow-[0_6px_0_rgba(18,6,2,0.85),0_12px_18px_rgba(0,0,0,0.75)]"
-              >
-                <div className="absolute inset-x-2 top-[1px] h-[2px] rounded-full bg-amber-200/30" />
-              </div>
-            </section>
-          );
-        })}
+            {/* Chunky Cartoony Carved Oak Shelf Beam ("Balda") */}
+            <BookcaseShelfBeam showCandleProp={bayIndex === 0} />
+          </section>
+        ))}
       </div>
 
-      {/* Inline Sealed-Tome Feedback Banner */}
+      {/* Inline Sealed-Tome Feedback Notice */}
       {lockedNotice && (
         <div
           role="status"
-          className="absolute bottom-[106px] inset-x-4 z-30 rounded-xl bg-[#2a1005]/95 border-2 border-amber-400/75 px-3.5 py-2.5 text-center text-[11.5px] font-medium leading-snug text-amber-100 shadow-[0_6px_18px_rgba(0,0,0,0.9)] pointer-events-none"
+          className="absolute bottom-[106px] inset-x-4 z-30 drop-shadow-[0_8px_16px_rgba(0,0,0,0.9)] pointer-events-none"
         >
-          {lockedNotice}
+          <div className="relative px-5 py-3 text-center">
+            <img
+              src="/assets/items/quest_sealed_plaque.webp"
+              alt=""
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-0"
+            />
+            <p className="relative z-10 text-[11px] font-semibold leading-snug text-amber-100 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+              {lockedNotice}
+            </p>
+          </div>
         </div>
       )}
     </div>

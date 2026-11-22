@@ -84,6 +84,7 @@ const GameContent: React.FC = () => {
     <div className="fixed inset-0 w-full h-full bg-[#0a0402] flex items-center justify-center p-0 selection:bg-amber-600 selection:text-white font-sans overflow-hidden">
       {/* Game Canvas Container - Preserves exact 407x792 layout across any zoom level */}
       <div
+        id="game-canvas"
         style={{
           width: 407,
           height: 792,
@@ -96,7 +97,7 @@ const GameContent: React.FC = () => {
         <img
           src={
             currentTab === 'shop'
-              ? '/assets/backgrounds/FONDO_TIENDA_BACKUP.webp'
+              ? '/assets/items/shop_screen_bg.webp'
               : currentTab === 'inventory'
               ? '/assets/backgrounds/fondo inventario app.webp'
               : currentTab === 'forge'
@@ -106,6 +107,7 @@ const GameContent: React.FC = () => {
               : '/assets/items/recurso_8_4x.webp'
           }
           alt="Fondo"
+          referrerPolicy="no-referrer"
           className={`absolute inset-0 w-full h-full pointer-events-none select-none z-0 ${
             currentTab === 'potions'
               ? 'object-cover scale-[1.12] -translate-y-[5%] transform origin-center'

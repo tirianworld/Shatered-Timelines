@@ -1,4 +1,16 @@
-import { resolveEnemyVfxFrame, type EnemyVfxFrame } from '../utils/enemyVfxFrame';
+import {
+  getEnemyDomPositionStyle,
+  getHeroToEnemyVectorPx,
+  resolveEnemyVfxFrame,
+  useVfxContainerSize,
+  type EnemyVfxFrame,
+} from '../utils/enemyVfxFrame';
+import {
+  resolveHeroVfxFrame,
+  getHeroAuraScaleStyle,
+  getHeroScaledImpactStyle,
+  type HeroVfxFrame,
+} from '../utils/heroVfxFrame';
 import React, { useEffect, useRef, useState } from 'react';
 
 export interface PrometeoSkillVfxOverlayProps {
@@ -6,6 +18,7 @@ export interface PrometeoSkillVfxOverlayProps {
   tier?: 1 | 2 | 3;
   vfxKey?: number;
   enemyFrame?: EnemyVfxFrame;
+  heroFrame?: HeroVfxFrame;
 }
 
 interface CanvasParticle {
@@ -135,12 +148,23 @@ const BOOM_BOLA_T3: readonly ComicPopupSpec[] = [
 
 export const PrometeoSkillVfxOverlay: React.FC<PrometeoSkillVfxOverlayProps> = ({
   enemyFrame,
+  heroFrame,
   skillType,
   tier = 1,
   vfxKey = 0,
 }) => {
+  const { heroScale, feetXPct: heroFeetXPct, heroBottomPct, isHeroScaled } = resolveHeroVfxFrame(
+    heroFrame,
+    407,
+    380,
+    0.255,
+    0.62
+  );
+  const impactScaleStyle = getHeroScaledImpactStyle(heroFrame);
+  const heroAuraScaleStyle = getHeroAuraScaleStyle(heroFrame, 205, -1);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const containerSize = useVfxContainerSize(containerRef, `${skillType}-${tier}-${vfxKey}`);
   const [triggeredBolts, setTriggeredBolts] = useState<number[]>([]);
   const [triggeredSlashes, setTriggeredSlashes] = useState<number[]>([]);
   const [triggeredPopups, setTriggeredPopups] = useState<number[]>([]);
@@ -235,10 +259,10 @@ export const PrometeoSkillVfxOverlay: React.FC<PrometeoSkillVfxOverlayProps> = (
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const heroX = width * 0.255;
-    const heroY = height * 0.62;
+    const { heroScale } = resolveHeroVfxFrame(heroFrame, width, height, 0.255, 0.62);
     const { enemyX, enemyY } = resolveEnemyVfxFrame(enemyFrame, width, height);
     const countMult = tier === 3 ? 1.55 : tier === 2 ? 1.25 : 1.0;
+    const speedScale = 0.4 + 0.6 * heroScale;
 
     const particles: CanvasParticle[] = [];
 
@@ -247,19 +271,19 @@ export const PrometeoSkillVfxOverlay: React.FC<PrometeoSkillVfxOverlayProps> = (
       const count = Math.round(24 * countMult);
       for (let i = 0; i < count; i++) {
         const angle = (Math.random() - 0.5) * Math.PI * 1.5;
-        const speed = 3.0 + Math.random() * (4.8 + tier * 0.8);
+        const speed = (3.0 + Math.random() * (4.8 + tier * 0.8)) * speedScale;
         particles.push({
-          x: enemyX - 8 + (Math.random() - 0.5) * 44,
-          y: enemyY + (Math.random() - 0.5) * 60,
+          x: enemyX - 8 * heroScale + (Math.random() - 0.5) * 44 * heroScale,
+          y: enemyY + (Math.random() - 0.5) * 60 * heroScale,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed * 0.8 - 0.7,
-          size: 2.2 + Math.random() * 2.8,
+          vy: Math.sin(angle) * speed * 0.8 - 0.7 * speedScale,
+          size: (2.2 + Math.random() * 2.8) * heroScale,
           life: -Math.random() * (tier === 3 ? 18 : 10),
           maxLife: 18 + Math.random() * 14,
           color: firePalette[i % firePalette.length],
           trail: true,
           shape: i % 2 === 0 ? 'spark' : 'ember',
-          gravity: 0.06,
+          gravity: 0.06 * speedScale,
         });
       }
     } else if (skillType === 'prometeo_espada_verde') {
@@ -267,19 +291,19 @@ export const PrometeoSkillVfxOverlay: React.FC<PrometeoSkillVfxOverlayProps> = (
       const count = Math.round(26 * countMult);
       for (let i = 0; i < count; i++) {
         const angle = (Math.random() - 0.5) * Math.PI * 1.75;
-        const speed = 2.8 + Math.random() * (4.4 + tier * 0.9);
+        const speed = (2.8 + Math.random() * (4.4 + tier * 0.9)) * speedScale;
         particles.push({
-          x: enemyX + (Math.random() - 0.5) * 58,
-          y: enemyY + (Math.random() - 0.5) * 66,
+          x: enemyX + (Math.random() - 0.5) * 58 * heroScale,
+          y: enemyY + (Math.random() - 0.5) * 66 * heroScale,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed * 0.82 - 0.5,
-          size: 2.0 + Math.random() * 2.9,
+          vy: Math.sin(angle) * speed * 0.82 - 0.5 * speedScale,
+          size: (2.0 + Math.random() * 2.9) * heroScale,
           life: -Math.random() * (tier === 3 ? 20 : 12),
           maxLife: 19 + Math.random() * 13,
           color: verdeBloodPalette[i % verdeBloodPalette.length],
           trail: true,
           shape: i % 4 === 3 ? 'circle' : 'spark',
-          gravity: 0.05,
+          gravity: 0.05 * speedScale,
         });
       }
     } else if (skillType === 'prometeo_bola_fuego') {
@@ -287,19 +311,19 @@ export const PrometeoSkillVfxOverlay: React.FC<PrometeoSkillVfxOverlayProps> = (
       const count = Math.round(32 * countMult);
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = 2.4 + Math.random() * (5.2 + tier * 0.9);
+        const speed = (2.4 + Math.random() * (5.2 + tier * 0.9)) * speedScale;
         particles.push({
-          x: enemyX + (Math.random() - 0.5) * 52,
-          y: enemyY + (Math.random() - 0.5) * 54,
+          x: enemyX + (Math.random() - 0.5) * 52 * heroScale,
+          y: enemyY + (Math.random() - 0.5) * 54 * heroScale,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed * 0.86 - 1.1,
-          size: 2.3 + Math.random() * 3.2,
+          vy: Math.sin(angle) * speed * 0.86 - 1.1 * speedScale,
+          size: (2.3 + Math.random() * 3.2) * heroScale,
           life: -6 - Math.random() * 12,
           maxLife: 22 + Math.random() * 16,
           color: magmaPalette[i % magmaPalette.length],
           trail: true,
           shape: i % 3 === 0 ? 'ember' : 'spark',
-          gravity: 0.04,
+          gravity: 0.04 * speedScale,
         });
       }
     }
@@ -320,12 +344,12 @@ export const PrometeoSkillVfxOverlay: React.FC<PrometeoSkillVfxOverlayProps> = (
         if (progress > 0.08 && progress < 0.82) {
           const fp = (progress - 0.08) / 0.74;
           const flashAlpha = Math.sin(fp * Math.PI) * (0.62 + tier * 0.1);
-          const impactX = enemyX - 6;
-          const impactY = enemyY - 4;
-          const radius = 44 + tier * 14;
+          const impactX = enemyX - 6 * heroScale;
+          const impactY = enemyY - 4 * heroScale;
+          const radius = (44 + tier * 14) * heroScale;
 
           ctx.save();
-          const grad = ctx.createRadialGradient(impactX, impactY, 2, impactX, impactY, radius);
+          const grad = ctx.createRadialGradient(impactX, impactY, 2 * heroScale, impactX, impactY, radius);
           grad.addColorStop(0, `rgba(254, 240, 138, ${flashAlpha})`);
           grad.addColorStop(0.45, `rgba(249, 115, 22, ${flashAlpha * 0.72})`);
           grad.addColorStop(1, 'rgba(220, 38, 38, 0)');
@@ -342,17 +366,17 @@ export const PrometeoSkillVfxOverlay: React.FC<PrometeoSkillVfxOverlayProps> = (
           ctx.beginPath();
           ctx.ellipse(
             enemyX,
-            enemyY + 48,
-            18 + p * (58 + tier * 10),
-            6 + p * (16 + tier * 2.5),
+            enemyY + 48 * heroScale,
+            (18 + p * (58 + tier * 10)) * heroScale,
+            (6 + p * (16 + tier * 2.5)) * heroScale,
             0,
             0,
             Math.PI * 2
           );
           ctx.strokeStyle = `rgba(251, 146, 60, ${(1 - p) * 0.76})`;
-          ctx.lineWidth = 2.5 * (1 - p * 0.45);
+          ctx.lineWidth = Math.max(1, 2.5 * (1 - p * 0.45) * heroScale);
           ctx.shadowColor = '#f97316';
-          ctx.shadowBlur = 14;
+          ctx.shadowBlur = 14 * heroScale;
           ctx.stroke();
           ctx.restore();
         }
@@ -360,10 +384,10 @@ export const PrometeoSkillVfxOverlay: React.FC<PrometeoSkillVfxOverlayProps> = (
         if (progress > 0.05 && progress < 0.84) {
           const fp = (progress - 0.05) / 0.79;
           const flashAlpha = Math.sin(fp * Math.PI) * (0.52 + tier * 0.1);
-          const radius = 48 + tier * 14;
+          const radius = (48 + tier * 14) * heroScale;
 
           ctx.save();
-          const grad = ctx.createRadialGradient(enemyX, enemyY, 2, enemyX, enemyY, radius);
+          const grad = ctx.createRadialGradient(enemyX, enemyY, 2 * heroScale, enemyX, enemyY, radius);
           grad.addColorStop(0, `rgba(217, 249, 157, ${flashAlpha})`);
           grad.addColorStop(0.48, `rgba(34, 197, 94, ${flashAlpha * 0.64})`);
           grad.addColorStop(1, 'rgba(22, 163, 74, 0)');
@@ -384,9 +408,9 @@ export const PrometeoSkillVfxOverlay: React.FC<PrometeoSkillVfxOverlayProps> = (
             ctx.beginPath();
             ctx.ellipse(
               enemyX,
-              enemyY + 48,
-              22 + p * (72 + tier * 14),
-              7 + p * (20 + tier * 3.5),
+              enemyY + 48 * heroScale,
+              (22 + p * (72 + tier * 14)) * heroScale,
+              (7 + p * (20 + tier * 3.5)) * heroScale,
               0,
               0,
               Math.PI * 2
@@ -395,9 +419,9 @@ export const PrometeoSkillVfxOverlay: React.FC<PrometeoSkillVfxOverlayProps> = (
               r % 2 === 0
                 ? `rgba(251, 146, 60, ${(1 - p) * 0.86})`
                 : `rgba(254, 240, 138, ${(1 - p) * 0.78})`;
-            ctx.lineWidth = (3.2 - r * 0.4) * (1 - p * 0.42);
+            ctx.lineWidth = Math.max(1, (3.2 - r * 0.4) * (1 - p * 0.42) * heroScale);
             ctx.shadowColor = r % 2 === 0 ? '#ea580c' : '#fbbf24';
-            ctx.shadowBlur = 16;
+            ctx.shadowBlur = 16 * heroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -406,15 +430,22 @@ export const PrometeoSkillVfxOverlay: React.FC<PrometeoSkillVfxOverlayProps> = (
         if (progress > 0.1 && progress < 0.88) {
           const fp = (progress - 0.1) / 0.78;
           const flashAlpha = Math.sin(fp * Math.PI) * (0.68 + tier * 0.08);
-          const radius = 58 + tier * 18;
+          const radius = (58 + tier * 18) * heroScale;
           ctx.save();
-          const grad = ctx.createRadialGradient(enemyX, enemyY - 4, 4, enemyX, enemyY - 4, radius);
+          const grad = ctx.createRadialGradient(
+            enemyX,
+            enemyY - 4 * heroScale,
+            4 * heroScale,
+            enemyX,
+            enemyY - 4 * heroScale,
+            radius
+          );
           grad.addColorStop(0, `rgba(254, 249, 195, ${flashAlpha})`);
           grad.addColorStop(0.45, `rgba(249, 115, 22, ${flashAlpha * 0.72})`);
           grad.addColorStop(1, 'rgba(185, 28, 28, 0)');
           ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.arc(enemyX, enemyY - 4, radius, 0, Math.PI * 2);
+          ctx.arc(enemyX, enemyY - 4 * heroScale, radius, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
@@ -438,13 +469,13 @@ export const PrometeoSkillVfxOverlay: React.FC<PrometeoSkillVfxOverlayProps> = (
         ctx.strokeStyle = pt.color;
         ctx.fillStyle = pt.color;
         ctx.shadowColor = pt.color;
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 10 * heroScale;
 
         if (pt.trail) {
           ctx.beginPath();
           ctx.moveTo(prevX - pt.vx * 1.45, prevY - pt.vy * 1.45);
           ctx.lineTo(pt.x, pt.y);
-          ctx.lineWidth = pt.size * 0.68;
+          ctx.lineWidth = Math.max(0.8, pt.size * 0.68);
           ctx.lineCap = 'round';
           ctx.stroke();
         }
@@ -475,7 +506,7 @@ export const PrometeoSkillVfxOverlay: React.FC<PrometeoSkillVfxOverlayProps> = (
 
     frameId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(frameId);
-  }, [isActiveSkill, skillType, tier, vfxKey]);
+  }, [enemyFrame, heroFrame, isActiveSkill, skillType, tier, vfxKey]);
 
   const boltShaderFilter =
     tier === 3
@@ -791,15 +822,15 @@ export const PrometeoSkillVfxOverlay: React.FC<PrometeoSkillVfxOverlayProps> = (
                 opacity: 0;
               }
               16% {
-                transform: translate(34px, calc(var(--arc-y, 0px) * 0.25)) scale(1.06);
+                transform: translate(calc(var(--fly-x, 224px) * 0.16), calc(var(--fly-y, 0px) * 0.16)) scale(1.06);
                 opacity: 1;
               }
               74% {
-                transform: translate(188px, var(--arc-y, 0px)) scale(1.0);
+                transform: translate(calc(var(--fly-x, 224px) * 0.86), calc(var(--fly-y, 0px) * 0.86)) scale(1.0);
                 opacity: 1;
               }
               100% {
-                transform: translate(224px, var(--arc-y, 0px)) scale(0.84);
+                transform: translate(var(--fly-x, 224px), var(--fly-y, 0px)) scale(0.84);
                 opacity: 0;
               }
             }
@@ -926,11 +957,11 @@ export const PrometeoSkillVfxOverlay: React.FC<PrometeoSkillVfxOverlayProps> = (
           {/* Halo piromántico bajo Prometeo solo en hechizos a distancia (sin aura en ataque mele) */}
           {skillType !== 'prometeo_espada_verde' && (
             <div
-              className="absolute left-[4.5%] bottom-[4%] w-[205px] h-[290px] pointer-events-none z-0 flex items-end justify-center origin-bottom animate-[prometeoAuraBloom_0.94s_cubic-bezier(0.22,1,0.36,1)_forwards]"
-              style={{ mixBlendMode: 'screen' }}
+              className="absolute left-[4.5%] bottom-[4%] w-[205px] h-[290px] pointer-events-none z-0 flex items-end justify-center"
+              style={{ mixBlendMode: 'screen', ...heroAuraScaleStyle }}
             >
               <div
-                className="w-full h-full rounded-full"
+                className="w-full h-full rounded-full origin-bottom animate-[prometeoAuraBloom_0.94s_cubic-bezier(0.22,1,0.36,1)_forwards]"
                 style={{
                   background:
                     'radial-gradient(ellipse at 50% 62%, rgba(254,240,138,0.48) 0%, rgba(249,115,22,0.32) 42%, rgba(220,38,38,0.16) 66%, transparent 78%)',
@@ -946,29 +977,52 @@ export const PrometeoSkillVfxOverlay: React.FC<PrometeoSkillVfxOverlayProps> = (
             triggeredBolts.map((idx) => {
               const b = activeBolts[idx];
               if (!b) return null;
+              const handLeftPct = isHeroScaled
+                ? Math.max(4, heroFeetXPct + (21 - 24.8) * heroScale)
+                : 21;
+              const handBottomPct = isHeroScaled
+                ? heroBottomPct + Math.max(4, (b.startBottomPct - 5) * heroScale)
+                : b.startBottomPct;
+              const elemW = Math.round(b.widthPx * heroScale);
+              const elemH = Math.round(b.widthPx * 0.3 * heroScale);
+              const vec = getHeroToEnemyVectorPx(
+                handLeftPct,
+                handBottomPct,
+                enemyFrame,
+                containerSize.w,
+                containerSize.h,
+                {
+                  elemWidthPx: elemW,
+                  elemHeightPx: elemH,
+                  arcYPx: b.arcY * heroScale,
+                  overshootMult: 1.12,
+                }
+              );
               return (
                 <div
                   key={`prometeo-bolt-${vfxKey}-${idx}`}
-                  className="absolute left-[21%] pointer-events-none z-20 overflow-visible"
-                  style={{
-                    bottom: `${b.startBottomPct}%`,
-                    width: `${b.widthPx}px`,
-                    height: `${Math.round(b.widthPx * 0.3)}px`,
-                    transform: `rotate(${b.angleDeg}deg) scale(${b.scale})`,
-                  }}
+                  className="absolute pointer-events-none z-20 overflow-visible"
+                  style={
+                    {
+                      left: `${handLeftPct.toFixed(2)}%`,
+                      bottom: `${handBottomPct.toFixed(2)}%`,
+                      width: `${elemW}px`,
+                      height: `${elemH}px`,
+                      '--fly-x': `${vec.flyX.toFixed(1)}px`,
+                      '--fly-y': `${vec.flyY.toFixed(1)}px`,
+                      animation: 'prometeoFireBoltFly 0.44s cubic-bezier(0.18,0.9,0.3,1) forwards',
+                    } as React.CSSProperties
+                  }
                 >
                   <img
                     src="/assets/combat/prometeo_vfx_fire_bolt.webp"
                     alt="Fire Bolt"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-contain"
-                    style={
-                      {
-                        '--arc-y': `${b.arcY}px`,
-                        filter: boltShaderFilter,
-                        animation: 'prometeoFireBoltFly 0.44s cubic-bezier(0.18,0.9,0.3,1) forwards',
-                      } as React.CSSProperties
-                    }
+                    style={{
+                      transform: `rotate(${vec.angleDeg.toFixed(2)}deg) scale(${b.scale})`,
+                      filter: boltShaderFilter,
+                    }}
                   />
                 </div>
               );
@@ -988,11 +1042,11 @@ export const PrometeoSkillVfxOverlay: React.FC<PrometeoSkillVfxOverlayProps> = (
                   key={`prometeo-verde-slash-${vfxKey}-${idx}`}
                   className="absolute pointer-events-none z-20 overflow-visible flex items-center justify-center"
                   style={{
-                    right: `${s.rightPct}%`,
-                    bottom: `${s.bottomPct}%`,
+                    ...getEnemyDomPositionStyle(enemyFrame, s.rightPct, s.bottomPct, 'body'),
                     width: `${s.widthPx}px`,
                     height: `${Math.round(s.widthPx * 0.48)}px`,
                     transform: `scale(${flipScaleX}, ${flipScaleY})`,
+                    ...getHeroScaledImpactStyle(heroFrame, `scale(${flipScaleX}, ${flipScaleY})`),
                   }}
                 >
                   <img
@@ -1042,11 +1096,20 @@ export const PrometeoSkillVfxOverlay: React.FC<PrometeoSkillVfxOverlayProps> = (
             <div
               className={`absolute flex items-center justify-center pointer-events-none z-20 overflow-visible ${
                 tier === 3
-                  ? 'right-[4.5%] bottom-[16%] w-[224px] h-[224px]'
+                  ? 'w-[224px] h-[224px]'
                   : tier === 2
-                  ? 'right-[6%] bottom-[18%] w-[192px] h-[192px]'
-                  : 'right-[7%] bottom-[20%] w-[162px] h-[162px]'
+                  ? 'w-[192px] h-[192px]'
+                  : 'w-[162px] h-[162px]'
               }`}
+              style={{
+                ...getEnemyDomPositionStyle(
+                  enemyFrame,
+                  tier === 3 ? 4.5 : tier === 2 ? 6 : 7,
+                  tier === 3 ? 16 : tier === 2 ? 18 : 20,
+                  'body'
+                ),
+                ...impactScaleStyle,
+              }}
             >
               <img
                 src="/assets/combat/prometeo_vfx_bola.webp"
@@ -1082,11 +1145,11 @@ export const PrometeoSkillVfxOverlay: React.FC<PrometeoSkillVfxOverlayProps> = (
                 key={`prometeo-popup-${vfxKey}-${idx}`}
                 className="absolute pointer-events-none z-30 overflow-visible"
                 style={{
-                  right: `${p.rightPct}%`,
-                  bottom: `${p.bottomPct}%`,
+                  ...getEnemyDomPositionStyle(enemyFrame, p.rightPct, p.bottomPct, 'head'),
                   width: `${p.widthPx}px`,
                   height: `${Math.round(p.widthPx * 0.56)}px`,
                   transform: `rotate(${p.rotateDeg}deg)`,
+                  ...getHeroScaledImpactStyle(heroFrame, `rotate(${p.rotateDeg}deg)`),
                 }}
               >
                 <img

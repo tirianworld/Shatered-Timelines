@@ -1,4 +1,15 @@
-import { resolveEnemyVfxFrame, type EnemyVfxFrame } from '../utils/enemyVfxFrame';
+import {
+  getEnemyDomPositionStyle,
+  getHeroToEnemyVectorPx,
+  resolveEnemyVfxFrame,
+  useVfxContainerSize,
+  type EnemyVfxFrame,
+} from '../utils/enemyVfxFrame';
+import {
+  resolveHeroVfxFrame,
+  getHeroScaledImpactStyle,
+  type HeroVfxFrame,
+} from '../utils/heroVfxFrame';
 import React, { useEffect, useRef, useState } from 'react';
 
 export interface SmurphSkillVfxOverlayProps {
@@ -6,6 +17,7 @@ export interface SmurphSkillVfxOverlayProps {
   tier?: 1 | 2 | 3;
   vfxKey?: number;
   enemyFrame?: EnemyVfxFrame;
+  heroFrame?: HeroVfxFrame;
 }
 
 interface CanvasParticle {
@@ -99,12 +111,22 @@ const LIGHTNING_ZAPS_T3: readonly ZapSpec[] = [
 
 export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
   enemyFrame,
+  heroFrame,
   skillType,
   tier = 1,
   vfxKey = 0,
 }) => {
+  const { heroScale, feetXPct: heroFeetXPct, heroBottomPct, isHeroScaled } = resolveHeroVfxFrame(
+    heroFrame,
+    407,
+    380,
+    0.245,
+    0.62
+  );
+  const impactScaleStyle = getHeroScaledImpactStyle(heroFrame);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const containerSize = useVfxContainerSize(containerRef, `${skillType}-${tier}-${vfxKey}`);
   const [triggeredFireballs, setTriggeredFireballs] = useState<number[]>([]);
   const [triggeredBooms, setTriggeredBooms] = useState<number[]>([]);
   const [triggeredZaps, setTriggeredZaps] = useState<number[]>([]);
@@ -175,8 +197,14 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const heroX = width * 0.245;
-    const heroY = height * 0.62;
+    const { heroX, heroY, heroScale: canvasHeroScale } = resolveHeroVfxFrame(
+      heroFrame,
+      width,
+      height,
+      0.245,
+      0.62
+    );
+    const speedScale = 0.4 + 0.6 * canvasHeroScale;
     const { enemyX, enemyY } = resolveEnemyVfxFrame(enemyFrame, width, height);
 
     const particles: CanvasParticle[] = [];
@@ -187,11 +215,11 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
       const count = Math.round(26 * countMult);
       for (let i = 0; i < count; i++) {
         particles.push({
-          x: heroX + (Math.random() - 0.5) * 84,
-          y: heroY + 46 + (Math.random() - 0.5) * 38,
-          vx: (Math.random() - 0.5) * 1.4,
-          vy: -(4.2 + Math.random() * 5.8),
-          size: 2.2 + Math.random() * 2.8,
+          x: heroX + (Math.random() - 0.5) * 84 * canvasHeroScale,
+          y: heroY + (46 + (Math.random() - 0.5) * 38) * canvasHeroScale,
+          vx: (Math.random() - 0.5) * 1.4 * speedScale,
+          vy: -(4.2 + Math.random() * 5.8) * speedScale,
+          size: (2.2 + Math.random() * 2.8) * canvasHeroScale,
           life: -Math.random() * 6,
           maxLife: 18 + Math.random() * 12,
           color: takeoffPalette[i % takeoffPalette.length],
@@ -203,22 +231,22 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
       const slamPalette = ['#38bdf8', '#0ea5e9', '#fde047', '#e0f2fe'];
       const count = Math.round(38 * countMult);
       for (let i = 0; i < count; i++) {
-        const originX = i % 2 === 0 ? enemyX : heroX + 22;
-        const originY = i % 2 === 0 ? enemyY + 34 : heroY + 58;
+        const originX = i % 2 === 0 ? enemyX : heroX + 22 * canvasHeroScale;
+        const originY = i % 2 === 0 ? enemyY + 34 * canvasHeroScale : heroY + 58 * canvasHeroScale;
         const angle = -Math.PI * (0.1 + Math.random() * 0.8);
-        const speed = 3.0 + Math.random() * (5.6 + tier * 1.1);
+        const speed = (3.0 + Math.random() * (5.6 + tier * 1.1)) * speedScale;
         particles.push({
-          x: originX + (Math.random() - 0.5) * 40,
-          y: originY + (Math.random() - 0.5) * 20,
+          x: originX + (Math.random() - 0.5) * 40 * canvasHeroScale,
+          y: originY + (Math.random() - 0.5) * 20 * canvasHeroScale,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 1.2,
-          size: 2.2 + Math.random() * 3.0,
+          vy: Math.sin(angle) * speed - 1.2 * speedScale,
+          size: (2.2 + Math.random() * 3.0) * canvasHeroScale,
           life: -Math.random() * 6,
           maxLife: 20 + Math.random() * 14,
           color: slamPalette[i % slamPalette.length],
           trail: true,
           shape: i % 2 === 0 ? 'diamond' : 'spark',
-          gravity: 0.19,
+          gravity: 0.19 * speedScale,
         });
       }
     } else if (skillType === 'smurph_bolas_fuego') {
@@ -226,19 +254,19 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
       const count = Math.round(32 * countMult);
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = 2.4 + Math.random() * (5.0 + tier * 1.0);
+        const speed = (2.4 + Math.random() * (5.0 + tier * 1.0)) * speedScale;
         particles.push({
-          x: enemyX + (Math.random() - 0.5) * 40,
-          y: enemyY + (Math.random() - 0.5) * 44,
+          x: enemyX + (Math.random() - 0.5) * 40 * canvasHeroScale,
+          y: enemyY + (Math.random() - 0.5) * 44 * canvasHeroScale,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 0.9,
-          size: 2.2 + Math.random() * 3.0,
+          vy: Math.sin(angle) * speed - 0.9 * speedScale,
+          size: (2.2 + Math.random() * 3.0) * canvasHeroScale,
           life: -8 - Math.random() * 16,
           maxLife: 22 + Math.random() * 14,
           color: firePalette[i % firePalette.length],
           trail: true,
           shape: i % 2 === 0 ? 'diamond' : 'spark',
-          gravity: 0.12,
+          gravity: 0.12 * speedScale,
         });
       }
     } else if (skillType === 'smurph_aliento_rayo') {
@@ -246,13 +274,13 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
       const count = Math.round(34 * countMult);
       for (let i = 0; i < count; i++) {
         const angle = (Math.random() - 0.5) * Math.PI * 1.75;
-        const speed = 2.8 + Math.random() * (5.8 + tier * 1.1);
+        const speed = (2.8 + Math.random() * (5.8 + tier * 1.1)) * speedScale;
         particles.push({
-          x: enemyX + (Math.random() - 0.5) * 34,
-          y: enemyY + (Math.random() - 0.5) * 46,
+          x: enemyX + (Math.random() - 0.5) * 34 * canvasHeroScale,
+          y: enemyY + (Math.random() - 0.5) * 46 * canvasHeroScale,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
-          size: 2.0 + Math.random() * 2.8,
+          size: (2.0 + Math.random() * 2.8) * canvasHeroScale,
           life: -4 - Math.random() * 14,
           maxLife: 18 + Math.random() * 14,
           color: voltPalette[i % voltPalette.length],
@@ -284,9 +312,9 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
             ctx.beginPath();
             ctx.ellipse(
               heroX,
-              heroY + 72 - p * 36,
-              22 + p * 54,
-              7 + p * 15,
+              heroY + (72 - p * 36) * canvasHeroScale,
+              (22 + p * 54) * canvasHeroScale,
+              (7 + p * 15) * canvasHeroScale,
               0,
               0,
               Math.PI * 2
@@ -295,9 +323,9 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
               r === 0
                 ? `rgba(56, 189, 248, ${(1 - p) * 0.88})`
                 : `rgba(250, 204, 21, ${(1 - p) * 0.72})`;
-            ctx.lineWidth = (3.0 - r * 0.5) * (1 - p * 0.4);
+            ctx.lineWidth = Math.max(1, (3.0 - r * 0.5) * (1 - p * 0.4) * canvasHeroScale);
             ctx.shadowColor = '#38bdf8';
-            ctx.shadowBlur = 14;
+            ctx.shadowBlur = 14 * canvasHeroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -314,9 +342,9 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
             ctx.beginPath();
             ctx.ellipse(
               enemyX,
-              enemyY + 46,
-              28 + p * (72 + tier * 12),
-              9 + p * (22 + tier * 4),
+              enemyY + 46 * canvasHeroScale,
+              (28 + p * (72 + tier * 12)) * canvasHeroScale,
+              (9 + p * (22 + tier * 4)) * canvasHeroScale,
               0,
               0,
               Math.PI * 2
@@ -325,9 +353,9 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
               r % 2 === 0
                 ? `rgba(56, 189, 248, ${(1 - p) * 0.9})`
                 : `rgba(253, 224, 71, ${(1 - p) * 0.8})`;
-            ctx.lineWidth = (3.6 - r * 0.4) * (1 - p * 0.4);
+            ctx.lineWidth = Math.max(1, (3.6 - r * 0.4) * (1 - p * 0.4) * canvasHeroScale);
             ctx.shadowColor = '#38bdf8';
-            ctx.shadowBlur = 16;
+            ctx.shadowBlur = 16 * canvasHeroScale;
             ctx.stroke();
             ctx.restore();
 
@@ -335,18 +363,18 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
             ctx.save();
             ctx.beginPath();
             ctx.ellipse(
-              heroX + 18,
-              heroY + 74,
-              26 + p * (62 + tier * 10),
-              8 + p * (18 + tier * 3),
+              heroX + 18 * canvasHeroScale,
+              heroY + 74 * canvasHeroScale,
+              (26 + p * (62 + tier * 10)) * canvasHeroScale,
+              (8 + p * (18 + tier * 3)) * canvasHeroScale,
               0,
               0,
               Math.PI * 2
             );
             ctx.strokeStyle = `rgba(125, 211, 252, ${(1 - p) * 0.85})`;
-            ctx.lineWidth = (3.2 - r * 0.35) * (1 - p * 0.4);
+            ctx.lineWidth = Math.max(1, (3.2 - r * 0.35) * (1 - p * 0.4) * canvasHeroScale);
             ctx.shadowColor = '#0ea5e9';
-            ctx.shadowBlur = 14;
+            ctx.shadowBlur = 14 * canvasHeroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -362,9 +390,9 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
             ctx.beginPath();
             ctx.ellipse(
               enemyX,
-              enemyY + 46,
-              24 + p * (58 + tier * 10),
-              8 + p * (18 + tier * 3),
+              enemyY + 46 * canvasHeroScale,
+              (24 + p * (58 + tier * 10)) * canvasHeroScale,
+              (8 + p * (18 + tier * 3)) * canvasHeroScale,
               0,
               0,
               Math.PI * 2
@@ -373,9 +401,9 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
               r % 2 === 0
                 ? `rgba(249, 115, 22, ${(1 - p) * 0.88})`
                 : `rgba(251, 191, 36, ${(1 - p) * 0.8})`;
-            ctx.lineWidth = (3.2 - r * 0.35) * (1 - p * 0.4);
+            ctx.lineWidth = Math.max(1, (3.2 - r * 0.35) * (1 - p * 0.4) * canvasHeroScale);
             ctx.shadowColor = '#f97316';
-            ctx.shadowBlur = 15;
+            ctx.shadowBlur = 15 * canvasHeroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -391,9 +419,9 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
             ctx.beginPath();
             ctx.ellipse(
               enemyX,
-              enemyY + 46,
-              26 + p * (62 + tier * 11),
-              8 + p * (19 + tier * 3),
+              enemyY + 46 * canvasHeroScale,
+              (26 + p * (62 + tier * 11)) * canvasHeroScale,
+              (8 + p * (19 + tier * 3)) * canvasHeroScale,
               0,
               0,
               Math.PI * 2
@@ -402,9 +430,9 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
               r % 2 === 0
                 ? `rgba(56, 189, 248, ${(1 - p) * 0.9})`
                 : `rgba(254, 240, 138, ${(1 - p) * 0.78})`;
-            ctx.lineWidth = (3.2 - r * 0.35) * (1 - p * 0.4);
+            ctx.lineWidth = Math.max(1, (3.2 - r * 0.35) * (1 - p * 0.4) * canvasHeroScale);
             ctx.shadowColor = '#38bdf8';
-            ctx.shadowBlur = 16;
+            ctx.shadowBlur = 16 * canvasHeroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -430,13 +458,13 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
         ctx.strokeStyle = pt.color;
         ctx.fillStyle = pt.color;
         ctx.shadowColor = pt.color;
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 10 * canvasHeroScale;
 
         if (pt.trail) {
           ctx.beginPath();
           ctx.moveTo(prevX - pt.vx * 1.4, prevY - pt.vy * 1.4);
           ctx.lineTo(pt.x, pt.y);
-          ctx.lineWidth = pt.size * 0.65;
+          ctx.lineWidth = Math.max(0.8, pt.size * 0.65);
           ctx.lineCap = 'round';
           ctx.stroke();
         }
@@ -457,7 +485,7 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
           ctx.lineTo(pt.x + r, pt.y);
           ctx.moveTo(pt.x, pt.y - r);
           ctx.lineTo(pt.x, pt.y + r);
-          ctx.lineWidth = 1.6;
+          ctx.lineWidth = Math.max(0.8, 1.6 * canvasHeroScale);
           ctx.stroke();
         } else {
           ctx.beginPath();
@@ -476,7 +504,7 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
 
     frameId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(frameId);
-  }, [isActiveSkill, skillType, tier, vfxKey]);
+  }, [enemyFrame, heroFrame, isActiveSkill, skillType, tier, vfxKey]);
 
   const fireballFilter =
     tier === 3
@@ -813,15 +841,15 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
                 opacity: 0;
               }
               15% {
-                transform: translate(28px, calc(var(--arc-y, 0px) * 0.25)) scale(1.06);
+                transform: translate(calc(var(--fly-x, 224px) * 0.14), calc(var(--fly-y, 0px) * 0.14 + var(--arc-y, 0px) * 0.35)) scale(1.06);
                 opacity: 1;
               }
               76% {
-                transform: translate(192px, var(--arc-y, 0px)) scale(1.02);
+                transform: translate(calc(var(--fly-x, 224px) * 0.86), calc(var(--fly-y, 0px) * 0.86 + var(--arc-y, 0px) * 0.3)) scale(1.02);
                 opacity: 1;
               }
               100% {
-                transform: translate(224px, var(--arc-y, 0px)) scale(0.75);
+                transform: translate(var(--fly-x, 224px), var(--fly-y, 0px)) scale(0.75);
                 opacity: 0;
               }
             }
@@ -931,30 +959,52 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
               {triggeredFireballs.map((fbIdx) => {
                 const fb = activeFireballs[fbIdx];
                 if (!fb) return null;
+                const handLeftPct = isHeroScaled
+                  ? Math.max(4, heroFeetXPct + (fb.startLeftPct - 24.8) * heroScale)
+                  : fb.startLeftPct;
+                const handBottomPct = isHeroScaled
+                  ? heroBottomPct + Math.max(4, (fb.startBottomPct - 5) * heroScale)
+                  : fb.startBottomPct;
+                const fbW = Math.round(fb.widthPx * heroScale);
+                const fbH = Math.round(fb.widthPx * 0.42 * heroScale);
+                const fbVec = getHeroToEnemyVectorPx(
+                  handLeftPct,
+                  handBottomPct,
+                  enemyFrame,
+                  containerSize.w,
+                  containerSize.h,
+                  {
+                    elemWidthPx: fbW,
+                    elemHeightPx: fbH,
+                    overshootMult: 1.08,
+                  }
+                );
                 return (
                   <div
                     key={`smurph-fb-${vfxKey}-${fbIdx}`}
                     className="absolute pointer-events-none z-20 overflow-visible"
-                    style={{
-                      left: `${fb.startLeftPct}%`,
-                      bottom: `${fb.startBottomPct}%`,
-                      width: `${fb.widthPx}px`,
-                      height: `${Math.round(fb.widthPx * 0.42)}px`,
-                      transform: `rotate(${fb.angleDeg}deg) scale(${fb.scale})`,
-                    }}
+                    style={
+                      {
+                        left: `${handLeftPct.toFixed(2)}%`,
+                        bottom: `${handBottomPct.toFixed(2)}%`,
+                        width: `${fbW}px`,
+                        height: `${fbH}px`,
+                        '--fly-x': `${fbVec.flyX.toFixed(1)}px`,
+                        '--fly-y': `${fbVec.flyY.toFixed(1)}px`,
+                        '--arc-y': `${Math.round(fb.arcY * heroScale)}px`,
+                        animation: 'smurphFireballFly 0.36s cubic-bezier(0.16,0.92,0.28,1) forwards',
+                      } as React.CSSProperties
+                    }
                   >
                     <img
                       src="/assets/combat/smurph_vfx_fireball.webp"
                       alt="Bola de Fuego Dracónica"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-contain"
-                      style={
-                        {
-                          '--arc-y': `${fb.arcY}px`,
-                          filter: fireballFilter,
-                          animation: 'smurphFireballFly 0.36s cubic-bezier(0.16,0.92,0.28,1) forwards',
-                        } as React.CSSProperties
-                      }
+                      style={{
+                        filter: fireballFilter,
+                        transform: `rotate(${(fbVec.angleDeg + fb.angleDeg * 0.35).toFixed(2)}deg) scale(${fb.scale})`,
+                      }}
                     />
                   </div>
                 );
@@ -972,7 +1022,8 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
                       bottom: `${bm.bottomPct}%`,
                       width: `${bm.sizePx}px`,
                       height: `${Math.round(bm.sizePx * 0.78)}px`,
-                      transform: `rotate(${bm.rotateDeg}deg)`,
+                      ...getHeroScaledImpactStyle(heroFrame, `rotate(${bm.rotateDeg}deg)`),
+                      ...getEnemyDomPositionStyle(enemyFrame, bm.rightPct, bm.bottomPct, 'body'),
                     }}
                   >
                     <img
@@ -991,151 +1042,216 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
           {/* ================================================================= */}
           {/* 2. ALIENTO DE RAYO DRACÓNICO (smurph_aliento_rayo)                */}
           {/* ================================================================= */}
-          {skillType === 'smurph_aliento_rayo' && (
-            <>
-              <div
-                className={`absolute left-[18.5%] pointer-events-none z-20 overflow-visible origin-left ${
-                  tier === 3
-                    ? 'bottom-[34%] w-[72%] h-[118px]'
-                    : tier === 2
-                    ? 'bottom-[36%] w-[71%] h-[102px]'
-                    : 'bottom-[37%] w-[70%] h-[88px]'
-                }`}
-                style={{
-                  animation: 'smurphLightningBeamBlast 0.72s cubic-bezier(0.16,1,0.3,1) forwards',
-                }}
-              >
-                <img
-                  src="/assets/combat/smurph_vfx_rayo.webp"
-                  alt="Aliento de Rayo Dracónico"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-fill"
-                  style={{ filter: lightningFilter }}
-                />
-                <img
-                  src="/assets/combat/smurph_vfx_rayo.webp"
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  className="absolute inset-0 w-full h-full object-fill pointer-events-none"
+          {skillType === 'smurph_aliento_rayo' && (() => {
+            const beamLeftPct = isHeroScaled
+              ? Math.max(4, heroFeetXPct + (18.5 - 24.8) * heroScale)
+              : 18.5;
+            const baseBeamBottom = tier === 3 ? 34 : tier === 2 ? 36 : 37;
+            const beamBottomPct = isHeroScaled
+              ? heroBottomPct + Math.max(4, (baseBeamBottom - 5) * heroScale)
+              : baseBeamBottom;
+            const baseHeightPx = tier === 3 ? 118 : tier === 2 ? 102 : 88;
+            const beamHeightPx = Math.round(baseHeightPx * heroScale);
+            const beamVec = getHeroToEnemyVectorPx(
+              beamLeftPct,
+              beamBottomPct,
+              enemyFrame,
+              containerSize.w,
+              containerSize.h,
+              {
+                elemHeightPx: beamHeightPx,
+                anchorOrigin: 'left-center',
+              }
+            );
+            const beamWidthPx = Math.max(110, Math.round(beamVec.distancePx + 36 * heroScale));
+            const impactRightPct = tier === 3 ? 4 : tier === 2 ? 5 : 6;
+            const impactBottomPct = tier === 3 ? 21 : tier === 2 ? 23 : 25;
+            return (
+              <>
+                <div
+                  className="absolute pointer-events-none z-20 overflow-visible origin-left"
                   style={{
-                    mixBlendMode: 'screen',
-                    filter: 'url(#smurph-volt-sweep-shader)',
-                    WebkitMaskImage:
-                      'linear-gradient(105deg, transparent 0%, rgba(0,0,0,0.95) 35%, rgba(0,0,0,1) 52%, transparent 78%)',
-                    maskImage:
-                      'linear-gradient(105deg, transparent 0%, rgba(0,0,0,0.95) 35%, rgba(0,0,0,1) 52%, transparent 78%)',
-                    WebkitMaskSize: '230% 100%',
-                    maskSize: '230% 100%',
-                    WebkitMaskRepeat: 'no-repeat',
-                    maskRepeat: 'no-repeat',
-                    animation: 'smurphVoltBeamSweep 0.62s ease-out forwards',
+                    left: `${beamLeftPct.toFixed(2)}%`,
+                    bottom: `${beamBottomPct.toFixed(2)}%`,
+                    width: `${beamWidthPx}px`,
+                    height: `${beamHeightPx}px`,
+                    transform: `rotate(${beamVec.angleDeg.toFixed(2)}deg)`,
                   }}
-                />
-              </div>
-
-              {/* Estallido voltaico en el impacto del enemigo */}
-              <div
-                className={`absolute flex items-center justify-center pointer-events-none z-20 overflow-visible ${
-                  tier === 3
-                    ? 'right-[4%] bottom-[21%] w-[166px] h-[166px]'
-                    : tier === 2
-                    ? 'right-[5%] bottom-[23%] w-[144px] h-[144px]'
-                    : 'right-[6%] bottom-[25%] w-[124px] h-[124px]'
-                }`}
-              >
-                <img
-                  src="/assets/combat/smurph_vfx_impacto.webp"
-                  alt="Descarga Voltaica"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-contain animate-[smurphSeismicImpactPop_0.54s_cubic-bezier(0.16,1,0.3,1)_forwards]"
-                  style={{ filter: lightningFilter }}
-                />
-              </div>
-
-              {triggeredZaps.map((zpIdx) => {
-                const zp = activeZaps[zpIdx];
-                if (!zp) return null;
-                return (
+                >
                   <div
-                    key={`smurph-zap-${vfxKey}-${zpIdx}`}
-                    className="absolute flex items-center justify-center pointer-events-none z-20 overflow-visible"
+                    className="relative w-full h-full overflow-visible origin-left"
                     style={{
-                      right: `${zp.rightPct}%`,
-                      bottom: `${zp.bottomPct}%`,
-                      width: `${zp.widthPx}px`,
-                      height: `${Math.round(zp.widthPx * 0.56)}px`,
-                      transform: `rotate(${zp.rotateDeg}deg)`,
+                      animation: 'smurphLightningBeamBlast 0.72s cubic-bezier(0.16,1,0.3,1) forwards',
                     }}
                   >
                     <img
-                      src="/assets/combat/giovani_vfx_zap.webp"
-                      alt="ZAP!"
+                      src="/assets/combat/smurph_vfx_rayo.webp"
+                      alt="Aliento de Rayo Dracónico"
                       referrerPolicy="no-referrer"
-                      className="w-full h-full object-contain animate-[smurphComicPop_0.46s_cubic-bezier(0.22,1.28,0.36,1)_forwards]"
-                      style={{ filter: 'url(#smurph-zap-shader)' }}
+                      className="w-full h-full object-fill"
+                      style={{ filter: lightningFilter }}
+                    />
+                    <img
+                      src="/assets/combat/smurph_vfx_rayo.webp"
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="absolute inset-0 w-full h-full object-fill pointer-events-none"
+                      style={{
+                        mixBlendMode: 'screen',
+                        filter: 'url(#smurph-volt-sweep-shader)',
+                        WebkitMaskImage:
+                          'linear-gradient(105deg, transparent 0%, rgba(0,0,0,0.95) 35%, rgba(0,0,0,1) 52%, transparent 78%)',
+                        maskImage:
+                          'linear-gradient(105deg, transparent 0%, rgba(0,0,0,0.95) 35%, rgba(0,0,0,1) 52%, transparent 78%)',
+                        WebkitMaskSize: '230% 100%',
+                        maskSize: '230% 100%',
+                        WebkitMaskRepeat: 'no-repeat',
+                        maskRepeat: 'no-repeat',
+                        animation: 'smurphVoltBeamSweep 0.62s ease-out forwards',
+                      }}
                     />
                   </div>
-                );
-              })}
-            </>
-          )}
+                </div>
+
+                {/* Estallido voltaico en el impacto del enemigo */}
+                <div
+                  className={`absolute flex items-center justify-center pointer-events-none z-20 overflow-visible ${
+                    tier === 3
+                      ? 'w-[166px] h-[166px]'
+                      : tier === 2
+                      ? 'w-[144px] h-[144px]'
+                      : 'w-[124px] h-[124px]'
+                  }`}
+                  style={{
+                    ...impactScaleStyle,
+                    ...getEnemyDomPositionStyle(enemyFrame, impactRightPct, impactBottomPct, 'body'),
+                  }}
+                >
+                  <img
+                    src="/assets/combat/smurph_vfx_impacto.webp"
+                    alt="Descarga Voltaica"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-contain animate-[smurphSeismicImpactPop_0.54s_cubic-bezier(0.16,1,0.3,1)_forwards]"
+                    style={{ filter: lightningFilter }}
+                  />
+                </div>
+
+                {triggeredZaps.map((zpIdx) => {
+                  const zp = activeZaps[zpIdx];
+                  if (!zp) return null;
+                  return (
+                    <div
+                      key={`smurph-zap-${vfxKey}-${zpIdx}`}
+                      className="absolute flex items-center justify-center pointer-events-none z-20 overflow-visible"
+                      style={{
+                        right: `${zp.rightPct}%`,
+                        bottom: `${zp.bottomPct}%`,
+                        width: `${zp.widthPx}px`,
+                        height: `${Math.round(zp.widthPx * 0.56)}px`,
+                        ...getHeroScaledImpactStyle(heroFrame, `rotate(${zp.rotateDeg}deg)`),
+                        ...getEnemyDomPositionStyle(enemyFrame, zp.rightPct, zp.bottomPct, 'head'),
+                      }}
+                    >
+                      <img
+                        src="/assets/combat/giovani_vfx_zap.webp"
+                        alt="ZAP!"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-contain animate-[smurphComicPop_0.46s_cubic-bezier(0.22,1.28,0.36,1)_forwards]"
+                        style={{ filter: 'url(#smurph-zap-shader)' }}
+                      />
+                    </div>
+                  );
+                })}
+              </>
+            );
+          })()}
 
           {/* ================================================================= */}
           {/* 3. ATERRIZAJE HEROICO: IMPACTO SÍSMICO (smurph_landing_impact)    */}
           {/* ================================================================= */}
-          {skillType === 'smurph_landing_impact' && (
-            <>
-              {/* Onda sísmica bajo Smurph al estrellar el puño */}
-              <div
-                className={`absolute left-[11%] bottom-[11%] pointer-events-none z-15 flex items-center justify-center ${
-                  tier === 3 ? 'w-[186px] h-[112px]' : 'w-[162px] h-[98px]'
-                }`}
-              >
-                <img
-                  src="/assets/combat/smurph_vfx_impacto.webp"
-                  alt="Impacto Sísmico"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-contain animate-[smurphSeismicImpactPop_0.6s_cubic-bezier(0.16,1,0.3,1)_forwards]"
-                  style={{ filter: 'url(#smurph-impact-shader)', transform: 'scaleY(0.62)' }}
-                />
-              </div>
+          {skillType === 'smurph_landing_impact' && (() => {
+            const fistLeftPct = isHeroScaled
+              ? Math.max(2, heroFeetXPct + (11 - 24.8) * heroScale)
+              : 11;
+            const fistBottomPct = isHeroScaled
+              ? heroBottomPct + (11 - 5) * heroScale
+              : 11;
+            const fistWidthPx = Math.round((tier === 3 ? 186 : 162) * heroScale);
+            const fistHeightPx = Math.round((tier === 3 ? 112 : 98) * heroScale);
+            return (
+              <>
+                {/* Onda sísmica bajo Smurph al estrellar el puño */}
+                <div
+                  className="absolute pointer-events-none z-15 flex items-center justify-center"
+                  style={{
+                    left: `${fistLeftPct.toFixed(2)}%`,
+                    bottom: `${fistBottomPct.toFixed(2)}%`,
+                    width: `${fistWidthPx}px`,
+                    height: `${fistHeightPx}px`,
+                  }}
+                >
+                  <img
+                    src="/assets/combat/smurph_vfx_impacto.webp"
+                    alt="Impacto Sísmico"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-contain animate-[smurphSeismicImpactPop_0.6s_cubic-bezier(0.16,1,0.3,1)_forwards]"
+                    style={{ filter: 'url(#smurph-impact-shader)', transform: 'scaleY(0.62)' }}
+                  />
+                </div>
 
-              {/* Explosión eléctrica sobre el enemigo */}
-              <div
-                className={`absolute flex items-center justify-center pointer-events-none z-20 overflow-visible ${
-                  tier === 3
-                    ? 'right-[3.5%] bottom-[19%] w-[196px] h-[196px]'
-                    : tier === 2
-                    ? 'right-[4.5%] bottom-[21%] w-[176px] h-[176px]'
-                    : 'right-[5.5%] bottom-[23%] w-[154px] h-[154px]'
-                }`}
-              >
-                <img
-                  src="/assets/combat/smurph_vfx_impacto.webp"
-                  alt="Colapso Dracónico"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-contain animate-[smurphSeismicImpactPop_0.62s_cubic-bezier(0.16,1,0.3,1)_forwards]"
-                  style={{ filter: 'url(#smurph-impact-shader)' }}
-                />
-              </div>
+                {/* Explosión eléctrica sobre el enemigo */}
+                <div
+                  className={`absolute flex items-center justify-center pointer-events-none z-20 overflow-visible ${
+                    tier === 3
+                      ? 'w-[196px] h-[196px]'
+                      : tier === 2
+                      ? 'w-[176px] h-[176px]'
+                      : 'w-[154px] h-[154px]'
+                  }`}
+                  style={{
+                    ...impactScaleStyle,
+                    ...getEnemyDomPositionStyle(
+                      enemyFrame,
+                      tier === 3 ? 3.5 : tier === 2 ? 4.5 : 5.5,
+                      tier === 3 ? 19 : tier === 2 ? 21 : 23,
+                      'body'
+                    ),
+                  }}
+                >
+                  <img
+                    src="/assets/combat/smurph_vfx_impacto.webp"
+                    alt="Colapso Dracónico"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-contain animate-[smurphSeismicImpactPop_0.62s_cubic-bezier(0.16,1,0.3,1)_forwards]"
+                    style={{ filter: 'url(#smurph-impact-shader)' }}
+                  />
+                </div>
 
-              <div
-                className={`absolute flex items-center justify-center pointer-events-none z-20 overflow-visible ${
-                  tier === 3
-                    ? 'right-[4.5%] bottom-[47%] w-[144px] h-[108px]'
-                    : 'right-[6%] bottom-[48%] w-[124px] h-[94px]'
-                }`}
-              >
-                <img
-                  src="/assets/combat/prometeo_vfx_boom.webp"
-                  alt="BOOM!"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-contain animate-[smurphComicPop_0.54s_cubic-bezier(0.22,1.28,0.36,1)_forwards]"
-                  style={{ filter: 'url(#smurph-cyan-boom-shader)' }}
-                />
-              </div>
-            </>
-          )}
+                <div
+                  className={`absolute flex items-center justify-center pointer-events-none z-20 overflow-visible ${
+                    tier === 3 ? 'w-[144px] h-[108px]' : 'w-[124px] h-[94px]'
+                  }`}
+                  style={{
+                    ...impactScaleStyle,
+                    ...getEnemyDomPositionStyle(
+                      enemyFrame,
+                      tier === 3 ? 4.5 : 6,
+                      tier === 3 ? 47 : 48,
+                      'head'
+                    ),
+                  }}
+                >
+                  <img
+                    src="/assets/combat/prometeo_vfx_boom.webp"
+                    alt="BOOM!"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-contain animate-[smurphComicPop_0.54s_cubic-bezier(0.22,1.28,0.36,1)_forwards]"
+                    style={{ filter: 'url(#smurph-cyan-boom-shader)' }}
+                  />
+                </div>
+              </>
+            );
+          })()}
         </div>
       )}
     </>

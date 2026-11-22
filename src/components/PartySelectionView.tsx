@@ -250,19 +250,20 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose 
     : currentSlots.some((id) => id !== null);
 
   return (
-    <div className="relative w-full h-full flex flex-col select-none overflow-hidden bg-[#1c0803]">
-      {/* Authentic Carved Wood Background */}
+    <div className="relative w-full h-full flex flex-col select-none overflow-hidden bg-[#1a0a04]">
+      {/* Cozy Expedition War-Table & Lanterns Backdrop */}
       <img
-        src="/assets/items/recurso_8_4x.webp"
+        src="/assets/items/party_selection_bg.webp"
         alt=""
+        referrerPolicy="no-referrer"
         className="absolute inset-0 w-full h-full object-fill pointer-events-none z-0"
       />
 
       {/* 1. TOP PARTY PRESETS BAR OR SOLO CHAMPION HEADER */}
       {isSingleHeroMission ? (
-        <div className="relative z-10 w-full bg-[#0a0302] border-b-2 border-[#2b0d04] py-2 px-4 flex items-center justify-between gap-2 shrink-0 shadow-md">
+        <div className="relative z-10 w-full bg-gradient-to-b from-[#120703]/90 via-[#120703]/70 to-transparent py-2 px-5 flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
-            <p className="text-xs font-serif font-black text-amber-200 tracking-wide truncate">
+            <p className="text-xs font-serif font-black text-amber-200 tracking-wide truncate drop-shadow">
               {isDoorBreachMission
                 ? 'Forzar la Puerta · Elige 1 Héroe'
                 : 'Concurso de Ultrak · Elige 1 Héroe'}
@@ -273,10 +274,11 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose 
                 : 'Cuanta más Suerte tenga, más grande y pausada será la zona verde'}
             </p>
           </div>
-          <div className="flex items-center gap-1 shrink-0 bg-[#241006] border border-amber-700/60 rounded-lg px-2 py-1">
+          <div className="flex items-center gap-1 shrink-0 bg-[#1a0b05]/90 border border-amber-700/60 rounded-lg px-2 py-1">
             <img
               src="/assets/heropage/stat_suerte.webp"
               alt=""
+              referrerPolicy="no-referrer"
               className="w-3.5 h-3.5 object-contain"
             />
             <span className="text-[10px] font-black text-amber-300 font-mono tabular-nums">
@@ -285,8 +287,8 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose 
           </div>
         </div>
       ) : (
-        <div className="relative z-10 w-full bg-[#0a0302] border-b-2 border-[#2b0d04] py-1.5 px-4 flex flex-col items-center justify-center gap-1 shrink-0 shadow-md">
-          <div className="flex items-center justify-center gap-3 sm:gap-4">
+        <div className="relative z-10 w-full pt-2 pb-1 px-16 flex flex-col items-center justify-center gap-1 shrink-0">
+          <div className="flex items-center justify-center gap-1.5 max-w-[190px] mx-auto">
             {[0, 1, 2, 3, 4].map((idx) => {
               const isCurrent = activePreset === idx;
               return (
@@ -294,20 +296,38 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose 
                   key={idx}
                   type="button"
                   onClick={() => handleSelectPreset(idx)}
-                  className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center cursor-pointer transition-all duration-150 active:scale-95 ${
+                  className={`relative w-8 h-8 flex items-center justify-center cursor-pointer transition-transform duration-150 active:scale-95 ${
                     isCurrent
-                      ? 'bg-[#3d1607] border-2 border-[#f59e0b] shadow-[0_0_10px_rgba(245,158,11,0.7)] ring-1 ring-amber-300 text-amber-100 font-black text-sm sm:text-base font-serif scale-105'
-                      : 'bg-[#180703] border-2 border-[#6d2a0e] text-stone-300 hover:text-white hover:border-amber-600 font-bold text-sm sm:text-base font-serif opacity-85 hover:opacity-100'
+                      ? 'scale-110 drop-shadow-[0_2px_6px_rgba(245,158,11,0.55)]'
+                      : 'opacity-90 hover:opacity-100 hover:scale-105 drop-shadow-[0_2px_4px_rgba(0,0,0,0.75)]'
                   }`}
                   title={`Equipo ${idx + 1}`}
                 >
-                  <span className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">{idx + 1}</span>
+                  <img
+                    src={
+                      isCurrent
+                        ? '/assets/items/party_preset_seal_active.webp'
+                        : '/assets/items/party_preset_seal.webp'
+                    }
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    className="absolute inset-0 w-full h-full object-contain pointer-events-none"
+                  />
+                  <span
+                    className={`relative z-10 font-serif tabular-nums text-xs sm:text-sm leading-none ${
+                      isCurrent
+                        ? 'text-[#2a1106] font-black drop-shadow-[0_1px_0_rgba(255,235,180,0.65)]'
+                        : 'text-amber-100/90 font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]'
+                    }`}
+                  >
+                    {idx + 1}
+                  </span>
                 </button>
               );
             })}
           </div>
           {isTome2Mission && (
-            <p className="text-[10px] font-bold tracking-wide text-amber-300/95 text-center leading-tight">
+            <p className="text-[10px] font-bold tracking-wide text-amber-300/95 text-center leading-tight drop-shadow">
               Tomo II · Alba Dorada (nombre provisional)
             </p>
           )}
@@ -316,16 +336,30 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose 
 
       {/* 2. TOP SECTION: SOLO CHAMPION SLOT OR 2x2 PARTY SLOTS */}
       {isSingleHeroMission ? (
-        <div className="relative z-10 mx-3 mt-2 mb-1.5 shrink-0">
-          <div className="w-full rounded-[22px] border-[3.5px] border-[#7a320f] bg-[#220c04]/95 p-3 shadow-[inset_0_0_16px_rgba(0,0,0,0.85),0_8px_20px_rgba(0,0,0,0.7)]">
+        <div className="relative z-10 mx-4 mt-1 mb-1.5 shrink-0">
+          <div className="relative w-full rounded-2xl overflow-hidden p-3 bg-[#150804]/85 border-2 border-[#7a320f] shadow-[0_8px_20px_rgba(0,0,0,0.75)]">
             {selectedSoloCanonical ? (
               <div className="flex items-center gap-3">
-                <div className="relative w-24 h-28 rounded-xl overflow-hidden border-2 border-[#f59e0b] bg-[#180905] shrink-0 shadow-[0_0_14px_rgba(245,158,11,0.45)]">
+                <div className="relative w-24 aspect-[480/653] shrink-0">
+                  <div className="absolute inset-x-[8%] top-[7%] bottom-[17%] bg-[#14262c] overflow-hidden">
+                    <img
+                      src={selectedSoloCanonical.portrait}
+                      alt={selectedSoloCanonical.name}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover object-top select-none pointer-events-none"
+                    />
+                  </div>
                   <img
-                    src={selectedSoloCanonical.portrait}
-                    alt={selectedSoloCanonical.name}
-                    className="w-full h-full object-cover object-top select-none pointer-events-none"
+                    src="/assets/items/party_slot_frame.webp"
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    className="absolute inset-0 w-full h-full object-fill pointer-events-none z-10"
                   />
+                  <div className="absolute inset-x-[20%] bottom-[5%] h-[11%] flex items-center justify-center z-20 pointer-events-none">
+                    <span className="text-[9px] font-black text-[#2b1206] font-serif truncate">
+                      {selectedSoloCanonical.name}
+                    </span>
+                  </div>
                 </div>
                 <div className="flex-1 min-w-0 space-y-1.5">
                   <div>
@@ -341,10 +375,11 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose 
                   </div>
 
                   <div className="grid grid-cols-2 gap-1.5 pt-0.5">
-                    <div className="rounded-lg bg-[#140602] border border-[#5a240c] px-2 py-1.5 flex items-center gap-1.5">
+                    <div className="rounded-lg bg-[#140602]/90 border border-[#5a240c] px-2 py-1.5 flex items-center gap-1.5">
                       <img
                         src="/assets/heropage/stat_suerte.webp"
                         alt=""
+                        referrerPolicy="no-referrer"
                         className="w-4 h-4 object-contain shrink-0"
                       />
                       <div className="min-w-0">
@@ -356,7 +391,7 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose 
                         </span>
                       </div>
                     </div>
-                    <div className="rounded-lg bg-[#140602] border border-[#5a240c] px-2 py-1.5">
+                    <div className="rounded-lg bg-[#140602]/90 border border-[#5a240c] px-2 py-1.5">
                       <span className="block text-[9px] text-stone-400 uppercase font-bold leading-none">
                         Zona Verde
                       </span>
@@ -381,80 +416,108 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose 
           </div>
         </div>
       ) : (
-        <div className="relative z-10 mx-3 mt-2 mb-1 shrink-0">
-          <div className="w-full rounded-[22px] border-[3.5px] border-[#7a320f] bg-[#220c04]/95 p-2 shadow-[inset_0_0_16px_rgba(0,0,0,0.85),0_8px_20px_rgba(0,0,0,0.7)]">
-            <div className="grid grid-cols-2 gap-2 w-full">
-              {[0, 1, 2, 3].map((slotIdx) => {
-                const heroId = currentSlots[slotIdx];
-                const hero = CANONICAL_HEROES_LIST.find((h) => h.id === heroId);
-                const isSelected = selectedSlotIndex === slotIdx;
+        <div className="relative z-10 mx-6 sm:mx-7 mt-1 mb-1.5 shrink-0">
+          <div className="grid grid-cols-2 gap-2.5 w-full">
+            {[0, 1, 2, 3].map((slotIdx) => {
+              const heroId = currentSlots[slotIdx];
+              const hero = CANONICAL_HEROES_LIST.find((h) => h.id === heroId);
+              const isSelected = selectedSlotIndex === slotIdx;
 
-                return (
+              return (
+                <div
+                  key={slotIdx}
+                  onClick={() => handleSlotClick(slotIdx)}
+                  className={`relative aspect-[480/580] cursor-pointer transition-all duration-150 ${
+                    isSelected
+                      ? 'scale-[1.03] drop-shadow-[0_0_14px_rgba(245,158,11,0.9)]'
+                      : 'hover:scale-[1.015] drop-shadow-[0_6px_10px_rgba(0,0,0,0.75)]'
+                  }`}
+                >
+                  {/* Dark Slate Inner Portrait Window */}
                   <div
-                    key={slotIdx}
-                    onClick={() => handleSlotClick(slotIdx)}
-                    className={`relative aspect-[1/1.22] rounded-xl overflow-hidden border-2 transition-all duration-150 cursor-pointer ${
-                      isSelected
-                        ? 'border-[#f59e0b] ring-2 ring-amber-400 shadow-[0_0_14px_rgba(245,158,11,0.75)] scale-[1.01]'
-                        : 'border-[#54210a] hover:border-[#823b12]'
-                    } ${hero ? 'bg-[#180905]' : 'bg-[#120502]'}`}
+                    className={`absolute inset-x-[7.5%] top-[6.8%] bottom-[16.5%] overflow-hidden ${
+                      isSelected ? 'ring-2 ring-amber-400' : ''
+                    } ${hero ? 'bg-[#14262c]' : 'bg-[#122228]/95'}`}
                   >
                     {hero ? (
-                      <>
-                        {/* Character Portrait cleanly filling the slot */}
-                        <img
-                          src={hero.portrait}
-                          alt={hero.name}
-                          className="w-full h-full object-cover object-top select-none pointer-events-none"
-                        />
-
-                        {/* Remove Button on Top Right */}
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleRemoveHero(slotIdx);
-                          }}
-                          className="absolute top-1.5 right-1.5 z-30 w-5.5 h-5.5 rounded-full bg-black/80 border border-amber-400/90 text-amber-200 hover:bg-red-900 hover:border-red-400 hover:text-white flex items-center justify-center text-[10px] font-black shadow transition-transform active:scale-95 cursor-pointer"
-                          title="Quitar del equipo"
-                        >
-                          <X className="w-3 h-3 stroke-[3]" />
-                        </button>
-
-                        {/* Subtle Hero Nameplate at Bottom */}
-                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent pt-3 pb-1 px-1 text-center pointer-events-none">
-                          <span className="text-[10px] font-black text-amber-200 font-serif tracking-wide drop-shadow truncate block">
-                            {hero.name}
+                      <img
+                        src={hero.portrait}
+                        alt={hero.name}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover object-top select-none pointer-events-none"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center">
+                        <div className="relative w-9 h-9 flex items-center justify-center">
+                          <img
+                            src="/assets/items/party_preset_seal.webp"
+                            alt=""
+                            referrerPolicy="no-referrer"
+                            className="absolute inset-0 w-full h-full object-contain opacity-45 pointer-events-none"
+                          />
+                          <span className="relative z-10 text-amber-200/55 font-serif font-black text-xs select-none">
+                            {slotIdx + 1}
                           </span>
                         </div>
-                      </>
-                    ) : (
-                      /* Empty Dark Slot */
-                      <div className="w-full h-full flex flex-col items-center justify-center">
-                        <div className="w-7 h-7 rounded-full border border-amber-900/30 flex items-center justify-center text-stone-700/60 font-serif font-black text-xs select-none">
-                          {slotIdx + 1}
-                        </div>
                         {isSelected && (
-                          <span className="text-[9px] font-bold text-amber-400 mt-1 animate-pulse tracking-wide">
+                          <span className="text-[9px] font-bold text-amber-300 mt-1 animate-pulse tracking-wide">
                             Elige héroe
                           </span>
                         )}
                       </div>
                     )}
                   </div>
-                );
-              })}
-            </div>
+
+                  {/* Carved Wood & Brass Frame Overlay with Bottom Parchment Nameplate */}
+                  <img
+                    src="/assets/items/party_slot_frame.webp"
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    className="absolute inset-0 w-full h-full object-fill pointer-events-none z-10"
+                  />
+
+                  {/* Remove Button on Top Right inside portrait frame */}
+                  {hero && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemoveHero(slotIdx);
+                      }}
+                      className="absolute top-[9%] right-[10%] z-30 w-5 h-5 rounded-full bg-[#1a0a04]/90 border border-amber-400/90 text-amber-200 hover:bg-red-900 hover:border-red-400 hover:text-white flex items-center justify-center shadow transition-transform active:scale-95 cursor-pointer"
+                      title="Quitar del equipo"
+                    >
+                      <X className="w-2.5 h-2.5 stroke-[3]" />
+                    </button>
+                  )}
+
+                  {/* Hero Name Centered Inside Bottom Parchment Plaque */}
+                  <div className="absolute inset-x-[21%] bottom-[4.8%] h-[11%] flex items-center justify-center z-20 pointer-events-none">
+                    <span className="text-[10px] font-black text-[#2a1106] font-serif tracking-wide truncate leading-none">
+                      {hero ? hero.name : `Ranura ${slotIdx + 1}`}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
 
-      {/* 3. BOTTOM SECTION: 5-COLUMN HERO CARDS GRID IN CARVED WOOD CONTAINER */}
-      <div className="relative z-10 flex-1 min-h-0 mx-3 mb-2 flex flex-col">
-        <div className="w-full h-full rounded-[22px] border-[3.5px] border-[#7a320f] bg-[#220c04]/95 p-2 sm:p-2.5 flex flex-col min-h-0 shadow-[inset_0_0_16px_rgba(0,0,0,0.85),0_8px_20px_rgba(0,0,0,0.7)]">
+      {/* 3. BOTTOM SECTION: 5-COLUMN HERO CARDS GRID IN CARVED WOOD ROSTER PANEL */}
+      <div className="relative z-10 flex-1 min-h-0 mx-5 mb-2 flex flex-col">
+        <div className="relative w-full h-full px-4 py-3.5 flex flex-col min-h-0 drop-shadow-[0_8px_18px_rgba(0,0,0,0.85)]">
+          {/* Carved Wood & Brass-Riveted Tray Frame */}
+          <img
+            src="/assets/items/party_roster_panel.webp"
+            alt=""
+            referrerPolicy="no-referrer"
+            className="absolute inset-0 w-full h-full object-fill pointer-events-none z-0"
+          />
+
           {/* Scrollable Hero Cards Area */}
-          <div className="flex-1 w-full overflow-y-auto no-scrollbar pt-0.5">
-            <div className="grid grid-cols-5 gap-1 sm:gap-1.5 pb-2">
+          <div className="relative z-10 flex-1 w-full overflow-y-auto no-scrollbar pt-0.5">
+            <div className="grid grid-cols-5 gap-1 sm:gap-1.5 pb-1.5">
               {CANONICAL_HEROES_LIST.filter((h) =>
                 isTome2Mission ? albaDoradaSet.has(h.id) : ownedHeroIds.has(h.id)
               ).map((hero) => {
@@ -489,6 +552,7 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose 
                       <img
                         src={hero.portrait}
                         alt={hero.name}
+                        referrerPolicy="no-referrer"
                         className="w-full h-full object-cover object-center"
                       />
                     </div>
@@ -497,6 +561,7 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose 
                     <img
                       src={hero.frame}
                       alt={hero.rarity}
+                      referrerPolicy="no-referrer"
                       className="absolute inset-0 w-full h-full object-contain pointer-events-none z-10"
                     />
 
@@ -504,6 +569,7 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose 
                     <img
                       src={hero.orb}
                       alt={hero.attribute}
+                      referrerPolicy="no-referrer"
                       className="absolute top-0 right-0 w-[30%] h-[30%] object-contain z-20 pointer-events-none drop-shadow"
                     />
 
@@ -513,6 +579,7 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose 
                         <img
                           src="/assets/heropage/stat_suerte.webp"
                           alt=""
+                          referrerPolicy="no-referrer"
                           className="w-2.5 h-2.5 object-contain shrink-0"
                         />
                         <span className="font-mono text-[9px] font-black text-amber-200 leading-none tabular-nums">
@@ -537,14 +604,14 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose 
 
       {/* 4. CONFIRMAR EQUIPO Y ENTRAR A LA MISIÓN ELEGIDA */}
       {pendingMissionLaunch && (
-        <div className="relative z-10 mx-3 mb-2 shrink-0">
+        <div className="relative z-10 mx-4 mb-2 shrink-0">
           <button
             type="button"
             onClick={handleConfirmMission}
             disabled={!hasHeroInParty}
             className={`w-full rounded-xl border-2 py-2.5 font-serif font-black text-sm tracking-wide transition-all duration-150 active:scale-[0.98] ${
               hasHeroInParty
-                ? 'bg-gradient-to-b from-[#f59e0b] to-[#b45309] border-[#fbbf24] text-[#2b0d04] shadow-[0_4px_14px_rgba(245,158,11,0.45)] cursor-pointer hover:from-[#fbbf24] hover:to-[#d97706]'
+                ? 'bg-gradient-to-b from-[#d97706] to-[#92400e] border-[#f59e0b] text-amber-50 shadow-[0_4px_14px_rgba(217,119,6,0.45)] cursor-pointer hover:from-[#f59e0b] hover:to-[#b45309]'
                 : 'bg-[#2b0d04] border-[#6d2a0e] text-stone-500 cursor-not-allowed'
             }`}
           >

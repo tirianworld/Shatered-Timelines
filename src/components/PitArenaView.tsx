@@ -32,6 +32,7 @@ import { RagnavaldrSkillVfxOverlay } from './RagnavaldrSkillVfxOverlay';
 import { RaxxarSkillVfxOverlay } from './RaxxarSkillVfxOverlay';
 import { RoxanneSkillVfxOverlay } from './RoxanneSkillVfxOverlay';
 import { SmurphSkillVfxOverlay } from './SmurphSkillVfxOverlay';
+import { MidasNinaSkillVfxOverlay } from './MidasNinaSkillVfxOverlay';
 
 const PLAYER_ID_KEY = 'cdd_pvp_player_id';
 const RANK_KEY = 'cdd_pvp_rank_v1';
@@ -111,6 +112,7 @@ const PVP_BATTLE_SPRITES = new Set([
   'raxxar',
   'roxanne',
   'smurph',
+  'midas_nina',
 ]);
 
 /** Algunos héroes usan el sprite de combate de otro id, como en la historia. */
@@ -218,6 +220,8 @@ const skillVfxOverlay = (
       return <RagnavaldrSkillVfxOverlay {...props} />;
     case 'raxxar':
       return <RaxxarSkillVfxOverlay {...props} />;
+    case 'midas_nina':
+      return <MidasNinaSkillVfxOverlay {...props} />;
     default:
       return null;
   }

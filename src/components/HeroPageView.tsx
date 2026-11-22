@@ -62,12 +62,14 @@ const HERO_ART: Record<string, string> = {
   smurph_draco: `${A}/arte_smurph_draco.webp`,
   magordito: `${A}/arte_magordito.webp`,
   edacorn: `${A}/arte_edacorn.webp`,
+  midas_nina: `${A}/arte_midas_nina.webp`,
 };
 
 /** Raza de cada héroe (icono + nombre) para el panel PERSONAJE. */
 const HERO_RACE: Record<string, { label: string; icon: string }> = {
   edacorn: { label: 'Aasimar', icon: `${A}/raza_aasimar.webp` },
   pepe_loux: { label: 'Enano', icon: `${A}/raza_enano.webp` },
+  midas_nina: { label: 'Diosa', icon: `${A}/raza_aasimar.webp` },
 };
 const DEFAULT_RACE = { label: 'Humano', icon: `${A}/raza_humano.webp` };
 
@@ -103,6 +105,7 @@ const AWAKEN_KITS: Record<string, [string, string, string]> = {
   prometeo: ['pergamino_oscuro', 'grimorio_piedad', 'sello_caldo_dragon'],
   ragnavaldr: ['pergamino_oscuro', 'grimorio_piedad', 'sello_caldo_dragon'],
   smurph_draco: ['pergamino_oscuro', 'grimorio_culto', 'sello_caldo_dragon'],
+  midas_nina: ['pergamino_divino', 'grimorio_luz_solar', 'sello_caldo_dragon'],
 };
 
 const ATTR_PERGAMINO: Record<string, string> = {

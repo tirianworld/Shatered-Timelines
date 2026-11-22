@@ -1,4 +1,14 @@
-import { resolveEnemyVfxFrame, type EnemyVfxFrame } from '../utils/enemyVfxFrame';
+import {
+  getEnemyDomPositionStyle,
+  resolveEnemyVfxFrame,
+  type EnemyVfxFrame,
+} from '../utils/enemyVfxFrame';
+import {
+  getHeroAuraScaleStyle,
+  getHeroScaledImpactStyle,
+  resolveHeroVfxFrame,
+  type HeroVfxFrame,
+} from '../utils/heroVfxFrame';
 import React, { useEffect, useRef, useState } from 'react';
 
 export interface EdacornSkillVfxOverlayProps {
@@ -7,6 +17,7 @@ export interface EdacornSkillVfxOverlayProps {
   vfxKey?: number;
   isStealthed?: boolean;
   enemyFrame?: EnemyVfxFrame;
+  heroFrame?: HeroVfxFrame;
 }
 
 interface CanvasParticle {
@@ -99,6 +110,7 @@ const ONO_RIPOSTE: readonly OnoPopupSpec[] = [
 
 export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
   enemyFrame,
+  heroFrame,
   skillType,
   tier = 1,
   vfxKey = 0,
@@ -176,9 +188,9 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const heroX = width * 0.255;
-    const heroY = height * 0.62;
+    const { heroX, heroY, heroScale } = resolveHeroVfxFrame(heroFrame, width, height, 0.255, 0.62);
     const { enemyX, enemyY } = resolveEnemyVfxFrame(enemyFrame, width, height);
+    const speedScale = 0.4 + 0.6 * heroScale;
     const countMult = tier === 3 ? 1.55 : tier === 2 ? 1.25 : 1.0;
 
     const particles: CanvasParticle[] = [];
@@ -188,13 +200,13 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
       const count = skillType === 'edacorn_riposte' ? 20 : Math.round(22 * countMult);
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = 2.8 + Math.random() * (4.4 + tier * 0.75);
+        const speed = (2.8 + Math.random() * (4.4 + tier * 0.75)) * speedScale;
         particles.push({
-          x: enemyX - 6 + (Math.random() - 0.5) * 58,
-          y: enemyY + (Math.random() - 0.5) * 74,
+          x: enemyX - 6 * heroScale + (Math.random() - 0.5) * 58 * heroScale,
+          y: enemyY + (Math.random() - 0.5) * 74 * heroScale,
           vx: Math.cos(angle) * speed * 0.85,
           vy: Math.sin(angle) * speed * 0.75,
-          size: 2.1 + Math.random() * 2.8,
+          size: (2.1 + Math.random() * 2.8) * heroScale,
           life: -Math.random() * (tier === 3 ? 22 : 12),
           maxLife: 18 + Math.random() * 14,
           color: palette[i % palette.length],
@@ -207,11 +219,11 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
       const count = Math.round(24 * countMult);
       for (let i = 0; i < count; i++) {
         particles.push({
-          x: heroX + (Math.random() - 0.5) * 84,
-          y: heroY + 62 + (Math.random() - 0.5) * 32,
-          vx: (Math.random() - 0.5) * 0.9,
-          vy: -(1.9 + Math.random() * (2.6 + tier * 0.5)),
-          size: 2.1 + Math.random() * 3.1,
+          x: heroX + (Math.random() - 0.5) * 84 * heroScale,
+          y: heroY + 62 * heroScale + (Math.random() - 0.5) * 32 * heroScale,
+          vx: (Math.random() - 0.5) * 0.9 * heroScale,
+          vy: -(1.9 + Math.random() * (2.6 + tier * 0.5)) * speedScale,
+          size: (2.1 + Math.random() * 3.1) * heroScale,
           life: -Math.random() * 12,
           maxLife: 28 + Math.random() * 16,
           color: emeraldPalette[i % emeraldPalette.length],
@@ -225,11 +237,11 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
       for (let i = 0; i < count; i++) {
         const dir = i % 2 === 0 ? 1 : -1;
         particles.push({
-          x: heroX + (Math.random() - 0.5) * 54,
-          y: heroY + 72 + (Math.random() - 0.5) * 18,
-          vx: dir * (1.2 + Math.random() * 2.4),
-          vy: -(0.7 + Math.random() * (2.1 + tier * 0.45)),
-          size: 2.0 + Math.random() * 3.2,
+          x: heroX + (Math.random() - 0.5) * 54 * heroScale,
+          y: heroY + 72 * heroScale + (Math.random() - 0.5) * 18 * heroScale,
+          vx: dir * (1.2 + Math.random() * 2.4) * speedScale,
+          vy: -(0.7 + Math.random() * (2.1 + tier * 0.45)) * speedScale,
+          size: (2.0 + Math.random() * 3.2) * heroScale,
           life: -Math.random() * 8,
           maxLife: 26 + Math.random() * 18,
           color: stealthPalette[i % stealthPalette.length],
@@ -269,12 +281,12 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
         if (progress < 0.72) {
           const fp = progress / 0.72;
           const flashAlpha = Math.sin(fp * Math.PI) * (0.58 + tier * 0.09);
-          const impactX = enemyX - 8;
-          const impactY = enemyY - 4;
-          const radius = 44 + tier * 14;
+          const impactX = enemyX - 8 * heroScale;
+          const impactY = enemyY - 4 * heroScale;
+          const radius = (44 + tier * 14) * heroScale;
 
           ctx.save();
-          const grad = ctx.createRadialGradient(impactX, impactY, 2, impactX, impactY, radius);
+          const grad = ctx.createRadialGradient(impactX, impactY, 2 * heroScale, impactX, impactY, radius);
           grad.addColorStop(0, `rgba(167, 243, 208, ${flashAlpha})`);
           grad.addColorStop(0.45, `rgba(16, 185, 129, ${flashAlpha * 0.6})`);
           grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
@@ -291,17 +303,17 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
           ctx.beginPath();
           ctx.ellipse(
             enemyX,
-            enemyY + 48,
-            18 + p * (56 + tier * 10),
-            6 + p * (16 + tier * 2.5),
+            enemyY + 48 * heroScale,
+            (18 + p * (56 + tier * 10)) * heroScale,
+            (6 + p * (16 + tier * 2.5)) * heroScale,
             0,
             0,
             Math.PI * 2
           );
           ctx.strokeStyle = `rgba(52, 211, 153, ${(1 - p) * 0.72})`;
-          ctx.lineWidth = 2.5 * (1 - p * 0.45);
+          ctx.lineWidth = Math.max(1, 2.5 * heroScale * (1 - p * 0.45));
           ctx.shadowColor = '#10b981';
-          ctx.shadowBlur = 14;
+          ctx.shadowBlur = 14 * heroScale;
           ctx.stroke();
           ctx.restore();
         }
@@ -316,9 +328,9 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
             ctx.beginPath();
             ctx.ellipse(
               heroX,
-              heroY + 76,
-              24 + p * (56 + tier * 10),
-              7 + p * (16 + tier * 3),
+              heroY + 76 * heroScale,
+              (24 + p * (56 + tier * 10)) * heroScale,
+              (7 + p * (16 + tier * 3)) * heroScale,
               0,
               0,
               Math.PI * 2
@@ -327,9 +339,9 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
               r % 2 === 0
                 ? `rgba(16, 185, 129, ${(1 - p) * 0.82})`
                 : `rgba(167, 243, 208, ${(1 - p) * 0.7})`;
-            ctx.lineWidth = (2.8 - r * 0.35) * (1 - p * 0.4);
+            ctx.lineWidth = Math.max(1, (2.8 - r * 0.35) * heroScale * (1 - p * 0.4));
             ctx.shadowColor = '#10b981';
-            ctx.shadowBlur = 14;
+            ctx.shadowBlur = 14 * heroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -339,9 +351,9 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
         if (progress > 0.06 && progress < 0.86) {
           const p = (progress - 0.06) / 0.8;
           const alpha = Math.sin(p * Math.PI) * (0.62 + tier * 0.1);
-          const rx = 44 + Math.sin(p * Math.PI * 0.8) * (14 + tier * 4);
-          const ry = 66 + Math.sin(p * Math.PI * 0.8) * (18 + tier * 5);
-          const cy = heroY - 6;
+          const rx = (44 + Math.sin(p * Math.PI * 0.8) * (14 + tier * 4)) * heroScale;
+          const ry = (66 + Math.sin(p * Math.PI * 0.8) * (18 + tier * 5)) * heroScale;
+          const cy = heroY - 6 * heroScale;
           ctx.save();
           ctx.beginPath();
           ctx.moveTo(heroX, cy - ry);
@@ -350,9 +362,9 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
           ctx.lineTo(heroX - rx, cy);
           ctx.closePath();
           ctx.strokeStyle = `rgba(52, 211, 153, ${alpha})`;
-          ctx.lineWidth = tier === 3 ? 2.8 : 2.1;
+          ctx.lineWidth = Math.max(1, (tier === 3 ? 2.8 : 2.1) * heroScale);
           ctx.shadowColor = '#10b981';
-          ctx.shadowBlur = 16;
+          ctx.shadowBlur = 16 * heroScale;
           ctx.stroke();
           ctx.restore();
         }
@@ -363,17 +375,17 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
           ctx.beginPath();
           ctx.ellipse(
             heroX,
-            heroY + 76,
-            26 + p * (64 + tier * 10),
-            8 + p * (18 + tier * 3),
+            heroY + 76 * heroScale,
+            (26 + p * (64 + tier * 10)) * heroScale,
+            (8 + p * (18 + tier * 3)) * heroScale,
             0,
             0,
             Math.PI * 2
           );
           ctx.strokeStyle = `rgba(52, 211, 153, ${(1 - p) * 0.72})`;
-          ctx.lineWidth = 2.4 * (1 - p * 0.45);
+          ctx.lineWidth = Math.max(1, 2.4 * heroScale * (1 - p * 0.45));
           ctx.shadowColor = '#10b981';
-          ctx.shadowBlur = 14;
+          ctx.shadowBlur = 14 * heroScale;
           ctx.stroke();
           ctx.restore();
         }
@@ -388,7 +400,7 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
         pt.y += pt.vy;
 
         if (skillType === 'contraataque') {
-          pt.x += Math.sin(pt.life * 0.24) * 0.5;
+          pt.x += Math.sin(pt.life * 0.24) * 0.5 * heroScale;
         } else {
           pt.vx *= 0.94;
           pt.vy *= 0.94;
@@ -402,13 +414,13 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
         ctx.strokeStyle = pt.color;
         ctx.fillStyle = pt.color;
         ctx.shadowColor = pt.color;
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 10 * heroScale;
 
         if (pt.trail) {
           ctx.beginPath();
           ctx.moveTo(prevX - pt.vx * 1.4, prevY - pt.vy * 1.4);
           ctx.lineTo(pt.x, pt.y);
-          ctx.lineWidth = pt.size * 0.65;
+          ctx.lineWidth = Math.max(0.8, pt.size * 0.65);
           ctx.lineCap = 'round';
           ctx.stroke();
         }
@@ -441,7 +453,10 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
 
     frameId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(frameId);
-  }, [isActiveSkill, skillType, tier, vfxKey]);
+  }, [enemyFrame, heroFrame, isActiveSkill, skillType, tier, vfxKey]);
+
+  const impactScaleStyle = getHeroScaledImpactStyle(heroFrame);
+  const auraScaleStyle = getHeroAuraScaleStyle(heroFrame, 205, -1);
 
   const corteShaderFilter =
     tier === 3
@@ -685,7 +700,10 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
               100% { transform: translateX(-4px) scale(0.96); opacity: 0.72; }
             }
           `}</style>
-          <div className="absolute left-[1.5%] bottom-[2%] w-[215px] h-[74px] flex items-end justify-center pointer-events-none">
+          <div
+            className="absolute left-[1.5%] bottom-[2%] w-[215px] h-[74px] flex items-end justify-center pointer-events-none"
+            style={getHeroAuraScaleStyle(heroFrame, 215, -3)}
+          >
             <img
               src="/assets/combat/edacorn_vfx_humo.webp"
               alt=""
@@ -803,7 +821,13 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
           {/* ================================================================= */}
           {isAttackSkill && (
             <>
-              <div className="absolute right-[7.5%] bottom-[22%] w-[188px] h-[165px] flex items-center justify-center pointer-events-none z-15 overflow-visible">
+              <div
+                className="absolute w-[188px] h-[165px] flex items-center justify-center pointer-events-none z-15 overflow-visible"
+                style={{
+                  ...getEnemyDomPositionStyle(enemyFrame, 7.5, 22, 'body'),
+                  ...impactScaleStyle,
+                }}
+              >
                 {triggeredCuts.map((idx) => {
                   const cut = activeCuts[idx];
                   if (!cut) return null;
@@ -857,11 +881,11 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
                     key={`edacorn-ono-${vfxKey}-${idx}`}
                     className="absolute flex items-center justify-center pointer-events-none z-20"
                     style={{
-                      right: `${ono.rightPct}%`,
-                      bottom: `${ono.bottomPct}%`,
+                      ...getEnemyDomPositionStyle(enemyFrame, ono.rightPct, ono.bottomPct, 'head'),
                       width: `${ono.widthPx}px`,
                       height: `${Math.round(ono.widthPx * 0.52)}px`,
                       transform: `rotate(${ono.rotateDeg}deg)`,
+                      ...getHeroScaledImpactStyle(heroFrame, `rotate(${ono.rotateDeg}deg)`),
                     }}
                   >
                     <img
@@ -886,11 +910,11 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
           {/* ================================================================= */}
           {skillType === 'contraataque' && (
             <div
-              className="absolute left-[4.5%] bottom-[4%] w-[205px] h-[290px] pointer-events-none z-0 flex items-end justify-center origin-bottom animate-[edacornCounterAuraBloom_0.96s_cubic-bezier(0.22,1,0.36,1)_forwards]"
-              style={{ mixBlendMode: 'screen' }}
+              className="absolute left-[4.5%] bottom-[4%] w-[205px] h-[290px] pointer-events-none z-0 flex items-end justify-center"
+              style={{ mixBlendMode: 'screen', ...auraScaleStyle }}
             >
               <div
-                className="w-full h-full rounded-full"
+                className="w-full h-full rounded-full origin-bottom animate-[edacornCounterAuraBloom_0.96s_cubic-bezier(0.22,1,0.36,1)_forwards]"
                 style={{
                   background:
                     tier === 3
@@ -908,7 +932,10 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
           {/* ================================================================= */}
           {skillType === 'sigilo' && (
             <>
-              <div className="absolute left-[0.5%] bottom-[1.5%] w-[230px] h-[82px] flex items-end justify-center pointer-events-none z-20">
+              <div
+                className="absolute left-[0.5%] bottom-[1.5%] w-[230px] h-[82px] flex items-end justify-center pointer-events-none z-20"
+                style={getHeroAuraScaleStyle(heroFrame, 230, -3)}
+              >
                 <img
                   src="/assets/combat/edacorn_vfx_humo.webp"
                   alt="Humo de Sigilo"
@@ -917,7 +944,10 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
                   style={{ filter: 'url(#edacorn-smoke-shader)' }}
                 />
               </div>
-              <div className="absolute left-[4%] bottom-[3.5%] w-[195px] h-[68px] flex items-end justify-center pointer-events-none z-15">
+              <div
+                className="absolute left-[4%] bottom-[3.5%] w-[195px] h-[68px] flex items-end justify-center pointer-events-none z-15"
+                style={getHeroAuraScaleStyle(heroFrame, 195, -1.5)}
+              >
                 <img
                   src="/assets/combat/edacorn_vfx_humo.webp"
                   alt=""

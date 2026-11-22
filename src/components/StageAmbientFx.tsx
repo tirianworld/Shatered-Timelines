@@ -23,6 +23,11 @@ export const AMBIENT_BY_BACKGROUND: Record<string, StageAmbientEffect> = {
   '/assets/backgrounds/escaleras_mansion_ferton.webp': 'dust',
   '/assets/backgrounds/coliseo_onirico_bg.webp': 'embers',
   '/assets/backgrounds/sala_tesoro_ignivrax.webp': 'embers',
+  '/assets/backgrounds/sala_caballero_escarcha.webp': 'snow',
+  '/assets/backgrounds/boveda_midas_savana.webp': 'embers',
+  '/assets/backgrounds/boveda_midas_jungla.webp': 'rain',
+  '/assets/backgrounds/boveda_midas_feerico.webp': 'dust',
+  '/assets/backgrounds/boveda_midas_nucleo.webp': 'dust',
   '/assets/aistudio/image_4daa80e0.webp': 'snow',
 };
 

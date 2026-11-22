@@ -1,4 +1,9 @@
-import { resolveEnemyVfxFrame, type EnemyVfxFrame } from '../utils/enemyVfxFrame';
+import {
+  getEnemyDomPositionStyle,
+  resolveEnemyVfxFrame,
+  type EnemyVfxFrame,
+} from '../utils/enemyVfxFrame';
+import { getHeroScaledImpactStyle, resolveHeroVfxFrame, type HeroVfxFrame } from '../utils/heroVfxFrame';
 import React, { useEffect, useRef } from 'react';
 
 export interface MagorditoSkillVfxOverlayProps {
@@ -7,6 +12,7 @@ export interface MagorditoSkillVfxOverlayProps {
   enemySpriteUrl?: string | null;
   vfxKey?: number;
   enemyFrame?: EnemyVfxFrame;
+  heroFrame?: HeroVfxFrame;
 }
 
 interface CanvasParticle {
@@ -24,6 +30,7 @@ interface CanvasParticle {
 
 export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> = ({
   enemyFrame,
+  heroFrame,
   skillType,
   tier = 1,
   enemySpriteUrl,
@@ -69,7 +76,8 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
     if (!ctx) return;
 
     const { enemyX, enemyY } = resolveEnemyVfxFrame(enemyFrame, width, height);
-    const heroHandX = width * 0.25;
+    const { heroX: heroHandX, heroY, heroScale } = resolveHeroVfxFrame(heroFrame, width, height, 0.25, 0.62);
+    const speedScale = 0.4 + 0.6 * heroScale;
     const countMult = tier === 3 ? 1.35 : tier === 2 ? 1.18 : 1.0;
 
     // Signature aquamarine/teal/mint palette preserved across all 3 tiers
@@ -86,13 +94,13 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
       const sparkCount = Math.round(20 * countMult);
       for (let i = 0; i < sparkCount; i++) {
         const angle = -Math.PI + Math.random() * Math.PI * 2;
-        const speed = 2.4 + Math.random() * (4.8 + tier * 0.7);
+        const speed = (2.4 + Math.random() * (4.8 + tier * 0.7)) * speedScale;
         particles.push({
-          x: enemyX + (Math.random() - 0.5) * 40,
-          y: enemyY + (Math.random() - 0.5) * 80,
+          x: enemyX + (Math.random() - 0.5) * 40 * heroScale,
+          y: enemyY + (Math.random() - 0.5) * 80 * heroScale,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 1.2,
-          size: 2 + Math.random() * 3.4,
+          vy: Math.sin(angle) * speed - 1.2 * speedScale,
+          size: (2 + Math.random() * 3.4) * heroScale,
           life: 0,
           maxLife: 22 + Math.random() * 20,
           color: tierPalette[i % tierPalette.length],
@@ -104,13 +112,13 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
       const burstCount = Math.round(18 * countMult);
       for (let i = 0; i < burstCount; i++) {
         const angle = (Math.PI * 2 * i) / burstCount + (Math.random() - 0.5) * 0.22;
-        const speed = 2.8 + Math.random() * (4.5 + tier * 0.7);
+        const speed = (2.8 + Math.random() * (4.5 + tier * 0.7)) * speedScale;
         particles.push({
-          x: enemyX - 4,
-          y: enemyY - 12,
+          x: enemyX - 4 * heroScale,
+          y: enemyY - 12 * heroScale,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
-          size: 2.2 + Math.random() * 3.2,
+          size: (2.2 + Math.random() * 3.2) * heroScale,
           life: 0,
           maxLife: 16 + Math.random() * 16,
           color: tierPalette[i % tierPalette.length],
@@ -122,11 +130,11 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
       const wispCount = Math.round(22 * countMult);
       for (let i = 0; i < wispCount; i++) {
         particles.push({
-          x: enemyX + (Math.random() - 0.5) * 46,
-          y: enemyY + (Math.random() - 0.5) * 84,
+          x: enemyX + (Math.random() - 0.5) * 46 * heroScale,
+          y: enemyY + (Math.random() - 0.5) * 84 * heroScale,
           vx: (heroHandX - enemyX) / (25 + Math.random() * 13),
-          vy: (Math.random() - 0.5) * 2.2,
-          size: 2.8 + Math.random() * (tier === 3 ? 4.8 : 4.2),
+          vy: (Math.random() - 0.5) * 2.2 * heroScale,
+          size: (2.8 + Math.random() * (tier === 3 ? 4.8 : 4.2)) * heroScale,
           life: -Math.random() * 12,
           maxLife: 32 + Math.random() * 18,
           color: i % 3 === 0 ? '#5eead4' : i % 2 === 0 ? '#2dd4bf' : '#34d399',
@@ -199,18 +207,18 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
         const impactWindow = progress > 0.1 && progress < 0.72;
         if (impactWindow) {
           const arcAlpha = Math.sin(((progress - 0.1) / 0.62) * Math.PI) * 0.68;
-          drawLightningBranch(enemyX - 24, 14, enemyX - 6, enemyY + 32, arcAlpha, 2.2);
+          drawLightningBranch(enemyX - 24 * heroScale, Math.max(14, enemyY - 140 * heroScale), enemyX - 6 * heroScale, enemyY + 32 * heroScale, arcAlpha, Math.max(1, 2.2 * heroScale));
           if (tier >= 2) {
-            drawLightningBranch(enemyX + 28, 18, enemyX + 12, enemyY + 28, arcAlpha * 0.85, 2.0);
+            drawLightningBranch(enemyX + 28 * heroScale, Math.max(18, enemyY - 136 * heroScale), enemyX + 12 * heroScale, enemyY + 28 * heroScale, arcAlpha * 0.85, Math.max(1, 2.0 * heroScale));
           }
           if (tier === 3 && Math.random() < 0.55) {
             drawLightningBranch(
               enemyX,
-              enemyY + 18,
-              enemyX + (Math.random() - 0.5) * 95,
-              enemyY + 50,
+              enemyY + 18 * heroScale,
+              enemyX + (Math.random() - 0.5) * 95 * heroScale,
+              enemyY + 50 * heroScale,
               arcAlpha * 0.75,
-              1.8
+              Math.max(1, 1.8 * heroScale)
             );
           }
         }
@@ -220,11 +228,11 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
           const ringAlpha = (1 - ringP) * 0.65;
           ctx.save();
           ctx.beginPath();
-          ctx.ellipse(enemyX, enemyY + 52, 24 + ringP * (66 + tier * 10), 7 + ringP * (18 + tier * 3), 0, 0, Math.PI * 2);
+          ctx.ellipse(enemyX, enemyY + 52 * heroScale, (24 + ringP * (66 + tier * 10)) * heroScale, (7 + ringP * (18 + tier * 3)) * heroScale, 0, 0, Math.PI * 2);
           ctx.strokeStyle = `rgba(94, 234, 212, ${ringAlpha})`;
-          ctx.lineWidth = 2.6 * (1 - ringP * 0.45);
+          ctx.lineWidth = Math.max(1, 2.6 * heroScale * (1 - ringP * 0.45));
           ctx.shadowColor = '#2dd4bf';
-          ctx.shadowBlur = 12;
+          ctx.shadowBlur = 12 * heroScale;
           ctx.stroke();
           ctx.restore();
         }
@@ -234,19 +242,19 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
           const alpha = (1 - p) * 0.72;
           ctx.save();
           ctx.beginPath();
-          ctx.arc(enemyX - 4, enemyY - 10, 14 + p * (48 + tier * 8), 0, Math.PI * 2);
+          ctx.arc(enemyX - 4 * heroScale, enemyY - 10 * heroScale, (14 + p * (48 + tier * 8)) * heroScale, 0, Math.PI * 2);
           ctx.strokeStyle = `rgba(45, 212, 191, ${alpha})`;
-          ctx.lineWidth = (3 + tier * 0.6) * (1 - p * 0.55);
+          ctx.lineWidth = Math.max(1, (3 + tier * 0.6) * heroScale * (1 - p * 0.55));
           ctx.shadowColor = '#2dd4bf';
-          ctx.shadowBlur = 14;
+          ctx.shadowBlur = 14 * heroScale;
           ctx.stroke();
 
           if (tier >= 2 && p > 0.16) {
             const p2 = (p - 0.16) / 0.84;
             ctx.beginPath();
-            ctx.arc(enemyX - 4, enemyY - 10, 10 + p2 * 40, 0, Math.PI * 2);
+            ctx.arc(enemyX - 4 * heroScale, enemyY - 10 * heroScale, (10 + p2 * 40) * heroScale, 0, Math.PI * 2);
             ctx.strokeStyle = `rgba(153, 246, 228, ${(1 - p2) * 0.65})`;
-            ctx.lineWidth = 2.0;
+            ctx.lineWidth = Math.max(1, 2.0 * heroScale);
             ctx.stroke();
           }
           ctx.restore();
@@ -257,21 +265,23 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
           const alpha = Math.sin(p * Math.PI) * (0.45 + tier * 0.1);
           const streamCount = tier === 3 ? 5 : tier === 2 ? 4 : 3;
           for (let r = 0; r < streamCount; r++) {
-            const waveX = enemyX + (heroHandX - enemyX) * ((p * 1.15 + r * (1 / streamCount)) % 1);
+            const waveFrac = (p * 1.15 + r * (1 / streamCount)) % 1;
+            const waveX = enemyX + (heroHandX - enemyX) * waveFrac;
+            const baseY = enemyY + (heroY - enemyY) * waveFrac;
             const curveY =
-              enemyY -
-              8 +
-              Math.sin((p + r * 0.25) * Math.PI * (tier === 3 ? 4 : 3)) * (15 + tier * 2.5) -
-              r * 7;
+              baseY -
+              8 * heroScale +
+              Math.sin((p + r * 0.25) * Math.PI * (tier === 3 ? 4 : 3)) * (15 + tier * 2.5) * heroScale -
+              r * 7 * heroScale;
             ctx.save();
             ctx.beginPath();
-            ctx.arc(waveX, curveY, 7 + r * 2 + tier * 1.2, 0, Math.PI * 2);
+            ctx.arc(waveX, curveY, (7 + r * 2 + tier * 1.2) * heroScale, 0, Math.PI * 2);
             ctx.fillStyle =
               r % 2 === 0
                 ? `rgba(94, 234, 212, ${alpha * 0.52})`
                 : `rgba(16, 185, 129, ${alpha * 0.48})`;
             ctx.shadowColor = '#10b981';
-            ctx.shadowBlur = 16;
+            ctx.shadowBlur = 16 * heroScale;
             ctx.fill();
             ctx.restore();
           }
@@ -339,7 +349,13 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
 
     frameId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(frameId);
-  }, [isActiveSkill, skillType, tier, vfxKey]);
+  }, [enemyFrame, heroFrame, isActiveSkill, skillType, tier, vfxKey]);
+
+  const heroScale = heroFrame?.scaleMul ?? 1;
+  const isHeroScaled = heroScale < 0.99;
+  const heroFeetXPct = heroFrame?.feetXPct ?? 24.8;
+  const heroBottomPct = heroFrame?.bottomPct ?? 5;
+  const impactScaleStyle = getHeroScaledImpactStyle(heroFrame);
 
   // Balanced SVG shaders (preserve crisp cartoon outlines & colors without oversaturating)
   const rayoShaderFilter =
@@ -573,13 +589,17 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
           {/* ================================================================= */}
           {skillType === 'rayo_necrotico' && (
             <div
-              className={`absolute right-[1.5%] bottom-[17%] flex items-end justify-center pointer-events-none z-10 ${
+              className={`absolute flex items-end justify-center pointer-events-none z-10 ${
                 tier === 3
                   ? 'w-[252px] h-[348px]'
                   : tier === 2
                   ? 'w-[234px] h-[324px]'
                   : 'w-[214px] h-[298px]'
               }`}
+              style={{
+                ...getEnemyDomPositionStyle(enemyFrame, 1.5, 17, 'body'),
+                ...impactScaleStyle,
+              }}
             >
               <div
                 className={`absolute bottom-[8px] rounded-full border-2 animate-[magorditoRayoGroundRingAAA_0.95s_ease-out_forwards] ${
@@ -606,7 +626,13 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
           {/* ================================================================= */}
           {skillType === 'drenar_maldiciones' && enemySpriteUrl && (
             <>
-              <div className="absolute right-[5%] bottom-[21%] w-[145px] h-[195px] flex items-end justify-center pointer-events-none z-10">
+              <div
+                className="absolute w-[145px] h-[195px] flex items-end justify-center pointer-events-none z-10"
+                style={{
+                  ...getEnemyDomPositionStyle(enemyFrame, 5, 21, 'body'),
+                  ...impactScaleStyle,
+                }}
+              >
                 <img
                   src={enemySpriteUrl}
                   alt=""
@@ -615,7 +641,13 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
                   style={{ filter: soulShaderFilter }}
                 />
               </div>
-              <div className="absolute right-[5%] bottom-[21%] w-[145px] h-[195px] flex items-end justify-center pointer-events-none z-10">
+              <div
+                className="absolute w-[145px] h-[195px] flex items-end justify-center pointer-events-none z-10"
+                style={{
+                  ...getEnemyDomPositionStyle(enemyFrame, 5, 21, 'body'),
+                  ...impactScaleStyle,
+                }}
+              >
                 <img
                   src={enemySpriteUrl}
                   alt=""
@@ -627,7 +659,13 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
 
               {tier >= 2 && (
                 <>
-                  <div className="absolute right-[5%] bottom-[21%] w-[145px] h-[195px] flex items-end justify-center pointer-events-none z-10">
+                  <div
+                    className="absolute w-[145px] h-[195px] flex items-end justify-center pointer-events-none z-10"
+                    style={{
+                      ...getEnemyDomPositionStyle(enemyFrame, 5, 21, 'body'),
+                      ...impactScaleStyle,
+                    }}
+                  >
                     <img
                       src={enemySpriteUrl}
                       alt=""
@@ -639,6 +677,16 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
                   <svg
                     viewBox="0 0 100 100"
                     className="absolute left-[15%] bottom-[34%] w-[80px] h-[80px] pointer-events-none z-15 animate-[magorditoSiphonVortexSpin_0.96s_ease-out_forwards]"
+                    style={
+                      isHeroScaled
+                        ? {
+                            left: `calc(${heroFeetXPct.toFixed(2)}% - ${Math.round(40 * heroScale)}px)`,
+                            bottom: `${(heroBottomPct + 29 * heroScale).toFixed(2)}%`,
+                            width: `${Math.round(80 * heroScale)}px`,
+                            height: `${Math.round(80 * heroScale)}px`,
+                          }
+                        : undefined
+                    }
                   >
                     <circle cx="50" cy="50" r="36" fill="none" stroke="#050505" strokeWidth="10" strokeDasharray="24 14" />
                     <circle cx="50" cy="50" r="36" fill="none" stroke={tier === 3 ? '#99f6e4' : '#5eead4'} strokeWidth="5.5" strokeDasharray="24 14" />
@@ -648,7 +696,13 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
               )}
 
               {tier === 3 && (
-                <div className="absolute right-[5%] bottom-[21%] w-[145px] h-[195px] flex items-end justify-center pointer-events-none z-10">
+                <div
+                  className="absolute w-[145px] h-[195px] flex items-end justify-center pointer-events-none z-10"
+                  style={{
+                    ...getEnemyDomPositionStyle(enemyFrame, 5, 21, 'body'),
+                    ...impactScaleStyle,
+                  }}
+                >
                   <img
                     src={enemySpriteUrl}
                     alt=""
@@ -668,13 +722,17 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
           {skillType === 'fortalecer_marioneta' && (
             <>
               <div
-                className={`absolute right-[8.5%] bottom-[26%] flex items-center justify-center pointer-events-none z-10 ${
+                className={`absolute flex items-center justify-center pointer-events-none z-10 ${
                   tier === 3
                     ? 'w-[136px] h-[136px]'
                     : tier === 2
                     ? 'w-[120px] h-[120px]'
                     : 'w-[106px] h-[106px]'
                 }`}
+                style={{
+                  ...getEnemyDomPositionStyle(enemyFrame, 8.5, 26, 'body'),
+                  ...impactScaleStyle,
+                }}
               >
                 <img
                   src={impactSpriteUrl}
@@ -688,11 +746,20 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
               <div
                 className={`absolute flex items-center justify-center pointer-events-none z-15 ${
                   tier === 3
-                    ? 'right-[4.5%] bottom-[51%] w-[172px] h-[120px]'
+                    ? 'w-[172px] h-[120px]'
                     : tier === 2
-                    ? 'right-[5.5%] bottom-[50.5%] w-[144px] h-[100px]'
-                    : 'right-[6.5%] bottom-[50%] w-[118px] h-[82px]'
+                    ? 'w-[144px] h-[100px]'
+                    : 'w-[118px] h-[82px]'
                 }`}
+                style={{
+                  ...getEnemyDomPositionStyle(
+                    enemyFrame,
+                    tier === 3 ? 4.5 : tier === 2 ? 5.5 : 6.5,
+                    tier === 3 ? 51 : tier === 2 ? 50.5 : 50,
+                    'head'
+                  ),
+                  ...impactScaleStyle,
+                }}
               >
                 <img
                   src="/assets/combat/magordito_vfx_bonk.webp"

@@ -31,6 +31,7 @@ export const HERO_BASIC_SFX: Record<string, string> = {
   barled: 'sparkle',
   raxxar: 'airslash',
   smurph: 'roar',
+  midas_nina: 'sparkle',
 };
 
 /** Tono y volumen de la firma sonora de cada personaje. */
@@ -48,6 +49,7 @@ export const HERO_COMBAT_VOICE: Record<string, { rate: number; volume: number }>
   barled: { rate: 1.16, volume: 0.8 }, // feérico: campanilla
   raxxar: { rate: 0.88, volume: 1.15 }, // guardián: acorazado
   smurph: { rate: 0.84, volume: 1.15 }, // dragón: bestial
+  midas_nina: { rate: 1.18, volume: 0.9 }, // diosa niña: cristalina y áurea
 };
 
 /** Sonido concreto de cada ataque (una carta = un efecto distinto). */
@@ -118,6 +120,11 @@ export const SKILL_COMBAT_SFX: Record<string, string> = {
   smurph_aterrizaje_heroico: 'land',
   smurph_bolas_fuego: 'fireball_cast',
   smurph_aliento_rayo: 'beam',
+
+  // Midas Niña — alma áurea
+  midas_toque_dorado: 'bell',
+  midas_polvo_dorado: 'chime',
+  midas_espada_aurea: 'airslash',
 };
 
 /** Ajuste fino por ataque: los golpes gordos bajan el tono y suben el volumen. */
@@ -146,6 +153,9 @@ const SKILL_COMBAT_VOICE: Record<string, { rate?: number; volume?: number }> = {
   rayo_necrotico: { rate: 0.95, volume: 1 },
   chispo_castigo_divino: { rate: 1.02, volume: 1 },
   ragnavaldr_cuchillo_hielo: { rate: 1.04, volume: 0.95 },
+  midas_toque_dorado: { rate: 1.05, volume: 1 },
+  midas_polvo_dorado: { rate: 1.12, volume: 0.92 },
+  midas_espada_aurea: { rate: 1.06, volume: 1 },
 };
 
 /** Algunos héroes tienen variantes con otro id (mismo personaje). */

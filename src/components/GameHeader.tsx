@@ -30,13 +30,14 @@ export const GameHeader: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
 
   return (
     <header className="relative z-30 select-none bg-[#240e06] border-b-2 border-[#3d1405] shadow-xl w-full">
-      {/* Exact 403x65 banner layout matching screenshot */}
-      <div className="relative w-full max-w-[407px] mx-auto aspect-[403/65] overflow-hidden">
-        {/* Authentic banner sprite: wood frame, carved wheel, arrow button, mail button, pill frames & gem/coin icons */}
+      {/* 1366x250 cartoony wood banner layout */}
+      <div className="relative w-full max-w-[407px] mx-auto aspect-[1366/250] overflow-hidden">
+        {/* Cartoony wood banner sprite: wood frame, central wheel, arrow button, mail button, pill frames & gem/coin icons */}
         <img
           src="/assets/items/banner_superior_base.webp"
           alt="Barra Superior"
-          className="w-full h-full object-contain pointer-events-none select-none"
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-fill pointer-events-none select-none"
         />
 
         {/* 1. Left Back Button (Interactive Overlay) */}
@@ -47,17 +48,17 @@ export const GameHeader: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
             if (onBack) onBack();
             else goBack();
           }}
-          className="absolute left-[1.2%] top-[12.3%] w-[11.8%] h-[73.8%] rounded cursor-pointer group transition-transform active:scale-95"
+          className="absolute left-[2.6%] top-[10%] w-[12.8%] h-[80%] rounded-lg cursor-pointer group transition-transform active:scale-95"
           title="Volver"
           aria-label="Volver"
         >
           {/* Subtle highlight sheen on hover */}
-          <div className="w-full h-full rounded opacity-0 group-hover:opacity-100 bg-white/10 transition-opacity" />
+          <div className="w-full h-full rounded-lg opacity-0 group-hover:opacity-100 bg-white/10 transition-opacity" />
         </button>
 
         {/* 2. Top-Left Pill: Player Name */}
         <div
-          className="absolute left-[15.0%] top-[16.5%] w-[25.2%] h-[28.5%] flex items-center justify-center cursor-pointer group"
+          className="absolute left-[17.3%] top-[15.6%] w-[22.5%] h-[30.4%] flex items-center justify-center cursor-pointer group"
           onClick={() => {
             if (!isEditingName) {
               setTempName(playerName);
@@ -82,37 +83,35 @@ export const GameHeader: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
               </button>
             </form>
           ) : (
-            <div className="flex items-center justify-center gap-1 w-full px-1">
-              <span className="relative top-[2px] text-[11px] sm:text-xs font-bold text-white tracking-wide truncate drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
+            <div className="flex items-center justify-center gap-1 w-full px-1.5">
+              <span className="text-[11px] sm:text-xs font-bold text-white tracking-wide truncate leading-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
                 {playerName}
               </span>
-              <Edit3 className="w-2 h-2 text-stone-300 opacity-0 group-hover:opacity-75 transition-opacity" />
+              <Edit3 className="w-2 h-2 text-stone-300 opacity-0 group-hover:opacity-75 transition-opacity shrink-0" />
             </div>
           )}
         </div>
 
-        {/* 3. Bottom-Left Pill: Summon Crystals / Green Gemstone Number */}
-        <div className="absolute left-[20.2%] top-[56.5%] w-[20.0%] h-[28.5%] flex items-center justify-end pr-1.5 pointer-events-none">
-          <span className="relative top-[1px] text-[11px] sm:text-xs font-mono font-bold text-white tracking-tight truncate leading-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
+        {/* 3. Bottom-Left Pill: Summon Crystals / Cyan Crystal Number */}
+        <div className="absolute left-[23.2%] top-[57.2%] w-[16.6%] h-[30.4%] flex items-center justify-end pr-2 pointer-events-none">
+          <span className="text-[11px] sm:text-xs font-mono font-bold text-white tracking-tight truncate leading-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
             {summonCrystals.toLocaleString()}
           </span>
         </div>
 
         {/* 4. Top-Right Pill: Gold Coins Number */}
-        <div className="absolute left-[64.5%] top-[16.5%] w-[19.8%] h-[28.5%] flex items-center justify-end pr-1.5 pointer-events-none">
-          <span className="relative top-[1px] text-[11px] sm:text-xs font-mono font-bold text-white tracking-tight truncate leading-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
+        <div className="absolute left-[66.2%] top-[15.6%] w-[16.8%] h-[30.4%] flex items-center justify-end pr-2 pointer-events-none">
+          <span className="text-[11px] sm:text-xs font-mono font-bold text-white tracking-tight truncate leading-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
             {gold.toLocaleString()}
           </span>
         </div>
 
         {/* 5. Bottom-Right Pill: Astral Shards / Blue Diamond Number */}
-        <div className="absolute left-[64.5%] top-[56.5%] w-[19.8%] h-[28.5%] flex items-center justify-end pr-1.5 pointer-events-none">
-          <span className="relative top-[1px] text-[11px] sm:text-xs font-mono font-bold text-white tracking-tight truncate leading-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
+        <div className="absolute left-[65.7%] top-[57.2%] w-[17.3%] h-[30.8%] flex items-center justify-end pr-2 pointer-events-none">
+          <span className="text-[11px] sm:text-xs font-mono font-bold text-white tracking-tight truncate leading-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
             {astralShards.toLocaleString()}
           </span>
         </div>
-
-
 
         {/* 6. Right Mail Button (Interactive Overlay) */}
         <button
@@ -121,16 +120,16 @@ export const GameHeader: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
             sound.playSFX('click');
             setIsMailboxOpen(true);
           }}
-          className="absolute left-[86.2%] top-[12.3%] w-[11.8%] h-[73.8%] rounded cursor-pointer group transition-transform active:scale-95"
+          className="absolute left-[84.6%] top-[10%] w-[12.8%] h-[80%] rounded-lg cursor-pointer group transition-transform active:scale-95"
           title="Buzón de Mensajes"
           aria-label="Buzón de Mensajes"
         >
           {/* Subtle highlight sheen on hover */}
-          <div className="w-full h-full rounded opacity-0 group-hover:opacity-100 bg-white/10 transition-opacity" />
+          <div className="w-full h-full rounded-lg opacity-0 group-hover:opacity-100 bg-white/10 transition-opacity" />
 
           {/* Unread Mail Bubble */}
           {unreadMailCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-600 border border-white text-[9px] font-black text-white flex items-center justify-center animate-bounce shadow">
+            <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-red-600 border border-white text-[9px] font-black text-white flex items-center justify-center animate-bounce shadow">
               {unreadMailCount}
             </span>
           )}

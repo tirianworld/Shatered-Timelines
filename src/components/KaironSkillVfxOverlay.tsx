@@ -1,4 +1,15 @@
-import { resolveEnemyVfxFrame, type EnemyVfxFrame } from '../utils/enemyVfxFrame';
+import {
+  getEnemyDomPositionStyle,
+  getHeroToEnemyVectorPx,
+  resolveEnemyVfxFrame,
+  useVfxContainerSize,
+  type EnemyVfxFrame,
+} from '../utils/enemyVfxFrame';
+import {
+  resolveHeroVfxFrame,
+  getHeroScaledImpactStyle,
+  type HeroVfxFrame,
+} from '../utils/heroVfxFrame';
 import React, { useEffect, useRef, useState } from 'react';
 
 export interface KaironSkillVfxOverlayProps {
@@ -6,6 +17,7 @@ export interface KaironSkillVfxOverlayProps {
   tier?: 1 | 2 | 3;
   vfxKey?: number;
   enemyFrame?: EnemyVfxFrame;
+  heroFrame?: HeroVfxFrame;
 }
 
 interface CanvasParticle {
@@ -191,12 +203,21 @@ const SLASH_ACERO_T3: readonly ComicPopupSpec[] = [
 
 export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
   enemyFrame,
+  heroFrame,
   skillType,
   tier = 1,
   vfxKey = 0,
 }) => {
+  const { heroScale, feetXPct: heroFeetXPct, heroBottomPct, isHeroScaled } = resolveHeroVfxFrame(
+    heroFrame,
+    407,
+    380,
+    0.255,
+    0.62
+  );
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const containerSize = useVfxContainerSize(containerRef, `${skillType}-${tier}-${vfxKey}`);
   const [triggeredBullets, setTriggeredBullets] = useState<number[]>([]);
   const [triggeredMuzzles, setTriggeredMuzzles] = useState<number[]>([]);
   const [triggeredSlashes, setTriggeredSlashes] = useState<number[]>([]);
@@ -313,10 +334,10 @@ export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const heroX = width * 0.255;
-    const heroY = height * 0.62;
+    const { heroX, heroY, heroScale } = resolveHeroVfxFrame(heroFrame, width, height, 0.255, 0.62);
     const { enemyX, enemyY } = resolveEnemyVfxFrame(enemyFrame, width, height);
     const countMult = tier === 3 ? 1.55 : tier === 2 ? 1.25 : 1.0;
+    const speedScale = 0.4 + 0.6 * heroScale;
 
     const particles: CanvasParticle[] = [];
 
@@ -328,19 +349,19 @@ export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
       const count = Math.round(24 * countMult);
       for (let i = 0; i < count; i++) {
         const angle = (Math.random() - 0.5) * Math.PI * 1.45;
-        const speed = 3.2 + Math.random() * (4.8 + tier * 0.9);
+        const speed = (3.2 + Math.random() * (4.8 + tier * 0.9)) * speedScale;
         particles.push({
-          x: enemyX - 8 + (Math.random() - 0.5) * 44,
-          y: enemyY + (Math.random() - 0.5) * 60,
+          x: enemyX - 8 * heroScale + (Math.random() - 0.5) * 44 * heroScale,
+          y: enemyY + (Math.random() - 0.5) * 60 * heroScale,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed * 0.8 - 0.4,
-          size: 2.0 + Math.random() * 2.7,
+          vy: Math.sin(angle) * speed * 0.8 - 0.4 * speedScale,
+          size: (2.0 + Math.random() * 2.7) * heroScale,
           life: -Math.random() * (tier === 3 ? 18 : 10),
           maxLife: 17 + Math.random() * 13,
           color: palette[i % palette.length],
           trail: true,
           shape: 'spark',
-          gravity: 0.05,
+          gravity: 0.05 * speedScale,
         });
       }
     } else if (skillType === 'kairon_disparo_dual') {
@@ -348,19 +369,19 @@ export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
       const sparkCount = Math.round(26 * countMult);
       for (let i = 0; i < sparkCount; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = 2.6 + Math.random() * (5.2 + tier * 0.9);
+        const speed = (2.6 + Math.random() * (5.2 + tier * 0.9)) * speedScale;
         particles.push({
-          x: enemyX + (Math.random() - 0.5) * 52,
-          y: enemyY + (Math.random() - 0.5) * 56,
+          x: enemyX + (Math.random() - 0.5) * 52 * heroScale,
+          y: enemyY + (Math.random() - 0.5) * 56 * heroScale,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed * 0.84 - 0.6,
-          size: 2.1 + Math.random() * 2.9,
+          vy: Math.sin(angle) * speed * 0.84 - 0.6 * speedScale,
+          size: (2.1 + Math.random() * 2.9) * heroScale,
           life: -Math.random() * (tier === 3 ? 20 : 12),
           maxLife: 18 + Math.random() * 14,
           color: sparkPalette[i % sparkPalette.length],
           trail: true,
           shape: 'spark',
-          gravity: 0.05,
+          gravity: 0.05 * speedScale,
         });
       }
       // Gunpowder smoke puffs around hero barrel & enemy
@@ -368,11 +389,11 @@ export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
       for (let i = 0; i < smokeCount; i++) {
         const atHero = i < Math.floor(smokeCount / 2);
         particles.push({
-          x: (atHero ? heroX + 26 : enemyX) + (Math.random() - 0.5) * 38,
-          y: (atHero ? heroY - 40 : enemyY) + (Math.random() - 0.5) * 32,
-          vx: (atHero ? 1.1 : (Math.random() - 0.5) * 1.4),
-          vy: -(0.8 + Math.random() * 1.5),
-          size: 5 + Math.random() * 6,
+          x: (atHero ? heroX + 26 * heroScale : enemyX) + (Math.random() - 0.5) * 38 * heroScale,
+          y: (atHero ? heroY - 40 * heroScale : enemyY) + (Math.random() - 0.5) * 32 * heroScale,
+          vx: (atHero ? 1.1 : (Math.random() - 0.5) * 1.4) * speedScale,
+          vy: -(0.8 + Math.random() * 1.5) * speedScale,
+          size: (5 + Math.random() * 6) * heroScale,
           life: -Math.random() * 10,
           maxLife: 24 + Math.random() * 14,
           color: '#94a3b8',
@@ -388,19 +409,19 @@ export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
       const count = Math.round(24 * countMult);
       for (let i = 0; i < count; i++) {
         const angle = (Math.random() - 0.5) * Math.PI * 1.7;
-        const speed = 2.8 + Math.random() * (4.6 + tier * 0.9);
+        const speed = (2.8 + Math.random() * (4.6 + tier * 0.9)) * speedScale;
         particles.push({
-          x: enemyX + (Math.random() - 0.5) * 56,
-          y: enemyY + (Math.random() - 0.5) * 64,
+          x: enemyX + (Math.random() - 0.5) * 56 * heroScale,
+          y: enemyY + (Math.random() - 0.5) * 64 * heroScale,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed * 0.82 - 0.4,
-          size: 2.1 + Math.random() * 2.8,
+          vy: Math.sin(angle) * speed * 0.82 - 0.4 * speedScale,
+          size: (2.1 + Math.random() * 2.8) * heroScale,
           life: -Math.random() * (tier === 3 ? 18 : 11),
           maxLife: 18 + Math.random() * 13,
           color: steelPalette[i % steelPalette.length],
           trail: true,
           shape: 'spark',
-          gravity: 0.04,
+          gravity: 0.04 * speedScale,
         });
       }
     }
@@ -421,10 +442,17 @@ export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
         if (progress > 0.06 && progress < 0.84) {
           const fp = (progress - 0.06) / 0.78;
           const flashAlpha = Math.sin(fp * Math.PI) * (0.6 + tier * 0.1);
-          const radius = 44 + tier * 14;
+          const radius = (44 + tier * 14) * heroScale;
 
           ctx.save();
-          const grad = ctx.createRadialGradient(enemyX - 6, enemyY - 4, 2, enemyX - 6, enemyY - 4, radius);
+          const grad = ctx.createRadialGradient(
+            enemyX - 6 * heroScale,
+            enemyY - 4 * heroScale,
+            2 * heroScale,
+            enemyX - 6 * heroScale,
+            enemyY - 4 * heroScale,
+            radius
+          );
           grad.addColorStop(0, `rgba(254, 249, 195, ${flashAlpha})`);
           grad.addColorStop(
             0.45,
@@ -435,7 +463,7 @@ export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
           grad.addColorStop(1, 'rgba(234, 88, 12, 0)');
           ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.arc(enemyX - 6, enemyY - 4, radius, 0, Math.PI * 2);
+          ctx.arc(enemyX - 6 * heroScale, enemyY - 4 * heroScale, radius, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
@@ -446,9 +474,9 @@ export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
           ctx.beginPath();
           ctx.ellipse(
             enemyX,
-            enemyY + 48,
-            18 + p * (60 + tier * 10),
-            6 + p * (17 + tier * 2.5),
+            enemyY + 48 * heroScale,
+            (18 + p * (60 + tier * 10)) * heroScale,
+            (6 + p * (17 + tier * 2.5)) * heroScale,
             0,
             0,
             Math.PI * 2
@@ -457,9 +485,9 @@ export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
             skillType === 'kairon_tiro_doble' && tier === 3
               ? `rgba(125, 211, 252, ${(1 - p) * 0.78})`
               : `rgba(251, 191, 36, ${(1 - p) * 0.78})`;
-          ctx.lineWidth = 2.5 * (1 - p * 0.45);
+          ctx.lineWidth = Math.max(1, 2.5 * (1 - p * 0.45) * heroScale);
           ctx.shadowColor = skillType === 'kairon_tiro_doble' && tier === 3 ? '#38bdf8' : '#f59e0b';
-          ctx.shadowBlur = 14;
+          ctx.shadowBlur = 14 * heroScale;
           ctx.stroke();
           ctx.restore();
         }
@@ -468,10 +496,10 @@ export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
         if (progress > 0.04 && progress < 0.84) {
           const fp = (progress - 0.04) / 0.8;
           const flashAlpha = Math.sin(fp * Math.PI) * (0.56 + tier * 0.1);
-          const radius = 50 + tier * 15;
+          const radius = (50 + tier * 15) * heroScale;
 
           ctx.save();
-          const grad = ctx.createRadialGradient(enemyX, enemyY, 2, enemyX, enemyY, radius);
+          const grad = ctx.createRadialGradient(enemyX, enemyY, 2 * heroScale, enemyX, enemyY, radius);
           grad.addColorStop(0, `rgba(240, 249, 255, ${flashAlpha})`);
           grad.addColorStop(0.48, `rgba(56, 189, 248, ${flashAlpha * 0.68})`);
           grad.addColorStop(1, 'rgba(14, 165, 233, 0)');
@@ -488,9 +516,9 @@ export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
           ctx.beginPath();
           ctx.ellipse(
             enemyX,
-            enemyY + 48,
-            20 + p * (62 + tier * 12),
-            6 + p * (17 + tier * 3),
+            enemyY + 48 * heroScale,
+            (20 + p * (62 + tier * 12)) * heroScale,
+            (6 + p * (17 + tier * 3)) * heroScale,
             0,
             0,
             Math.PI * 2
@@ -499,9 +527,9 @@ export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
             tier === 3
               ? `rgba(253, 224, 71, ${(1 - p) * 0.76})`
               : `rgba(125, 211, 252, ${(1 - p) * 0.76})`;
-          ctx.lineWidth = 2.6 * (1 - p * 0.42);
+          ctx.lineWidth = Math.max(1, 2.6 * (1 - p * 0.42) * heroScale);
           ctx.shadowColor = tier === 3 ? '#fbbf24' : '#38bdf8';
-          ctx.shadowBlur = 14;
+          ctx.shadowBlur = 14 * heroScale;
           ctx.stroke();
           ctx.restore();
         }
@@ -537,13 +565,13 @@ export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
         ctx.strokeStyle = pt.color;
         ctx.fillStyle = pt.color;
         ctx.shadowColor = pt.color;
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 10 * heroScale;
 
         if (pt.trail) {
           ctx.beginPath();
           ctx.moveTo(prevX - pt.vx * 1.45, prevY - pt.vy * 1.45);
           ctx.lineTo(pt.x, pt.y);
-          ctx.lineWidth = pt.size * 0.68;
+          ctx.lineWidth = Math.max(0.8, pt.size * 0.68);
           ctx.lineCap = 'round';
           ctx.stroke();
         }
@@ -568,7 +596,7 @@ export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
 
     frameId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(frameId);
-  }, [isActiveSkill, skillType, tier, vfxKey]);
+  }, [enemyFrame, heroFrame, isActiveSkill, skillType, tier, vfxKey]);
 
   const bulletShaderFilter =
     skillType === 'kairon_tiro_doble' && tier === 3
@@ -833,15 +861,15 @@ export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
                 opacity: 0;
               }
               15% {
-                transform: translate(34px, calc(var(--arc-y, 0px) * 0.25)) scale(1.06);
+                transform: translate(calc(var(--fly-x, 224px) * 0.15), calc(var(--fly-y, 0px) * 0.15)) scale(1.06);
                 opacity: 1;
               }
               74% {
-                transform: translate(188px, var(--arc-y, 0px)) scale(1.0);
+                transform: translate(calc(var(--fly-x, 224px) * 0.86), calc(var(--fly-y, 0px) * 0.86)) scale(1.0);
                 opacity: 1;
               }
               100% {
-                transform: translate(224px, var(--arc-y, 0px)) scale(0.82);
+                transform: translate(var(--fly-x, 224px), var(--fly-y, 0px)) scale(0.82);
                 opacity: 0;
               }
             }
@@ -947,16 +975,31 @@ export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
             triggeredMuzzles.map((idx) => {
               const m = activeMuzzles[idx];
               if (!m) return null;
+              const isEnemyBlast = m.rightPct !== undefined;
+              const muzzleLeftPct =
+                m.leftPct !== undefined
+                  ? isHeroScaled
+                    ? Math.max(4, heroFeetXPct + (m.leftPct - 24.8) * heroScale)
+                    : m.leftPct
+                  : undefined;
+              const muzzleBottomPct =
+                m.leftPct !== undefined && isHeroScaled
+                  ? heroBottomPct + Math.max(3, (m.bottomPct - 5) * heroScale)
+                  : m.bottomPct;
+              const scaledSizePx = Math.round(m.sizePx * heroScale);
               return (
                 <div
                   key={`kairon-muzzle-${vfxKey}-${idx}`}
                   className="absolute pointer-events-none z-20 overflow-visible flex items-center justify-center"
                   style={{
-                    left: m.leftPct !== undefined ? `${m.leftPct}%` : undefined,
-                    right: m.rightPct !== undefined ? `${m.rightPct}%` : undefined,
-                    bottom: `${m.bottomPct}%`,
-                    width: `${m.sizePx}px`,
-                    height: `${m.sizePx}px`,
+                    ...(isEnemyBlast
+                      ? getEnemyDomPositionStyle(enemyFrame, m.rightPct!, m.bottomPct, 'body')
+                      : {
+                          left: muzzleLeftPct !== undefined ? `${muzzleLeftPct.toFixed(2)}%` : undefined,
+                          bottom: `${muzzleBottomPct.toFixed(2)}%`,
+                        }),
+                    width: `${scaledSizePx}px`,
+                    height: `${scaledSizePx}px`,
                   }}
                 >
                   <img
@@ -983,30 +1026,52 @@ export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
             triggeredBullets.map((idx) => {
               const b = activeBullets[idx];
               if (!b) return null;
+              const handLeftPct = isHeroScaled
+                ? Math.max(4, heroFeetXPct + (b.startLeftPct - 24.8) * heroScale)
+                : b.startLeftPct;
+              const handBottomPct = isHeroScaled
+                ? heroBottomPct + Math.max(4, (b.startBottomPct - 5) * heroScale)
+                : b.startBottomPct;
+              const elemW = Math.round(b.widthPx * heroScale);
+              const elemH = Math.round(b.widthPx * 0.28 * heroScale);
+              const vec = getHeroToEnemyVectorPx(
+                handLeftPct,
+                handBottomPct,
+                enemyFrame,
+                containerSize.w,
+                containerSize.h,
+                {
+                  elemWidthPx: elemW,
+                  elemHeightPx: elemH,
+                  arcYPx: b.arcY * heroScale,
+                  overshootMult: 1.12,
+                }
+              );
               return (
                 <div
                   key={`kairon-bullet-${vfxKey}-${idx}`}
                   className="absolute pointer-events-none z-20 overflow-visible"
-                  style={{
-                    left: `${b.startLeftPct}%`,
-                    bottom: `${b.startBottomPct}%`,
-                    width: `${b.widthPx}px`,
-                    height: `${Math.round(b.widthPx * 0.28)}px`,
-                    transform: `rotate(${b.angleDeg}deg) scale(${b.scale})`,
-                  }}
+                  style={
+                    {
+                      left: `${handLeftPct.toFixed(2)}%`,
+                      bottom: `${handBottomPct.toFixed(2)}%`,
+                      width: `${elemW}px`,
+                      height: `${elemH}px`,
+                      '--fly-x': `${vec.flyX.toFixed(1)}px`,
+                      '--fly-y': `${vec.flyY.toFixed(1)}px`,
+                      animation: 'kaironBulletFly 0.38s cubic-bezier(0.16,0.9,0.28,1) forwards',
+                    } as React.CSSProperties
+                  }
                 >
                   <img
                     src="/assets/combat/kairon_vfx_bullet.webp"
                     alt="Proyectil de Revólver"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-contain"
-                    style={
-                      {
-                        '--arc-y': `${b.arcY}px`,
-                        filter: bulletShaderFilter,
-                        animation: 'kaironBulletFly 0.38s cubic-bezier(0.16,0.9,0.28,1) forwards',
-                      } as React.CSSProperties
-                    }
+                    style={{
+                      transform: `rotate(${vec.angleDeg.toFixed(2)}deg) scale(${b.scale})`,
+                      filter: bulletShaderFilter,
+                    }}
                   />
                 </div>
               );
@@ -1026,11 +1091,11 @@ export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
                   key={`kairon-steel-slash-${vfxKey}-${idx}`}
                   className="absolute pointer-events-none z-20 overflow-visible flex items-center justify-center"
                   style={{
-                    right: `${s.rightPct}%`,
-                    bottom: `${s.bottomPct}%`,
+                    ...getEnemyDomPositionStyle(enemyFrame, s.rightPct, s.bottomPct, 'body'),
                     width: `${s.widthPx}px`,
                     height: `${Math.round(s.widthPx * 0.48)}px`,
                     transform: `scale(${flipScaleX}, ${flipScaleY})`,
+                    ...getHeroScaledImpactStyle(heroFrame, `scale(${flipScaleX}, ${flipScaleY})`),
                   }}
                 >
                   <img
@@ -1088,11 +1153,11 @@ export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
                 key={`kairon-popup-${vfxKey}-${idx}`}
                 className="absolute pointer-events-none z-30 overflow-visible"
                 style={{
-                  right: `${p.rightPct}%`,
-                  bottom: `${p.bottomPct}%`,
+                  ...getEnemyDomPositionStyle(enemyFrame, p.rightPct, p.bottomPct, 'head'),
                   width: `${p.widthPx}px`,
                   height: `${Math.round(p.widthPx * 0.6)}px`,
                   transform: `rotate(${p.rotateDeg}deg)`,
+                  ...getHeroScaledImpactStyle(heroFrame, `rotate(${p.rotateDeg}deg)`),
                 }}
               >
                 <img
