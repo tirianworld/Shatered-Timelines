@@ -1,21 +1,344 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useId } from 'react';
+import { createPortal } from 'react-dom';
 import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
-import { X, Zap, Shield, Sparkles, BookOpen, Lock } from 'lucide-react';
+import { Zap, Shield, Sparkles, BookOpen, Lock, Search, X, ArrowUpDown, Scale } from 'lucide-react';
 import { INITIAL_HEROES } from '../data/heroesData';
 import { HeroCleanAura, CleanVFXStatus } from './CleanHeroVisualEffects';
 import { DND_DAMAGE_TYPES_REGISTRY, DndDamageType, DND_DAMAGE_TYPES_LIST } from '../types/dndCombatDamage';
+import { DND_DAMAGE_ICONS } from '../data/dndDamageIcons';
 import { DndDamageCodexModal } from './DndDamageCodexModal';
 import { HeroPageView } from './HeroPageView';
+import { HeroAttribute } from '../types/game';
+import { MONGRAAL_PORTRAIT_URL } from '../data/mongraalCardArt';
+import { getHeroEffectivePortrait } from '../data/heroSkins';
+import { ExclusivePassiveModal } from './ExclusivePassiveModal';
+import { getHeroPassive } from '../data/heroPassives';
+import { SkillInfoModal } from './SkillInfoModal';
+import { safeGetJSON } from '../utils/storage';
 
 type SortOption = 'cc' | 'vida' | 'damage' | 'bond';
+type FilterCategoryTab = 'stats' | 'attributes' | 'religion' | 'name' | 'organization' | 'race';
+type StatSortField = 'default' | 'cc' | 'hp' | 'attack' | 'defense' | 'name';
+
+const HERO_RELIGION_MAP: Record<string, string> = {
+  // Culto a la Piedad (blanco)
+  edacorn: 'Culto a la Piedad',
+  prometeo: 'Culto a la Piedad',
+  ragnavaldr: 'Culto a la Piedad',
+  perseo: 'Culto a la Piedad',
+  mongraal: 'Culto a la Piedad',
+  pepe_loux: 'Culto a la Piedad',
+  // Guerreros de la Luz Solar (rojo)
+  kairon: 'Guerreros de la Luz Solar',
+  midas_nina: 'Guerreros de la Luz Solar',
+  chispo_deez: 'Guerreros de la Luz Solar',
+  kurogame: 'Guerreros de la Luz Solar',
+  arthorius: 'Guerreros de la Luz Solar',
+  sven: 'Guerreros de la Luz Solar',
+  // Seguidores de la Luna Oscura (azul oscuro)
+  roxanne: 'Seguidores de la Luna Oscura',
+  stariax: 'Seguidores de la Luna Oscura',
+  widow: 'Seguidores de la Luna Oscura',
+  magordito: 'Seguidores de la Luna Oscura',
+  giovani: 'Seguidores de la Luna Oscura',
+  alma_fellas: 'Seguidores de la Luna Oscura',
+  // Culto a los Dragones (dorado)
+  arlem_diaz: 'Culto a los Dragones',
+  smurph_draco: 'Culto a los Dragones',
+  wrathion: 'Culto a los Dragones',
+  luminor: 'Culto a los Dragones',
+  borroco: 'Culto a los Dragones',
+  kaladin: 'Culto a los Dragones',
+  whisky: 'Culto a los Dragones',
+  aeliana: 'Culto a los Dragones',
+  onan: 'Culto a los Dragones',
+  // Iglesia de los Tres Sables (verde oscuro)
+  el_baron: 'Iglesia de los Tres Sables',
+  gromock: 'Iglesia de los Tres Sables',
+  raxxar: 'Iglesia de los Tres Sables',
+  barled: 'Iglesia de los Tres Sables',
+};
+
+const RELIGION_ORDER = [
+  'Culto a la Piedad',
+  'Guerreros de la Luz Solar',
+  'Seguidores de la Luna Oscura',
+  'Culto a los Dragones',
+  'Iglesia de los Tres Sables',
+] as const;
+
+const RELIGION_EMBLEM_ICONS: Record<string, string> = {
+  'Culto a la Piedad': '/assets/aistudio/piedad_b78b4911.png',
+  'Guerreros de la Luz Solar': '/assets/aistudio/luz_solar_45eb08e4.png',
+  'Seguidores de la Luna Oscura': '/assets/aistudio/luna_oscura_3c3fc382.png',
+  'Culto a los Dragones': '/assets/aistudio/culto_a_los_dragones_7858c2ba.png',
+  'Iglesia de los Tres Sables': '/assets/aistudio/tres_sables_0bdbdaf0.png',
+};
+
+const RELIGION_FILTER_STYLES: Record<string, string> = {
+  'Culto a la Piedad':
+    'mat-marble border-[#2A1407] text-[#1E1B18] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_0_#160702]',
+  'Guerreros de la Luz Solar':
+    'mat-crimson border-[#2A1407] text-white [text-shadow:0_1px_1px_rgba(0,0,0,0.75)] shadow-[inset_0_1px_0_rgba(254,202,202,0.45),0_2px_0_#160702]',
+  'Seguidores de la Luna Oscura':
+    'mat-midnight border-[#091224] text-white [text-shadow:0_1px_1px_rgba(0,0,0,0.8)] shadow-[inset_0_1px_0_rgba(147,197,253,0.35),0_2px_0_#070D1A]',
+  'Culto a los Dragones':
+    'mat-brass border-[#2A1407] text-[#2B1204] shadow-[inset_0_1px_0_rgba(255,250,220,0.55),0_2px_0_#160702]',
+  'Iglesia de los Tres Sables':
+    'mat-forest border-[#072115] text-white [text-shadow:0_1px_1px_rgba(0,0,0,0.8)] shadow-[inset_0_1px_0_rgba(134,239,172,0.32),0_2px_0_#06180F]',
+};
+
+const HERO_ORGANIZATION_MAP: Record<string, string> = {
+  // Caldo de Dragón
+  kairon: 'Caldo de Dragón',
+  arlem_diaz: 'Caldo de Dragón',
+  roxanne: 'Caldo de Dragón',
+  ragnavaldr: 'Caldo de Dragón',
+  smurph_draco: 'Caldo de Dragón',
+  magordito: 'Caldo de Dragón',
+  // Consejo Omega
+  midas_nina: 'Consejo Omega',
+  alma_fellas: 'Consejo Omega',
+  luminor: 'Consejo Omega',
+  aeliana: 'Consejo Omega',
+  kaladin: 'Consejo Omega',
+  whisky: 'Consejo Omega',
+  // Mercado Negro
+  el_baron: 'Mercado Negro',
+  giovani: 'Mercado Negro',
+  widow: 'Mercado Negro',
+  stariax: 'Mercado Negro',
+  mongraal: 'Mercado Negro',
+  // Expedición de Moonhaven
+  kurogame: 'Expedición de Moonhaven',
+  edacorn: 'Expedición de Moonhaven',
+  barled: 'Expedición de Moonhaven',
+  arthorius: 'Expedición de Moonhaven',
+  sven: 'Expedición de Moonhaven',
+  // El Tribunal
+  chispo_deez: 'El Tribunal',
+  pepe_loux: 'El Tribunal',
+  wrathion: 'El Tribunal',
+  borroco: 'El Tribunal',
+  // Portadores de Marcas
+  prometeo: 'Portadores de Marcas',
+  perseo: 'Portadores de Marcas',
+  raxxar: 'Portadores de Marcas',
+  gromock: 'Portadores de Marcas',
+  onan: 'Portadores de Marcas',
+};
+
+const ORGANIZATION_ORDER = [
+  'Caldo de Dragón',
+  'Consejo Omega',
+  'Mercado Negro',
+  'Expedición de Moonhaven',
+  'El Tribunal',
+  'Portadores de Marcas',
+] as const;
+
+const ORG_EMBLEM_ICONS: Record<string, string> = {
+  'Caldo de Dragón': '/assets/aistudio/cdd_atributo_110d5eae.png',
+  'Consejo Omega': '/assets/aistudio/consejo_omega_deb63eda.png',
+  'Mercado Negro': '/assets/aistudio/mercado_negro_abc03f99.png',
+  'Expedición de Moonhaven': '/assets/aistudio/moonhaven_eeeda3e2.png',
+  'Portadores de Marcas': '/assets/aistudio/portadores_f7cc31f5.png',
+};
+
+const ORG_FILTER_STYLES: Record<string, string> = {
+  'Caldo de Dragón':
+    'mat-aqua border-[#083344] text-white [text-shadow:0_1px_1px_rgba(0,0,0,0.75)] shadow-[inset_0_1px_0_rgba(207,250,254,0.5),0_2px_0_#082F49]',
+  'Consejo Omega':
+    'mat-magenta border-[#3B073E] text-white [text-shadow:0_1px_1px_rgba(0,0,0,0.8)] shadow-[inset_0_1px_0_rgba(253,224,71,0.5),0_2px_0_#2E0230]',
+  'Mercado Negro':
+    'mat-obsidian border-[#09090B] text-[#F1F5F9] [text-shadow:0_1px_1px_rgba(0,0,0,0.85)] shadow-[inset_0_1px_0_rgba(226,232,240,0.35),0_2px_0_#050507]',
+  'Expedición de Moonhaven':
+    'mat-sapphire border-[#102347] text-white [text-shadow:0_1px_1px_rgba(0,0,0,0.75)] shadow-[inset_0_1px_0_rgba(253,224,71,0.45),0_2px_0_#0B1933]',
+  'El Tribunal':
+    'mat-crimson border-[#2A1407] text-white [text-shadow:0_1px_1px_rgba(0,0,0,0.75)] shadow-[inset_0_1px_0_rgba(254,202,202,0.45),0_2px_0_#160702]',
+  'Portadores de Marcas':
+    'mat-jade border-[#042F2E] text-white [text-shadow:0_1px_1px_rgba(0,0,0,0.8)] shadow-[inset_0_1px_0_rgba(94,234,212,0.4),0_2px_0_#021E1D]',
+};
+
+const getHeroReligion = (heroId: string): string => HERO_RELIGION_MAP[heroId] ?? 'Culto a los Dragones';
+const getHeroOrganization = (heroId: string): string => {
+  if (HERO_ORGANIZATION_MAP[heroId]) return HERO_ORGANIZATION_MAP[heroId];
+  const initialHero = INITIAL_HEROES.find((h) => h.id === heroId);
+  return initialHero?.alliance || 'Caldo de Dragón';
+};
+const getHeroRaces = (heroId: string): string[] => {
+  const initialHero = INITIAL_HEROES.find((h) => h.id === heroId);
+  const raw = getHeroPassive(initialHero ?? { id: heroId }).race || 'Humano';
+  return raw
+    .split('/')
+    .map((r) => r.trim())
+    .filter(Boolean);
+};
+const normalizeText = (value: string): string =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+
+const ATTR_ORB_ICONS: Record<string, string> = {
+  Sagrado: '/assets/items/atributo fe.webp',
+  Natural: '/assets/items/atributo natural.webp',
+  Arcano: '/assets/items/atributo arcano.webp',
+  Profano: '/assets/items/atributo OSCURO.webp',
+};
+
+const ATTR_FILTER_ACTIVE_STYLES: Record<string, string> = {
+  ALL: 'mat-brass border-[#2A1407] text-[#2B1204] shadow-[inset_0_1px_0_rgba(255,250,220,0.45),0_2px_0_#160702]',
+  Sagrado: 'mat-sun border-[#2A1407] text-[#2B1204] shadow-[inset_0_1px_0_rgba(254,249,195,0.75),0_2px_0_#160702]',
+  Natural: 'mat-emerald border-[#0B2919] text-white [text-shadow:0_1px_1px_rgba(0,0,0,0.7)] shadow-[inset_0_1px_0_rgba(167,243,208,0.45),0_2px_0_#160702]',
+  Arcano: 'mat-sapphire border-[#102347] text-white [text-shadow:0_1px_1px_rgba(0,0,0,0.7)] shadow-[inset_0_1px_0_rgba(191,219,254,0.45),0_2px_0_#160702]',
+  Profano: 'mat-amethyst border-[#220B45] text-white [text-shadow:0_1px_1px_rgba(0,0,0,0.75)] shadow-[inset_0_1px_0_rgba(221,214,254,0.42),0_2px_0_#160702]',
+};
+
+const RARITY_FILTER_ACTIVE_STYLES: Record<string, string> = {
+  ALL: 'mat-brass border-[#2A1407] text-[#2B1204] shadow-[inset_0_1px_0_rgba(255,250,220,0.55),0_2px_0_#160702]',
+  SSR: 'bg-[linear-gradient(135deg,#22d3ee_0%,#818cf8_38%,#c084fc_68%,#f472b6_100%)] border-[#2A1407] text-white [text-shadow:0_1px_2px_rgba(15,6,32,0.95)] ring-1 ring-inset ring-white/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_2px_0_#160702]',
+  SR: 'mat-brass border-[#2A1407] text-[#2B1204] ring-1 ring-inset ring-[#FEF9C3]/70 shadow-[inset_0_1px_0_rgba(255,250,220,0.65),0_2px_0_#160702]',
+  R: 'bg-[linear-gradient(135deg,#dbe4ee_0%,#94a8bd_52%,#637a91_100%)] border-[#2A1407] text-[#102030] ring-1 ring-inset ring-white/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_2px_0_#160702]',
+};
+
+const HERO_AFFECTION_KEY = 'cdd_hero_affection_v1';
+
+const AFFECTION_REF_IMG = '/assets/aistudio/image_0c6e322d.png';
+
+/** Corazón 100% idéntico al sprite original de image_0c6e322d.png (x:187..231, y:173..217) */
+const AffectionHeartIcon: React.FC<{ filled?: boolean }> = ({ filled = false }) => (
+  <svg
+    viewBox="187 173 45 45"
+    className="w-[37px] h-[37px] shrink-0 select-none pointer-events-none"
+    style={
+      filled
+        ? { filter: 'sepia(1) saturate(6.5) hue-rotate(-38deg) brightness(1.22)' }
+        : undefined
+    }
+    aria-hidden="true"
+  >
+    <image
+      href={AFFECTION_REF_IMG}
+      x="0"
+      y="0"
+      width="360"
+      height="463"
+      preserveAspectRatio="none"
+    />
+  </svg>
+);
+
+const DIVIDER_SLICE_Y = [71, 147, 223, 299, 376];
+
+const ParchmentGrainDefs: React.FC = () => null;
+
+/** Separador de papel rasgado 100% idéntico a la textura de image_0c6e322d.png */
+const TornParchmentDivider: React.FC<{ variant?: number }> = ({ variant = 0 }) => {
+  const uid = useId();
+  const leftClipId = `tornLeft_${uid}`;
+  const rightClipId = `tornRight_${uid}`;
+  const y0 = DIVIDER_SLICE_Y[variant % DIVIDER_SLICE_Y.length];
+
+  return (
+    <svg
+      viewBox="0 0 360 17"
+      preserveAspectRatio="none"
+      className="relative z-10 w-full h-[16px] -my-[3px] shrink-0 block pointer-events-none select-none"
+      aria-hidden="true"
+    >
+      <defs>
+        <clipPath id={leftClipId}>
+          <rect x="0" y="0" width="66" height="17" />
+        </clipPath>
+        <clipPath id={rightClipId}>
+          <rect x="66" y="0" width="294" height="17" />
+        </clipPath>
+      </defs>
+      {/* Mitad derecha real (x=66..360): negro rasgado + pergamino #dbab6c + muescas */}
+      <g clipPath={`url(#${rightClipId})`}>
+        <image
+          href={AFFECTION_REF_IMG}
+          x="0"
+          y={-y0}
+          width="360"
+          height="463"
+          preserveAspectRatio="none"
+        />
+      </g>
+      {/* Mitad izquierda (x=0..66): reflejo continuo desde x=66..132 para unir sin salto */}
+      <g clipPath={`url(#${leftClipId})`}>
+        <image
+          href={AFFECTION_REF_IMG}
+          x="0"
+          y={-y0}
+          width="360"
+          height="463"
+          transform="translate(132, 0) scale(-1, 1)"
+          preserveAspectRatio="none"
+        />
+      </g>
+    </svg>
+  );
+};
+
+const TornEdgeCap: React.FC<{ edge: 'top' | 'bottom' }> = ({ edge }) => {
+  const uid = useId();
+  const leftClipId = `capLeft_${uid}`;
+  const rightClipId = `capRight_${uid}`;
+  // Top cap usa la mitad inferior del divisor 2 (y=154..163); bottom cap usa la mitad superior (y=147..156)
+  const y0 = edge === 'top' ? 154 : 147;
+
+  return (
+    <svg
+      viewBox="0 0 360 10"
+      preserveAspectRatio="none"
+      className={`relative z-10 w-full h-[9px] shrink-0 block pointer-events-none select-none ${
+        edge === 'top' ? '-mb-[3px]' : '-mt-[3px]'
+      }`}
+      aria-hidden="true"
+    >
+      <defs>
+        <clipPath id={leftClipId}>
+          <rect x="0" y="0" width="66" height="10" />
+        </clipPath>
+        <clipPath id={rightClipId}>
+          <rect x="66" y="0" width="294" height="10" />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${rightClipId})`}>
+        <image
+          href={AFFECTION_REF_IMG}
+          x="0"
+          y={-y0}
+          width="360"
+          height="463"
+          preserveAspectRatio="none"
+        />
+      </g>
+      <g clipPath={`url(#${leftClipId})`}>
+        <image
+          href={AFFECTION_REF_IMG}
+          x="0"
+          y={-y0}
+          width="360"
+          height="463"
+          transform="translate(132, 0) scale(-1, 1)"
+          preserveAspectRatio="none"
+        />
+      </g>
+    </svg>
+  );
+};
 
 export interface CanonicalHeroItem {
   id: string;
   name: string;
   title: string;
   rarity: 'UR' | 'SSR' | 'SR' | 'R';
-  attribute: 'Divino' | 'Natural' | 'Profano' | 'Arcano';
+  attribute: HeroAttribute;
   portrait: string;
   frame: string;
   orb: string;
@@ -54,7 +377,7 @@ export const CANONICAL_HEROES_LIST: CanonicalHeroItem[] = [
     name: 'Chispo Deez',
     title: 'Paladín Enano Alado',
     rarity: 'SR',
-    attribute: 'Divino',
+    attribute: 'Sagrado',
     portrait: '/assets/portraits/chispo_deez_icono.webp',
     frame: '/assets/ui/marco_sr.webp',
     orb: '/assets/items/atributo fe.webp',
@@ -70,7 +393,7 @@ export const CANONICAL_HEROES_LIST: CanonicalHeroItem[] = [
     name: 'Kurogame',
     title: 'Guardián Acorazado',
     rarity: 'SR',
-    attribute: 'Divino',
+    attribute: 'Sagrado',
     portrait: '/assets/portraits/kurogame_icono.webp',
     frame: '/assets/ui/marco_sr.webp',
     orb: '/assets/items/atributo fe.webp',
@@ -168,7 +491,7 @@ export const CANONICAL_HEROES_LIST: CanonicalHeroItem[] = [
     name: 'Wrathion',
     title: 'Sombra Dracónica',
     rarity: 'R',
-    attribute: 'Divino',
+    attribute: 'Sagrado',
     portrait: '/assets/portraits/wrathion_icono.webp',
     frame: '/assets/ui/marco_r.webp',
     orb: '/assets/items/atributo fe.webp',
@@ -209,7 +532,7 @@ export const CANONICAL_HEROES_LIST: CanonicalHeroItem[] = [
     attack: 350,
     defense: 180,
     cc: 1410,
-    bio: 'Tiefling Cazador de Sangre (Blood Hunter) y piromante. Empuña una espada de fuego verde; causa 10% de daño adicional contra enemigos sangrantes.',
+    bio: 'Genasi y Tiefling Cazador de Sangre (Blood Hunter) y piromante. Empuña una espada de fuego verde; causa 10% de daño adicional contra enemigos sangrantes.',
   },
 
   // --- ROW 3 (5 heroes - Matching image_582628df.webp) ---
@@ -265,10 +588,10 @@ export const CANONICAL_HEROES_LIST: CanonicalHeroItem[] = [
     id: 'smurph_draco',
     name: 'Smurph Draco',
     title: 'Hechicero Dracónico',
-    rarity: 'SR',
+    rarity: 'R',
     attribute: 'Arcano',
     portrait: '/assets/portraits/smurph_draco.webp',
-    frame: '/assets/ui/marco_sr.webp',
+    frame: '/assets/ui/marco_r.webp',
     orb: '/assets/items/atributo arcano.webp',
     level: 1,
     hp: 1140,
@@ -285,7 +608,7 @@ export const CANONICAL_HEROES_LIST: CanonicalHeroItem[] = [
     title: 'Nigromante Oscuro',
     rarity: 'SR',
     attribute: 'Profano',
-    portrait: '/assets/portraits/Magordito.webp',
+    portrait: '/assets/portraits/magordito.webp',
     frame: '/assets/ui/marco_sr.webp',
     orb: '/assets/items/atributo OSCURO.webp',
     level: 1,
@@ -298,34 +621,34 @@ export const CANONICAL_HEROES_LIST: CanonicalHeroItem[] = [
   {
     id: 'alma_fellas',
     name: 'Alma Fellas',
-    title: 'Búho Sabio Arcano',
-    rarity: 'SR',
+    title: 'Arakokra Sabio Arcano',
+    rarity: 'R',
     attribute: 'Arcano',
     portrait: '/assets/portraits/alma_fellas.webp',
-    frame: '/assets/ui/marco_sr.webp',
+    frame: '/assets/ui/marco_r.webp',
     orb: '/assets/items/atributo arcano.webp',
     level: 1,
     hp: 950,
     attack: 315,
     defense: 160,
     cc: 1267,
-    bio: 'Erudito búho místico con gafas y sombrero de mago picudo, conoce los secretos de todas las estrellas.',
+    bio: 'Erudito arakokra con gafas y sombrero de mago picudo, conoce los secretos de todas las estrellas.',
   },
   {
     id: 'roxanne',
     name: 'Roxanne',
     title: 'Barda de la Lira y el Rapier',
-    rarity: 'SR',
+    rarity: 'R',
     attribute: 'Arcano',
     portrait: '/assets/portraits/roxanne.webp',
-    frame: '/assets/ui/marco_sr.webp',
+    frame: '/assets/ui/marco_r.webp',
     orb: '/assets/items/atributo arcano.webp',
     level: 1,
     hp: 1040,
     attack: 295,
     defense: 180,
     cc: 1297,
-    bio: 'Virtuosa barda kitsune que combina el encanto hipnótico de su lira dorada con magia rosada y la velocidad de su rapier.',
+    bio: 'Virtuosa barda vulpin que combina el encanto hipnótico de su lira dorada con magia rosada y la velocidad de su rapier.',
   },
   {
     id: 'arlem_diaz',
@@ -357,14 +680,14 @@ export const CANONICAL_HEROES_LIST: CanonicalHeroItem[] = [
     attack: 290,
     defense: 175,
     cc: 1405,
-    bio: 'Gladiador esclavo que sobrevivió a la arena sellando un pacto con un filo del Páramo: cambió las cadenas por acero propio y ahora pelea por su cuenta. Conserva de sus años de cautiverio el pulso firme para mezclar venenos.',
+    bio: 'Gladiador esclavo que escapó de la arena tras sellar un pacto con un filo maldito del Páramo: cambió los grilletes por acero espectral propio y combate con la furia de un brujo Hexblade.',
   },
   {
     id: 'midas_nina',
     name: 'Midas Niña',
     title: 'Alma Áurea Renacida',
     rarity: 'SSR',
-    attribute: 'Divino',
+    attribute: 'Sagrado',
     portrait: '/assets/portraits/midas_nina_icono.webp',
     frame: '/assets/ui/marco_ssr.webp',
     orb: '/assets/items/atributo fe.webp',
@@ -375,10 +698,64 @@ export const CANONICAL_HEROES_LIST: CanonicalHeroItem[] = [
     cc: 1580,
     bio: 'Encarnación infantil del alma purificada de la Diosa Midas tras liberarse de la corrupción y desterrar a Midas Nega al inframundo. Paraliza en oro sólido, purifica aflicciones con polvo áureo y combate a melé con su espada dorada.',
   },
+  {
+    id: 'stariax',
+    name: 'Stariax',
+    title: 'Filo del Abismo',
+    rarity: 'SR',
+    attribute: 'Profano',
+    portrait: '/assets/portraits/stariax_icono.webp',
+    frame: '/assets/ui/marco_sr.webp',
+    orb: '/assets/items/atributo OSCURO.webp',
+    level: 1,
+    hp: 1020,
+    attack: 348,
+    defense: 145,
+    cc: 1485,
+    bio: 'Guerrera agresiva armada con dagas gemelas y centrada en ataque puro. Puede romper la defensa con sus dagas, ejecutar una pirueta que ignora la defensa rival o escupir veneno corrosivo para bajar su defensa durante 1, 3 o 4 turnos.',
+  },
+  {
+    id: 'perseo',
+    name: 'Perseo',
+    title: 'Pícaro Gélido',
+    rarity: 'SR',
+    attribute: 'Natural',
+    portrait: '/assets/portraits/perseo_icono.webp',
+    frame: '/assets/ui/marco_sr.webp',
+    orb: '/assets/items/atributo natural.webp',
+    level: 1,
+    hp: 1220,
+    attack: 348,
+    defense: 195,
+    cc: 1495,
+    bio: 'Genasi y Tiefling Pícaro glacial: cada ataque acumula Cargas de Hielo que explotan al llegar a 5 (260% ATQ). Conjura proyectiles, una espada glacial y bolas de hielo para congelar orbes de definitiva rivales y congelarse a sí mismo para recibir 0 daño en el próximo turno enemigo.',
+  },
+  {
+    id: 'mongraal',
+    name: 'Mongraal',
+    title: 'Pistolero de Plomo Pesado',
+    rarity: 'SSR',
+    attribute: 'Profano',
+    portrait: MONGRAAL_PORTRAIT_URL,
+    frame: '/assets/ui/marco_ssr.webp',
+    orb: '/assets/items/atributo OSCURO.webp',
+    level: 1,
+    hp: 1260,
+    attack: 355,
+    defense: 190,
+    cc: 1605,
+    bio: 'Tiefling pistolero armado con una imponente pistola pesada de gran calibre. Pasiva — Muerto uno, muerto dos...: al eliminar a un enemigo acumula +18% ATQ y +12% Defensa (máx. 60%). Sus ataques son Tiro Normal y Cargar y Disparar.',
+  },
 ];
 
 export const HeroesView: React.FC = () => {
-  const { team, setTeamSlot, navigateTo, heroes: ownedHeroes } = useGame();
+  const {
+    team,
+    setTeamSlot,
+    navigateTo,
+    heroes: ownedHeroes,
+    equippedSkins,
+  } = useGame();
 
   // Solo los héroes desbloqueados son jugables; el resto se muestra bloqueado.
   const ownedHeroIds = useMemo(() => new Set(ownedHeroes.map((h) => h.id)), [ownedHeroes]);
@@ -387,37 +764,159 @@ export const HeroesView: React.FC = () => {
   const [showStats, setShowStats] = useState(false);
   const [partyMode, setPartyMode] = useState(false);
   const [selectedHero, setSelectedHero] = useState<CanonicalHeroItem | null>(null);
+  const [passiveModalHero, setPassiveModalHero] = useState<CanonicalHeroItem | null>(null);
+  const [skillModalTarget, setSkillModalTarget] = useState<{
+    hero: CanonicalHeroItem;
+    skillId: string;
+    skillName: string;
+    isUltimate: boolean;
+  } | null>(null);
   const [heroPageId, setHeroPageId] = useState<string | null>(null);
-  const [filterRarity, setFilterRarity] = useState<string>('ALL');
-  const [filterAttribute, setFilterAttribute] = useState<string>('ALL');
-  const [filterDndDamage, setFilterDndDamage] = useState<string>('ALL');
+  const [filterRarity, setFilterRarity] = useState<string[]>([]);
+  const [filterAttribute, setFilterAttribute] = useState<string[]>([]);
+  const [filterDndDamage, setFilterDndDamage] = useState<string[]>([]);
+  const [filterReligion, setFilterReligion] = useState<string[]>([]);
+  const [filterOrganization, setFilterOrganization] = useState<string[]>([]);
+  const [filterRace, setFilterRace] = useState<string[]>([]);
+  const [filterNameQuery, setFilterNameQuery] = useState<string>('');
+  const [sortField, setSortField] = useState<StatSortField>('default');
+  const [sortDir, setSortDir] = useState<'desc' | 'asc'>('desc');
+  const [filterCategoryTab, setFilterCategoryTab] = useState<FilterCategoryTab>('stats');
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [previewStatus, setPreviewStatus] = useState<CleanVFXStatus>('frozen');
   const [showDndCodex, setShowDndCodex] = useState(false);
   const [selectedDndCodexType, setSelectedDndCodexType] = useState<DndDamageType | undefined>(undefined);
+  const heroAffection = useMemo(
+    () => safeGetJSON<Record<string, number>>(HERO_AFFECTION_KEY, {}),
+    []
+  );
 
-  // Heroes list remains canonical and never re-sorted by arrows or filter badges
+  const toggleMultiFilter = (
+    setter: React.Dispatch<React.SetStateAction<string[]>>,
+    value: string
+  ) => {
+    if (value === 'ALL') {
+      setter([]);
+      return;
+    }
+    setter((prev) =>
+      prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]
+    );
+  };
+
+  const hasActiveFilters =
+    filterRarity.length > 0 ||
+    filterAttribute.length > 0 ||
+    filterDndDamage.length > 0 ||
+    filterReligion.length > 0 ||
+    filterOrganization.length > 0 ||
+    filterRace.length > 0 ||
+    filterNameQuery.trim() !== '' ||
+    sortField !== 'default';
+
+  const resetAllFilters = () => {
+    setFilterRarity([]);
+    setFilterAttribute([]);
+    setFilterDndDamage([]);
+    setFilterReligion([]);
+    setFilterOrganization([]);
+    setFilterRace([]);
+    setFilterNameQuery('');
+    setSortField('default');
+    setSortDir('desc');
+  };
+
+  const religionOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    RELIGION_ORDER.forEach((r) => counts.set(r, 0));
+    CANONICAL_HEROES_LIST.forEach((h) => {
+      const rel = getHeroReligion(h.id);
+      counts.set(rel, (counts.get(rel) ?? 0) + 1);
+    });
+    return RELIGION_ORDER.map((label) => ({ label, count: counts.get(label) ?? 0 }));
+  }, []);
+
+  const organizationOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    ORGANIZATION_ORDER.forEach((org) => counts.set(org, 0));
+    CANONICAL_HEROES_LIST.forEach((h) => {
+      const org = getHeroOrganization(h.id);
+      counts.set(org, (counts.get(org) ?? 0) + 1);
+    });
+    return ORGANIZATION_ORDER.map((label) => ({ label, count: counts.get(label) ?? 0 }));
+  }, []);
+
+  const raceOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    CANONICAL_HEROES_LIST.forEach((h) => {
+      getHeroRaces(h.id).forEach((race) => {
+        counts.set(race, (counts.get(race) ?? 0) + 1);
+      });
+    });
+    return Array.from(counts.entries())
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'es'));
+  }, []);
+
+  // Filter and optionally sort while keeping unlocked heroes ahead of locked ones
   const sortedHeroes = useMemo(() => {
     let list = [...CANONICAL_HEROES_LIST];
 
-    if (filterRarity !== 'ALL') {
-      list = list.filter((h) => h.rarity === filterRarity);
+    if (filterRarity.length > 0) {
+      list = list.filter((h) => filterRarity.includes(h.rarity));
     }
-    if (filterAttribute !== 'ALL') {
-      list = list.filter((h) => h.attribute === filterAttribute);
+    if (filterAttribute.length > 0) {
+      list = list.filter((h) => filterAttribute.includes(h.attribute));
     }
-    if (filterDndDamage !== 'ALL') {
+    if (filterDndDamage.length > 0) {
       list = list.filter((h) => {
         const full = INITIAL_HEROES.find((ih) => ih.id === h.id);
-        return full?.skills.some((s) => s.dndDamageType === filterDndDamage);
+        return full?.skills.some(
+          (s) => s.dndDamageType && filterDndDamage.includes(s.dndDamageType)
+        );
       });
     }
+    if (filterReligion.length > 0) {
+      list = list.filter((h) => filterReligion.includes(getHeroReligion(h.id)));
+    }
+    if (filterOrganization.length > 0) {
+      list = list.filter((h) => filterOrganization.includes(getHeroOrganization(h.id)));
+    }
+    if (filterRace.length > 0) {
+      list = list.filter((h) => getHeroRaces(h.id).some((race) => filterRace.includes(race)));
+    }
+    if (filterNameQuery.trim() !== '') {
+      const q = normalizeText(filterNameQuery);
+      list = list.filter(
+        (h) => normalizeText(h.name).includes(q) || normalizeText(h.title).includes(q)
+      );
+    }
 
-    // Los héroes desbloqueados van primero; dentro de cada grupo se mantiene el orden canónico.
-    return list.sort(
-      (a, b) => Number(!ownedHeroIds.has(a.id)) - Number(!ownedHeroIds.has(b.id))
-    );
-  }, [filterRarity, filterAttribute, filterDndDamage, ownedHeroIds]);
+    // Los héroes desbloqueados van primero; dentro de cada grupo se aplica el criterio elegido o el orden canónico.
+    return list.sort((a, b) => {
+      const unlockDiff = Number(!ownedHeroIds.has(a.id)) - Number(!ownedHeroIds.has(b.id));
+      if (unlockDiff !== 0) return unlockDiff;
+      if (sortField === 'name') {
+        return a.name.localeCompare(b.name, 'es') * (sortDir === 'asc' ? 1 : -1);
+      }
+      if (sortField !== 'default') {
+        const diff = a[sortField] - b[sortField];
+        if (diff !== 0) return diff * (sortDir === 'desc' ? -1 : 1);
+      }
+      return 0;
+    });
+  }, [
+    filterRarity,
+    filterAttribute,
+    filterDndDamage,
+    filterReligion,
+    filterOrganization,
+    filterRace,
+    filterNameQuery,
+    sortField,
+    sortDir,
+    ownedHeroIds,
+  ]);
 
   const handleToggleTeam = (heroId: string) => {
     sound.playSFX('click');
@@ -434,6 +933,12 @@ export const HeroesView: React.FC = () => {
     }
   };
 
+  const portalTarget =
+    typeof document !== 'undefined'
+      ? document.getElementById('game-canvas') || document.body
+      : null;
+  const isBodyPortal = typeof document !== 'undefined' && portalTarget === document.body;
+
   return (
     <div className="relative w-full h-full flex flex-col justify-start bg-[#5e2d13] p-1.5 sm:p-2 pb-0 space-y-1.5 select-none overflow-hidden">
       {/* 1. MARCO SUPERIOR DE MADERA Y PERGAMINO SIN JUNTAS PARA LOS 4 BOTONES */}
@@ -445,141 +950,87 @@ export const HeroesView: React.FC = () => {
           className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-0"
         />
 
-        {/* 4 CARTOONY WOOD-AND-BRASS RPG PLAQUE BUTTONS ROW (Afecto, Filtros, stats, PARTY) */}
-        <div className="relative z-10 grid grid-cols-4 gap-1 sm:gap-1.5 w-full h-[38px] sm:h-[42px] items-center">
-        {/* Button 1: Afecto */}
-        <button
-          type="button"
-          onClick={() => {
-            sound.playSFX('click');
-            setActiveFilterId((prev) => (prev === 'bond' ? 'cc' : 'bond'));
-          }}
-          className={`relative h-full w-full flex items-center justify-center cursor-pointer transition-all duration-150 active:scale-95 ${
-            activeFilterId === 'bond'
-              ? 'scale-103 brightness-110 drop-shadow-[0_0_8px_rgba(245,158,11,0.75)]'
-              : 'hover:brightness-110 drop-shadow-[0_3px_5px_rgba(0,0,0,0.75)]'
-          }`}
-          title="Afecto"
-        >
-          <img
-            src="/assets/items/heroes_btn_afecto.webp"
-            alt=""
-            referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none"
-          />
-          <span className="relative z-10 flex items-center justify-center gap-1 px-2">
-            <img
-              src="/assets/items/heroes_icon_afecto.webp"
-              alt=""
-              referrerPolicy="no-referrer"
-              className="w-4 h-4 sm:w-[18px] sm:h-[18px] object-contain shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
-            />
-            <span className="text-[11px] sm:text-xs font-serif font-black tracking-wide text-[#f6e3c2] drop-shadow-[0_1.5px_1px_rgba(18,7,3,0.95)] whitespace-nowrap">
-              Afecto
-            </span>
-          </span>
-        </button>
+        {/* 4 CARTOONY MATERIAL PLAQUE BUTTONS ROW (Amarillo, Verde, Azul, Rojo - sin iconos) */}
+        <div className="relative z-10 grid grid-cols-4 gap-1 sm:gap-1.5 w-full h-[40px] sm:h-[42px] items-center">
+          {/* Button 1: Afecto (Amarillo) */}
+          {(() => {
+            const isBondActive = activeFilterId === 'bond';
+            return (
+              <button
+                type="button"
+                aria-pressed={isBondActive}
+                onClick={() => {
+                  sound.playSFX('click');
+                  setActiveFilterId((prev) => (prev === 'bond' ? 'cc' : 'bond'));
+                }}
+                className={`relative h-full w-full min-w-0 px-1 rounded-[7px] border-2 mat-brass bg-[#E5A93B] hover:brightness-105 border-[#4A2506] text-[#240F04] shadow-[inset_0_2px_0_rgba(255,255,255,0.4),0_3px_0_#241005] flex items-center justify-center cursor-pointer transition-all duration-150 active:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C542] ${
+                  isBondActive ? 'brightness-110 ring-2 ring-[#FFFBEB]' : ''
+                }`}
+                title="Afecto"
+              >
+                <span className="text-[10px] sm:text-[11px] font-serif font-black uppercase tracking-tight leading-none text-[#240F04] whitespace-nowrap">
+                  Afecto
+                </span>
+              </button>
+            );
+          })()}
 
-        {/* Button 2: Filtros */}
-        <button
-          type="button"
-          onClick={() => {
-            sound.playSFX('click');
-            setShowFilterModal(true);
-          }}
-          className={`relative h-full w-full flex items-center justify-center cursor-pointer transition-all duration-150 active:scale-95 ${
-            filterRarity !== 'ALL' || filterAttribute !== 'ALL' || filterDndDamage !== 'ALL'
-              ? 'scale-103 brightness-110 drop-shadow-[0_0_8px_rgba(245,158,11,0.75)]'
-              : 'hover:brightness-110 drop-shadow-[0_3px_5px_rgba(0,0,0,0.75)]'
-          }`}
-          title="Filtros"
-        >
-          <img
-            src="/assets/items/heroes_btn_filtros.webp"
-            alt=""
-            referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none"
-          />
-          <span className="relative z-10 flex items-center justify-center gap-1 px-2">
-            <img
-              src="/assets/items/heroes_icon_filtros.webp"
-              alt=""
-              referrerPolicy="no-referrer"
-              className="w-4 h-4 sm:w-[18px] sm:h-[18px] object-contain shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
-            />
-            <span className="text-[11px] sm:text-xs font-serif font-black tracking-wide text-[#f6e3c2] drop-shadow-[0_1.5px_1px_rgba(18,7,3,0.95)] whitespace-nowrap">
+          {/* Button 2: Filtros (Verde) */}
+          <button
+            type="button"
+            aria-pressed={hasActiveFilters}
+            onClick={() => {
+              sound.playSFX('click');
+              setShowFilterModal(true);
+            }}
+            className={`relative h-full w-full min-w-0 px-1 rounded-[7px] border-2 mat-emerald bg-[#1D8A5A] hover:brightness-110 border-[#103824] text-white shadow-[inset_0_2px_0_rgba(255,255,255,0.22),0_3px_0_#0A2416] flex items-center justify-center cursor-pointer transition-all duration-150 active:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C542] ${
+              hasActiveFilters ? 'brightness-110 ring-2 ring-[#FEF08A]' : ''
+            }`}
+            title="Filtros"
+          >
+            <span className="text-[10px] sm:text-[11px] font-serif font-black uppercase tracking-tight leading-none text-white [text-shadow:0_1px_0_#0A2416] whitespace-nowrap">
               Filtros
             </span>
-          </span>
-        </button>
+          </button>
 
-        {/* Button 3: stats */}
-        <button
-          type="button"
-          onClick={() => {
-            sound.playSFX('click');
-            setShowStats((prev) => !prev);
-          }}
-          className={`relative h-full w-full flex items-center justify-center cursor-pointer transition-all duration-150 active:scale-95 ${
-            showStats
-              ? 'scale-103 brightness-110 drop-shadow-[0_0_8px_rgba(245,158,11,0.75)]'
-              : 'hover:brightness-110 drop-shadow-[0_3px_5px_rgba(0,0,0,0.75)]'
-          }`}
-          title="Mostrar Estadísticas"
-        >
-          <img
-            src="/assets/items/heroes_btn_stats.webp"
-            alt=""
-            referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none"
-          />
-          <span className="relative z-10 flex items-center justify-center gap-1 px-2">
-            <img
-              src="/assets/items/heroes_icon_stats.webp"
-              alt=""
-              referrerPolicy="no-referrer"
-              className="w-4 h-4 sm:w-[18px] sm:h-[18px] object-contain shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
-            />
-            <span className="text-[11px] sm:text-xs font-serif font-black tracking-wide text-[#f6e3c2] drop-shadow-[0_1.5px_1px_rgba(18,7,3,0.95)] lowercase whitespace-nowrap">
-              stats
+          {/* Button 3: Stats (Azul) */}
+          <button
+            type="button"
+            aria-pressed={showStats}
+            onClick={() => {
+              sound.playSFX('click');
+              setShowStats((prev) => !prev);
+            }}
+            className={`relative h-full w-full min-w-0 px-1 rounded-[7px] border-2 mat-sapphire bg-[#2166B8] hover:brightness-110 border-[#0F2647] text-white shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_3px_0_#0B1B36] flex items-center justify-center cursor-pointer transition-all duration-150 active:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C542] ${
+              showStats ? 'brightness-110 ring-2 ring-[#FEF08A]' : ''
+            }`}
+            title="Mostrar Estadísticas"
+          >
+            <span className="text-[10px] sm:text-[11px] font-serif font-black uppercase tracking-tight leading-none text-white [text-shadow:0_1px_0_#0B1B36] whitespace-nowrap">
+              Stats
             </span>
-          </span>
-        </button>
+          </button>
 
-        {/* Button 4: PARTY (Morado) */}
-        <button
-          type="button"
-          onClick={() => {
-            sound.playSFX('click');
-            navigateTo('party');
-          }}
-          className="relative h-full w-full flex items-center justify-center cursor-pointer transition-all duration-150 hover:brightness-110 active:scale-95 drop-shadow-[0_3px_5px_rgba(0,0,0,0.75)]"
-          title="Equipo / Party"
-        >
-          <img
-            src="/assets/items/heroes_btn_party_purple.webp"
-            alt=""
-            referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none"
-          />
-          <span className="relative z-10 flex items-center justify-center gap-1 px-2">
-            <img
-              src="/assets/items/heroes_icon_party.webp"
-              alt=""
-              referrerPolicy="no-referrer"
-              className="w-[18px] h-[18px] sm:w-5 sm:h-5 object-contain shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
-            />
-            <span className="text-[11px] sm:text-xs font-serif font-black tracking-wide text-[#f6e3c2] drop-shadow-[0_1.5px_1px_rgba(18,7,3,0.95)] whitespace-nowrap">
-              PARTY
+          {/* Button 4: PARTY (Rojo) */}
+          <button
+            type="button"
+            onClick={() => {
+              sound.playSFX('click');
+              navigateTo('party');
+            }}
+            className="relative h-full w-full min-w-0 px-1 rounded-[7px] border-2 mat-crimson bg-[#B93829] hover:brightness-110 border-[#2A0B07] text-white shadow-[inset_0_2px_0_rgba(255,255,255,0.22),0_3px_0_#1E0604] flex items-center justify-center cursor-pointer transition-all duration-150 active:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C542]"
+            title="Equipo / Party"
+          >
+            <span className="text-[10px] sm:text-[11px] font-serif font-black uppercase tracking-tight leading-none text-white [text-shadow:0_1px_0_#2A0B07] whitespace-nowrap">
+              Party
             </span>
-          </span>
-        </button>
+          </button>
         </div>
       </div>
 
       {/* Party Assignment Notice when Party Mode is enabled */}
       {partyMode && (
-        <div className="relative z-10 bg-[#2e1207]/95 border-2 border-[#a16207] text-amber-200 p-1.5 rounded-xl text-center shadow-lg text-[10px] sm:text-[11px] font-bold shrink-0">
+        <div className="relative z-10 mat-wood-oak border-2 border-[#E5A93B] text-[#F4E1C1] p-1.5 rounded-xl text-center shadow-[inset_0_2px_0_rgba(255,255,255,0.12),0_3px_0_#160702] text-[10px] sm:text-[11px] font-bold shrink-0">
           Modo Equipo Activo: Toca un héroe para añadirlo o quitarlo de las 4 ranuras de combate.
           <div className="flex items-center justify-center gap-1.5 mt-1">
             {team.map((slotId, idx) => {
@@ -591,7 +1042,7 @@ export const HeroesView: React.FC = () => {
                 >
                   {h ? (
                     <img
-                      src={h.portrait}
+                      src={getHeroEffectivePortrait(h.id, h.portrait, equippedSkins)}
                       alt=""
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
@@ -617,87 +1068,206 @@ export const HeroesView: React.FC = () => {
 
         <div className="relative z-10 w-full h-full overflow-hidden heroes-paper-mask">
           <div className="absolute inset-x-[7.6%] inset-y-[8.7%] pb-[72px] sm:pb-[76px] overflow-y-auto no-scrollbar flex flex-col justify-start">
-            {/* 5-Column Grid */}
-            <div className="grid grid-cols-5 gap-[1px]">
-              {sortedHeroes.map((hero) => {
-                const isLocked = !ownedHeroIds.has(hero.id);
+            {activeFilterId === 'bond' ? (
+              /* Vista Afecto: retrato a la izquierda + 5 corazones sobre banda negra y separador de pergamino rasgado */
+              <div className="relative flex flex-col w-full">
+                <ParchmentGrainDefs />
+                <TornEdgeCap edge="top" />
+                {sortedHeroes.map((hero, idx) => {
+                  const isLocked = !ownedHeroIds.has(hero.id);
+                  const affectionHearts = Math.max(0, Math.min(5, heroAffection[hero.id] ?? 0));
 
-                return (
-                  <div
-                    key={hero.id}
-                    onClick={() => {
-                      if (isLocked) return;
-                      if (partyMode) {
-                        handleToggleTeam(hero.id);
-                      } else {
-                        // Abre directamente la página de héroe en la pestaña Descripción.
-                        sound.playSFX('click');
-                        setHeroPageId(hero.id);
-                      }
-                    }}
-                    onContextMenu={(e) => {
-                      // Mantener pulsado (o clic derecho) abre la ficha clásica del héroe.
-                      e.preventDefault();
-                      if (isLocked || partyMode) return;
-                      sound.playSFX('click');
-                      setSelectedHero(hero);
-                    }}
-                    className={`relative aspect-square cursor-pointer transition-transform duration-100 active:scale-95 hover:scale-102 select-none ${
-                      isLocked ? 'cursor-not-allowed opacity-70' : ''
-                    }`}
-                    title={isLocked ? `${hero.name} · bloqueado` : `${hero.name} · mantén pulsado para la ficha`}
-                  >
-                    {/* Underneath: Hero Portrait safely contained inside the frame */}
-                    <div className="absolute inset-[2px] rounded-[5px] overflow-hidden bg-[#18110c] flex items-center justify-center">
-                      <img
-                        src={hero.portrait}
-                        alt={hero.name}
-                        referrerPolicy="no-referrer"
-                        className={`w-full h-full object-cover object-center ${isLocked ? LOCKED_TINT : ''}`}
-                      />
-                    </div>
-
-                    {/* Overlaid Authentic Frame PNG (with bottom-left rarity emblem) */}
-                    <img
-                      src={hero.frame}
-                      alt={hero.rarity}
-                      referrerPolicy="no-referrer"
-                      className={`absolute inset-0 w-full h-full object-contain pointer-events-none z-10 ${
-                        isLocked ? LOCKED_TINT : ''
-                      }`}
-                    />
-
-                    {/* Top-Right Authentic Element Bead Orb */}
-                    <img
-                      src={hero.orb}
-                      alt={hero.attribute}
-                      referrerPolicy="no-referrer"
-                      className={`absolute top-0 right-0 w-[30%] h-[30%] object-contain z-20 pointer-events-none drop-shadow ${
-                        isLocked ? LOCKED_TINT : ''
-                      }`}
-                    />
-
-                    {/* Candado de héroe bloqueado */}
-                    {isLocked && (
-                      <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
+                  return (
+                    <React.Fragment key={hero.id}>
+                      <div
+                        onClick={() => {
+                          if (isLocked) return;
+                          if (partyMode) {
+                            handleToggleTeam(hero.id);
+                          } else {
+                            sound.playSFX('click');
+                            setHeroPageId(hero.id);
+                          }
+                        }}
+                        onContextMenu={(e) => {
+                          e.preventDefault();
+                          if (isLocked || partyMode) return;
+                          sound.playSFX('click');
+                          setSelectedHero(hero);
+                        }}
+                        className={`relative w-full h-[60px] bg-black flex items-stretch select-none transition-colors ${
+                          isLocked
+                            ? 'cursor-not-allowed opacity-75'
+                            : 'cursor-pointer hover:bg-[#0f0906] active:brightness-95'
+                        }`}
+                        title={isLocked ? `${hero.name} · bloqueado` : `${hero.name} · Afecto ${affectionHearts}/5`}
+                      >
+                        {/* Retrato del héroe a la izquierda con fondo acorde a su rareza */}
                         <div
-                          className={`w-6 h-6 rounded-full bg-black/80 border border-amber-700/70 flex items-center justify-center shadow ${LOCKED_TINT}`}
+                          className={`relative w-[58px] h-full shrink-0 overflow-hidden ${
+                            hero.rarity === 'SSR'
+                              ? 'bg-7ds-ssr'
+                              : hero.rarity === 'R'
+                              ? 'bg-7ds-r'
+                              : 'bg-7ds-sr'
+                          }`}
                         >
-                          <Lock className="w-3 h-3 text-amber-300/80" />
+                          <img
+                            src={getHeroEffectivePortrait(hero.id, hero.portrait, equippedSkins)}
+                            alt={hero.name}
+                            referrerPolicy="no-referrer"
+                            className={`w-full h-full object-cover object-top ${isLocked ? LOCKED_TINT : ''}`}
+                          />
+
+                          {isLocked && (
+                            <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
+                              <div
+                                className={`w-6 h-6 rounded-full bg-black/80 border border-amber-700/70 flex items-center justify-center shadow ${LOCKED_TINT}`}
+                              >
+                                <Lock className="w-3 h-3 text-amber-300/80" />
+                              </div>
+                            </div>
+                          )}
+
+                          {showStats && !isLocked && (
+                            <div className="absolute inset-x-0 bottom-1 z-20 bg-[#1a0b05]/90 border-t border-amber-700/50 text-center text-[7.5px] font-mono font-bold text-amber-200 py-0.2">
+                              CC:{hero.cc}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* 5 corazones de afecto sobre fondo negro */}
+                        <div className="flex-1 h-full flex items-center justify-evenly px-2.5">
+                          {[0, 1, 2, 3, 4].map((heartIdx) => (
+                            <AffectionHeartIcon
+                              key={heartIdx}
+                              filled={!isLocked && heartIdx < affectionHearts}
+                            />
+                          ))}
                         </div>
                       </div>
-                    )}
+                      {idx < sortedHeroes.length - 1 ? (
+                        <TornParchmentDivider variant={idx} />
+                      ) : (
+                        <TornEdgeCap edge="bottom" />
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+            ) : sortedHeroes.length === 0 ? (
+              <div className="m-2 p-4 rounded-xl mat-parchment-inset border-2 border-[#8A5A2B]/65 text-center space-y-2.5 shadow-[0_2px_0_rgba(42,20,7,0.2)]">
+                <p className="font-serif font-black text-xs text-[#4A2008]">
+                  Ningún héroe coincide con los filtros seleccionados.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playSFX('click');
+                    resetAllFilters();
+                  }}
+                  className="mat-brass px-3.5 py-1.5 rounded-lg border-2 border-[#2A1407] text-[10.5px] font-serif font-black uppercase text-[#240F04] shadow-[inset_0_1px_0_#FDE68A,0_2px_0_#160702] cursor-pointer hover:brightness-105 active:translate-y-0.5 transition-all"
+                >
+                  Limpiar Filtros
+                </button>
+              </div>
+            ) : (
+              /* 5-Column Grid */
+              <div className="grid grid-cols-5 gap-[1px]">
+                {sortedHeroes.map((hero) => {
+                  const isLocked = !ownedHeroIds.has(hero.id);
 
-                    {/* Stats overlay if stats button is toggled */}
-                    {showStats && !isLocked && (
-                      <div className="absolute inset-x-0 bottom-0 z-20 bg-[#1a0b05]/90 border-t border-amber-700/50 text-center text-[7.5px] font-mono font-bold text-amber-200 py-0.2">
-                        CC:{hero.cc}
+                  return (
+                    <div
+                      key={hero.id}
+                      onClick={() => {
+                        if (isLocked) return;
+                        if (partyMode) {
+                          handleToggleTeam(hero.id);
+                        } else {
+                          // Abre directamente la página de héroe en la pestaña Descripción.
+                          sound.playSFX('click');
+                          setHeroPageId(hero.id);
+                        }
+                      }}
+                      onContextMenu={(e) => {
+                        // Mantener pulsado (o clic derecho) abre la ficha clásica del héroe.
+                        e.preventDefault();
+                        if (isLocked || partyMode) return;
+                        sound.playSFX('click');
+                        setSelectedHero(hero);
+                      }}
+                      className={`relative aspect-square cursor-pointer transition-transform duration-100 active:scale-95 hover:scale-102 select-none ${
+                        isLocked ? 'cursor-not-allowed opacity-70' : ''
+                      }`}
+                      title={isLocked ? `${hero.name} · bloqueado` : `${hero.name} · mantén pulsado para la ficha`}
+                    >
+                      {/* Underneath: 7DS rarity backdrop + Hero Portrait safely contained inside the frame */}
+                      <div
+                        className={`absolute inset-[2px] rounded-[5px] overflow-hidden flex items-center justify-center ${
+                          hero.rarity === 'SSR'
+                            ? 'bg-7ds-ssr'
+                            : hero.rarity === 'R'
+                            ? 'bg-7ds-r'
+                            : 'bg-7ds-sr'
+                        } ${isLocked ? 'brightness-50 saturate-50' : ''}`}
+                      >
+                        <img
+                          src={getHeroEffectivePortrait(hero.id, hero.portrait, equippedSkins)}
+                          alt={hero.name}
+                          referrerPolicy="no-referrer"
+                          className={`w-full h-full object-cover object-center ${isLocked ? LOCKED_TINT : ''}`}
+                        />
                       </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+
+                      {/* Overlaid Authentic Frame PNG (with bottom-left rarity emblem) */}
+                      <img
+                        src={hero.frame}
+                        alt={hero.rarity}
+                        referrerPolicy="no-referrer"
+                        className={`absolute inset-0 w-full h-full object-contain pointer-events-none z-10 ${
+                          isLocked ? LOCKED_TINT : ''
+                        }`}
+                      />
+
+                      {/* Top-Right Authentic Element Bead Orb */}
+                      <img
+                        src={hero.orb}
+                        alt={hero.attribute}
+                        referrerPolicy="no-referrer"
+                        className={`absolute top-0 right-0 w-[30%] h-[30%] object-contain z-20 pointer-events-none drop-shadow ${
+                          isLocked ? LOCKED_TINT : ''
+                        }`}
+                      />
+
+                      {/* Candado de héroe bloqueado */}
+                      {isLocked && (
+                        <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
+                          <div
+                            className={`w-6 h-6 rounded-full bg-black/80 border border-amber-700/70 flex items-center justify-center shadow ${LOCKED_TINT}`}
+                          >
+                            <Lock className="w-3 h-3 text-amber-300/80" />
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Stats overlay if stats button is toggled or stat sort active */}
+                      {(showStats || (sortField !== 'default' && sortField !== 'name')) && !isLocked && (
+                        <div className="absolute inset-x-0 bottom-0 z-20 bg-[#1a0b05]/90 border-t border-amber-700/50 text-center text-[7.5px] font-mono font-bold text-amber-200 py-0.2">
+                          {sortField === 'hp'
+                            ? `PS:${hero.hp}`
+                            : sortField === 'attack'
+                            ? `ATQ:${hero.attack}`
+                            : sortField === 'defense'
+                            ? `DEF:${hero.defense}`
+                            : `CC:${hero.cc}`}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Empty bottom parchment area showing the aged parchment & inner double border lines */}
             <div className="flex-1 w-full min-h-[24px]" />
@@ -706,13 +1276,17 @@ export const HeroesView: React.FC = () => {
       </div>
 
       {/* 4. HERO PROFILE MODAL (Using fondo_personajes_1.webp) */}
-      {selectedHero && (
-        <div
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSelectedHero(null);
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-3 select-none animate-fade-in"
-        >
+      {selectedHero &&
+        portalTarget &&
+        createPortal(
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setSelectedHero(null);
+            }}
+            className={`${
+              isBodyPortal ? 'fixed' : 'absolute'
+            } inset-0 z-[75] flex items-center justify-center bg-[#140A05]/80 p-3 select-none animate-fade-in`}
+          >
           <div className="relative w-full max-w-[380px] h-[82vh] max-h-[680px] flex flex-col">
             {/* Authentic Hero Sheet Background Asset (fondo_personajes_1.webp) */}
             <img
@@ -745,9 +1319,17 @@ export const HeroesView: React.FC = () => {
               {/* Top Hero Section */}
               <div className="flex flex-col items-center text-center">
                 <div className="relative w-24 h-24 mb-2">
-                  <div className="absolute inset-0 rounded overflow-hidden bg-black/40">
+                  <div
+                    className={`absolute inset-0 rounded overflow-hidden ${
+                      selectedHero.rarity === 'SSR'
+                        ? 'bg-7ds-ssr'
+                        : selectedHero.rarity === 'R'
+                        ? 'bg-7ds-r'
+                        : 'bg-7ds-sr'
+                    }`}
+                  >
                     <img
-                      src={selectedHero.portrait}
+                      src={getHeroEffectivePortrait(selectedHero.id, selectedHero.portrait, equippedSkins)}
                       alt={selectedHero.name}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover object-top"
@@ -774,34 +1356,34 @@ export const HeroesView: React.FC = () => {
                 </h3>
                 <p className="text-xs text-[#6e3713] font-semibold">{selectedHero.title}</p>
                 <div className="flex items-center gap-2 mt-1">
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#4a1c06] text-amber-200">
+                  <span className="mat-wood-dark px-2 py-0.5 rounded-md border border-[#2A1407] text-[10px] font-black text-[#F4E1C1]">
                     NIVEL {selectedHero.level}
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-700 text-white">
+                  <span className="mat-terracotta px-2 py-0.5 rounded-md border border-[#2A1407] text-[10px] font-black text-white">
                     {selectedHero.attribute}
                   </span>
                 </div>
 
                 {/* SELECTOR INTERACTIVO DE ESTADO DINÁMICO (Partículas sutiles) */}
-                <div className="w-full mt-2.5 flex flex-col items-center bg-[#4a1e09]/10 p-2 rounded-xl border border-[#7a3e1a]/25">
+                <div className="w-full mt-2.5 flex flex-col items-center mat-parchment-inset p-2 rounded-lg border-2 border-[#8A5A2B]">
                   <div className="flex items-center justify-between w-full px-1 mb-1.5">
                     <span className="text-[10px] font-black uppercase text-[#5a250a] tracking-wider flex items-center gap-1">
                       <Sparkles className="w-3 h-3 text-amber-600" /> Partículas de Estado:
                     </span>
-                    <span className="text-[9px] font-bold text-amber-900 bg-amber-200/60 px-1.5 py-0.2 rounded font-mono">
+                    <span className="text-[9px] font-bold text-[#4A2511] mat-brass px-1.5 py-0.2 rounded border border-[#2A1407] font-mono">
                       Partículas
                     </span>
                   </div>
                   <div className="flex items-center gap-1 flex-wrap justify-center">
                     {[
-                      { id: 'frozen', label: 'Glacial', icon: '❄️', activeStyle: 'bg-sky-100 text-sky-800 border-sky-500 shadow-[0_0_8px_#38bdf8]' },
-                      { id: 'stunned', label: 'Aturdido', icon: '⚡', activeStyle: 'bg-amber-100 text-amber-900 border-amber-500 shadow-[0_0_8px_#fbbf24]' },
-                      { id: 'atk_buff', label: 'Ígneo', icon: '🔥', activeStyle: 'bg-orange-100 text-orange-900 border-orange-500 shadow-[0_0_8px_#f97316]' },
-                      { id: 'shield', label: 'Égida', icon: '🛡️', activeStyle: 'bg-cyan-100 text-cyan-900 border-cyan-500 shadow-[0_0_8px_#06b6d4]' },
-                      { id: 'poison', label: 'Veneno', icon: '🧪', activeStyle: 'bg-emerald-100 text-emerald-900 border-emerald-500 shadow-[0_0_8px_#10b981]' },
-                      { id: 'regen', label: 'Sagrado', icon: '🌿', activeStyle: 'bg-green-100 text-green-900 border-green-500 shadow-[0_0_8px_#34d399]' },
-                      { id: 'haste', label: 'Celeridad', icon: '💨', activeStyle: 'bg-yellow-100 text-yellow-900 border-yellow-500 shadow-[0_0_8px_#eab308]' },
-                      { id: 'none', label: 'Limpio', icon: '⚪', activeStyle: 'bg-stone-100 text-stone-700 border-stone-400' },
+                      { id: 'frozen', label: 'Glacial', icon: '❄️', activeStyle: 'bg-sky-200 text-sky-950 border-[#1E3A8A]' },
+                      { id: 'stunned', label: 'Aturdido', icon: '⚡', activeStyle: 'bg-amber-200 text-amber-950 border-[#78350F]' },
+                      { id: 'atk_buff', label: 'Ígneo', icon: '🔥', activeStyle: 'bg-orange-200 text-orange-950 border-[#7C2D12]' },
+                      { id: 'shield', label: 'Égida', icon: '🛡️', activeStyle: 'bg-cyan-200 text-cyan-950 border-[#164E63]' },
+                      { id: 'poison', label: 'Veneno', icon: '🧪', activeStyle: 'bg-emerald-200 text-emerald-950 border-[#064E3B]' },
+                      { id: 'regen', label: 'Sagrado', icon: '🌿', activeStyle: 'bg-green-200 text-green-950 border-[#14532D]' },
+                      { id: 'haste', label: 'Celeridad', icon: '💨', activeStyle: 'bg-yellow-200 text-yellow-950 border-[#713F12]' },
+                      { id: 'none', label: 'Limpio', icon: '⚪', activeStyle: 'bg-stone-200 text-stone-900 border-[#44403C]' },
                     ].map((st) => (
                       <button
                         key={st.id}
@@ -810,10 +1392,10 @@ export const HeroesView: React.FC = () => {
                           sound.playSFX('click');
                           setPreviewStatus(st.id as CleanVFXStatus);
                         }}
-                        className={`px-2 py-0.5 rounded-full text-[9px] font-black border transition-all cursor-pointer ${
+                        className={`px-2 py-0.5 rounded-md text-[9px] font-black border-2 transition-transform active:translate-y-0.5 cursor-pointer ${
                           previewStatus === st.id
-                            ? `${st.activeStyle} scale-105 font-black ring-1 ring-amber-700`
-                            : 'bg-white/40 text-[#6e3713] border-[#7a3e1a]/20 hover:bg-white/70'
+                            ? `${st.activeStyle} shadow-[0_2px_0_#160702]`
+                            : 'bg-[#FBF0D9] text-[#5A2D0C] border-[#8A5A2B]/60 hover:bg-[#FFF8EB]'
                         }`}
                       >
                         <span className="mr-0.5">{st.icon}</span>
@@ -906,14 +1488,64 @@ export const HeroesView: React.FC = () => {
                     </div>
 
                     <div className="space-y-1.5">
-                      {skills.map((skill, sIdx) => {
-                        const isUlt = sIdx === 2;
+                      {(() => {
+                        const passive = getHeroPassive({
+                          id: selectedHero.id,
+                          name: selectedHero.name,
+                          heroClass: heroFullData?.heroClass,
+                          attribute: selectedHero.attribute,
+                          alliance: heroFullData?.alliance,
+                        });
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              sound.playSFX('click');
+                              setPassiveModalHero(selectedHero);
+                            }}
+                            className="w-full text-left p-2 rounded-lg bg-[#3b1407]/15 border border-amber-800/45 hover:bg-[#3b1407]/25 active:scale-[0.99] transition-all cursor-pointer"
+                          >
+                            <div className="flex items-center justify-between gap-2 mb-0.5">
+                              <span className="text-[11px] font-black uppercase tracking-wide text-[#5a1407]">
+                                {passive.name}
+                              </span>
+                              <span className="px-1.5 py-0.2 rounded-xs bg-amber-900 text-[8px] font-black text-amber-100 uppercase tracking-wider shrink-0">
+                                PASIVA · VER
+                              </span>
+                            </div>
+                            <p className="text-[10px] leading-snug text-[#4f240a]">
+                              {passive.shortSummary}
+                            </p>
+                          </button>
+                        );
+                      })()}
+                      {skills.map((skill) => {
+                        const isUlt = skill.id.endsWith('_ult');
                         const dndMeta = skill.dndDamageType ? DND_DAMAGE_TYPES_REGISTRY[skill.dndDamageType] : null;
+                        const openSkillModal = () => {
+                          sound.playSFX('click');
+                          setSkillModalTarget({
+                            hero: selectedHero,
+                            skillId: skill.id,
+                            skillName: skill.name,
+                            isUltimate: isUlt,
+                          });
+                        };
 
                         return (
                           <div
                             key={skill.id}
-                            className="p-2 rounded-lg bg-[#4a1e09]/10 border border-[#7a3e1a]/30"
+                            role="button"
+                            tabIndex={0}
+                            onClick={openSkillModal}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                openSkillModal();
+                              }
+                            }}
+                            title={`Ver información de ${skill.name}`}
+                            className="p-2 rounded-lg bg-[#4a1e09]/10 border border-[#7a3e1a]/30 hover:bg-[#4a1e09]/20 active:scale-[0.99] transition-all cursor-pointer"
                           >
                             <div className="flex items-center justify-between mb-1">
                               <div className="flex items-center gap-1.5 flex-wrap">
@@ -925,10 +1557,11 @@ export const HeroesView: React.FC = () => {
                                     ULT
                                   </span>
                                 )}
-                                {dndMeta && (
+                                {dndMeta && skill.dndDamageType && (
                                   <button
                                     type="button"
-                                    onClick={() => {
+                                    onClick={(e) => {
+                                      e.stopPropagation();
                                       setSelectedDndCodexType(skill.dndDamageType);
                                       setShowDndCodex(true);
                                     }}
@@ -940,7 +1573,15 @@ export const HeroesView: React.FC = () => {
                                     }}
                                     title={`Tipo de Daño D&D: ${dndMeta.nameEs} (${dndMeta.gachaMechanicName})`}
                                   >
-                                    <span>{dndMeta.icon}</span>
+                                    <span className="w-3 h-3 rounded-full overflow-hidden shrink-0 inline-flex items-center justify-center">
+                                      <img
+                                        src={DND_DAMAGE_ICONS[skill.dndDamageType]}
+                                        alt=""
+                                        referrerPolicy="no-referrer"
+                                        draggable={false}
+                                        className="w-full h-full object-cover scale-[1.06]"
+                                      />
+                                    </span>
                                     <span>{dndMeta.nameEs}</span>
                                     <span className="opacity-70 text-[7px]">ℹ</span>
                                   </button>
@@ -984,7 +1625,7 @@ export const HeroesView: React.FC = () => {
                     setHeroPageId(selectedHero.id);
                     setSelectedHero(null);
                   }}
-                  className="w-full px-4 py-1.5 rounded-lg bg-[#2b1207] border border-[#8a4419] text-[11px] font-black uppercase tracking-[0.12em] text-amber-200 hover:bg-[#3a1708] hover:border-amber-500 active:scale-95 transition-all cursor-pointer"
+                  className="mat-wood-oak w-full px-4 py-1.5 rounded-lg border-2 border-[#2A1407] text-[11px] font-black uppercase tracking-[0.12em] text-[#F4E1C1] shadow-[inset_0_2px_0_rgba(255,255,255,0.12),0_3px_0_#160702] hover:brightness-110 active:translate-y-0.5 transition-transform cursor-pointer"
                 >
                   Página de héroe
                 </button>
@@ -1010,8 +1651,9 @@ export const HeroesView: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          portalTarget
+        )}
 
       {/* PÁGINA DE HÉROE (clon de Arlem_Díaz_HeroPage de Unity) */}
       {heroPageId && (
@@ -1022,132 +1664,601 @@ export const HeroesView: React.FC = () => {
         />
       )}
 
-      {/* 5. FILTER MODAL */}
-      {showFilterModal && (
-        <div
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowFilterModal(false);
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4 animate-fade-in"
-        >
-          <div className="relative w-full max-w-xs bg-[#1d0d06] border-[3px] border-[#8b451b] rounded-2xl p-4 text-stone-200 shadow-2xl space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-[#5a260e]">
-              <h4 className="font-serif font-black text-amber-200 text-sm uppercase tracking-wider">
-                Filtros de Héroes
-              </h4>
-              <button
-                type="button"
-                onClick={() => setShowFilterModal(false)}
-                className="text-stone-400 hover:text-amber-100 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+      {/* 5. FILTER MODAL (Pergamino enrollado 7DS) */}
+      {showFilterModal &&
+        portalTarget &&
+        createPortal(
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                sound.playSFX('click');
+                setShowFilterModal(false);
+              }
+            }}
+            className={`${
+              isBodyPortal ? 'fixed' : 'absolute'
+            } inset-0 z-[75] flex items-center justify-center bg-[#140A05]/80 p-3 select-none animate-fade-in`}
+          >
+          <div className="relative w-full max-w-[368px] h-[min(80vh,515px)] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]">
+            <img
+              src="/assets/ui/rates_parchment_scroll.webp"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+            />
 
-            {/* Filter by Rarity */}
-            <div>
-              <p className="text-xs font-bold text-amber-300/90 mb-1.5">Rareza:</p>
-              <div className="grid grid-cols-4 gap-1.5">
-                {['ALL', 'SSR', 'SR', 'R'].map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => setFilterRarity(r)}
-                    className={`py-1 text-xs font-black rounded border cursor-pointer transition-colors ${
-                      filterRarity === r
-                        ? 'bg-[#8a4419] border-[#d99b52] text-amber-100 shadow'
-                        : 'bg-[#130703] border-[#5a260e] text-stone-400 hover:text-amber-100'
-                    }`}
-                  >
-                    {r}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                sound.playSFX('click');
+                setShowFilterModal(false);
+              }}
+              aria-label="Cerrar filtros"
+              className="absolute top-[11.4%] right-[7.6%] z-30 w-8 h-8 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
+            >
+              <img
+                src="/assets/ui/sello_cerrar.webp"
+                alt="Cerrar"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="w-full h-full object-contain drop-shadow-[0_2px_0_rgba(22,7,2,0.85)]"
+              />
+            </button>
 
-            {/* Filter by Attribute */}
-            <div>
-              <p className="text-xs font-bold text-amber-300/90 mb-1.5">Atributo:</p>
-              <div className="grid grid-cols-3 gap-1.5">
-                {['ALL', 'Divino', 'Natural', 'Arcano', 'Profano'].map((attr) => (
-                  <button
-                    key={attr}
-                    type="button"
-                    onClick={() => setFilterAttribute(attr)}
-                    className={`py-1 text-[11px] font-black rounded border cursor-pointer transition-colors ${
-                      filterAttribute === attr
-                        ? 'bg-[#8a4419] border-[#d99b52] text-amber-100 shadow'
-                        : 'bg-[#130703] border-[#5a260e] text-stone-400 hover:text-amber-100'
-                    }`}
-                  >
-                    {attr}
-                  </button>
-                ))}
+            <div className="absolute inset-x-[9.6%] top-[12.6%] bottom-[12.8%] flex flex-col justify-between gap-2">
+              <div className="text-center pb-1.5 border-b border-[#8A5A2B]/40 shrink-0">
+                <h4 className="font-serif font-black text-[#4A2008] text-[15px] uppercase tracking-wider">
+                  Filtros de Héroes
+                </h4>
               </div>
-            </div>
 
-            {/* Filter by D&D Damage Type */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <p className="text-xs font-bold text-amber-300/90">Tipo de Daño D&D:</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowFilterModal(false);
-                    setSelectedDndCodexType(undefined);
-                    setShowDndCodex(true);
-                  }}
-                  className="text-[9px] font-bold text-amber-200/90 hover:text-white underline cursor-pointer"
-                >
-                  Ver Códice Completo
-                </button>
-              </div>
-              <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto pr-1">
-                <button
-                  type="button"
-                  onClick={() => setFilterDndDamage('ALL')}
-                  className={`px-2 py-0.5 text-[10px] font-black rounded border cursor-pointer transition-colors ${
-                    filterDndDamage === 'ALL'
-                      ? 'bg-[#8a4419] border-[#d99b52] text-amber-100 shadow'
-                      : 'bg-[#130703] border-[#5a260e] text-stone-400 hover:text-amber-100'
-                  }`}
-                >
-                  TODOS
-                </button>
-                {DND_DAMAGE_TYPES_LIST.map((typeId) => {
-                  const typeMeta = DND_DAMAGE_TYPES_REGISTRY[typeId];
+              {/* 2x3 Selector de categorías (Estadísticas, Atributos, Religión, Nombre, Organización, Raza) */}
+              <div className="grid grid-cols-2 gap-1.5 shrink-0">
+                {(
+                  [
+                    {
+                      id: 'stats',
+                      label: 'Estadísticas',
+                      dirty:
+                        filterRarity.length > 0 ||
+                        (sortField !== 'default' && sortField !== 'name'),
+                    },
+                    {
+                      id: 'attributes',
+                      label: 'Atributos',
+                      dirty: filterAttribute.length > 0 || filterDndDamage.length > 0,
+                    },
+                    {
+                      id: 'religion',
+                      label: 'Religión',
+                      dirty: filterReligion.length > 0,
+                    },
+                    {
+                      id: 'name',
+                      label: 'Nombre',
+                      dirty: filterNameQuery.trim() !== '' || sortField === 'name',
+                    },
+                    {
+                      id: 'organization',
+                      label: 'Organización',
+                      dirty: filterOrganization.length > 0,
+                    },
+                    {
+                      id: 'race',
+                      label: 'Raza',
+                      dirty: filterRace.length > 0,
+                    },
+                  ] as const
+                ).map((cat) => {
+                  const isTabActive = filterCategoryTab === cat.id;
                   return (
                     <button
-                      key={typeId}
+                      key={cat.id}
                       type="button"
-                      onClick={() => setFilterDndDamage(typeId)}
-                      className={`px-1.5 py-0.5 text-[9px] font-black rounded border cursor-pointer flex items-center gap-1 ${
-                        filterDndDamage === typeId
-                          ? 'border-amber-200 text-white shadow font-bold'
-                          : 'border-[#5a260e] text-stone-300 hover:text-white'
-                      }`}
-                      style={{
-                        backgroundColor: filterDndDamage === typeId ? `${typeMeta.colorHex}75` : '#130703',
+                      onClick={() => {
+                        sound.playSFX('click');
+                        setFilterCategoryTab(cat.id);
                       }}
+                      className={`relative py-1.5 px-2 rounded-[7px] border-2 font-serif text-[10.5px] uppercase tracking-tight flex items-center justify-center gap-1.5 cursor-pointer transition-transform active:translate-y-[1px] ${
+                        isTabActive
+                          ? 'mat-brass bg-[#E5A93B] border-[#2A1407] text-[#240F04] font-black shadow-[inset_0_2px_0_#FDE68A,0_2px_0_#160702]'
+                          : 'mat-wood-dark bg-[#36190A] hover:bg-[#4A2511] border-[#1B0A03] text-[#FDE68A] font-bold shadow-[inset_0_1px_0_#6B3A1E,0_2px_0_#140702]'
+                      }`}
                     >
-                      <span>{typeMeta.icon}</span>
-                      <span>{typeMeta.nameEs}</span>
+                      <span>{cat.label}</span>
+                      {cat.dirty && (
+                        <span
+                          aria-label="Filtro activo"
+                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                            isTabActive ? 'bg-[#1D8A5A]' : 'bg-[#FACC15]'
+                          }`}
+                        />
+                      )}
                     </button>
                   );
                 })}
               </div>
-            </div>
 
-            <button
-              type="button"
-              onClick={() => setShowFilterModal(false)}
-              className="w-full mt-2 py-1.5 bg-[#5c2810] hover:bg-[#703215] text-amber-100 border border-[#b46d34] rounded-lg text-xs font-black uppercase tracking-wider cursor-pointer transition-colors"
-            >
-              Aplicar Filtros
-            </button>
+              {/* Contenido dinámico de la categoría seleccionada */}
+              <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-2 pr-0.5">
+                {filterCategoryTab === 'stats' && (
+                  <>
+                    <div className="mat-parchment-inset rounded-lg border border-[#8A5A2B]/50 p-2 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-[11px] font-black text-[#4A2008]">Ordenar por Estadística:</p>
+                        {sortField !== 'default' && sortField !== 'name' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              sound.playSFX('click');
+                              setSortDir((prev) => (prev === 'desc' ? 'asc' : 'desc'));
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#2A1407] mat-wood-oak text-[9.5px] font-black text-[#FDE68A] cursor-pointer hover:brightness-110"
+                          >
+                            <ArrowUpDown className="w-2.5 h-2.5" />
+                            {sortDir === 'desc' ? 'Mayor → Menor' : 'Menor → Mayor'}
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {(
+                          [
+                            { id: 'default', label: 'Por defecto' },
+                            { id: 'cc', label: 'CC' },
+                            { id: 'hp', label: 'PS (Vida)' },
+                            { id: 'attack', label: 'ATQ' },
+                            { id: 'defense', label: 'DEF' },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => {
+                              sound.playSFX('click');
+                              setSortField(opt.id);
+                            }}
+                            className={`py-1 px-1.5 text-[10px] font-black rounded-md border-2 cursor-pointer transition-transform active:translate-y-0.5 ${
+                              sortField === opt.id
+                                ? 'mat-brass border-[#2A1407] text-[#2B1204] shadow-[inset_0_1px_0_rgba(255,250,220,0.45),0_2px_0_#160702]'
+                                : 'mat-wood-dark border-[#2A1407] text-[#F4E1C1] hover:brightness-110'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mat-parchment-inset rounded-lg border border-[#8A5A2B]/50 p-2">
+                      <p className="text-[11px] font-black text-[#4A2008] mb-1.5">Rareza:</p>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {['ALL', 'SSR', 'SR', 'R'].map((r) => {
+                          const isSelected =
+                            r === 'ALL' ? filterRarity.length === 0 : filterRarity.includes(r);
+                          return (
+                            <button
+                              key={r}
+                              type="button"
+                              onClick={() => {
+                                sound.playSFX('click');
+                                toggleMultiFilter(setFilterRarity, r);
+                              }}
+                              className={`py-1 text-[10.5px] font-black rounded-md border-2 cursor-pointer transition-transform active:translate-y-0.5 ${
+                                isSelected
+                                  ? RARITY_FILTER_ACTIVE_STYLES[r] || RARITY_FILTER_ACTIVE_STYLES.ALL
+                                  : 'mat-wood-dark border-[#2A1407] text-[#F4E1C1] hover:brightness-110'
+                              }`}
+                            >
+                              {r === 'ALL' ? 'Todas' : r}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {filterCategoryTab === 'attributes' && (
+                  <>
+                    <div className="mat-parchment-inset rounded-lg border border-[#8A5A2B]/50 p-2">
+                      <p className="text-[11px] font-black text-[#4A2008] mb-1.5">Atributo Elemental:</p>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {['ALL', 'Sagrado', 'Natural', 'Arcano', 'Profano'].map((attr) => {
+                          const isSelected =
+                            attr === 'ALL'
+                              ? filterAttribute.length === 0
+                              : filterAttribute.includes(attr);
+                          return (
+                            <button
+                              key={attr}
+                              type="button"
+                              onClick={() => {
+                                sound.playSFX('click');
+                                toggleMultiFilter(setFilterAttribute, attr);
+                              }}
+                              className={`py-1 px-1.5 text-[10px] font-black rounded-md border-2 cursor-pointer flex items-center justify-center gap-1 transition-transform active:translate-y-0.5 ${
+                                isSelected
+                                  ? ATTR_FILTER_ACTIVE_STYLES[attr] || ATTR_FILTER_ACTIVE_STYLES.ALL
+                                  : 'mat-wood-dark border-[#2A1407] text-[#F4E1C1] hover:brightness-110'
+                              }`}
+                            >
+                              {ATTR_ORB_ICONS[attr] && (
+                                <img
+                                  src={ATTR_ORB_ICONS[attr]}
+                                  alt=""
+                                  referrerPolicy="no-referrer"
+                                  draggable={false}
+                                  className={`w-3.5 h-3.5 object-contain shrink-0 ${
+                                    isSelected ? 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]' : ''
+                                  }`}
+                                />
+                              )}
+                              <span>{attr === 'ALL' ? 'Todos' : attr}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="mat-parchment-inset rounded-lg border border-[#8A5A2B]/50 p-2">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <p className="text-[11px] font-black text-[#4A2008]">Tipo de Daño D&D:</p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            sound.playSFX('click');
+                            setShowFilterModal(false);
+                            setSelectedDndCodexType(undefined);
+                            setShowDndCodex(true);
+                          }}
+                          className="text-[9.5px] font-black text-[#7C2D12] hover:text-[#4A2008] underline cursor-pointer"
+                        >
+                          Ver Códice
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            sound.playSFX('click');
+                            setFilterDndDamage([]);
+                          }}
+                          className={`px-2 py-0.5 text-[10px] font-black rounded-md border-2 cursor-pointer transition-transform active:translate-y-0.5 ${
+                            filterDndDamage.length === 0
+                              ? 'mat-brass border-[#2A1407] text-[#2B1204] shadow-[0_2px_0_#160702]'
+                              : 'mat-wood-dark border-[#2A1407] text-[#F4E1C1]'
+                          }`}
+                        >
+                          Todos
+                        </button>
+                        {DND_DAMAGE_TYPES_LIST.map((typeId) => {
+                          const typeMeta = DND_DAMAGE_TYPES_REGISTRY[typeId];
+                          const isSelected = filterDndDamage.includes(typeId);
+                          return (
+                            <button
+                              key={typeId}
+                              type="button"
+                              onClick={() => {
+                                sound.playSFX('click');
+                                toggleMultiFilter(setFilterDndDamage, typeId);
+                              }}
+                              className={`px-1.5 py-1 text-[9.5px] font-black rounded-md border-2 cursor-pointer flex items-center gap-1.5 transition-transform active:translate-y-0.5 ${
+                                isSelected
+                                  ? 'border-[#2A1407] text-white [text-shadow:0_1px_1px_rgba(0,0,0,0.75)] shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_0_#160702]'
+                                  : 'border-[#5A3A1E] text-[#F4E1C1] hover:brightness-110'
+                              }`}
+                              style={{
+                                backgroundColor: isSelected ? typeMeta.colorHex : '#36190A',
+                              }}
+                            >
+                              <span
+                                className={`w-4 h-4 rounded-full overflow-hidden shrink-0 inline-flex items-center justify-center ${
+                                  isSelected ? 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]' : ''
+                                }`}
+                              >
+                                <img
+                                  src={DND_DAMAGE_ICONS[typeId]}
+                                  alt=""
+                                  referrerPolicy="no-referrer"
+                                  draggable={false}
+                                  className="w-full h-full object-cover scale-[1.06]"
+                                />
+                              </span>
+                              <span>{typeMeta.nameEs}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {filterCategoryTab === 'religion' && (
+                  <div className="mat-parchment-inset rounded-lg border border-[#8A5A2B]/50 p-2 space-y-1.5">
+                    <p className="text-[11px] font-black text-[#4A2008]">Religión / Credo:</p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.playSFX('click');
+                          setFilterReligion([]);
+                        }}
+                        className={`py-1.5 px-2 text-[10px] font-black rounded-md border-2 cursor-pointer flex items-center justify-center transition-transform active:translate-y-0.5 ${
+                          filterReligion.length === 0
+                            ? 'mat-brass border-[#2A1407] text-[#2B1204] shadow-[inset_0_1px_0_rgba(255,250,220,0.45),0_2px_0_#160702]'
+                            : 'mat-wood-dark border-[#2A1407] text-[#F4E1C1] hover:brightness-110'
+                        }`}
+                      >
+                        Todas
+                      </button>
+                      {religionOptions.map((opt) => {
+                        const isSelected = filterReligion.includes(opt.label);
+                        const emblemSrc = RELIGION_EMBLEM_ICONS[opt.label];
+                        return (
+                          <button
+                            key={opt.label}
+                            type="button"
+                            onClick={() => {
+                              sound.playSFX('click');
+                              toggleMultiFilter(setFilterReligion, opt.label);
+                            }}
+                            className={`py-1.5 px-2 text-[9.5px] leading-[1.1] font-black rounded-md border-2 cursor-pointer flex items-center justify-start gap-1.5 transition-transform active:translate-y-0.5 ${
+                              isSelected
+                                ? RELIGION_FILTER_STYLES[opt.label] ??
+                                  'mat-brass border-[#2A1407] text-[#2B1204] shadow-[inset_0_1px_0_rgba(255,250,220,0.45),0_2px_0_#160702]'
+                                : 'mat-wood-dark border-[#2A1407] text-[#F4E1C1] hover:brightness-110'
+                            }`}
+                          >
+                            {emblemSrc && (
+                              <span
+                                className={`w-4 h-4 rounded-full overflow-hidden shrink-0 inline-flex items-center justify-center ${
+                                  isSelected ? 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]' : ''
+                                }`}
+                              >
+                                <img
+                                  src={emblemSrc}
+                                  alt=""
+                                  referrerPolicy="no-referrer"
+                                  draggable={false}
+                                  className="w-full h-full object-cover scale-[1.06]"
+                                />
+                              </span>
+                            )}
+                            <span className="leading-[1.1] text-left">{opt.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {filterCategoryTab === 'name' && (
+                  <div className="mat-parchment-inset rounded-lg border border-[#8A5A2B]/50 p-2.5 space-y-2.5">
+                    <div className="space-y-1">
+                      <p className="text-[11px] font-black text-[#4A2008]">Buscar por Nombre o Título:</p>
+                      <div className="relative flex items-center">
+                        <Search className="w-3.5 h-3.5 text-[#7A4B25] absolute left-2.5 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={filterNameQuery}
+                          onChange={(e) => setFilterNameQuery(e.target.value)}
+                          placeholder="Ej: Edacorn, Barón, Tiefling..."
+                          className="w-full pl-8 pr-7 py-1.5 bg-[#FFF7E6] border-2 border-[#8A5A2B]/75 rounded-lg text-xs font-semibold text-[#2d1204] placeholder:text-[#9a744e] outline-none focus:border-[#4A2008]"
+                        />
+                        {filterNameQuery && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              sound.playSFX('click');
+                              setFilterNameQuery('');
+                            }}
+                            aria-label="Limpiar búsqueda"
+                            className="absolute right-2 text-[#7A4B25] hover:text-[#2d1204] cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] font-black text-[#4A2008]">Orden Alfabético:</p>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            sound.playSFX('click');
+                            setSortField('default');
+                          }}
+                          className={`py-1 text-[10px] font-black rounded-md border-2 cursor-pointer transition-transform active:translate-y-0.5 ${
+                            sortField !== 'name'
+                              ? 'mat-brass border-[#2A1407] text-[#2B1204] shadow-[inset_0_1px_0_rgba(255,250,220,0.45),0_2px_0_#160702]'
+                              : 'mat-wood-dark border-[#2A1407] text-[#F4E1C1] hover:brightness-110'
+                          }`}
+                        >
+                          Original
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            sound.playSFX('click');
+                            setSortField('name');
+                            setSortDir('asc');
+                          }}
+                          className={`py-1 text-[10px] font-black rounded-md border-2 cursor-pointer transition-transform active:translate-y-0.5 ${
+                            sortField === 'name' && sortDir === 'asc'
+                              ? 'mat-brass border-[#2A1407] text-[#2B1204] shadow-[inset_0_1px_0_rgba(255,250,220,0.45),0_2px_0_#160702]'
+                              : 'mat-wood-dark border-[#2A1407] text-[#F4E1C1] hover:brightness-110'
+                          }`}
+                        >
+                          A → Z
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            sound.playSFX('click');
+                            setSortField('name');
+                            setSortDir('desc');
+                          }}
+                          className={`py-1 text-[10px] font-black rounded-md border-2 cursor-pointer transition-transform active:translate-y-0.5 ${
+                            sortField === 'name' && sortDir === 'desc'
+                              ? 'mat-brass border-[#2A1407] text-[#2B1204] shadow-[inset_0_1px_0_rgba(255,250,220,0.45),0_2px_0_#160702]'
+                              : 'mat-wood-dark border-[#2A1407] text-[#F4E1C1] hover:brightness-110'
+                          }`}
+                        >
+                          Z → A
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {filterCategoryTab === 'organization' && (
+                  <div className="mat-parchment-inset rounded-lg border border-[#8A5A2B]/50 p-2 space-y-1.5">
+                    <p className="text-[11px] font-black text-[#4A2008]">Organización / Alianza:</p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.playSFX('click');
+                          setFilterOrganization([]);
+                        }}
+                        className={`py-1.5 px-2 text-[10px] font-black rounded-md border-2 cursor-pointer flex items-center justify-center transition-transform active:translate-y-0.5 ${
+                          filterOrganization.length === 0
+                            ? 'mat-brass border-[#2A1407] text-[#2B1204] shadow-[inset_0_1px_0_rgba(255,250,220,0.45),0_2px_0_#160702]'
+                            : 'mat-wood-dark border-[#2A1407] text-[#F4E1C1] hover:brightness-110'
+                        }`}
+                      >
+                        Todas
+                      </button>
+                      {organizationOptions.map((opt) => {
+                        const isSelected = filterOrganization.includes(opt.label);
+                        const emblemSrc = ORG_EMBLEM_ICONS[opt.label];
+                        return (
+                          <button
+                            key={opt.label}
+                            type="button"
+                            onClick={() => {
+                              sound.playSFX('click');
+                              toggleMultiFilter(setFilterOrganization, opt.label);
+                            }}
+                            className={`py-1.5 px-2 text-[9.5px] leading-[1.1] font-black rounded-md border-2 cursor-pointer flex items-center justify-start gap-1.5 transition-transform active:translate-y-0.5 ${
+                              isSelected
+                                ? ORG_FILTER_STYLES[opt.label] ??
+                                  'mat-brass border-[#2A1407] text-[#2B1204] shadow-[inset_0_1px_0_rgba(255,250,220,0.45),0_2px_0_#160702]'
+                                : 'mat-wood-dark border-[#2A1407] text-[#F4E1C1] hover:brightness-110'
+                            }`}
+                          >
+                            {emblemSrc ? (
+                              <span
+                                className={`w-4 h-4 rounded-full overflow-hidden shrink-0 inline-flex items-center justify-center ${
+                                  isSelected ? 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]' : ''
+                                }`}
+                              >
+                                <img
+                                  src={emblemSrc}
+                                  alt=""
+                                  referrerPolicy="no-referrer"
+                                  draggable={false}
+                                  className="w-full h-full object-cover scale-[1.03]"
+                                />
+                              </span>
+                            ) : (
+                              <span
+                                className={`w-4 h-4 rounded-full shrink-0 inline-flex items-center justify-center bg-[#7F1D1D] border border-[#FDE68A] ${
+                                  isSelected ? 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]' : ''
+                                }`}
+                              >
+                                <Scale className="w-2.5 h-2.5 text-[#FDE68A]" />
+                              </span>
+                            )}
+                            <span className="leading-[1.1] text-left">{opt.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {filterCategoryTab === 'race' && (
+                  <div className="mat-parchment-inset rounded-lg border border-[#8A5A2B]/50 p-2 space-y-1.5">
+                    <p className="text-[11px] font-black text-[#4A2008]">Raza:</p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.playSFX('click');
+                          setFilterRace([]);
+                        }}
+                        className={`py-1.5 px-2 text-[10px] font-black rounded-md border-2 cursor-pointer transition-transform active:translate-y-0.5 ${
+                          filterRace.length === 0
+                            ? 'mat-brass border-[#2A1407] text-[#2B1204] shadow-[inset_0_1px_0_rgba(255,250,220,0.45),0_2px_0_#160702]'
+                            : 'mat-wood-dark border-[#2A1407] text-[#F4E1C1] hover:brightness-110'
+                        }`}
+                      >
+                        Todas ({CANONICAL_HEROES_LIST.length})
+                      </button>
+                      {raceOptions.map((opt) => (
+                        <button
+                          key={opt.label}
+                          type="button"
+                          onClick={() => {
+                            sound.playSFX('click');
+                            toggleMultiFilter(setFilterRace, opt.label);
+                          }}
+                          className={`py-1.5 px-2 text-[9.5px] font-black rounded-md border-2 cursor-pointer flex items-center justify-between gap-1 transition-transform active:translate-y-0.5 ${
+                            filterRace.includes(opt.label)
+                              ? 'mat-brass border-[#2A1407] text-[#2B1204] shadow-[inset_0_1px_0_rgba(255,250,220,0.45),0_2px_0_#160702]'
+                              : 'mat-wood-dark border-[#2A1407] text-[#F4E1C1] hover:brightness-110'
+                          }`}
+                        >
+                          <span className="truncate">{opt.label}</span>
+                          <span className="font-mono text-[8.5px] opacity-80 shrink-0">{opt.count}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="shrink-0 space-y-1.5 pt-1 border-t border-[#8A5A2B]/35">
+                <div className="flex items-center justify-between text-[10px] font-bold text-[#4A2008] px-0.5">
+                  <span>
+                    Mostrando{' '}
+                    <strong className="font-mono font-black">{sortedHeroes.length}</strong> de{' '}
+                    <span className="font-mono">{CANONICAL_HEROES_LIST.length}</span> héroes
+                  </span>
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sound.playSFX('click');
+                        resetAllFilters();
+                      }}
+                      className="text-[10px] font-black text-[#991b1b] hover:underline cursor-pointer"
+                    >
+                      Limpiar todo
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playSFX('click');
+                    setShowFilterModal(false);
+                  }}
+                  className="mat-emerald w-full py-2 text-white border-2 border-[#103824] rounded-lg text-xs font-black uppercase tracking-wider shadow-[inset_0_2px_0_rgba(255,255,255,0.25),0_3px_0_#0A2416] cursor-pointer hover:brightness-110 active:translate-y-0.5 transition-transform"
+                >
+                  Aplicar Filtros
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        </div>,
+          portalTarget
+        )}
 
       {/* D&D DAMAGE CODEX MODAL */}
       {showDndCodex && (
@@ -1156,6 +2267,44 @@ export const HeroesView: React.FC = () => {
           onClose={() => setShowDndCodex(false)}
         />
       )}
+
+      {/* MODAL DE HABILIDAD EXCLUSIVA ESTILO 7DS */}
+      {passiveModalHero && (() => {
+        const heroFullData = INITIAL_HEROES.find((h) => h.id === passiveModalHero.id);
+        return (
+          <ExclusivePassiveModal
+            hero={{
+              id: passiveModalHero.id,
+              name: passiveModalHero.name,
+              portrait: getHeroEffectivePortrait(passiveModalHero.id, passiveModalHero.portrait, equippedSkins),
+              heroClass: heroFullData?.heroClass,
+              attribute: passiveModalHero.attribute,
+              alliance: heroFullData?.alliance,
+            }}
+            onClose={() => setPassiveModalHero(null)}
+          />
+        );
+      })()}
+
+      {/* MODAL DE INFORMACIÓN DE HABILIDADES ESTILO 7DS */}
+      {skillModalTarget && (() => {
+        const heroFullData = INITIAL_HEROES.find((h) => h.id === skillModalTarget.hero.id);
+        return (
+          <SkillInfoModal
+            hero={{
+              id: skillModalTarget.hero.id,
+              name: skillModalTarget.hero.name,
+              portrait: getHeroEffectivePortrait(skillModalTarget.hero.id, skillModalTarget.hero.portrait, equippedSkins),
+              heroClass: heroFullData?.heroClass,
+              skills: heroFullData?.skills,
+            }}
+            initialSkillId={skillModalTarget.skillId}
+            initialSkillName={skillModalTarget.skillName}
+            initialIsUltimate={skillModalTarget.isUltimate}
+            onClose={() => setSkillModalTarget(null)}
+          />
+        );
+      })()}
     </div>
   );
 };

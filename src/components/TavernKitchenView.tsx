@@ -1,15 +1,14 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { Suspense, useState, useEffect, useMemo, useRef } from 'react';
 import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
 import confetti from 'canvas-confetti';
 import {
   COOKING_INGREDIENTS,
-  COOKING_RECIPES,
   INGREDIENT_CATEGORIES,
   IngredientCategory,
   CookingIngredient,
   CookingRecipe,
-  matchRecipe,
+  TOTAL_COOKING_RECIPES,
   loadTavernCookingStock,
   saveTavernCookingStock,
   hasMonsterMaterial,
@@ -20,8 +19,17 @@ import {
   TavernCookingStock,
   ChefAffectionData,
 } from '../data/cookingData';
+import { getAllCookingRecipes, matchCookingRecipe } from '../data/cookingRecipesList';
+import { formatIngredientBonus } from '../data/cookingModularBuffs';
 import { CookingIngredientIcon } from './CookingIngredientIcon';
+import { DishIcon } from './DishIcon';
+import { CookingSteamParticles } from './CookingSteamParticles';
+import { resolveCookingMethod, resolvePreparationCategory } from '../utils/cookingMethod';
 import { safeStorage } from '../utils/storage';
+
+const GrandCrossCookingAnimation = React.lazy(() =>
+  import('./GrandCrossCookingAnimation').then((m) => ({ default: m.GrandCrossCookingAnimation }))
+);
 import {
   KITCHEN_INTRO_MISSION_ID,
   KITCHEN_INTRO_SEEN_KEY,
@@ -37,26 +45,24 @@ import {
   ChevronLeft,
   Heart,
   Flame,
-  Sparkles,
-  BookOpen,
   ShoppingBag,
   X,
   Check,
   Plus,
+  Minus,
   RotateCcw,
-  Coins,
   ArrowLeft,
-  Utensils,
   Lock,
+  Search,
+  BookOpen,
 } from 'lucide-react';
 
 interface TavernKitchenViewProps {
   onClose: () => void;
 }
 
-// Radio del anillo en píxeles: así la órbita es un círculo perfecto
-// independientemente de lo ancha o alta que sea la pantalla.
-const ORBIT_RADIUS_PX = 150;
+// Radio del anillo en píxeles: encaja íntegro en el interior del horno de piedra alto.
+const ORBIT_RADIUS_PX = 108;
 const ORBIT_CENTER_Y = 48;
 
 // Primer paso del tutorial de Paco que se puede tocar: el inicial ("volver") solo
@@ -92,8 +98,22 @@ const getOrbitalPositionStyle = (
   };
 };
 
+const CategoryOrbIconImg: React.FC<{ src: string; alt: string; className: string }> = ({
+  src,
+  alt,
+  className,
+}) => (
+  <img
+    src={src}
+    alt={alt}
+    referrerPolicy="no-referrer"
+    draggable={false}
+    className={className}
+  />
+);
+
 export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose }) => {
-  const { gold, addGold, addShelfItem, navigateTo, setSelectedCombatMissionId } = useGame();
+  const { gold, addGold, addShelfItem, navigateTo, setSelectedCombatMissionId, openItemSource } = useGame();
 
   // Navigation within the circle: categorías → subcategorías (solo Monstruos) → ingredientes.
   const [viewMode, setViewMode] = useState<'categories' | 'subcategories' | 'ingredients'>(
@@ -110,7 +130,7 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
     null,
   ]);
 
-  // Active slot index (0, 1, or 2) - targeted by the golden sun pointer
+  // Active slot index (0, 1, or 2) - targeted by the golden pin pointer
   const [activeSlotIndex, setActiveSlotIndex] = useState<number>(0);
 
   // Stock of ingredients and chef affection
@@ -155,38 +175,50 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
     if (monstersUnlocked) safeStorage.setItem(KITCHEN_MONSTERS_UNLOCK_KEY, '1');
   }, [monstersUnlocked]);
 
-  // Filtered recipes memoized for the Recipe Book modal
+  const discoveredSet = useMemo(() => new Set(discoveredRecipes), [discoveredRecipes]);
+
+  // Filtered recipes memoized only when the Recipe Book modal is open
   const filteredRecipes = useMemo(() => {
+    if (!isRecipeBookOpen) return [];
     const q = recipeSearch.trim().toLowerCase();
-    return COOKING_RECIPES.filter((rec) => {
-      if (recipeFilter !== 'todas' && !rec.requiredCategories.includes(recipeFilter as any)) {
-        return false;
-      }
-      if (q) {
-        return (
-          rec.name.toLowerCase().includes(q) ||
-          rec.buffBadge.toLowerCase().includes(q) ||
-          rec.lore.toLowerCase().includes(q)
-        );
-      }
-      return true;
-    }).sort((a, b) => {
-      const aDisc = discoveredRecipes.includes(a.id) ? 1 : 0;
-      const bDisc = discoveredRecipes.includes(b.id) ? 1 : 0;
-      return bDisc - aDisc;
-    });
-  }, [recipeFilter, recipeSearch, discoveredRecipes]);
+    return getAllCookingRecipes(COOKING_INGREDIENTS)
+      .filter((rec) => {
+        if (recipeFilter !== 'todas' && !rec.requiredCategories.includes(recipeFilter as any)) {
+          return false;
+        }
+        if (q) {
+          return (
+            rec.name.toLowerCase().includes(q) ||
+            rec.buffBadge.toLowerCase().includes(q) ||
+            rec.lore.toLowerCase().includes(q)
+          );
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const aDisc = discoveredSet.has(a.id) ? 1 : 0;
+        const bDisc = discoveredSet.has(b.id) ? 1 : 0;
+        return bDisc - aDisc;
+      });
+  }, [isRecipeBookOpen, recipeFilter, recipeSearch, discoveredSet]);
 
   useEffect(() => {
     setRecipePageLimit(50);
   }, [recipeFilter, recipeSearch]);
 
-
   // Cooking state & celebration modal
+  const [cookQuantity, setCookQuantity] = useState<number>(1);
   const [isCookingAnimation, setIsCookingAnimation] = useState(false);
+  const [cookingSession, setCookingSession] = useState<{
+    ingredients: CookingIngredient[];
+    recipe: CookingRecipe;
+    quantity: number;
+  } | null>(null);
   const [cookedDishResult, setCookedDishResult] = useState<{
     recipe: CookingRecipe;
-    duplicated: boolean;
+    baseQuantity: number;
+    bonusRations: number;
+    totalCount: number;
     affectionGain: number;
   } | null>(null);
 
@@ -289,7 +321,6 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
     setKitchenTutorialStep(next);
   };
 
-
   // La flecha del header vuelve a categorías y, si toca, avanza el tutorial.
   const handleHeaderBack = () => {
     sound.playSFX('click');
@@ -311,10 +342,28 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
     onClose();
   };
 
-  // Check if 3 slots are filled
-  const isBoardFull = slots[0] !== null && slots[1] !== null && slots[2] !== null;
-  const previewRecipe: CookingRecipe | null = isBoardFull
-    ? matchRecipe([slots[0]!, slots[1]!, slots[2]!])
+  // Allow cooking with 1, 2, or 3 distinct ingredients
+  const slottedIngredients = useMemo(
+    () => slots.filter((s): s is CookingIngredient => s !== null),
+    [slots]
+  );
+  const canCook = slottedIngredients.length >= 1;
+  const maxAvailableToCook = useMemo(() => {
+    if (slottedIngredients.length === 0) return 0;
+    return Math.min(...slottedIngredients.map((ing) => stock[ing.id] || 0));
+  }, [slottedIngredients, stock]);
+  const maxCookableQuantity = Math.max(1, maxAvailableToCook);
+
+  useEffect(() => {
+    if (!canCook) {
+      setCookQuantity(1);
+    } else {
+      setCookQuantity((prev) => Math.max(1, Math.min(prev, maxCookableQuantity)));
+    }
+  }, [canCook, maxCookableQuantity]);
+
+  const previewRecipe: CookingRecipe | null = canCook
+    ? matchCookingRecipe(slottedIngredients)
     : null;
 
   // Sync storage on change
@@ -379,10 +428,27 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
       return;
     }
 
+    const alreadyOnBoard = slots.some((s) => s?.id === ingredient.id);
+    if (alreadyOnBoard) {
+      sound.playSFX('hurt');
+      showNotice('No puedes repetir ingredientes: pon uno distinto en cada hueco.');
+      return;
+    }
+
     const currentCount = stock[ingredient.id] || 0;
     if (currentCount <= 0) {
       sound.playSFX('hurt');
-      showNotice(`¡Agotado! Compra más ${ingredient.name} en la Despensa.`);
+      showNotice(`¡Agotado! Consulta dónde conseguir ${ingredient.name}.`);
+      if (!tutorialIsActive) {
+        openItemSource({
+          id: ingredient.id,
+          name: ingredient.name,
+          icon: ingredient.icon.startsWith('/') ? ingredient.icon : undefined,
+          emoji: ingredient.icon.startsWith('/') ? undefined : ingredient.icon,
+          categoryHint: 'cooking_ingredient',
+          ownedCountOverride: 0,
+        });
+      }
       return;
     }
 
@@ -420,22 +486,29 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
     setActiveSlotIndex(0);
   };
 
-  // Cook the dish
+  // Cook the dish (works with 1, 2, or 3 distinct ingredients, single or batch quantity)
   const handleCook = () => {
-    if (!isBoardFull) return;
+    if (!canCook) return;
 
-    // Check stock for all 3 ingredients
+    const uniqueSlotIds = new Set(slottedIngredients.map((s) => s.id));
+    if (uniqueSlotIds.size < slottedIngredients.length) {
+      sound.playSFX('hurt');
+      showNotice('Cada hueco debe tener un ingrediente distinto.');
+      return;
+    }
+
+    const qty = Math.max(1, Math.min(cookQuantity, maxCookableQuantity));
+
+    // Check stock for slotted ingredients
     const neededCounts: Record<string, number> = {};
-    for (const slot of slots) {
-      if (slot) {
-        neededCounts[slot.id] = (neededCounts[slot.id] || 0) + 1;
-      }
+    for (const slot of slottedIngredients) {
+      neededCounts[slot.id] = (neededCounts[slot.id] || 0) + qty;
     }
 
     for (const [id, count] of Object.entries(neededCounts)) {
       if ((stock[id] || 0) < count) {
         sound.playSFX('hurt');
-        showNotice(`¡Faltan ingredientes en la despensa!`);
+        showNotice('¡Faltan ingredientes en la despensa!');
         return;
       }
     }
@@ -447,70 +520,77 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
     }
     setStock(newStock);
 
-    // Start cooking animation & sound
+    // Start 7DS Grand Cross-inspired cooking animation
+    const recipe = matchCookingRecipe(slottedIngredients);
+    setCookingSession({ ingredients: slottedIngredients, recipe, quantity: qty });
     setIsCookingAnimation(true);
-    sound.playSFX('laser1');
-    setTimeout(() => {
-      sound.playSFX('powerup');
-    }, 450);
+  };
 
-    const recipe = matchRecipe([slots[0]!, slots[1]!, slots[2]!]);
+  const handleFinishCookingAnimation = () => {
+    const activeSession = cookingSession;
+    setIsCookingAnimation(false);
+    setCookingSession(null);
+    if (!activeSession) return;
 
-    setTimeout(() => {
-      setIsCookingAnimation(false);
+    const { recipe, quantity } = activeSession;
+    let bonusRations = 0;
+    for (let i = 0; i < quantity; i++) {
+      if (Math.random() < 0.2) bonusRations += 1;
+    }
+    const countToAdd = quantity + bonusRations;
 
-      const isDuplicated = Math.random() < 0.2;
-      const countToAdd = isDuplicated ? 2 : 1;
+    // Add item to shelfInventory as food consumable
+    addShelfItem({
+      id: recipe.shelfItemId,
+      name: recipe.name,
+      category: 'food',
+      count: countToAdd,
+      icon: recipe.icon,
+      rarity: recipe.rarity,
+      description: `${recipe.lore} [${recipe.buffBadge}]: ${recipe.buffDescription}`,
+      priceGold: recipe.rarity === 'UR' ? 600 : recipe.rarity === 'SSR' ? 450 : recipe.rarity === 'SR' ? 250 : 150,
+    });
 
-      // Add item to shelfInventory as food consumable
-      addShelfItem({
-        id: recipe.shelfItemId,
-        name: recipe.name,
-        category: 'food',
-        count: countToAdd,
-        icon: recipe.icon,
-        rarity: recipe.rarity,
-        description: `${recipe.lore} [${recipe.buffBadge}]: ${recipe.buffDescription}`,
-        priceGold: recipe.rarity === 'SSR' ? 450 : recipe.rarity === 'SR' ? 250 : 150,
+    // Update chef affection
+    const singleAffGain = recipe.rarity === 'UR' ? 160 : recipe.rarity === 'SSR' ? 120 : recipe.rarity === 'SR' ? 80 : 50;
+    const affGain = singleAffGain * quantity;
+    setAffection((prev) => {
+      const nextPts = prev.points + affGain;
+      const nextLvl = Math.floor(nextPts / 200) + 1;
+      return {
+        ...prev,
+        points: nextPts,
+        level: Math.max(prev.level, nextLvl),
+      };
+    });
+
+    if (recipe.specificIngredientIds?.length === 3 && !discoveredSet.has(recipe.id)) {
+      setDiscoveredRecipes((prev) => [...prev, recipe.id]);
+    }
+
+    try {
+      confetti({
+        particleCount: 50,
+        spread: 60,
+        origin: { y: 0.65 },
+        colors: ['#f59e0b', '#ef4444', '#10b981', '#3b82f6'],
       });
+    } catch {
+      // Safe fallback
+    }
+    sound.playSFX('coin');
 
-      // Update chef affection
-      const affGain = recipe.rarity === 'SSR' ? 120 : recipe.rarity === 'SR' ? 80 : 50;
-      setAffection((prev) => {
-        const nextPts = prev.points + affGain;
-        const nextLvl = Math.floor(nextPts / 200) + 1;
-        return {
-          ...prev,
-          points: nextPts,
-          level: Math.max(prev.level, nextLvl),
-        };
-      });
+    setCookedDishResult({
+      recipe,
+      baseQuantity: quantity,
+      bonusRations,
+      totalCount: countToAdd,
+      affectionGain: affGain,
+    });
 
-      if (!discoveredRecipes.includes(recipe.id)) {
-        setDiscoveredRecipes((prev) => [...prev, recipe.id]);
-      }
-
-      try {
-        confetti({
-          particleCount: 50,
-          spread: 60,
-          origin: { y: 0.65 },
-          colors: ['#f59e0b', '#ef4444', '#10b981', '#3b82f6'],
-        });
-      } catch {
-        // Safe fallback
-      }
-      sound.playSFX('coin');
-
-      setCookedDishResult({
-        recipe,
-        duplicated: isDuplicated,
-        affectionGain: affGain,
-      });
-
-      setSlots([null, null, null]);
-      setActiveSlotIndex(0);
-    }, 1200);
+    setCookQuantity(1);
+    setSlots([null, null, null]);
+    setActiveSlotIndex(0);
   };
 
   // Quick auto-fill recipe from Cookbook
@@ -528,13 +608,21 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
       const usedCounts: Record<string, number> = {};
 
       for (const cat of recipe.requiredCategories) {
-        // Try finding candidate with available stock first
+        // Try finding candidate with available stock first, always distinct
         let candidate = COOKING_INGREDIENTS.find(
-          (i) => i.category === cat && (stock[i.id] || 0) > (usedCounts[i.id] || 0)
+          (i) =>
+            i.category === cat &&
+            !chosen.some((c) => c.id === i.id) &&
+            (stock[i.id] || 0) > (usedCounts[i.id] || 0)
         );
-        // Fallback to any ingredient in that category
+        // Fallback to any distinct ingredient in that category, then any distinct ingredient
         if (!candidate) {
-          candidate = COOKING_INGREDIENTS.find((i) => i.category === cat);
+          candidate = COOKING_INGREDIENTS.find(
+            (i) => i.category === cat && !chosen.some((c) => c.id === i.id)
+          );
+        }
+        if (!candidate) {
+          candidate = COOKING_INGREDIENTS.find((i) => !chosen.some((c) => c.id === i.id));
         }
         if (candidate) {
           chosen.push(candidate);
@@ -582,27 +670,35 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
   };
 
   return (
-    <div className="absolute inset-0 w-full h-full bg-[#140602] text-stone-100 flex flex-col justify-between overflow-hidden select-none z-50 animate-fade-in font-sans">
-      {/* Background: Authentic Tavern Kitchen Interior */}
+    <div className="absolute inset-0 w-full h-full bg-[#1a0a04] text-[#fef3c7] flex flex-col justify-between overflow-hidden select-none z-50 animate-fade-in font-sans">
+      {/* Fondo ilustrado del Fogón de Icespear intacto */}
       <img
-        src="/assets/backgrounds/cocina_taverna_icespear.webp"
-        alt="Cocina de la Taberna de Icespear"
-        className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none z-0"
+        src="/src/assets/images/kitchen_hearth_tall_oven.webp"
+        alt="Cocina del Fogón de Icespear"
+        referrerPolicy="no-referrer"
+        draggable={false}
+        className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none z-0"
       />
 
-      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/75 pointer-events-none z-0" />
-
-      {/* Notice Banner */}
+      {/* Aviso temporal en colores planos */}
       {kitchenNotice && (
-        <div className="absolute top-14 left-1/2 -translate-x-1/2 z-40 bg-[#3b170c]/95 border-2 border-amber-400 text-amber-200 px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-2xl animate-fade-in text-center max-w-xs">
-          {kitchenNotice}
+        <div
+          role="status"
+          className="absolute top-[64px] left-1/2 -translate-x-1/2 z-40 w-[min(90%,340px)] min-h-[46px] px-3 py-2 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] flex items-center justify-center gap-2 animate-fade-in"
+        >
+          <span className="w-6 h-6 rounded-full border-2 border-[#2A1004] mat-terracotta bg-[#D46224] text-white flex items-center justify-center shrink-0">
+            <Flame className="w-3.5 h-3.5" />
+          </span>
+          <span className="font-serif font-black text-[10.5px] text-[#281004] leading-tight text-center">
+            {kitchenNotice}
+          </span>
         </div>
       )}
 
-      {/* Tutorial de Paco: indicación del paso */}
-      {kitchenTutorialStep >= 0 && (
-        <div className="absolute top-[54px] left-1/2 -translate-x-1/2 z-40 flex flex-col items-center pointer-events-none max-w-[92%]">
-          <p className="px-3 py-1 rounded-lg bg-[#2a0e05]/95 border border-amber-600/60 text-[10px] font-bold text-amber-100 text-center shadow-lg">
+      {/* Tutorial de Paco en colores planos */}
+      {kitchenTutorialStep >= 0 && !kitchenNotice && (
+        <div className="absolute top-[64px] left-1/2 -translate-x-1/2 z-40 w-[min(92%,348px)] min-h-[44px] px-3 py-1.5 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] flex items-center justify-center pointer-events-none">
+          <p className="font-serif font-black text-[10.5px] text-[#281004] text-center leading-tight">
             {tutorialStage?.kind === 'back'
               ? 'Toca la flecha de arriba para volver a las categorías.'
               : tutorialStage?.kind === 'category'
@@ -613,14 +709,15 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
       )}
 
       {/* ------------------------------------------------------------- */}
-      {/* 1. TOP HEADER                                                 */}
+      {/* 1. CABECERA PLANA SOBRE EL ARCO DE PIEDRA                     */}
       {/* ------------------------------------------------------------- */}
-      <header className="relative z-20 w-full pt-2.5 pb-2 px-3 bg-gradient-to-b from-[#2a0e05] via-[#1a0803]/90 to-transparent border-b border-amber-600/40 shadow-xl flex items-center justify-between">
-        {/* Back Button (Golden Arrow) */}
+      <header className="relative z-20 w-full pt-2.5 pb-1.5 px-3 flex items-center justify-between gap-2">
+        {/* Botón Volver */}
         <button
+          type="button"
           onClick={handleHeaderBack}
-          className={`flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-b from-amber-700 to-amber-950 border border-amber-400 text-amber-200 shadow-lg cursor-pointer hover:scale-105 active:scale-95 transition-all ${
-            isTutorialBackStep ? 'ring-2 ring-yellow-300 ring-offset-2 ring-offset-black animate-pulse' : ''
+          className={`w-10 h-10 rounded-full mat-wood-oak bg-[#4A2511] hover:bg-[#5E3017] border-2 border-[#E5A93B] shadow-[inset_0_2px_0_#6B3A1E,0_3px_0_#160702] flex items-center justify-center cursor-pointer active:translate-y-0.5 transition-transform shrink-0 ${
+            isTutorialBackStep ? 'ring-2 ring-[#FACC15]' : ''
           } ${tutorialDimClass(!!isTutorialBackStep)}`}
           title={
             viewMode === 'categories'
@@ -629,129 +726,148 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
               ? 'Volver a Subcategorías'
               : 'Volver a Categorías'
           }
+          aria-label="Volver"
         >
           {viewMode === 'categories' ? (
-            <ChevronLeft className="w-5 h-5 text-amber-300" />
+            <ChevronLeft className="w-4 h-4 text-[#FDE68A]" strokeWidth={2.8} />
           ) : (
-            <ArrowLeft className="w-5 h-5 text-amber-300" />
+            <ArrowLeft className="w-4 h-4 text-[#FDE68A]" strokeWidth={2.8} />
           )}
         </button>
 
-        {/* Center Title & Affection */}
-        <div
+        {/* Placa Central: Título "Fogón de Icespear" y Reputación */}
+        <button
+          type="button"
           onClick={() => {
             sound.playSFX('click');
             setIsAffectionModalOpen(true);
           }}
-          className={`flex flex-col items-center cursor-pointer group transition-all ${tutorialInertClass(false)}`}
+          className={`flex-1 max-w-[214px] h-[44px] px-3 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] flex flex-col items-center justify-center cursor-pointer hover:-translate-y-0.5 active:translate-y-0.5 transition-transform ${tutorialInertClass(
+            false
+          )}`}
           title="Ver Nivel del Fogón"
         >
-          <span className="text-[11px] uppercase tracking-widest font-black text-amber-300 drop-shadow">
+          <span className="font-serif font-black text-[12px] text-[#281004] leading-none tracking-tight whitespace-nowrap">
             Fogón de Icespear
           </span>
-          <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/60 border border-amber-500/50 shadow-inner group-hover:border-amber-400 transition-all">
-            <Heart className="w-3 h-3 text-rose-500 fill-rose-500 animate-pulse" />
-            <span className="text-[11px] font-bold font-mono text-amber-200">
-              {affection.points.toLocaleString()}
+          <div className="mt-0.5 flex items-center gap-1.5 text-[10px] font-bold text-[#5A3114] leading-none">
+            <Heart className="w-3 h-3 text-[#B93829] fill-[#B93829]" />
+            <span className="font-mono tabular-nums font-black text-[#281004]">
+              {affection.points.toLocaleString('en-US')}
             </span>
-            <span className="text-[9px] text-amber-400 font-extrabold bg-amber-950/80 px-1 rounded border border-amber-600/60">
-              +
+            <span aria-hidden="true" className="text-[#8A5A32]">·</span>
+            <span className="font-serif font-black text-[#7C2D12]">
+              Nv.{affection.level}
             </span>
           </div>
-        </div>
+        </button>
 
-        {/* Right Action: Pantry / Ingredients Drawer */}
+        {/* Botón Derecho: Despensa */}
         <button
+          type="button"
           onClick={() => {
             sound.playSFX('click');
             setIsPantryOpen(true);
           }}
-          className={`flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gradient-to-b from-amber-600 to-amber-800 hover:from-amber-500 hover:to-amber-700 text-amber-100 font-bold text-[11px] border border-amber-400/80 shadow-md active:scale-95 transition-all cursor-pointer ${tutorialInertClass(false)}`}
+          className={`h-[42px] px-3 rounded-[9px] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FDE68A,0_3px_0_#160702] flex items-center justify-center gap-1.5 active:translate-y-0.5 transition-transform cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15] ${tutorialInertClass(
+            false
+          )}`}
           title="Despensa de Ingredientes"
         >
-          <ShoppingBag className="w-3.5 h-3.5 text-amber-200" />
-          <span>Despensa</span>
+          <ShoppingBag className="w-4 h-4 text-[#240F04] shrink-0" strokeWidth={2.5} />
+          <span className="font-serif font-black text-[10.5px] text-[#240F04] tracking-tight whitespace-nowrap">
+            Despensa
+          </span>
         </button>
       </header>
 
       {/* ------------------------------------------------------------- */}
-      {/* 2. CIRCULAR CONSTELLATION STAGE (NO MAGORDITO, NO BARRA)       */}
+      {/* 2. RUEDA ORBITAL EN EL INTERIOR DEL HORNO DE PIEDRA           */}
       {/* ------------------------------------------------------------- */}
       <section className="relative z-10 flex-1 w-full flex flex-col items-center justify-center overflow-hidden">
-        {/* Responsive Celestial Dashed Orbit Ring */}
-        <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-30">
+        {/* Partículas de vapor y humo ascendentes en el horno al cocinar */}
+        <CookingSteamParticles
+          active={isCookingAnimation || cookedDishResult !== null}
+          variant={isCookingAnimation ? 'mixed' : 'subtle'}
+          phase={isCookingAnimation ? 'toss' : 'cloche'}
+          originY={48}
+          spreadX={1.25}
+          reducedMotion={
+            typeof window !== 'undefined' &&
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          }
+          className="z-[12]"
+        />
+
+        {/* Aro orbital limpio */}
+        <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-65">
           <circle
             cx="50%"
-            cy="48%"
+            cy={`${ORBIT_CENTER_Y}%`}
             r={ORBIT_RADIUS_PX}
             fill="none"
-            stroke="#fbbf24"
+            stroke="#E5A93B"
+            strokeWidth="2"
+            strokeDasharray="6 6"
+          />
+          <circle
+            cx="50%"
+            cy={`${ORBIT_CENTER_Y}%`}
+            r={ORBIT_RADIUS_PX - 11}
+            fill="none"
+            stroke="#D46224"
             strokeWidth="1.5"
-            strokeDasharray="4 6"
+            strokeOpacity="0.55"
           />
         </svg>
 
-        {/* Orbit Star Twinkles (✦) */}
-        <span className="absolute top-[28%] left-[10%] text-amber-300 text-xs animate-pulse pointer-events-none">✦</span>
-        <span className="absolute top-[16%] left-[28%] text-amber-200 text-sm animate-pulse pointer-events-none">✦</span>
-        <span className="absolute top-[16%] right-[28%] text-amber-200 text-sm animate-pulse pointer-events-none">✦</span>
-        <span className="absolute top-[28%] right-[10%] text-amber-300 text-xs animate-pulse pointer-events-none">✦</span>
-        <span className="absolute bottom-[34%] left-[15%] text-amber-400 text-xs pointer-events-none">✦</span>
-        <span className="absolute bottom-[34%] right-[15%] text-amber-400 text-xs pointer-events-none">✦</span>
-
         {/* ========================================================= */}
-        {/* VIEW 1: CATEGORIES CIRCLE (Primero salen las categorías)  */}
+        {/* VIEW 1: CATEGORÍAS EN ÓRBITA                              */}
         {/* ========================================================= */}
         {viewMode === 'categories' && (
           <div className="relative w-full h-full flex items-center justify-center animate-wheel-orbit-in">
-            {/* Category Circular Plates around Orbit (Dynamically Spaced) */}
             {INGREDIENT_CATEGORIES.map((cat, idx) => {
               const pos = getOrbitalPositionStyle(idx, INGREDIENT_CATEGORIES.length);
+              const isLockedMonster = cat.id === 'monstruos' && !monstersUnlocked;
+              const isTutorialTarget = tutorialCategoryTarget === cat.id;
 
               return (
-                <div
+                <button
                   key={cat.id}
+                  type="button"
                   style={{ ...pos, animationDelay: `${idx * 45}ms` }}
                   onClick={() => handleSelectCategory(cat.id)}
-                  className={`absolute flex flex-col items-center group cursor-pointer active:scale-95 transition-all z-20 animate-wheel-plate-in ${tutorialInertClass(
-                    tutorialCategoryTarget === cat.id
-                  )} ${cat.id === 'monstruos' && !monstersUnlocked ? 'grayscale opacity-60 pointer-events-none' : ''}`}
+                  className={`absolute flex flex-col items-center group cursor-pointer active:scale-95 transition-transform z-20 animate-wheel-plate-in focus-visible:outline-none ${tutorialInertClass(
+                    isTutorialTarget
+                  )} ${isLockedMonster ? 'grayscale opacity-60 pointer-events-none' : ''}`}
                 >
-                  {/* Category Circle Plate */}
+                  {/* Plato circular plano */}
                   <div
-                    className={`relative w-15 h-15 sm:w-16 sm:h-16 rounded-full bg-gradient-to-b from-stone-800 via-stone-900 to-black border-2 border-amber-400/90 shadow-[0_0_15px_rgba(0,0,0,0.9)] flex items-center justify-center p-1.5 group-hover:scale-110 group-hover:border-yellow-300 transition-all ${
-                      tutorialCategoryTarget === cat.id
-                        ? 'ring-2 ring-yellow-300 ring-offset-2 ring-offset-black animate-pulse'
-                        : ''
+                    className={`relative w-[56px] h-[56px] rounded-full border-2 shadow-[inset_0_2px_0_#5C2D16,0_3px_0_#160702] flex items-center justify-center transition-transform group-hover:scale-108 ${
+                      isTutorialTarget
+                        ? 'mat-wood-oak bg-[#522712] border-[#FACC15] ring-2 ring-[#FACC15] scale-105'
+                        : 'mat-wood-dark bg-[#3D1D0D] border-[#C88D32]'
                     }`}
                   >
-                    {/* Inner Plate Dish */}
-                    <div className="w-full h-full rounded-full bg-gradient-to-b from-slate-200/90 to-slate-400/80 flex items-center justify-center p-1 shadow-inner">
-                      <div className="w-full h-full rounded-full bg-stone-950 flex items-center justify-center overflow-hidden">
-                        <img
-                          src={cat.imageIcon}
-                          alt={cat.name}
-                          className="w-9 h-9 sm:w-10 sm:h-10 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
-                        />
-                      </div>
-                    </div>
+                    <CategoryOrbIconImg
+                      src={cat.imageIcon}
+                      alt={cat.name}
+                      className="w-8 h-8 object-contain"
+                    />
 
                     {/* Candado: sin componentes de monstruo no se abre */}
-                    {cat.id === 'monstruos' && !monstersUnlocked && (
-                      <div className="absolute inset-0 rounded-full bg-black/60 flex items-center justify-center">
-                        <Lock
-                          className="w-6 h-6 text-amber-300 drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]"
-                          strokeWidth={2.6}
-                        />
+                    {isLockedMonster && (
+                      <div className="absolute inset-0 z-20 rounded-full bg-black/65 flex items-center justify-center">
+                        <Lock className="w-4 h-4 text-[#FDE68A]" strokeWidth={2.6} />
                       </div>
                     )}
                   </div>
 
-                  {/* Category Name */}
-                  <span className="mt-1 text-[10px] sm:text-[11px] font-black text-center text-amber-200 drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] max-w-[70px] truncate">
+                  <span className="mt-1 px-1.5 py-[1px] rounded mat-wood-dark bg-[#2A1407]/90 border border-[#4A2511] font-serif text-[10px] font-black text-center text-[#FEF3C7] max-w-[78px] truncate">
                     {cat.name}
                   </span>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -759,105 +875,100 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
 
         {/* ========================================================= */}
         {/* VIEW 1.5: SUBFAMILIAS DE MONSTRUOS                        */}
-        {/* Mismas familias que las categorías, con materiales de      */}
-        {/* monstruo dentro de cada una.                               */}
         {/* ========================================================= */}
         {viewMode === 'subcategories' && (
-          <div className="relative w-full h-full flex items-center justify-center animate-wheel-orbit-in">
+          <div key={`sub-${selectedCategory}`} className="relative w-full h-full flex items-center justify-center animate-wheel-orbit-in">
             {MONSTER_SUBCATEGORIES.map((cat, idx) => {
               const pos = getOrbitalPositionStyle(idx, MONSTER_SUBCATEGORIES.length);
-              // Cada familia enseña el material de monstruo que contiene.
               const subcategoryIcon =
                 COOKING_INGREDIENTS.find(
                   (ing) => ing.category === 'monstruos' && ing.subCategory === cat.id
                 )?.icon ?? cat.imageIcon;
 
               return (
-                <div
+                <button
                   key={cat.id}
+                  type="button"
                   style={{ ...pos, animationDelay: `${idx * 45}ms` }}
                   onClick={() => handleSelectSubcategory(cat.id)}
-                  className="absolute flex flex-col items-center group cursor-pointer active:scale-95 transition-all z-20 animate-wheel-plate-in"
+                  className="absolute flex flex-col items-center group cursor-pointer active:scale-95 transition-transform z-20 animate-wheel-plate-in focus-visible:outline-none"
                 >
-                  {/* Subcategory plate, same finish as the normal categories */}
-                  <div className="relative w-15 h-15 sm:w-16 sm:h-16 rounded-full bg-gradient-to-b from-stone-800 via-stone-900 to-black border-2 border-amber-400/90 shadow-[0_0_15px_rgba(0,0,0,0.9)] flex items-center justify-center p-1.5 group-hover:scale-110 group-hover:border-yellow-300 transition-all">
-                    <div className="w-full h-full rounded-full bg-gradient-to-b from-slate-200/90 to-slate-400/80 flex items-center justify-center p-1 shadow-inner">
-                      <div className="w-full h-full rounded-full bg-stone-950 flex items-center justify-center overflow-hidden">
-                        <img
-                          src={subcategoryIcon}
-                          alt={cat.name}
-                          className="w-9 h-9 sm:w-10 sm:h-10 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
-                        />
-                      </div>
-                    </div>
+                  <div className="w-[56px] h-[56px] rounded-full mat-wood-dark bg-[#3D1D0D] border-2 border-[#C88D32] shadow-[inset_0_2px_0_#5C2D16,0_3px_0_#160702] flex items-center justify-center transition-transform group-hover:scale-108">
+                    <CategoryOrbIconImg
+                      src={subcategoryIcon}
+                      alt={cat.name}
+                      className="w-8 h-8 object-contain"
+                    />
                   </div>
 
-                  {/* Subcategory Name */}
-                  <span className="mt-1 text-[10px] sm:text-[11px] font-black text-center text-amber-200 drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] max-w-[70px] truncate">
+                  <span className="mt-1 px-1.5 py-[1px] rounded mat-wood-dark bg-[#2A1407]/90 border border-[#4A2511] font-serif text-[10px] font-black text-center text-[#FEF3C7] max-w-[78px] truncate">
                     {cat.name}
                   </span>
-                </div>
+                </button>
               );
             })}
           </div>
         )}
 
         {/* ========================================================= */}
-        {/* VIEW 2: INGREDIENTS CIRCLE (Ingredientes de la categoría)  */}
+        {/* VIEW 2: INGREDIENTES EN ÓRBITA                            */}
         {/* ========================================================= */}
         {viewMode === 'ingredients' && (
-          <div className="relative w-full h-full flex items-center justify-center animate-wheel-orbit-in">
-            {/* Ingredients Plates around the Orbit (Dynamically Spaced) */}
+          <div key={`ing-${selectedCategory}-${selectedSubcategory}`} className="relative w-full h-full flex items-center justify-center animate-wheel-orbit-in">
             {categoryIngredients.map((ing, idx) => {
               const pos = getOrbitalPositionStyle(idx, categoryIngredients.length);
               const count = stock[ing.id] || 0;
               const isSelected = slots.some((s) => s?.id === ing.id);
+              const isTutorialTarget = tutorialIngredientTarget === ing.id;
 
               return (
-                <div
+                <button
                   key={ing.id}
+                  type="button"
                   style={{ ...pos, animationDelay: `${idx * 45}ms` }}
                   onClick={() => handleSelectIngredient(ing)}
-                  className={`absolute flex flex-col items-center group cursor-pointer active:scale-95 transition-all z-20 animate-wheel-plate-in ${tutorialInertClass(
-                    tutorialIngredientTarget === ing.id
+                  className={`absolute flex flex-col items-center group cursor-pointer active:scale-95 transition-transform z-20 animate-wheel-plate-in focus-visible:outline-none ${tutorialInertClass(
+                    isTutorialTarget
                   )}`}
                 >
-                  {/* Plate */}
                   <div
-                    className={`relative w-15 h-15 sm:w-16 sm:h-16 rounded-full flex items-center justify-center p-1.5 transition-all transform group-hover:scale-110 shadow-xl ${
-                      count > 0
-                        ? 'bg-gradient-to-b from-stone-800 via-stone-900 to-black border-2 border-amber-400 shadow-amber-900/40'
-                        : 'bg-stone-900/80 border border-stone-600 opacity-60 grayscale'
-                    } ${isSelected ? 'ring-2 ring-yellow-400 ring-offset-2 ring-offset-black scale-105' : ''} ${
-                      tutorialIngredientTarget === ing.id
-                        ? 'ring-2 ring-yellow-300 ring-offset-2 ring-offset-black animate-pulse'
-                        : ''
+                    className={`relative w-[56px] h-[56px] rounded-full border-2 shadow-[inset_0_2px_0_#5C2D16,0_3px_0_#160702] flex items-center justify-center transition-transform group-hover:scale-108 ${
+                      count > 0 ? '' : 'grayscale opacity-65'
+                    } ${
+                      isTutorialTarget || isSelected
+                        ? 'mat-wood-oak bg-[#522712] border-[#FACC15] ring-2 ring-[#FACC15] scale-105'
+                        : 'mat-wood-dark bg-[#3D1D0D] border-[#C88D32]'
                     }`}
                   >
-                    {/* Inner Silver Dish Rim */}
-                    <div className="w-full h-full rounded-full bg-gradient-to-b from-slate-200/90 to-slate-400/80 flex items-center justify-center p-1 shadow-inner">
-                      <div className="w-full h-full rounded-full bg-stone-950 flex items-center justify-center overflow-hidden">
-                        <CookingIngredientIcon ingredient={ing} className="w-10 h-10 sm:w-11 sm:h-11" />
-                      </div>
+                    <div className="w-9 h-9 flex items-center justify-center">
+                      <CookingIngredientIcon ingredient={ing} className="w-8 h-8" />
                     </div>
 
-                    {/* Quantity Badge */}
+                    {isSelected && (
+                      <span
+                        title="Ya colocado en la tabla"
+                        className="absolute -top-1 -right-1 z-20 w-4 h-4 rounded-full mat-emerald bg-[#1D8A5A] border-2 border-[#103824] text-white flex items-center justify-center shadow-[0_2px_0_#160702]"
+                      >
+                        <Check className="w-2.5 h-2.5 stroke-[3.2]" />
+                      </span>
+                    )}
+
+                    {/* Contador plano */}
                     <span
-                      className={`absolute -bottom-1 -right-1 text-[10px] font-black font-mono px-1.5 py-0.2 rounded-full border shadow-md ${
+                      className={`absolute -bottom-1 -right-1 z-20 min-w-[20px] h-[18px] px-1 rounded-full border-2 border-[#1A0A04] font-mono tabular-nums font-black text-[9.5px] leading-none flex items-center justify-center shadow-[0_2px_0_#160702] ${
                         count > 0
-                          ? 'bg-amber-500 text-stone-950 border-amber-200'
-                          : 'bg-stone-700 text-stone-300 border-stone-500'
+                          ? 'mat-brass bg-[#E5A93B] text-[#240F04]'
+                          : 'mat-wood-dark bg-[#3B2920] text-[#D6D3D1]'
                       }`}
                     >
                       {count}
                     </span>
                   </div>
 
-                  {/* Ingredient Name */}
-                  <span className="mt-1 text-[9.5px] sm:text-[10px] font-bold text-center text-amber-100 max-w-[76px] leading-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] line-clamp-2">
+                  <span className="mt-1 px-1.5 py-[1px] rounded mat-wood-dark bg-[#2A1407]/90 border border-[#4A2511] font-serif text-[9px] font-bold text-center text-[#FEF3C7] max-w-[80px] leading-tight line-clamp-2">
                     {ing.name}
                   </span>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -865,109 +976,208 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
       </section>
 
       {/* ------------------------------------------------------------- */}
-      {/* 3. FOREGROUND COUNTER: WOODEN CUTTING BOARD (7DS Style)       */}
+      {/* 3. BARRA INFERIOR: TABLA DE ROBLE Y BOTONES PLANOS            */}
       {/* ------------------------------------------------------------- */}
-      <div className="relative z-20 w-full pt-1 pb-3 px-3 bg-gradient-to-t from-[#140602] via-[#210904]/95 to-transparent flex flex-col items-center">
-        {/* Recipe Match Preview Banner */}
-        <div className="w-full flex items-center justify-between px-2 mb-1">
+      <div className="relative z-20 w-full pt-1 pb-3 px-3 flex flex-col items-center">
+        {/* Selector de Cantidad encima de la vista previa */}
+        {canCook && (
+          <div
+            className={`w-full max-w-[356px] h-[40px] mb-1.5 px-3 rounded-[9px] mat-wood-oak bg-[#4A2511] border-2 border-[#1B0A03] shadow-[inset_0_1px_0_#6B3A1E,0_3px_0_#140702] flex items-center justify-between gap-2 animate-fade-in ${tutorialInertClass(
+              false
+            )}`}
+          >
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-serif font-black text-[11px] text-[#FEF3C7] whitespace-nowrap">
+                Cantidad a cocinar
+              </span>
+              <span className="font-mono tabular-nums text-[9.5px] font-bold text-[#FDE68A] whitespace-nowrap">
+                (Máx {maxAvailableToCook})
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playSFX('click');
+                  setCookQuantity((q) => Math.max(1, q - 1));
+                }}
+                disabled={cookQuantity <= 1 || isCookingAnimation}
+                aria-label="Reducir cantidad"
+                className="w-[26px] h-[26px] rounded-[6px] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] border-2 border-[#2A1407] shadow-[0_2px_0_#160702] flex items-center justify-center active:translate-y-0.5 disabled:opacity-45 disabled:grayscale disabled:cursor-not-allowed cursor-pointer transition-transform"
+              >
+                <Minus className="w-3.5 h-3.5 text-[#240F04] stroke-[3]" />
+              </button>
+
+              <div className="w-[44px] h-[26px] rounded-[6px] mat-wood-dark bg-[#2B1307] border-2 border-[#1B0A03] flex items-center justify-center">
+                <input
+                  type="number"
+                  min={1}
+                  max={maxCookableQuantity}
+                  value={cookQuantity}
+                  disabled={isCookingAnimation}
+                  aria-label="Cantidad de platos a cocinar"
+                  onChange={(e) => {
+                    const parsed = parseInt(e.target.value, 10);
+                    if (Number.isNaN(parsed)) {
+                      setCookQuantity(1);
+                      return;
+                    }
+                    setCookQuantity(Math.max(1, Math.min(parsed, maxCookableQuantity)));
+                  }}
+                  className="w-full h-full bg-transparent text-center font-mono tabular-nums font-black text-[11.5px] text-[#FEF3C7] focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playSFX('click');
+                  setCookQuantity((q) => Math.min(maxCookableQuantity, q + 1));
+                }}
+                disabled={cookQuantity >= maxCookableQuantity || isCookingAnimation}
+                aria-label="Aumentar cantidad"
+                className="w-[26px] h-[26px] rounded-[6px] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] border-2 border-[#2A1407] shadow-[0_2px_0_#160702] flex items-center justify-center active:translate-y-0.5 disabled:opacity-45 disabled:grayscale disabled:cursor-not-allowed cursor-pointer transition-transform"
+              >
+                <Plus className="w-3.5 h-3.5 text-[#240F04] stroke-[3]" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playSFX('click');
+                  setCookQuantity(maxCookableQuantity);
+                }}
+                disabled={maxAvailableToCook <= 1 || cookQuantity >= maxCookableQuantity || isCookingAnimation}
+                className="px-2 h-[26px] rounded-[6px] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] border-2 border-[#2A1407] shadow-[0_2px_0_#160702] flex items-center justify-center active:translate-y-0.5 disabled:opacity-55 disabled:grayscale disabled:cursor-not-allowed cursor-pointer transition-transform"
+              >
+                <span className="font-serif font-black text-[9.5px] uppercase tracking-tight text-[#240F04]">
+                  Máx
+                </span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Vista previa de receta o guía de ingredientes */}
+        <div className="w-full max-w-[356px] mb-1.5">
           {previewRecipe ? (
-            <div className="w-full flex items-center justify-between bg-amber-950/90 border border-amber-400 rounded-lg px-2.5 py-1.5 shadow-lg animate-fade-in">
-              <div className="flex items-center gap-2">
-                <img
+            <div className="w-full min-h-[48px] px-3 py-1.5 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] flex items-center justify-between gap-2 animate-fade-in">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <DishIcon
                   src={previewRecipe.icon}
                   alt={previewRecipe.name}
-                  className="w-6 h-6 object-contain"
+                  className="w-7 h-7 object-contain shrink-0"
                 />
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] font-black text-amber-200">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 leading-none">
+                    <span className="font-serif font-black text-[11px] text-[#281004] truncate">
                       {previewRecipe.name}
                     </span>
-                    <span className="text-[9px] font-extrabold px-1 rounded bg-amber-500 text-black">
-                      {previewRecipe.rarity}
+                    <span className="text-[9px] font-mono font-black text-[#7C2D12] shrink-0">
+                      · {previewRecipe.rarity}
                     </span>
                   </div>
-                  <span className="text-[10px] text-green-400 font-bold">
+                  <span className="text-[9.5px] font-bold text-[#166534] block truncate mt-0.5">
                     {previewRecipe.buffBadge}
                   </span>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={handleClearBoard}
-                className="text-stone-400 hover:text-red-400 p-1 cursor-pointer"
+                className="w-7 h-7 rounded-[6px] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] border-2 border-[#2A1407] shadow-[0_2px_0_#160702] flex items-center justify-center active:translate-y-0.5 cursor-pointer shrink-0"
                 title="Vaciar tabla"
+                aria-label="Vaciar tabla"
               >
-                <RotateCcw className="w-4 h-4" />
+                <RotateCcw className="w-3.5 h-3.5 text-[#240F04] stroke-[2.8]" />
               </button>
             </div>
           ) : (
-            <div className="w-full text-center text-[10px] text-amber-300/80 font-serif py-0.5">
-              {slots.filter((s) => s !== null).length === 0
-                ? 'Coloca 3 ingredientes en la tabla para cocinar un plato.'
-                : `Ingredientes colocados: ${slots.filter((s) => s !== null).length}/3`}
+            <div className="w-full text-center text-[10.5px] text-[#FDE68A] font-serif font-bold [text-shadow:0_1.5px_0_#160702] py-0.5">
+              Coloca de 1 a 3 ingredientes distintos en la tabla para cocinar.
             </div>
           )}
         </div>
 
-        {/* 7DS Wooden Cutting Board */}
-        <div className="relative w-[340px] h-[95px] flex items-center justify-center">
-          {/* Wooden Board Shape with right handle */}
-          <div className="absolute inset-0 rounded-[16px] bg-gradient-to-b from-[#3d1b0c] via-[#2f1308] to-[#240d05] border border-[#74361a] shadow-[0_10px_22px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,190,120,0.18),inset_0_-8px_16px_rgba(0,0,0,0.45)]">
-            <div className="absolute inset-0 rounded-[16px] opacity-20 pointer-events-none bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-200/70 via-transparent to-black" />
-          </div>
-
-          {/* 3 Circular Sockets on the Cutting Board */}
-          <div className="relative z-10 w-full flex items-center justify-center gap-9">
+        {/* Tabla de Cortar de roble con remaches de latón y 3 Huecos Circulares */}
+        <div className="relative w-[346px] h-[94px] rounded-[12px] mat-wood-oak bg-[#5C2E14] border-2 border-[#240F04] shadow-[inset_0_2px_0_#8B4E24,0_4px_0_#160702] flex items-center justify-center">
+          <span aria-hidden="true" className="absolute top-1.5 left-1.5 w-1.5 h-1.5 rounded-full bg-[#C88D32] border border-[#240F04]" />
+          <span aria-hidden="true" className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#C88D32] border border-[#240F04]" />
+          <span aria-hidden="true" className="absolute bottom-1.5 left-1.5 w-1.5 h-1.5 rounded-full bg-[#C88D32] border border-[#240F04]" />
+          <span aria-hidden="true" className="absolute bottom-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#C88D32] border border-[#240F04]" />
+          {/* 3 Huecos Circulares sobre la Tabla */}
+          <div className="w-full flex items-center justify-center gap-8">
             {[0, 1, 2].map((slotIdx) => {
               const item = slots[slotIdx];
               const isActive = activeSlotIndex === slotIdx;
 
               return (
                 <div key={slotIdx} className="relative flex flex-col items-center">
-                  {/* Golden Pin above Active Slot */}
+                  {/* Puntero dorado sobre el hueco activo */}
                   {isActive && (
-                    <div className="absolute -top-[15px] flex flex-col items-center z-20 pointer-events-none">
-                      <div className="w-4 h-4 rounded-full bg-gradient-to-b from-amber-200 via-amber-400 to-amber-600 border border-amber-200/90 shadow-[0_0_10px_rgba(251,191,36,0.95)] flex items-center justify-center">
-                        <div className="w-1.5 h-1.5 rounded-full bg-[#3a1a08]" />
-                      </div>
-                      <div className="w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[6px] border-t-amber-400 -mt-[3px] drop-shadow-[0_0_3px_rgba(251,191,36,0.9)]" />
+                    <div className="absolute -top-3.5 z-20 pointer-events-none animate-bounce">
+                      <svg viewBox="0 0 20 14" className="w-4 h-3" aria-hidden="true">
+                        <path
+                          d="M10 13L1.5 1.5h17L10 13z"
+                          fill="#FACC15"
+                          stroke="#281004"
+                          strokeWidth="2"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
                     </div>
                   )}
 
-                  {/* Circular Socket */}
+                  {/* Plato socket circular */}
                   <div
                     onClick={() => {
                       sound.playSFX('click');
                       setActiveSlotIndex(slotIdx);
                     }}
-                    className={`relative w-15 h-15 rounded-full flex items-center justify-center transition-all cursor-pointer bg-[#1f0a03] shadow-[inset_0_3px_8px_rgba(0,0,0,0.85)] ${
-                      item
-                        ? 'border-2 border-amber-500/90'
-                        : 'border-2 border-dashed border-amber-600/60 hover:border-amber-400/80'
-                    } ${
+                    className={`relative w-[60px] h-[60px] rounded-full border-2 flex items-center justify-center transition-transform cursor-pointer ${
                       isActive
-                        ? 'border-solid border-amber-400 shadow-[0_0_0_1px_rgba(251,191,36,0.35),0_0_16px_rgba(245,158,11,0.45),inset_0_3px_8px_rgba(0,0,0,0.85)]'
-                        : ''
+                        ? 'mat-wood-oak bg-[#3D1D0D] border-[#FACC15] ring-2 ring-[#FACC15] scale-105 shadow-[0_3px_0_#160702]'
+                        : 'mat-wood-dark bg-[#2B1307] border-[#1B0A03] shadow-[inset_0_2px_0_#1A0902,0_2px_0_#160702]'
                     }`}
                   >
                     {item ? (
                       <>
-                        <div className="w-12 h-12 rounded-full bg-stone-900 flex items-center justify-center overflow-hidden p-1 shadow-inner">
-                          <CookingIngredientIcon ingredient={item} className="w-9 h-9" />
-                        </div>
-                        {/* Cancel / Remove 'X' button on slot */}
                         <button
-                          onClick={(e) => handleRemoveSlot(slotIdx, e)}
-                          className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-gradient-to-b from-red-600 to-red-800 border border-amber-300 text-white flex items-center justify-center shadow-md hover:scale-110 active:scale-95 cursor-pointer z-10"
-                          title="Quitar ingrediente"
+                          type="button"
+                          onClick={(e) => {
+                            if (tutorialIsActive) return;
+                            e.stopPropagation();
+                            setActiveSlotIndex(slotIdx);
+                            openItemSource({
+                              id: item.id,
+                              name: item.name,
+                              icon: item.icon.startsWith('/') ? item.icon : undefined,
+                              emoji: item.icon.startsWith('/') ? undefined : item.icon,
+                              categoryHint: 'cooking_ingredient',
+                              ownedCountOverride: stock[item.id] || 0,
+                            });
+                          }}
+                          title={`${item.name} · Pulsa para ver dónde conseguirlo`}
+                          className="w-11 h-11 rounded-full flex items-center justify-center overflow-hidden cursor-pointer hover:scale-105 transition-transform"
                         >
-                          <X className="w-3 h-3 text-amber-200 stroke-[3]" />
+                          <CookingIngredientIcon ingredient={item} className="w-9 h-9" />
+                        </button>
+                        {/* Botón quitar ingrediente */}
+                        <button
+                          type="button"
+                          onClick={(e) => handleRemoveSlot(slotIdx, e)}
+                          className="absolute -top-1 -right-1 w-5 h-5 rounded-full mat-crimson bg-[#B93829] hover:bg-[#D14332] border-2 border-[#2A0B07] text-white flex items-center justify-center shadow-[0_2px_0_#160702] active:scale-90 cursor-pointer transition-transform z-20"
+                          title="Quitar ingrediente"
+                          aria-label="Quitar ingrediente"
+                        >
+                          <X className="w-3 h-3 stroke-[3]" />
                         </button>
                       </>
                     ) : (
-                      <div className="flex flex-col items-center justify-center text-amber-500/90 leading-none">
-                        <Plus className="w-6 h-6 stroke-[2.5]" />
-                        <span className="mt-0.5 text-[10px] font-black font-mono text-amber-600/80">
+                      <div className="flex flex-col items-center justify-center text-[#E5A93B] leading-none">
+                        <Plus className="w-5 h-5 stroke-[2.5]" />
+                        <span className="mt-0.5 text-[9.5px] font-black font-mono tabular-nums text-[#FDE68A]">
                           {slotIdx + 1}
                         </span>
                       </div>
@@ -980,40 +1190,49 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
         </div>
 
         {/* ------------------------------------------------------------- */}
-        {/* 4. BOTTOM ACTION ROW: "COCINAR PLATO" & RECETARIO BUTTON      */}
+        {/* 4. FILA INFERIOR: BOTÓN "COCINAR PLATO" Y MEDALLÓN RECETARIO  */}
         {/* ------------------------------------------------------------- */}
-        <div className="w-full flex items-center justify-between gap-3 mt-2 px-3">
-          <div className="w-12" />
+        <div className="w-full max-w-[366px] flex items-center justify-between gap-2.5 mt-2 px-1">
+          <div className="w-12 shrink-0" />
 
-          {/* "Cocinar Plato" Button */}
+          {/* Botón Principal "Cocinar Plato" */}
           <button
+            type="button"
             onClick={handleCook}
-            disabled={!isBoardFull || isCookingAnimation}
-            className={`flex-1 py-2.5 px-4 rounded-xl font-black font-serif text-sm tracking-wider uppercase flex items-center justify-center gap-2 border-2 transition-all cursor-pointer shadow-xl ${
-              isBoardFull && !isCookingAnimation
-                ? 'bg-gradient-to-r from-amber-600 via-orange-600 to-amber-700 hover:from-amber-500 hover:to-orange-500 text-white border-amber-300 shadow-[0_0_20px_rgba(249,115,22,0.6)] active:scale-95 animate-pulse'
-                : 'bg-stone-900/80 text-stone-500 border-stone-700 cursor-not-allowed opacity-60'
+            disabled={!canCook || isCookingAnimation}
+            className={`flex-1 h-[46px] rounded-[10px] border-2 flex items-center justify-center gap-2 transition-transform ${
+              canCook && !isCookingAnimation
+                ? 'mat-terracotta bg-[#D46224] hover:bg-[#E57030] border-[#2A1004] shadow-[inset_0_2px_0_#FDBA74/45,0_4px_0_#240F04] cursor-pointer active:translate-y-0.5'
+                : 'mat-wood-dark bg-[#3B2920] border-[#1B0A03] shadow-[0_3px_0_#140702] cursor-not-allowed opacity-60'
             } ${tutorialInertClass(false)}`}
           >
-            <Flame className={`w-5 h-5 ${isBoardFull ? 'text-yellow-300 animate-spin' : 'text-stone-500'}`} />
-            <span>{isCookingAnimation ? 'Cocinando...' : 'Cocinar Plato'}</span>
+            <Flame
+              className={`w-5 h-5 ${canCook ? 'text-[#FEF08A]' : 'text-[#D6D3D1]'}`}
+            />
+            <span className="font-serif font-black text-[14px] tracking-wide uppercase text-white [text-shadow:0_1.5px_0_#240F04] whitespace-nowrap">
+              {isCookingAnimation
+                ? 'Cocinando...'
+                : canCook && cookQuantity > 1
+                ? `Cocinar ×${cookQuantity}`
+                : 'Cocinar Plato'}
+            </span>
           </button>
 
-          {/* Recetario Circular Button on Bottom-Right */}
+          {/* Medallón Circular del Libro de Recetas */}
           <button
+            type="button"
             onClick={() => {
               sound.playSFX('click');
               setIsRecipeBookOpen(true);
             }}
-            className={`relative w-12 h-12 rounded-full bg-gradient-to-b from-amber-700 via-amber-900 to-black border-2 border-amber-400 p-1 flex items-center justify-center shadow-xl hover:scale-105 active:scale-95 cursor-pointer transition-all shrink-0 ${tutorialInertClass(
+            className={`relative w-12 h-12 rounded-full mat-wood-oak bg-[#4A2511] hover:bg-[#5E3017] border-2 border-[#E5A93B] shadow-[inset_0_2px_0_#6B3A1E,0_3px_0_#160702] flex items-center justify-center active:translate-y-0.5 cursor-pointer transition-transform shrink-0 ${tutorialInertClass(
               false
             )}`}
             title="Libro de Recetas de la Taberna"
+            aria-label="Abrir Libro de Recetas"
           >
-            <div className="w-full h-full rounded-full bg-stone-900/90 flex items-center justify-center overflow-hidden">
-              <BookOpen className="w-5 h-5 text-amber-300" />
-            </div>
-            <span className="absolute -top-1 -right-1 bg-rose-600 text-white text-[9px] font-black px-1.5 py-0.2 rounded-full border border-amber-200 shadow">
+            <BookOpen className="w-5 h-5 text-[#FDE68A]" />
+            <span className="absolute -top-1 -right-1 min-w-[20px] h-[20px] px-1 rounded-full mat-crimson bg-[#B93829] border-2 border-[#2A0B07] text-white font-mono tabular-nums font-black text-[9.5px] leading-none flex items-center justify-center shadow-[0_2px_0_#160702]">
               {discoveredRecipes.length}
             </span>
           </button>
@@ -1021,226 +1240,348 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
       </div>
 
       {/* ------------------------------------------------------------- */}
-      {/* 5. COOKING ANIMATION OVERLAY                                  */}
+      {/* 5. ANIMACIÓN DE COCCIÓN INSPIRADA EN 7DS GRAND CROSS          */}
       {/* ------------------------------------------------------------- */}
-      {isCookingAnimation && (
-        <div className="absolute inset-0 z-50 bg-black/80 flex flex-col items-center justify-center animate-fade-in pointer-events-auto">
-          <div className="relative w-36 h-36 flex items-center justify-center">
-            <div className="absolute inset-0 rounded-full bg-orange-600/30 blur-2xl animate-ping" />
-            <div className="w-28 h-28 rounded-full border-4 border-amber-400 border-t-orange-500 border-b-yellow-400 animate-spin flex items-center justify-center bg-black/70">
-              <Flame className="w-14 h-14 text-orange-500 animate-bounce" />
-            </div>
-          </div>
-          <h3 className="mt-4 text-amber-300 font-serif font-black text-lg tracking-wider animate-pulse">
-            ¡Cocinando en el Fogón de Icespear!
-          </h3>
-          <p className="text-xs text-amber-100/70 font-mono mt-1">
-            Los aromas mágicos llenan la taberna...
-          </p>
-        </div>
-      )}
+      <Suspense fallback={null}>
+        {isCookingAnimation && cookingSession !== null && (() => {
+          const resolvedMethod = resolveCookingMethod(cookingSession.recipe, cookingSession.ingredients);
+          const resolvedCat = resolvePreparationCategory(cookingSession.ingredients, resolvedMethod);
+          return (
+            <GrandCrossCookingAnimation
+              isOpen={true}
+              ingredients={cookingSession.ingredients}
+              rarity={cookingSession.recipe.rarity}
+              method={resolvedMethod}
+              category={resolvedCat}
+              dishName={
+                cookingSession.quantity > 1
+                  ? `${cookingSession.recipe.name} ×${cookingSession.quantity}`
+                  : cookingSession.recipe.name
+              }
+              dishIcon={cookingSession.recipe.icon}
+              onComplete={handleFinishCookingAnimation}
+            />
+          );
+        })()}
+      </Suspense>
 
       {/* ------------------------------------------------------------- */}
-      {/* 6. DISH CREATED CELEBRATION MODAL                             */}
+      {/* 6. RESULTADO DE PLATO COCINADO CON ÉXITO                      */}
       {/* ------------------------------------------------------------- */}
       {cookedDishResult && (
-        <div className="absolute inset-0 z-50 bg-black/85 flex items-center justify-center p-4 animate-fade-in">
-          <div className="relative w-full max-w-sm rounded-2xl bg-gradient-to-b from-[#2e1107] via-[#1c0803] to-[#0c0301] border-3 border-amber-400 shadow-2xl p-5 flex flex-col items-center text-center">
-            <div className="absolute -top-12 w-40 h-40 bg-amber-500/25 blur-3xl pointer-events-none rounded-full" />
-
-            <span className="text-[11px] font-black tracking-widest text-amber-400 uppercase">
-              ¡Plato Cocinado con Éxito!
-            </span>
-
-            <div className="relative w-24 h-24 my-3 rounded-full bg-gradient-to-b from-amber-500 to-amber-900 border-3 border-amber-300 p-2 shadow-2xl flex items-center justify-center">
-              <img
-                src={cookedDishResult.recipe.icon}
-                alt={cookedDishResult.recipe.name}
-                className="w-18 h-18 object-contain drop-shadow-xl animate-fade-in"
-              />
-              <span className="absolute -bottom-1 right-1 text-xs font-black px-2 py-0.5 rounded-full bg-black text-amber-300 border border-amber-400">
-                {cookedDishResult.recipe.rarity}
-              </span>
-            </div>
-
-            <h2 className="text-lg font-black font-serif text-amber-200">
-              {cookedDishResult.recipe.name}
-            </h2>
-
-            {cookedDishResult.duplicated && (
-              <span className="text-xs font-black text-emerald-400 bg-emerald-950/80 border border-emerald-500 px-2 py-0.5 rounded-full mt-1">
-                ¡Doble Ración! Obtuviste x2 unidades 🍖🍖
-              </span>
-            )}
-
-            <div className="w-full my-3 p-2.5 rounded-xl bg-black/60 border border-amber-500/50 flex flex-col items-center">
-              <span className="text-xs font-black text-amber-300">
-                {cookedDishResult.recipe.buffBadge}
-              </span>
-              <p className="text-[11px] text-stone-300 font-sans mt-0.5">
-                {cookedDishResult.recipe.buffDescription}
-              </p>
-            </div>
-
-            <p className="text-[10px] text-stone-400 font-serif italic mb-3">
-              "{cookedDishResult.recipe.lore}"
-            </p>
-
-            <div className="flex items-center gap-1.5 text-xs text-rose-400 font-bold mb-4">
-              <Heart className="w-3.5 h-3.5 fill-rose-500" />
-              <span>+{cookedDishResult.affectionGain} Afecto del Fogón</span>
-            </div>
-
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Plato Cocinado"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              sound.playSFX('click');
+              setCookedDishResult(null);
+            }
+          }}
+          className="absolute inset-0 z-50 bg-black/70 flex items-center justify-center p-4 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-[356px] h-[min(80%,500px)] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]"
+          >
+            <img
+              src="/assets/ui/rates_parchment_scroll.webp"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+            />
             <button
+              type="button"
               onClick={() => {
                 sound.playSFX('click');
                 setCookedDishResult(null);
               }}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 font-black text-xs uppercase tracking-wider border border-amber-300 shadow-xl cursor-pointer active:scale-95 transition-all"
+              aria-label="Cerrar resultado"
+              className="absolute top-[11.6%] right-[7.8%] z-30 w-8 h-8 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
             >
-              ¡Guardar en la Bolsa de Combate!
+              <img
+                src="/assets/ui/sello_cerrar.webp"
+                alt="Cerrar"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.55)]"
+              />
             </button>
+
+            <div className="absolute inset-x-[9.8%] top-[13%] bottom-[13.2%] flex flex-col items-center justify-between gap-2 py-1 text-center overflow-y-auto no-scrollbar">
+              <span className="block text-[11px] font-serif font-black uppercase tracking-widest text-[#7C2D12] px-6 pt-0.5 shrink-0">
+                ¡Plato Cocinado con Éxito!
+              </span>
+
+              <div className="flex flex-col items-center shrink-0">
+                <div className="relative w-24 h-24 rounded-full mat-wood-dark bg-[#36190A] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#1E0B03,0_3px_0_#160702] flex items-center justify-center">
+                  <DishIcon
+                    src={cookedDishResult.recipe.icon}
+                    alt={cookedDishResult.recipe.name}
+                    className="w-16 h-16 object-contain"
+                  />
+                  <span className="absolute -bottom-1 right-0 px-2 py-0.5 rounded-full mat-brass bg-[#E5A93B] border-2 border-[#2A1407] text-[#240F04] font-mono font-black text-[9.5px]">
+                    {cookedDishResult.recipe.rarity}
+                  </span>
+                </div>
+
+                <h2 className="mt-2.5 text-[16px] font-black font-serif text-[#281004] leading-tight">
+                  {cookedDishResult.recipe.name}
+                  {cookedDishResult.totalCount > 1 ? ` ×${cookedDishResult.totalCount}` : ''}
+                </h2>
+
+                {cookedDishResult.bonusRations > 0 ? (
+                  <span className="mt-1 text-[11px] font-black text-[#166534]">
+                    {cookedDishResult.baseQuantity === 1
+                      ? '¡Doble Ración! Obtuviste x2 unidades'
+                      : `¡Ración Extra! +${cookedDishResult.bonusRations} de bonus (Total ×${cookedDishResult.totalCount})`}
+                  </span>
+                ) : cookedDishResult.baseQuantity > 1 ? (
+                  <span className="mt-1 text-[11px] font-black text-[#166534]">
+                    Preparaste ×{cookedDishResult.totalCount} unidades
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="w-full px-3 py-2 rounded-[8px] mat-parchment-inset bg-[#E8CE9F]/90 border-2 border-[#8E6232] shrink-0">
+                <span className="text-[11px] font-black text-[#166534] leading-tight block">
+                  {cookedDishResult.recipe.buffBadge}
+                </span>
+              </div>
+
+              <div className="space-y-1 shrink-0 px-1">
+                <p className="text-[10.5px] text-[#5A3114] font-serif italic leading-snug">
+                  "{cookedDishResult.recipe.lore}"
+                </p>
+                <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#B93829] font-black">
+                  <Heart className="w-3.5 h-3.5 fill-[#B93829] text-[#B93829]" />
+                  <span>+{cookedDishResult.affectionGain} Afecto del Fogón</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playSFX('click');
+                  setCookedDishResult(null);
+                }}
+                className="w-full py-2.5 px-4 rounded-[8px] mat-emerald bg-[#1D8A5A] hover:bg-[#239D68] border-2 border-[#103824] text-white font-serif font-black text-[12px] tracking-wide shadow-[inset_0_2px_0_#6EE7B7/35,0_3px_0_#103824] active:translate-y-0.5 cursor-pointer transition-transform shrink-0"
+              >
+                ¡Guardar en la Bolsa de Combate!
+              </button>
+            </div>
           </div>
         </div>
       )}
 
       {/* ------------------------------------------------------------- */}
-      {/* 7. LIBRO DE RECETAS MODAL                                     */}
+      {/* 7. LIBRO DE RECETAS DE LA TABERNA                             */}
       {/* ------------------------------------------------------------- */}
       {isRecipeBookOpen && (
-        <div className="absolute inset-0 z-50 bg-black/85 flex items-center justify-center p-3 animate-fade-in">
-          <div className="relative w-full max-w-sm max-h-[92%] rounded-2xl bg-gradient-to-b from-[#2a0e05] to-[#120502] border-3 border-amber-500 shadow-2xl flex flex-col overflow-hidden">
-            <div className="p-3 bg-[#1e0a04] border-b border-amber-600/50 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-amber-300" />
-                <h3 className="text-sm font-black font-serif text-amber-200">
-                  Libro de Recetas ({COOKING_RECIPES.length})
-                </h3>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-bold text-amber-400 bg-amber-950/80 px-2 py-0.5 rounded-full border border-amber-600/50">
-                  {discoveredRecipes.length}/{COOKING_RECIPES.length}
-                </span>
-                <button
-                  onClick={() => setIsRecipeBookOpen(false)}
-                  className="text-stone-400 hover:text-white p-1 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* Search & Category Filter Bar */}
-            <div className="p-2 bg-stone-950/80 border-b border-stone-800 space-y-1.5">
-              <input
-                type="text"
-                placeholder="Buscar plato o efecto..."
-                value={recipeSearch}
-                onChange={(e) => setRecipeSearch(e.target.value)}
-                className="w-full px-2.5 py-1 text-xs bg-stone-900 border border-amber-600/40 rounded-lg text-amber-100 placeholder:text-stone-500 focus:outline-none focus:border-amber-400"
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Libro de Recetas"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              sound.playSFX('click');
+              setIsRecipeBookOpen(false);
+            }
+          }}
+          className="absolute inset-0 z-50 bg-black/70 flex items-center justify-center p-3 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-[376px] h-[min(88%,615px)] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]"
+          >
+            <img
+              src="/assets/ui/rates_parchment_scroll.webp"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                sound.playSFX('click');
+                setIsRecipeBookOpen(false);
+              }}
+              aria-label="Cerrar Libro de Recetas"
+              className="absolute top-[11.4%] right-[7.6%] z-30 w-8 h-8 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
+            >
+              <img
+                src="/assets/ui/sello_cerrar.webp"
+                alt="Cerrar"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.55)]"
               />
+            </button>
+
+            <div className="absolute inset-x-[9.4%] top-[12.6%] bottom-[12.8%] flex flex-col overflow-hidden">
+              {/* Cabecera */}
+              <div className="flex items-center justify-between gap-2 px-1 py-2 border-b-2 border-[#8E6232]/50 shrink-0 pr-8">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-[8px] mat-wood-oak bg-[#4A2511] border-2 border-[#2A1407] flex items-center justify-center shrink-0">
+                    <BookOpen className="w-5 h-5 text-[#FDE68A]" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-serif font-black text-[14px] text-[#281004] leading-tight truncate">
+                      Libro de Recetas ({TOTAL_COOKING_RECIPES})
+                    </h3>
+                    <p className="text-[10px] font-bold font-mono tabular-nums text-[#6E3E1B]">
+                      {discoveredRecipes.length}/{TOTAL_COOKING_RECIPES} descubiertas
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Buscador y Filtros */}
+              <div className="py-2 px-0.5 border-b-2 border-[#8E6232]/50 space-y-2 shrink-0">
+              <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-[7px] bg-[#FFF6E5] border-2 border-[#2A1407]">
+                <Search className="w-3.5 h-3.5 text-[#5A3114] shrink-0 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Buscar plato o efecto..."
+                  value={recipeSearch}
+                  onChange={(e) => setRecipeSearch(e.target.value)}
+                  className="w-full bg-transparent text-[11px] font-semibold text-[#281004] placeholder:text-[#8E6232] focus:outline-none"
+                />
+                {recipeSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setRecipeSearch('')}
+                    aria-label="Limpiar búsqueda"
+                    className="text-[#5A3114] hover:text-[#281004] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
               <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
                 <button
-                  onClick={() => setRecipeFilter('todas')}
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 transition-all cursor-pointer ${
+                  type="button"
+                  onClick={() => {
+                    sound.playSFX('click');
+                    setRecipeFilter('todas');
+                  }}
+                  className={`px-2.5 py-1 rounded-[6px] text-[10px] font-serif font-black shrink-0 border-2 transition-colors cursor-pointer whitespace-nowrap ${
                     recipeFilter === 'todas'
-                      ? 'bg-amber-600 text-stone-950'
-                      : 'bg-stone-900 text-stone-400 hover:text-white border border-stone-800'
+                      ? 'mat-wood-oak bg-[#4A2511] text-[#FDE68A] border-[#1B0A03]'
+                      : 'mat-parchment-inset bg-[#E8CE9F] text-[#4C240C] border-[#C8A679] hover:border-[#2A1407]'
                   }`}
                 >
-                  Todas ({COOKING_RECIPES.length})
+                  Todas ({TOTAL_COOKING_RECIPES})
                 </button>
-                {INGREDIENT_CATEGORIES.map((cat) => (
-                  <button
-                    key={cat.id}
-                    onClick={() => setRecipeFilter(cat.id)}
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 transition-all cursor-pointer flex items-center gap-1 ${
-                      recipeFilter === cat.id
-                        ? 'bg-amber-600 text-stone-950'
-                        : 'bg-stone-900 text-stone-400 hover:text-white border border-stone-800'
-                    }`}
-                  >
-                    <span>{cat.iconText}</span>
-                    <span>{cat.name}</span>
-                  </button>
-                ))}
+                {INGREDIENT_CATEGORIES.map((cat) => {
+                  const isSelected = recipeFilter === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => {
+                        sound.playSFX('click');
+                        setRecipeFilter(cat.id);
+                      }}
+                      className={`px-2.5 py-1 rounded-[6px] text-[10px] font-serif font-black shrink-0 border-2 flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
+                        isSelected
+                          ? 'mat-wood-oak bg-[#4A2511] text-[#FDE68A] border-[#1B0A03]'
+                          : 'mat-parchment-inset bg-[#E8CE9F] text-[#4C240C] border-[#C8A679] hover:border-[#2A1407]'
+                      }`}
+                    >
+                      <CategoryOrbIconImg
+                        src={cat.imageIcon}
+                        alt=""
+                        className="w-3.5 h-3.5 object-contain shrink-0"
+                      />
+                      <span>{cat.name}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-2.5 space-y-2 no-scrollbar">
+            {/* Lista de Recetas */}
+            <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-1.5 [scrollbar-width:thin] [scrollbar-color:#78350f_transparent]">
               {filteredRecipes.length === 0 ? (
-                <div className="text-center py-8 text-stone-400 text-xs font-serif">
+                <div className="text-center py-8 text-[#5A3114] text-xs font-serif font-bold">
                   No se encontraron recetas con este filtro o búsqueda.
                 </div>
               ) : (
                 filteredRecipes.slice(0, recipePageLimit).map((rec) => {
-                  const isDiscovered = discoveredRecipes.includes(rec.id);
+                  const isDiscovered = discoveredSet.has(rec.id);
                   return (
                     <div
                       key={rec.id}
-                      className={`p-2 rounded-xl border flex items-center justify-between gap-2 ${
-                        isDiscovered
-                          ? 'bg-stone-900/80 border-amber-500/60'
-                          : 'bg-stone-950/60 border-stone-800 opacity-75'
+                      className={`rounded-[9px] mat-parchment-inset bg-[#E8CE9F] border-2 border-[#2A1407] shadow-[0_2px_0_#160702] px-2.5 py-2 flex items-center justify-between gap-2 ${
+                        isDiscovered ? '' : 'opacity-80'
                       }`}
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <div className="w-11 h-11 rounded-lg bg-stone-950 border border-amber-400/60 p-1 flex items-center justify-center shrink-0">
-                          {isDiscovered ? (
-                            <img
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        {isDiscovered ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openItemSource({
+                                id: rec.id,
+                                name: rec.name,
+                                icon: rec.icon,
+                                description: rec.buffDescription,
+                                categoryHint: 'cooked_dish',
+                                onNavigate: () => setIsRecipeBookOpen(false),
+                              })
+                            }
+                            title={`Pulsa para ver dónde conseguir ${rec.name}`}
+                            className="w-10 h-10 rounded-[8px] mat-wood-dark bg-[#36190A] border-2 border-[#2A1407] p-1 flex items-center justify-center shrink-0 cursor-pointer hover:border-[#E5A93B] active:scale-95 transition-transform"
+                          >
+                            <DishIcon
                               src={rec.icon}
                               alt={rec.name}
                               className="w-full h-full object-contain"
                             />
-                          ) : (
-                            <span className="text-lg">❓</span>
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-xs font-black text-amber-200 truncate">
+                          </button>
+                        ) : (
+                          <div className="w-10 h-10 rounded-[8px] mat-wood-dark bg-[#36190A] border-2 border-[#2A1407] flex items-center justify-center shrink-0">
+                            <span className="font-serif font-black text-[15px] text-[#FDE68A]">
+                              ?
+                            </span>
+                          </div>
+                        )}
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 leading-tight">
+                            <span className="font-serif font-black text-[11px] text-[#281004] truncate">
                               {isDiscovered ? rec.name : '??? Receta Secreta'}
                             </span>
-                            <span className="text-[9px] font-black px-1 rounded bg-amber-500 text-black shrink-0">
+                            <span className="text-[8.5px] font-mono font-black px-1 rounded mat-wood-oak bg-[#4A2511] text-[#FDE68A] shrink-0">
                               {rec.rarity}
                             </span>
                           </div>
-                          <span className="text-[10px] text-green-400 font-bold block truncate">
+                          <span className="text-[9.5px] font-bold text-[#166534] block truncate">
                             {isDiscovered ? rec.buffBadge : 'Descúbrela cocinando'}
                           </span>
-                          <div className="flex items-center gap-1 mt-0.5 flex-wrap">
-                            {rec.specificIngredientIds && rec.specificIngredientIds.length === 3 ? (
-                              rec.specificIngredientIds.map((ingId, iIdx) => {
-                                const ingObj = COOKING_INGREDIENTS.find((i) => i.id === ingId);
-                                return (
-                                  <span
-                                    key={iIdx}
-                                    className="text-[8px] px-1 py-0.2 rounded bg-black/60 text-amber-200 border border-amber-700/60 shrink-0"
-                                  >
-                                    {ingObj?.name || ingId}
-                                  </span>
-                                );
-                              })
-                            ) : (
-                              rec.requiredCategories.map((cat, cIdx) => {
-                                const catObj = INGREDIENT_CATEGORIES.find((c) => c.id === cat);
-                                return (
-                                  <span
-                                    key={cIdx}
-                                    className="text-[8px] px-1 py-0.2 rounded bg-black/60 text-stone-300 border border-stone-700 shrink-0"
-                                  >
-                                    {catObj?.iconText} {catObj?.name}
-                                  </span>
-                                );
-                              })
-                            )}
+                          <div className="text-[8.5px] font-semibold text-[#5A3114] truncate mt-0.5">
+                            {rec.specificIngredientIds && rec.specificIngredientIds.length === 3
+                              ? rec.specificIngredientIds
+                                  .map((ingId) => COOKING_INGREDIENTS.find((i) => i.id === ingId)?.name || ingId)
+                                  .join(' · ')
+                              : rec.requiredCategories
+                                  .map((cat) => INGREDIENT_CATEGORIES.find((c) => c.id === cat)?.name || cat)
+                                  .join(' · ')}
                           </div>
                         </div>
                       </div>
 
                       <button
+                        type="button"
                         onClick={() => handleAutoFillRecipe(rec)}
-                        className="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 font-black text-[10px] uppercase border border-amber-300 shadow cursor-pointer active:scale-95 transition-all shrink-0"
+                        className="px-2.5 py-1.5 rounded-[6px] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] border-2 border-[#2A1407] text-[10px] font-serif font-black text-[#240F04] shadow-[0_2px_0_#241005] active:translate-y-0.5 transition-transform cursor-pointer shrink-0"
                       >
                         Colocar
                       </button>
@@ -1251,137 +1592,255 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
 
               {recipePageLimit < filteredRecipes.length && (
                 <button
+                  type="button"
                   onClick={() => setRecipePageLimit((prev) => prev + 50)}
-                  className="w-full py-2 rounded-xl bg-amber-950/80 hover:bg-amber-900 border border-amber-500/60 text-amber-200 font-bold text-xs shadow-md transition-all cursor-pointer"
+                  className="w-full py-2 rounded-[8px] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] border-2 border-[#2A1407] text-[#240F04] shadow-[0_2px_0_#160702] font-serif font-black text-[11px] transition-colors cursor-pointer"
                 >
-                  Cargar más recetas (+50)... (Mostrando {Math.min(recipePageLimit, filteredRecipes.length)} de {filteredRecipes.length})
+                  Cargar más recetas (+50) · {Math.min(recipePageLimit, filteredRecipes.length)}/{filteredRecipes.length}
                 </button>
               )}
+              </div>
             </div>
           </div>
         </div>
       )}
 
       {/* ------------------------------------------------------------- */}
-      {/* 8. DESPENSA DE INGREDIENTES MODAL                             */}
+      {/* 8. DESPENSA DEL BASTIÓN                                       */}
       {/* ------------------------------------------------------------- */}
       {isPantryOpen && (
-        <div className="absolute inset-0 z-50 bg-black/85 flex items-center justify-center p-3 animate-fade-in">
-          <div className="relative w-full max-w-sm max-h-[90%] rounded-2xl bg-gradient-to-b from-[#2a0e05] to-[#120502] border-3 border-amber-500 shadow-2xl flex flex-col overflow-hidden">
-            <div className="p-3 bg-[#1e0a04] border-b border-amber-600/50 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <ShoppingBag className="w-4 h-4 text-amber-300" />
-                <h3 className="text-sm font-black font-serif text-amber-200">
-                  Despensa del Bastión
-                </h3>
-              </div>
-              <button
-                onClick={() => setIsPantryOpen(false)}
-                className="text-stone-400 hover:text-white p-1 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Despensa del Bastión"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              sound.playSFX('click');
+              setIsPantryOpen(false);
+            }
+          }}
+          className="absolute inset-0 z-50 bg-black/70 flex items-center justify-center p-3 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-[376px] h-[min(86%,595px)] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]"
+          >
+            <img
+              src="/assets/ui/rates_parchment_scroll.webp"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                sound.playSFX('click');
+                setIsPantryOpen(false);
+              }}
+              aria-label="Cerrar Despensa"
+              className="absolute top-[11.4%] right-[7.6%] z-30 w-8 h-8 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
+            >
+              <img
+                src="/assets/ui/sello_cerrar.webp"
+                alt="Cerrar"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.55)]"
+              />
+            </button>
 
-            <div className="p-2.5 bg-gradient-to-r from-amber-950 to-stone-900 border-b border-amber-700/40 flex items-center justify-between">
-              <div>
-                <span className="text-xs font-black text-amber-300 block">
-                  Raciones Diarias Gratuitas
-                </span>
-                <span className="text-[10px] text-stone-300">
-                  +2 de cada ingrediente para la despensa
-                </span>
+            <div className="absolute inset-x-[9.4%] top-[12.6%] bottom-[12.8%] flex flex-col overflow-hidden">
+              {/* Cabecera */}
+              <div className="flex items-center justify-between gap-2 px-1 py-2 border-b-2 border-[#8E6232]/50 shrink-0 pr-8">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-[8px] mat-wood-oak bg-[#4A2511] border-2 border-[#2A1407] flex items-center justify-center shrink-0">
+                    <ShoppingBag className="w-4 h-4 text-[#FDE68A]" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-serif font-black text-[14px] text-[#281004] leading-tight truncate">
+                      Despensa del Bastión
+                    </h3>
+                    <p className="text-[10px] font-semibold text-[#6E3E1B] truncate">
+                      Abastece ingredientes frescos para el fogón
+                    </p>
+                  </div>
+                </div>
               </div>
-              <button
-                onClick={handleClaimFreeRations}
-                className="px-2.5 py-1 rounded-lg bg-green-600 hover:bg-green-500 text-white font-bold text-xs border border-green-300 shadow active:scale-95 transition-all cursor-pointer"
-              >
-                Reclamar
-              </button>
-            </div>
 
-            <div className="flex-1 overflow-y-auto p-2.5 space-y-2 no-scrollbar">
+              {/* Banner Raciones Diarias Gratuitas */}
+              <div className="mt-2 px-3 py-2 rounded-[9px] mat-emerald bg-[#165B40] border-2 border-[#103824] shadow-[0_2px_0_#103824] flex items-center justify-between gap-2 shrink-0">
+                <div className="min-w-0">
+                  <span className="font-serif font-black text-[11px] text-white block leading-tight">
+                    Raciones Diarias Gratuitas
+                  </span>
+                  <span className="text-[9.5px] font-semibold text-[#D1FAE5] block">
+                    +2 de cada ingrediente para la despensa
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleClaimFreeRations}
+                  className="px-3 py-1.5 rounded-[6px] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] border-2 border-[#2A1407] font-serif font-black text-[10.5px] text-[#240F04] shadow-[0_2px_0_#160702] active:translate-y-0.5 transition-transform cursor-pointer shrink-0"
+                >
+                  Reclamar
+                </button>
+              </div>
+
+              {/* Lista de Ingredientes */}
+              <div className="flex-1 min-h-0 overflow-y-auto pt-2 pr-1 space-y-1.5 [scrollbar-width:thin] [scrollbar-color:#78350f_transparent]">
               {COOKING_INGREDIENTS.map((ing) => {
                 const count = stock[ing.id] || 0;
                 return (
                   <div
                     key={ing.id}
-                    className="p-2 rounded-xl bg-stone-900/80 border border-stone-700/60 flex items-center justify-between"
+                    className="rounded-[9px] mat-parchment-inset bg-[#E8CE9F] border-2 border-[#2A1407] shadow-[0_2px_0_#160702] px-2.5 py-2 flex items-center justify-between gap-2"
                   >
-                    <div className="flex items-center gap-2">
-                      <div className="w-10 h-10 rounded-full bg-stone-950 border border-amber-500/40 flex items-center justify-center p-1">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openItemSource({
+                            id: ing.id,
+                            name: ing.name,
+                            icon: ing.icon.startsWith('/') ? ing.icon : undefined,
+                            emoji: ing.icon.startsWith('/') ? undefined : ing.icon,
+                            categoryHint: 'cooking_ingredient',
+                            ownedCountOverride: count,
+                            onNavigate: () => setIsPantryOpen(false),
+                          })
+                        }
+                        title={`Pulsa para ver dónde conseguir ${ing.name}`}
+                        aria-label={`Dónde conseguir ${ing.name}`}
+                        className="w-10 h-10 rounded-[8px] mat-wood-dark bg-[#36190A] border-2 border-[#2A1407] p-1 flex items-center justify-center cursor-pointer hover:border-[#E5A93B] active:scale-95 transition-transform shrink-0"
+                      >
                         <CookingIngredientIcon ingredient={ing} className="w-8 h-8" />
-                      </div>
-                      <div>
-                        <span className="text-xs font-bold text-amber-200 block">
+                      </button>
+                      <div className="min-w-0">
+                        <span className="font-serif font-black text-[11px] text-[#281004] block truncate">
                           {ing.name}
                         </span>
-                        <span className="text-[10px] text-stone-400">
-                          En despensa: <b className="text-amber-300">{count}</b>
+                        <span className="text-[9.5px] font-bold text-[#5A3114] block">
+                          En despensa:{' '}
+                          <b className="font-mono tabular-nums text-[#281004]">{count}</b>
+                        </span>
+                        <span className="text-[8.5px] font-bold text-[#166534] block truncate">
+                          {formatIngredientBonus(ing.id)}
                         </span>
                       </div>
                     </div>
 
                     <button
+                      type="button"
                       onClick={() => handleBuyIngredient(ing)}
-                      className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-700 to-amber-600 hover:from-amber-600 text-white font-bold text-[11px] border border-amber-400 flex items-center gap-1 shadow cursor-pointer active:scale-95"
+                      className="px-2.5 py-1.5 rounded-[6px] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] border-2 border-[#2A1407] font-mono tabular-nums font-black text-[10.5px] text-[#240F04] flex items-center gap-1 shadow-[0_2px_0_#241005] active:translate-y-0.5 cursor-pointer shrink-0"
                     >
-                      <Coins className="w-3 h-3 text-amber-300" />
-                      <span>{ing.priceGold} $</span>
+                      <img
+                        src="/assets/items/moneda_de_moonhaven.webp"
+                        alt="Oro"
+                        referrerPolicy="no-referrer"
+                        className="w-3 h-3 object-contain"
+                      />
+                      <span>{ing.priceGold}</span>
                     </button>
                   </div>
                 );
               })}
+              </div>
             </div>
           </div>
         </div>
       )}
 
       {/* ------------------------------------------------------------- */}
-      {/* 9. REPUTACIÓN DEL FOGÓN MODAL                                 */}
+      {/* 9. MAESTRÍA DEL FOGÓN MODAL                                   */}
       {/* ------------------------------------------------------------- */}
       {isAffectionModalOpen && (
-        <div className="absolute inset-0 z-50 bg-black/85 flex items-center justify-center p-3 animate-fade-in">
-          <div className="relative w-full max-w-sm rounded-2xl bg-gradient-to-b from-[#2a0e05] to-[#120502] border-3 border-amber-500 shadow-2xl p-4 flex flex-col items-center text-center">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Maestría del Fogón de Icespear"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              sound.playSFX('click');
+              setIsAffectionModalOpen(false);
+            }
+          }}
+          className="absolute inset-0 z-50 bg-black/70 flex items-center justify-center p-4 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-[356px] h-[min(76%,480px)] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]"
+          >
+            <img
+              src="/assets/ui/rates_parchment_scroll.webp"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+            />
             <button
-              onClick={() => setIsAffectionModalOpen(false)}
-              className="absolute top-3 right-3 text-stone-400 hover:text-white p-1 cursor-pointer"
+              type="button"
+              onClick={() => {
+                sound.playSFX('click');
+                setIsAffectionModalOpen(false);
+              }}
+              aria-label="Cerrar Maestría del Fogón"
+              className="absolute top-[11.6%] right-[7.8%] z-30 w-8 h-8 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
             >
-              <X className="w-4 h-4" />
+              <img
+                src="/assets/ui/sello_cerrar.webp"
+                alt="Cerrar"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.55)]"
+              />
             </button>
 
-            <Heart className="w-10 h-10 text-rose-500 fill-rose-500 mb-2 animate-pulse" />
-            <h3 className="text-base font-black font-serif text-amber-200">
-              Maestría del Fogón de Icespear
-            </h3>
-            <span className="text-xs text-amber-400 font-mono mt-0.5">
-              Nivel {affection.level} • {affection.points.toLocaleString()} Puntos
-            </span>
+            <div className="absolute inset-x-[9.8%] top-[13%] bottom-[13.2%] flex flex-col items-center justify-between gap-2 py-1 text-center overflow-y-auto no-scrollbar">
+              <div className="flex flex-col items-center pt-1 shrink-0">
+                <div className="w-14 h-14 rounded-full mat-crimson bg-[#B93829] border-2 border-[#2A0B07] shadow-[0_3px_0_#160702] flex items-center justify-center mb-2">
+                  <Heart className="w-7 h-7 text-white fill-white" />
+                </div>
+                <h3 className="font-serif font-black text-[15px] text-[#281004] leading-tight">
+                  Maestría del Fogón de Icespear
+                </h3>
+                <span className="text-[11px] font-mono tabular-nums font-bold text-[#6E3E1B] mt-1">
+                  Nivel {affection.level} · {affection.points.toLocaleString('en-US')} Puntos
+                </span>
+              </div>
 
-            <div className="w-full my-3 p-3 rounded-xl bg-black/60 border border-amber-600/50 text-left space-y-2">
-              <span className="text-[11px] font-bold text-amber-300 uppercase tracking-wider block">
-                Beneficios Activos:
-              </span>
-              <div className="flex items-center gap-2 text-xs text-stone-200">
-                <Check className="w-3.5 h-3.5 text-green-400 shrink-0" />
-                <span>+20% de probabilidad de Ración Doble al cocinar.</span>
+              <div className="w-full p-3 rounded-[9px] mat-parchment-inset bg-[#E8CE9F]/90 border-2 border-[#8E6232] text-left space-y-2 shrink-0">
+                <span className="text-[10px] font-serif font-black text-[#4A2511] uppercase tracking-wider block">
+                  Beneficios Activos:
+                </span>
+                <div className="flex items-center gap-2 text-[11px] font-semibold text-[#281004]">
+                  <Check className="w-3.5 h-3.5 text-[#166534] shrink-0 stroke-[2.8]" />
+                  <span>+20% de probabilidad de Ración Doble al cocinar.</span>
+                </div>
+                <div className="flex items-center gap-2 text-[11px] font-semibold text-[#281004]">
+                  <Check className="w-3.5 h-3.5 text-[#166534] shrink-0 stroke-[2.8]" />
+                  <span>Descuento de ingredientes en la Despensa.</span>
+                </div>
+                <div className="flex items-center gap-2 text-[11px] font-semibold text-[#281004]">
+                  <Check className="w-3.5 h-3.5 text-[#166534] shrink-0 stroke-[2.8]" />
+                  <span>Acceso a recetas legendarias de combate.</span>
+                </div>
               </div>
-              <div className="flex items-center gap-2 text-xs text-stone-200">
-                <Check className="w-3.5 h-3.5 text-green-400 shrink-0" />
-                <span>Descuento de ingredientes en la Despensa.</span>
-              </div>
-              <div className="flex items-center gap-2 text-xs text-stone-200">
-                <Check className="w-3.5 h-3.5 text-green-400 shrink-0" />
-                <span>Acceso a recetas legendarias de combate.</span>
-              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playSFX('click');
+                  setIsAffectionModalOpen(false);
+                }}
+                className="w-full py-2.5 rounded-[8px] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] border-2 border-[#2A1407] font-serif font-black text-[12px] uppercase tracking-wide text-[#240F04] shadow-[inset_0_2px_0_#FDE68A,0_3px_0_#241005] cursor-pointer active:translate-y-0.5 transition-transform shrink-0"
+              >
+                Entendido
+              </button>
             </div>
-
-            <button
-              onClick={() => setIsAffectionModalOpen(false)}
-              className="w-full py-2 rounded-xl bg-amber-600 text-stone-950 font-bold text-xs uppercase cursor-pointer"
-            >
-              Entendido
-            </button>
           </div>
         </div>
       )}

@@ -1,60 +1,147 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { GameProvider, useGame } from './context/GameContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GameHeader } from './components/GameHeader';
 import { GameFooter } from './components/GameFooter';
+import { MenuCurtainOverlay, CurtainPhase } from './components/MenuCurtainOverlay';
+import { PRIORITY_CURTAIN_ASSETS, ALL_CURTAIN_ASSETS, getCurtainThemeForTab } from './data/curtainThemes';
 import { SantuarioView } from './components/SantuarioView';
 import { QuestView } from './components/QuestView';
-import { HeroesView } from './components/HeroesView';
-import { GachaView } from './components/GachaView';
-import { ShopView } from './components/ShopView';
-import { ForgeView } from './components/ForgeView';
-import { PotionShopView } from './components/PotionShopView';
-import { TavernView } from './components/TavernView';
-import { WorldMapView } from './components/WorldMapView';
-import { PlanesView } from './components/PlanesView';
-import { CombatView } from './components/CombatView';
-import { PatrolView } from './components/PatrolView';
-import { InventoryView } from './components/InventoryView';
-import { MailboxModal } from './components/MailboxModal';
-import { DailyRewardsModal } from './components/DailyRewardsModal';
-import { NewPlayerEventModal } from './components/NewPlayerEventModal';
-import { OptionsModal } from './components/OptionsModal';
-import { GitHubDataManagerModal } from './components/GitHubDataManagerModal';
-import { PlayGamesModal } from './components/PlayGamesModal';
 import { PlayGamesAchievementBanner } from './components/PlayGamesAchievementBanner';
-import { AuctionHouseModal } from './components/AuctionHouseModal';
-import { OrderClanView } from './components/OrderClanView';
-import { StoryDialogueView } from './components/StoryDialogueView';
-import { TavernKitchenView } from './components/TavernKitchenView';
-import { PartySelectionView } from './components/PartySelectionView';
-import { DrinkingContestView } from './components/DrinkingContestView';
-import { DoorBreachView } from './components/DoorBreachView';
-import { PitArenaView } from './components/PitArenaView';
+import { AppUpdateModal } from './components/AppUpdateModal';
+import { TitleLoadingScreen } from './components/TitleLoadingScreen';
 import { sound } from './services/soundService';
+import { waitForCanvasMenuReady } from './utils/menuImageReadiness';
+import { preloadImageBatch } from './utils/imageLoader';
+import { Capacitor } from '@capacitor/core';
 
-const useResponsiveGameScale = () => {
-  const [scale, setScale] = useState(1);
+// Lazy-loaded views and modals for much faster startup parse/boot time
+const SanctumSummonSequence = React.lazy(() =>
+  import('./components/SanctumSummonSequence').then((m) => ({ default: m.SanctumSummonSequence }))
+);
+const HeroesView = React.lazy(() =>
+  import('./components/HeroesView').then((m) => ({ default: m.HeroesView }))
+);
+const GachaView = React.lazy(() =>
+  import('./components/GachaView').then((m) => ({ default: m.GachaView }))
+);
+const ShopView = React.lazy(() =>
+  import('./components/ShopView').then((m) => ({ default: m.ShopView }))
+);
+const ForgeView = React.lazy(() =>
+  import('./components/ForgeView').then((m) => ({ default: m.ForgeView }))
+);
+const PotionShopView = React.lazy(() =>
+  import('./components/PotionShopView').then((m) => ({ default: m.PotionShopView }))
+);
+const TavernView = React.lazy(() =>
+  import('./components/TavernView').then((m) => ({ default: m.TavernView }))
+);
+const TavernKitchenView = React.lazy(() =>
+  import('./components/TavernKitchenView').then((m) => ({ default: m.TavernKitchenView }))
+);
+const WorldMapView = React.lazy(() =>
+  import('./components/WorldMapView').then((m) => ({ default: m.WorldMapView }))
+);
+const PlanesView = React.lazy(() =>
+  import('./components/PlanesView').then((m) => ({ default: m.PlanesView }))
+);
+const CombatView = React.lazy(() =>
+  import('./components/CombatView').then((m) => ({ default: m.CombatView }))
+);
+const PatrolView = React.lazy(() =>
+  import('./components/PatrolView').then((m) => ({ default: m.PatrolView }))
+);
+const InventoryView = React.lazy(() =>
+  import('./components/InventoryView').then((m) => ({ default: m.InventoryView }))
+);
+const AuctionHouseModal = React.lazy(() =>
+  import('./components/AuctionHouseModal').then((m) => ({ default: m.AuctionHouseModal }))
+);
+const OrderClanView = React.lazy(() =>
+  import('./components/OrderClanView').then((m) => ({ default: m.OrderClanView }))
+);
+const StoryDialogueView = React.lazy(() =>
+  import('./components/StoryDialogueView').then((m) => ({ default: m.StoryDialogueView }))
+);
+const PartySelectionView = React.lazy(() =>
+  import('./components/PartySelectionView').then((m) => ({ default: m.PartySelectionView }))
+);
+const DrinkingContestView = React.lazy(() =>
+  import('./components/DrinkingContestView').then((m) => ({ default: m.DrinkingContestView }))
+);
+const DoorBreachView = React.lazy(() =>
+  import('./components/DoorBreachView').then((m) => ({ default: m.DoorBreachView }))
+);
+const PitArenaView = React.lazy(() =>
+  import('./components/PitArenaView').then((m) => ({ default: m.PitArenaView }))
+);
+const MailboxModal = React.lazy(() =>
+  import('./components/MailboxModal').then((m) => ({ default: m.MailboxModal }))
+);
+const DailyRewardsModal = React.lazy(() =>
+  import('./components/DailyRewardsModal').then((m) => ({ default: m.DailyRewardsModal }))
+);
+const NewPlayerEventModal = React.lazy(() =>
+  import('./components/NewPlayerEventModal').then((m) => ({ default: m.NewPlayerEventModal }))
+);
+const OptionsModal = React.lazy(() =>
+  import('./components/OptionsModal').then((m) => ({ default: m.OptionsModal }))
+);
+const PlayGamesModal = React.lazy(() =>
+  import('./components/PlayGamesModal').then((m) => ({ default: m.PlayGamesModal }))
+);
+const GitHubDataManagerModal = React.lazy(() =>
+  import('./components/GitHubDataManagerModal').then((m) => ({ default: m.GitHubDataManagerModal }))
+);
+const ItemSourceModal = React.lazy(() =>
+  import('./components/ItemSourceModal').then((m) => ({ default: m.ItemSourceModal }))
+);
+
+const BASE_WIDTH = 407;
+const BASE_HEIGHT = 792;
+
+const useResponsiveGameViewport = () => {
+  const [viewport, setViewport] = useState({ width: BASE_WIDTH, height: BASE_HEIGHT, scale: 1 });
 
   useEffect(() => {
     const handleResize = () => {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      // 407 x 792 is the exact baseline dimensions of the game canvas from image_860b8583.png
-      const scaleFit = Math.min(vw / 407, vh / 792);
-      setScale(scaleFit);
+      const vw = window.visualViewport?.width || window.innerWidth;
+      const vh = window.visualViewport?.height || window.innerHeight;
+      if (vw <= 0 || vh <= 0) return;
+
+      const scaleFit = Math.min(vw / BASE_WIDTH, vh / BASE_HEIGHT);
+      const isNativeOrPortraitMobile = Capacitor.isNativePlatform() || vh > vw;
+
+      if (isNativeOrPortraitMobile) {
+        // Fill 100% of the physical screen with uniform scaling and no black bars
+        setViewport({
+          width: vw / scaleFit,
+          height: vh / scaleFit,
+          scale: scaleFit,
+        });
+      } else {
+        setViewport({
+          width: BASE_WIDTH,
+          height: BASE_HEIGHT,
+          scale: scaleFit,
+        });
+      }
     };
 
     handleResize();
     window.addEventListener('resize', handleResize);
     window.addEventListener('orientationchange', handleResize);
+    window.visualViewport?.addEventListener('resize', handleResize);
     return () => {
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('orientationchange', handleResize);
+      window.visualViewport?.removeEventListener('resize', handleResize);
     };
   }, []);
 
-  return scale;
+  return viewport;
 };
 
 const GameContent: React.FC = () => {
@@ -68,8 +155,68 @@ const GameContent: React.FC = () => {
     selectedCombatMissionId,
     setSelectedCombatMissionId,
     navigateTo,
+    previewSummonRarity,
+    setPreviewSummonRarity,
   } = useGame();
-  const scale = useResponsiveGameScale();
+  const [showTitleScreen, setShowTitleScreen] = useState(true);
+  const [isClosingSummonPreview, setIsClosingSummonPreview] = useState(false);
+  const previewCloseTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (previewSummonRarity) {
+      setIsClosingSummonPreview(false);
+    }
+    return () => {
+      if (previewCloseTimerRef.current !== null) {
+        window.clearTimeout(previewCloseTimerRef.current);
+        previewCloseTimerRef.current = null;
+      }
+    };
+  }, [previewSummonRarity]);
+
+  const handleFinishSummonPreview = useCallback(() => {
+    if (isClosingSummonPreview) return;
+    setIsClosingSummonPreview(true);
+    previewCloseTimerRef.current = window.setTimeout(() => {
+      previewCloseTimerRef.current = null;
+      setPreviewSummonRarity(null);
+      setIsClosingSummonPreview(false);
+    }, 260);
+  }, [isClosingSummonPreview, setPreviewSummonRarity]);
+  const { width: canvasWidth, height: canvasHeight, scale } = useResponsiveGameViewport();
+
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const [displayedTab, setDisplayedTab] = useState<string>(currentTab);
+  const displayedTabRef = useRef<string>(currentTab);
+  const [curtainPhase, setCurtainPhase] = useState<CurtainPhase>('idle');
+  const [curtainTargetTab, setCurtainTargetTab] = useState<string>(currentTab);
+  const [transitionKey, setTransitionKey] = useState(0);
+  const [canvasThumping, setCanvasThumping] = useState(false);
+
+  const curtainPhaseRef = useRef<CurtainPhase>('idle');
+  const targetTabRef = useRef<string>(currentTab);
+  const transitionIdRef = useRef(0);
+  const pendingClearCombatMissionIdRef = useRef(false);
+  const timersRef = useRef<number[]>([]);
+
+  const clearTrackedTimers = useCallback(() => {
+    for (const id of timersRef.current) {
+      window.clearTimeout(id);
+    }
+    timersRef.current = [];
+  }, []);
+
+  const sleepTracked = useCallback((ms: number) => {
+    return new Promise<void>((resolve) => {
+      const id = window.setTimeout(resolve, ms);
+      timersRef.current.push(id);
+    });
+  }, []);
+
+  const setPhase = useCallback((next: CurtainPhase) => {
+    curtainPhaseRef.current = next;
+    setCurtainPhase(next);
+  }, []);
 
   useEffect(() => {
     // Attempt BGM init safely
@@ -78,123 +225,315 @@ const GameContent: React.FC = () => {
     } catch {
       // Ignored if media is restricted
     }
-  }, []);
+    const cancelPriorityPreload = preloadImageBatch(PRIORITY_CURTAIN_ASSETS, { priority: 'low', decode: true });
+    let cancelAllPreload: (() => void) | null = null;
+    const deferTimer = window.setTimeout(() => {
+      cancelAllPreload = preloadImageBatch(ALL_CURTAIN_ASSETS, { priority: 'low', decode: false });
+    }, 2500);
+    return () => {
+      window.clearTimeout(deferTimer);
+      cancelPriorityPreload();
+      cancelAllPreload?.();
+      transitionIdRef.current++;
+      clearTrackedTimers();
+    };
+  }, [clearTrackedTimers]);
+
+  useEffect(() => {
+    if (currentTab === displayedTabRef.current && curtainPhaseRef.current === 'idle') {
+      targetTabRef.current = currentTab;
+      return;
+    }
+    if (currentTab === targetTabRef.current && curtainPhaseRef.current !== 'idle') {
+      return;
+    }
+
+    targetTabRef.current = currentTab;
+    setCurtainTargetTab(currentTab);
+    const myId = ++transitionIdRef.current;
+    const isCancelled = () => transitionIdRef.current !== myId;
+
+    clearTrackedTimers();
+    setCanvasThumping(false);
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const transitionStyle = getCurtainThemeForTab(currentTab).transitionStyle;
+    const isQuestScroll = transitionStyle === 'quest_seal_scroll';
+    const isMechanicalVault = transitionStyle === 'mechanical_vault';
+
+    const closeDuration = prefersReduced ? 120 : isQuestScroll ? 240 : 260;
+    const minClosedDuration = prefersReduced ? 80 : isQuestScroll ? 420 : isMechanicalVault ? 460 : 150;
+    const openDuration = prefersReduced ? 140 : isQuestScroll ? 400 : isMechanicalVault ? 380 : 360;
+
+    const runCurtainTransition = async () => {
+      const alreadyClosed = curtainPhaseRef.current === 'closed';
+
+      if (!alreadyClosed) {
+        if (curtainPhaseRef.current === 'idle') {
+          setTransitionKey((k) => k + 1);
+        }
+        setPhase('closing');
+        if (transitionStyle === 'diagonal_slash') {
+          sound.playSFX('airslash', { volume: 0.42, rate: 1.05 });
+        } else if (transitionStyle === 'mechanical_vault') {
+          sound.playSFX('metal', { volume: 0.3, rate: 0.84 });
+        } else if (transitionStyle === 'astral_iris') {
+          sound.playSFX('portal', { volume: 0.34, rate: 1.08 });
+        } else if (transitionStyle === 'scroll_unfurl' || isQuestScroll) {
+          sound.playSFX('draw', { volume: 0.42, rate: 0.96 });
+          sound.playScrollSwipe('unroll');
+        } else {
+          sound.playSFX('curtain_close', { volume: 0.42, rate: 0.92 });
+        }
+
+        await sleepTracked(closeDuration);
+        if (isCancelled()) return;
+
+        setPhase('closed');
+
+        if (isQuestScroll) {
+          const stampDelay = prefersReduced ? 20 : 135;
+          const stampTimer = window.setTimeout(() => {
+            if (isCancelled()) return;
+            sound.playWaxSealStamp();
+            setCanvasThumping(true);
+            const thumpEnd = window.setTimeout(() => {
+              if (!isCancelled()) setCanvasThumping(false);
+            }, 210);
+            timersRef.current.push(thumpEnd);
+          }, stampDelay);
+          timersRef.current.push(stampTimer);
+        } else {
+          setCanvasThumping(true);
+          const thumpEnd = window.setTimeout(() => {
+            if (!isCancelled()) setCanvasThumping(false);
+          }, 210);
+          timersRef.current.push(thumpEnd);
+
+          if (transitionStyle === 'drop_gate') {
+            sound.playSFX('metal', { volume: 0.42, rate: 0.9 });
+          } else if (transitionStyle === 'mechanical_vault') {
+            sound.playSFX('thud', { volume: 0.42, rate: 0.94 });
+            const lockTurnTimer = window.setTimeout(() => {
+              if (!isCancelled()) {
+                sound.playSFX('metal', { volume: 0.36, rate: 1.24 });
+              }
+            }, prefersReduced ? 20 : 110);
+            timersRef.current.push(lockTurnTimer);
+          } else if (transitionStyle === 'vault_doors') {
+            sound.playSFX('thud', { volume: 0.38, rate: 1.06 });
+          } else if (transitionStyle === 'diagonal_slash') {
+            sound.playSFX('armor', { volume: 0.38, rate: 1.05 });
+          } else if (transitionStyle === 'clamp_shutters') {
+            sound.playSFX('curtain_clasp', { volume: 0.36, rate: 0.94 });
+            sound.playSFX('potion', { volume: 0.24, rate: 1.1 });
+          } else {
+            sound.playSFX('curtain_clasp', { volume: 0.35, rate: 0.88 });
+          }
+        }
+      }
+
+      if (pendingClearCombatMissionIdRef.current) {
+        pendingClearCombatMissionIdRef.current = false;
+        setSelectedCombatMissionId(null);
+      }
+      displayedTabRef.current = targetTabRef.current;
+      setDisplayedTab(targetTabRef.current);
+
+      await Promise.all([
+        sleepTracked(minClosedDuration),
+        waitForCanvasMenuReady(canvasRef.current, isCancelled, { maxWaitMs: 3200 }),
+      ]);
+      if (isCancelled()) return;
+
+      setPhase('opening');
+      if (transitionStyle === 'astral_iris') {
+        sound.playSFX('sparkle', { volume: 0.42, rate: 1.18 });
+      } else if (transitionStyle === 'drop_gate') {
+        sound.playSFX('metal', { volume: 0.28, rate: 1.16 });
+      } else if (transitionStyle === 'mechanical_vault') {
+        sound.playSFX('metal', { volume: 0.34, rate: 1.06 });
+        sound.playSFX('curtain_open', { volume: 0.36, rate: 1.08 });
+      } else if (isQuestScroll) {
+        sound.playSFX('draw', { volume: 0.44, rate: 1.18 });
+        sound.playScrollSwipe('roll');
+      } else {
+        sound.playSFX('curtain_open', { volume: 0.45, rate: 1.04 });
+      }
+
+      await sleepTracked(openDuration);
+      if (isCancelled()) return;
+
+      setPhase('idle');
+    };
+
+    void runCurtainTransition();
+  }, [currentTab, clearTrackedTimers, sleepTracked, setPhase, setSelectedCombatMissionId]);
 
   return (
-    <div className="fixed inset-0 w-full h-full bg-[#0a0402] flex items-center justify-center p-0 selection:bg-amber-600 selection:text-white font-sans overflow-hidden">
-      {/* Game Canvas Container - Preserves exact 407x792 layout across any zoom level */}
+    <div
+      className={`fixed inset-0 w-full h-full flex items-center justify-center p-0 selection:bg-amber-600 selection:text-white font-sans overflow-hidden transition-colors duration-500 ${
+        showTitleScreen ? 'bg-[#020611]' : 'bg-[#0a0402]'
+      }`}
+    >
+      {/* Game Canvas Container - Fills 100% of mobile screens edge-to-edge */}
       <div
         id="game-canvas"
+        ref={canvasRef}
         style={{
-          width: 407,
-          height: 792,
+          width: canvasWidth,
+          height: canvasHeight,
           transform: `scale(${scale})`,
           transformOrigin: 'center center',
         }}
         className="relative flex flex-col bg-[#1c0803] shadow-2xl overflow-hidden shrink-0 select-none"
       >
-        {/* Full-Screen Background: Authentic Wood Cover, Shop, Inventory, Forge or Potions */}
-        <img
-          src={
-            currentTab === 'shop'
-              ? '/assets/items/shop_screen_bg.webp'
-              : currentTab === 'inventory'
-              ? '/assets/backgrounds/fondo inventario app.webp'
-              : currentTab === 'forge'
-              ? '/assets/backgrounds/fondo_herreria_1.webp'
-              : currentTab === 'potions'
-              ? '/assets/aistudio/image_180f7992.webp'
-              : '/assets/items/recurso_8_4x.webp'
-          }
-          alt="Fondo"
-          referrerPolicy="no-referrer"
-          className={`absolute inset-0 w-full h-full pointer-events-none select-none z-0 ${
-            currentTab === 'potions'
-              ? 'object-cover scale-[1.12] -translate-y-[5%] transform origin-center'
-              : 'object-fill'
-          }`}
+        <div className={`relative flex-1 flex flex-col w-full h-full overflow-hidden ${canvasThumping ? 'animate-curtain-canvas-thump' : ''}`}>
+          {/* Full-Screen Background: Authentic Wood Cover, Shop, Inventory, Forge or Potions */}
+          <img
+            src={
+              displayedTab === 'shop'
+                ? '/assets/items/shop_board_quest_v16.webp'
+                : displayedTab === 'inventory'
+                ? '/src/assets/images/inventory_shelf_cabinet_bg_1795629994281.jpg'
+                : displayedTab === 'forge'
+                ? '/assets/items/recurso_8_4x.webp'
+                : displayedTab === 'potions'
+                ? '/src/assets/images/potion_apothecary_bg.webp'
+                : '/assets/items/recurso_8_4x.webp'
+            }
+            alt="Fondo"
+            referrerPolicy="no-referrer"
+            className="absolute inset-0 w-full h-full pointer-events-none select-none z-0 object-fill"
+          />
+
+          {/* Top Wood Header with Plaque, Spoke Wheel, Gold, Crystals & Mail - Hidden on full-screen combat, story, cooking & minigame views */}
+          {!['combat', 'story', 'cooking', 'potions', 'drinking_contest', 'door_breach', 'pits'].includes(displayedTab) && <GameHeader />}
+
+          {/* Central Dynamic View Area */}
+          <main className="relative flex-1 w-full overflow-hidden flex flex-col z-10 bg-transparent">
+            <Suspense fallback={<div data-curtain-suspense-pending="true" className="w-full h-full" />}>
+              {(displayedTab === 'santuario' || displayedTab === 'camp') && <SantuarioView />}
+              {displayedTab === 'quest' && <QuestView />}
+              {displayedTab === 'heroes' && <HeroesView />}
+              {(displayedTab === 'draw' || displayedTab === 'gacha') && <GachaView />}
+              {displayedTab === 'shop' && <ShopView />}
+              {displayedTab === 'forge' && <ForgeView />}
+              {displayedTab === 'potions' && <PotionShopView />}
+              {displayedTab === 'tavern' && <TavernView />}
+              {displayedTab === 'cooking' && <TavernKitchenView onClose={() => goBack()} />}
+              {displayedTab === 'world' && <WorldMapView />}
+              {displayedTab === 'planes' && <PlanesView />}
+              {displayedTab === 'combat' && <CombatView />}
+              {displayedTab === 'patrol' && <PatrolView />}
+              {displayedTab === 'inventory' && <InventoryView />}
+              {displayedTab === 'auction' && <AuctionHouseModal isOpen={true} onClose={() => goBack()} />}
+              {(displayedTab === 'order' || displayedTab === 'clan') && <OrderClanView />}
+              {displayedTab === 'party' && <PartySelectionView onClose={() => goBack()} />}
+              {displayedTab === 'drinking_contest' && <DrinkingContestView />}
+              {displayedTab === 'door_breach' && <DoorBreachView />}
+              {displayedTab === 'pits' && <PitArenaView />}
+              {displayedTab === 'story' && (
+                <StoryDialogueView
+                  onFinish={() => {
+                    const fromKitchen = selectedCombatMissionId === 'cocina_paco';
+                    const fromKitchenMonsters = selectedCombatMissionId === 'cocina_monstruos';
+                    const fromForge = selectedCombatMissionId === 'forja_goryn';
+                    const fromBotica = selectedCombatMissionId === 'botica_raxxar';
+                    const fromOrderHq = selectedCombatMissionId === 'sede_nala';
+                    pendingClearCombatMissionIdRef.current = true;
+                    if (fromOrderHq) {
+                      goBack();
+                      return;
+                    }
+                    if (fromForge || fromBotica) {
+                      goBack();
+                      return;
+                    }
+                    if (fromKitchen || fromKitchenMonsters) {
+                      goBack();
+                      return;
+                    }
+                    navigateTo('quest');
+                  }}
+                  onLaunchCombat={() => {
+                    navigateTo('combat');
+                  }}
+                />
+              )}
+              {!['santuario', 'camp', 'quest', 'heroes', 'draw', 'gacha', 'shop', 'forge', 'potions', 'tavern', 'cooking', 'world', 'planes', 'combat', 'patrol', 'inventory', 'auction', 'order', 'clan', 'story', 'party', 'drinking_contest', 'door_breach', 'pits'].includes(displayedTab) && (
+                <QuestView />
+              )}
+            </Suspense>
+          </main>
+
+          {/* Bottom Wood Footer Bar with 6 Circular Emblems - Hidden on full-screen immersion views (including party & minigames) */}
+          {!['combat', 'forge', 'potions', 'auction', 'order', 'clan', 'story', 'cooking', 'party', 'drinking_contest', 'door_breach', 'pits'].includes(displayedTab) && <GameFooter />}
+
+          {/* Global Modals */}
+          <Suspense fallback={null}>
+            <MailboxModal />
+            <DailyRewardsModal autoOpenEnabled={!showTitleScreen} />
+            <NewPlayerEventModal />
+            <OptionsModal />
+            {isPlayGamesOpen && (
+              <PlayGamesModal
+                isOpen={isPlayGamesOpen}
+                onClose={() => setIsPlayGamesOpen(false)}
+              />
+            )}
+            {isGitHubManagerOpen && (
+              <GitHubDataManagerModal
+                isOpen={isGitHubManagerOpen}
+                onClose={() => setIsGitHubManagerOpen(false)}
+              />
+            )}
+            <ItemSourceModal />
+          </Suspense>
+          <PlayGamesAchievementBanner />
+          <AppUpdateModal />
+        </div>
+
+        {/* Theatrical Fabric Curtain Loading Transition */}
+        <MenuCurtainOverlay
+          phase={curtainPhase}
+          targetTab={curtainTargetTab}
+          transitionKey={transitionKey}
         />
 
-        {/* Top Wood Header with Plaque, Spoke Wheel, Gold, Crystals & Mail - Hidden on full-screen combat, story, cooking & minigame views */}
-        {!['combat', 'story', 'cooking', 'potions', 'drinking_contest', 'door_breach', 'pits'].includes(currentTab) && <GameHeader />}
+        {/* Dragon Broth: Shattered Timelines Initial Title & Loading Screen */}
+        {showTitleScreen && (
+          <TitleLoadingScreen onEnterGame={() => setShowTitleScreen(false)} />
+        )}
 
-        {/* Central Dynamic View Area */}
-        <main className="relative flex-1 w-full overflow-hidden flex flex-col z-10 bg-transparent">
-          {(currentTab === 'santuario' || currentTab === 'camp') && <SantuarioView />}
-          {currentTab === 'quest' && <QuestView />}
-          {currentTab === 'heroes' && <HeroesView />}
-          {(currentTab === 'draw' || currentTab === 'gacha') && <GachaView />}
-          {currentTab === 'shop' && <ShopView />}
-          {currentTab === 'forge' && <ForgeView />}
-          {currentTab === 'potions' && <PotionShopView />}
-          {currentTab === 'tavern' && <TavernView />}
-          {currentTab === 'cooking' && <TavernKitchenView onClose={() => goBack()} />}
-          {currentTab === 'world' && <WorldMapView />}
-          {currentTab === 'planes' && <PlanesView />}
-          {currentTab === 'combat' && <CombatView />}
-          {currentTab === 'patrol' && <PatrolView />}
-          {currentTab === 'inventory' && <InventoryView />}
-          {currentTab === 'auction' && <AuctionHouseModal isOpen={true} onClose={() => goBack()} />}
-          {(currentTab === 'order' || currentTab === 'clan') && <OrderClanView />}
-          {currentTab === 'party' && <PartySelectionView onClose={() => goBack()} />}
-          {currentTab === 'drinking_contest' && <DrinkingContestView />}
-          {currentTab === 'door_breach' && <DoorBreachView />}
-          {currentTab === 'pits' && <PitArenaView />}
-          {currentTab === 'story' && (
-            <StoryDialogueView
-              onFinish={() => {
-                const fromKitchen = selectedCombatMissionId === 'cocina_paco';
-                const fromKitchenMonsters = selectedCombatMissionId === 'cocina_monstruos';
-                const fromForge = selectedCombatMissionId === 'forja_goryn';
-                const fromBotica = selectedCombatMissionId === 'botica_raxxar';
-                const fromOrderHq = selectedCombatMissionId === 'sede_nala';
-                setSelectedCombatMissionId(null);
-                if (fromOrderHq) {
-                  // Vuelve a la Sede deshaciendo la entrada de la cinemática.
-                  goBack();
-                  return;
-                }
-                if (fromForge || fromBotica) {
-                  // Vuelve al taller deshaciendo la entrada de la cinemática,
-                  // para que "Volver" no reabra la historia de la misión 1.
-                  goBack();
-                  return;
-                }
-                if (fromKitchen || fromKitchenMonsters) {
-                  // Vuelve al Fogón deshaciendo la entrada de la cinemática, para no
-                  // dejar 'story' en el historial ("Volver" en la taberna debe ir al Santuario).
-                  goBack();
-                  return;
-                }
-                navigateTo('quest');
-              }}
-              onLaunchCombat={() => {
-                navigateTo('combat');
-              }}
-            />
+        {/* Vista previa aislada de tirada desde Opciones (sin alterar inventario, héroes ni recursos) */}
+        {previewSummonRarity &&
+          createPortal(
+            <div
+              className={`absolute inset-0 z-[140] bg-[#020a0c] overflow-hidden text-white select-none transition-opacity duration-300 ${
+                isClosingSummonPreview ? 'opacity-0 pointer-events-none' : 'opacity-100'
+              }`}
+            >
+              <Suspense fallback={null}>
+                <SanctumSummonSequence
+                  key={`preview_${previewSummonRarity}`}
+                  rarity={previewSummonRarity}
+                  pullLabel={`Vista previa · Grado ${previewSummonRarity}`}
+                  skipLabel="Toca para cerrar"
+                  onComplete={handleFinishSummonPreview}
+                  onSkip={() => {
+                    sound.playSFX('click');
+                    handleFinishSummonPreview();
+                  }}
+                />
+              </Suspense>
+            </div>,
+            canvasRef.current || document.getElementById('game-canvas') || document.body
           )}
-          {!['santuario', 'camp', 'quest', 'heroes', 'draw', 'gacha', 'shop', 'forge', 'potions', 'tavern', 'cooking', 'world', 'planes', 'combat', 'patrol', 'inventory', 'auction', 'order', 'clan', 'story', 'party', 'drinking_contest', 'door_breach', 'pits'].includes(currentTab) && (
-            <QuestView />
-          )}
-        </main>
-
-        {/* Bottom Wood Footer Bar with 6 Circular Emblems - Hidden on full-screen immersion views (including party & minigames) */}
-        {!['combat', 'forge', 'potions', 'auction', 'order', 'clan', 'story', 'cooking', 'party', 'drinking_contest', 'door_breach', 'pits'].includes(currentTab) && <GameFooter />}
-
-        {/* Global Modals */}
-        <MailboxModal />
-        <DailyRewardsModal />
-        <NewPlayerEventModal />
-        <OptionsModal />
-        <PlayGamesModal
-          isOpen={isPlayGamesOpen}
-          onClose={() => setIsPlayGamesOpen(false)}
-        />
-        <PlayGamesAchievementBanner />
-        <GitHubDataManagerModal
-          isOpen={isGitHubManagerOpen}
-          onClose={() => setIsGitHubManagerOpen(false)}
-        />
       </div>
     </div>
   );

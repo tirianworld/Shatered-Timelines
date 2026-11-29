@@ -583,6 +583,7 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
   const [isBacklogOpen, setIsBacklogOpen] = useState<boolean>(false);
   const [isSkipConfirmOpen, setIsSkipConfirmOpen] = useState<boolean>(false);
   const [isStoryCompleted, setIsStoryCompleted] = useState<boolean>(false);
+  const [storyReplayNoCurrency, setStoryReplayNoCurrency] = useState<boolean>(false);
   const [battleTransitionAlert, setBattleTransitionAlert] = useState<boolean>(false);
   const [screenFlash, setScreenFlash] = useState<'red' | 'cyan' | 'gold' | 'purple' | 'pink' | null>(null);
   const [isScreenShaking, setIsScreenShaking] = useState<boolean>(false);
@@ -1259,7 +1260,9 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
     if (isTome2Ch1CidMission) {
       const alreadyCleared = isMissionCompleted('t2_c1_m5_carreta_cid');
       completeQuestMission('t2_c1_m5_carreta_cid', 3);
-      if (!alreadyCleared) {
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
         addGold(25000);
         addCrystals(1000);
         addShelfItem({
@@ -1279,7 +1282,9 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
     if (isCh6VerdadGabrielMission) {
       const alreadyCleared = isMissionCompleted('m21d_verdad_gabriel');
       completeQuestMission('m21d_verdad_gabriel', 3);
-      if (!alreadyCleared) {
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
         addGold(225000);
         addCrystals(9500);
         addShelfItem({
@@ -1299,7 +1304,9 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
     if (isCh6CasaGabrielMission) {
       const alreadyCleared = isMissionCompleted('m21b_casa_gabriel');
       completeQuestMission('m21b_casa_gabriel', 3);
-      if (!alreadyCleared) {
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
         addGold(200000);
         addCrystals(8500);
         addShelfItem({
@@ -1319,7 +1326,9 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
     if (isColiseoSuenosMission) {
       const alreadyCleared = isMissionCompleted('m21_coliseo_suenos');
       completeQuestMission('m21_coliseo_suenos', 3);
-      if (!alreadyCleared) {
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
         addGold(190000);
         addCrystals(8000);
         addShelfItem({
@@ -1339,7 +1348,9 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
     if (isBulezauMazmorraEpilogue) {
       const alreadyCleared = isMissionCompleted('m20_tercera_camara_bulezau');
       completeQuestMission('m20_tercera_camara_bulezau', 3);
-      if (!alreadyCleared) {
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
         addGold(175000);
         addCrystals(7000);
         addShelfItem({
@@ -1359,7 +1370,9 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
     if (isAireMazmorraEpilogue) {
       const alreadyCleared = isMissionCompleted('m19_segunda_camara_aire');
       completeQuestMission('m19_segunda_camara_aire', 3);
-      if (!alreadyCleared) {
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
         addGold(160000);
         addCrystals(6500);
         addShelfItem({
@@ -1379,7 +1392,9 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
     if (isGorgonMazmorraEpilogue) {
       const alreadyCleared = isMissionCompleted('m18_primera_camara_gorgon');
       completeQuestMission('m18_primera_camara_gorgon', 3);
-      if (!alreadyCleared) {
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
         addGold(145000);
         addCrystals(6000);
         addShelfItem({
@@ -1399,7 +1414,9 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
     if (isDespertarSuenosMission) {
       const alreadyCleared = isMissionCompleted('m17_despertar_suenos');
       completeQuestMission('m17_despertar_suenos', 3);
-      if (!alreadyCleared) {
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
         addGold(130000);
         addCrystals(5500);
         addShelfItem({
@@ -1419,7 +1436,9 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
     if (isAudienciaBaronMission) {
       const alreadyCleared = isMissionCompleted('m16_audiencia_baron');
       completeQuestMission('m16_audiencia_baron', 3);
-      if (!alreadyCleared) {
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
         addGold(120000);
         addCrystals(5000);
         addShelfItem({
@@ -1439,7 +1458,9 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
     if (isDespachoFertonMission) {
       const alreadyCleared = isMissionCompleted('m15_despacho_ferton');
       completeQuestMission('m15_despacho_ferton', 3);
-      if (!alreadyCleared) {
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
         addGold(100000);
         addCrystals(4000);
         addShelfItem({
@@ -1459,7 +1480,9 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
     if (isPlantaIntermediaMansionEpilogue) {
       const alreadyCleared = isMissionCompleted('m14_planta_intermedia_ferton');
       completeQuestMission('m14_planta_intermedia_ferton', 3);
-      if (!alreadyCleared) {
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
         addGold(70000);
         addCrystals(2800);
         addShelfItem({
@@ -1479,7 +1502,9 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
     if (isDurnikEscalerasEpilogue) {
       const alreadyCleared = isMissionCompleted('m13_escaleras_durnik');
       completeQuestMission('m13_escaleras_durnik', 3);
-      if (!alreadyCleared) {
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
         addGold(60000);
         addCrystals(2500);
         addShelfItem({
@@ -1499,7 +1524,9 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
     if (isRecibidorMansionEpilogue) {
       const alreadyCleared = isMissionCompleted('m12_recibidor_mansion_ferton');
       completeQuestMission('m12_recibidor_mansion_ferton', 3);
-      if (!alreadyCleared) {
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
         addGold(55000);
         addCrystals(2200);
         addShelfItem({
@@ -1519,7 +1546,9 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
     if (isMansionFertonLlegadaMission) {
       const alreadyCleared = isMissionCompleted('m11_llegada_mansion_ferton');
       completeQuestMission('m11_llegada_mansion_ferton', 3);
-      if (!alreadyCleared) {
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
         addGold(50000);
         addCrystals(2000);
         addShelfItem({
@@ -1539,7 +1568,9 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
     if (isBaronMansionMission) {
       const alreadyCleared = isMissionCompleted('m10d_mansion_baron');
       completeQuestMission('m10d_mansion_baron', 3);
-      if (!alreadyCleared) {
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
         addGold(75000);
         addCrystals(3000);
         addShelfItem({
@@ -1557,244 +1588,326 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
     }
 
     if (isCallejonHoggoblinsEpilogue) {
+      const alreadyCleared = isMissionCompleted('m10c_callejon_hoggoblins');
       completeQuestMission('m10c_callejon_hoggoblins', 3);
-      addGold(45000);
-      addCrystals(1800);
-      addShelfItem({
-        id: `tunica_sicario_ferton_${Date.now()}`,
-        name: 'Túnica Negra y Dorada de Sicario de Ferton',
-        category: 'materials',
-        count: 1,
-        icon: '/assets/portraits/hoggoblin_daga_thumb.webp',
-        rarity: 'UR',
-        priceGold: 40000,
-        description: 'Túnica encapuchada negra con bordados dorados requisada a los hoggoblins que tendieron una emboscada en el callejón de la taberna.',
-      });
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
+        addGold(45000);
+        addCrystals(1800);
+        addShelfItem({
+          id: `tunica_sicario_ferton_${Date.now()}`,
+          name: 'Túnica Negra y Dorada de Sicario de Ferton',
+          category: 'materials',
+          count: 1,
+          icon: '/assets/portraits/hoggoblin_daga_thumb.webp',
+          rarity: 'UR',
+          priceGold: 40000,
+          description: 'Túnica encapuchada negra con bordados dorados requisada a los hoggoblins que tendieron una emboscada en el callejón de la taberna.',
+        });
+        addShelfItem({
+          id: `ing_orejas_goblin_${Date.now()}`,
+          name: 'Orejas de Goblin',
+          category: 'materials',
+          count: 4,
+          icon: '/src/assets/images/ing_orejas_goblin.webp',
+          rarity: 'SR',
+          priceGold: 150,
+          description: 'Orejas puntiagudas incautadas a los hoggoblins del callejón para recetas del Fogón.',
+        });
+        try {
+          const stock = loadTavernCookingStock();
+          stock['ing_orejas_goblin'] = (stock['ing_orejas_goblin'] || 0) + 4;
+          saveTavernCookingStock(stock);
+        } catch (e) {
+          console.error('Failed to update tavern stock:', e);
+        }
+      }
       return;
     }
 
     if (isChispoEncuentroMission) {
+      const alreadyCleared = isMissionCompleted('m10b_encuentro_chispo');
       completeQuestMission('m10b_encuentro_chispo', 3);
-      addGold(30000);
-      addCrystals(1200);
-      addShelfItem({
-        id: `jarra_glimmerstone_marduk_${Date.now()}`,
-        name: 'Jarra Conmemorativa de Marduk y Glimmerstone',
-        category: 'materials',
-        count: 1,
-        icon: '/assets/portraits/chispo_deez_icono.webp',
-        rarity: 'UR',
-        priceGold: 30000,
-        description: 'Jarra de acero enano y oro grabada con el sol de Marduk, testigo del encuentro entre Chispo Deez y Pepe Loux en la taberna de Icespear.',
-      });
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
+        addGold(30000);
+        addCrystals(1200);
+        addShelfItem({
+          id: `jarra_glimmerstone_marduk_${Date.now()}`,
+          name: 'Jarra Conmemorativa de Marduk y Glimmerstone',
+          category: 'materials',
+          count: 1,
+          icon: '/assets/portraits/chispo_deez_icono.webp',
+          rarity: 'UR',
+          priceGold: 30000,
+          description: 'Jarra de acero enano y oro grabada con el sol de Marduk, testigo del encuentro entre Chispo Deez y Pepe Loux en la taberna de Icespear.',
+        });
+      }
       return;
     }
 
     if (isHobgoblinBossEpilogue) {
+      const alreadyCleared = isMissionCompleted('m10_hobgoblin_boss');
       completeQuestMission('m10_hobgoblin_boss', 3);
-      addGold(60000);
-      addCrystals(2500);
-      addShelfItem({
-        id: `trabuco_oro_capataz_${Date.now()}`,
-        name: 'Trabuco de Fuego de Ébano y Oro de Ferton',
-        category: 'materials',
-        count: 1,
-        icon: '/assets/portraits/hobgoblin_capataz_thumb.webp',
-        rarity: 'UR',
-        priceGold: 45000,
-        description: 'Arma de fuego artesanal con boca de bronce acampanada y recámara de oro requisada al Capataz de Ferton.',
-      });
-      addShelfItem({
-        id: `salvoconducto_mercado_negro_${Date.now()}`,
-        name: 'Salvoconducto Real del Mercado Negro',
-        category: 'materials',
-        count: 1,
-        icon: '/assets/portraits/hobgoblin_capataz_thumb.webp',
-        rarity: 'UR',
-        priceGold: 50000,
-        description: 'Pase maestro con el sello del halcón y la cadena de oro de Ferton para comerciar sin restricciones en el Mercado Negro.',
-      });
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
+        addGold(60000);
+        addCrystals(2500);
+        addShelfItem({
+          id: `trabuco_oro_capataz_${Date.now()}`,
+          name: 'Trabuco de Fuego de Ébano y Oro de Ferton',
+          category: 'materials',
+          count: 1,
+          icon: '/assets/portraits/hobgoblin_capataz_thumb.webp',
+          rarity: 'UR',
+          priceGold: 45000,
+          description: 'Arma de fuego artesanal con boca de bronce acampanada y recámara de oro requisada al Capataz de Ferton.',
+        });
+        addShelfItem({
+          id: `salvoconducto_mercado_negro_${Date.now()}`,
+          name: 'Salvoconducto Real del Mercado Negro',
+          category: 'materials',
+          count: 1,
+          icon: '/assets/portraits/hobgoblin_capataz_thumb.webp',
+          rarity: 'UR',
+          priceGold: 50000,
+          description: 'Pase maestro con el sello del halcón y la cadena de oro de Ferton para comerciar sin restricciones en el Mercado Negro.',
+        });
+      }
       return;
     }
 
     if (isFertonEpilogue) {
+      const alreadyCleared = isMissionCompleted('m9_emboscada_ferton');
       completeQuestMission('m9_emboscada_ferton', 3);
-      addGold(40000);
-      addCrystals(1500);
-      addShelfItem({
-        id: `manuscrito_ordenes_ferton_${Date.now()}`,
-        name: 'Órdenes Selladas y Blasón de Ferton',
-        category: 'materials',
-        count: 1,
-        icon: '/assets/portraits/guarda_negro_espada_thumb.webp',
-        rarity: 'UR',
-        priceGold: 35000,
-        description: 'Manifiesto confidencial requisado del carromato con la firma de Ferton y la ruta secreta hacia los puestos de avanzada del Mercado Negro.',
-      });
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
+        addGold(40000);
+        addCrystals(1500);
+        addShelfItem({
+          id: `manuscrito_ordenes_ferton_${Date.now()}`,
+          name: 'Órdenes Selladas y Blasón de Ferton',
+          category: 'materials',
+          count: 1,
+          icon: '/assets/portraits/guarda_negro_espada_thumb.webp',
+          rarity: 'UR',
+          priceGold: 35000,
+          description: 'Manifiesto confidencial requisado del carromato con la firma de Ferton y la ruta secreta hacia los puestos de avanzada del Mercado Negro.',
+        });
+      }
       return;
     }
 
     if (isCapitulo3IntroMission) {
+      const alreadyCleared = isMissionCompleted('m8_intro_capitulo3');
       completeQuestMission('m8_intro_capitulo3', 3);
-      addGold(25000);
-      addCrystals(1000);
-      addShelfItem({
-        id: `efigie_ilusion_arlem_${Date.now()}`,
-        name: 'Efigie Ilusoria de Arlem Orco',
-        category: 'materials',
-        count: 1,
-        icon: '/assets/portraits/arlem_orco_thumb.webp',
-        rarity: 'UR',
-        priceGold: 25000,
-        description: 'Tótem arcano imbuido con magia de alteración e ilusión menor. Conmemora el brillante engaño que desalojó el campamento orco del bosque sin derramar una sola gota de sangre.',
-      });
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
+        addGold(25000);
+        addCrystals(1000);
+        addShelfItem({
+          id: `efigie_ilusion_arlem_${Date.now()}`,
+          name: 'Efigie Ilusoria de Arlem Orco',
+          category: 'materials',
+          count: 1,
+          icon: '/assets/portraits/arlem_orco_thumb.webp',
+          rarity: 'UR',
+          priceGold: 25000,
+          description: 'Tótem arcano imbuido con magia de alteración e ilusión menor. Conmemora el brillante engaño que desalojó el campamento orco del bosque sin derramar una sola gota de sangre.',
+        });
+      }
       return;
     }
 
     if (isAldeaEpilogue) {
+      const alreadyCleared = isMissionCompleted('m7_epilogo_aldea');
       completeQuestMission('m7_epilogo_aldea', 3);
-      addGold(20000);
-      addCrystals(800);
-      addShelfItem({
-        id: `emblema_glimmerstone_${Date.now()}`,
-        name: 'Emblema de Glimmerstone y Sombra del Laberinto',
-        category: 'materials',
-        count: 1,
-        icon: '/assets/items/llave_laberinto_desactivada.webp',
-        rarity: 'UR',
-        priceGold: 20000,
-        description: 'Insignia de gratitud del clan enano de Glimmerstone y vestigio sombrío del titiritero que selló el destino de Lord Vaelas.',
-      });
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
+        addGold(20000);
+        addCrystals(800);
+        addShelfItem({
+          id: `emblema_glimmerstone_${Date.now()}`,
+          name: 'Emblema de Glimmerstone y Sombra del Laberinto',
+          category: 'materials',
+          count: 1,
+          icon: '/assets/items/llave_laberinto_desactivada.webp',
+          rarity: 'UR',
+          priceGold: 20000,
+          description: 'Insignia de gratitud del clan enano de Glimmerstone y vestigio sombrío del titiritero que selló el destino de Lord Vaelas.',
+        });
+      }
       return;
     }
 
     if (isLaberintoMission) {
+      const alreadyCleared = isMissionCompleted('m6_puerta_laberinto');
       completeQuestMission('m6_puerta_laberinto', 3);
-      addGold(15000);
-      addCrystals(500);
-      addShelfItem({
-        id: `llave_desactivada_lloth_${Date.now()}`,
-        name: 'Llave Inerte del Laberinto de Lloth',
-        category: 'materials',
-        count: 1,
-        icon: '/assets/items/llave_laberinto_desactivada.webp',
-        rarity: 'UR',
-        priceGold: 15000,
-        description: 'Llave de obsidiana con forma de araña arrojada tras el sellado del laberinto. Su amatista central está apagada y sus runas inertes: símbolo de la traición y perdición eterna de Lord Vaelas.',
-      });
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
+        addGold(15000);
+        addCrystals(500);
+        addShelfItem({
+          id: `llave_desactivada_lloth_${Date.now()}`,
+          name: 'Llave Inerte del Laberinto de Lloth',
+          category: 'materials',
+          count: 1,
+          icon: '/assets/items/llave_laberinto_desactivada.webp',
+          rarity: 'UR',
+          priceGold: 15000,
+          description: 'Llave de obsidiana con forma de araña arrojada tras el sellado del laberinto. Su amatista central está apagada y sus runas inertes: símbolo de la traición y perdición eterna de Lord Vaelas.',
+        });
+      }
       return;
     }
 
     if (isTitanEpilogue) {
+      const alreadyCleared = isMissionCompleted('m6_cuevas_titan');
       completeQuestMission('m6_cuevas_titan', 3);
-      addGold(12000);
-      addCrystals(400);
-      addShelfItem({
-        id: `pelaje_electrico_titan_${Date.now()}`,
-        name: 'Pelaje Electrificado de Titán',
-        category: 'materials',
-        count: 1,
-        icon: '/assets/items/cuero.webp',
-        rarity: 'SSR',
-        priceGold: 9500,
-        description: 'Manto de cerdas del Titán Melenudo que aún chisporrotea con descargas eléctricas puras del Underdark.',
-      });
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
+        addGold(12000);
+        addCrystals(400);
+        addShelfItem({
+          id: `pelaje_electrico_titan_${Date.now()}`,
+          name: 'Pelaje Electrificado de Titán',
+          category: 'materials',
+          count: 1,
+          icon: '/assets/items/cuero.webp',
+          rarity: 'SSR',
+          priceGold: 9500,
+          description: 'Manto de cerdas del Titán Melenudo que aún chisporrotea con descargas eléctricas puras del Underdark.',
+        });
+      }
       return;
     }
 
     if (isZancudoEpilogue) {
+      const alreadyCleared = isMissionCompleted('m5_cuevas_zancudo');
       completeQuestMission('m5_cuevas_zancudo', 3);
-      addGold(10000);
-      addCrystals(350);
-      addShelfItem({
-        id: `pata_aguja_zancudo_${Date.now()}`,
-        name: 'Aguja Espectral de Zancudo',
-        category: 'materials',
-        count: 1,
-        icon: '/assets/items/fragmento_de_quitina.webp',
-        rarity: 'SSR',
-        priceGold: 8000,
-        description: 'Pata larguísima e hiperdensa impregnada de magia sombría del Underdark.',
-      });
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
+        addGold(10000);
+        addCrystals(350);
+        addShelfItem({
+          id: `pata_aguja_zancudo_${Date.now()}`,
+          name: 'Aguja Espectral de Zancudo',
+          category: 'materials',
+          count: 1,
+          icon: '/assets/items/fragmento_de_quitina.webp',
+          rarity: 'SSR',
+          priceGold: 8000,
+          description: 'Pata larguísima e hiperdensa impregnada de magia sombría del Underdark.',
+        });
+      }
       return;
     }
 
     if (isCavernaAzulEpilogue) {
+      const alreadyCleared = isMissionCompleted('m4_cuevas_azul');
       completeQuestMission('m4_cuevas_azul', 3);
-      addGold(8000);
-      addCrystals(250);
-      addShelfItem({
-        id: `aguja_criogenica_viral_${Date.now()}`,
-        name: 'Aguja Criogénica Parasitaria',
-        category: 'materials',
-        count: 1,
-        icon: '/assets/items/fragmento_de_quitina.webp',
-        rarity: 'SSR',
-        priceGold: 6000,
-        description: 'Púa glacial extraída de los acechadores congelados que inocula la mutación viral arácnida.',
-      });
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
+        addGold(8000);
+        addCrystals(250);
+        addShelfItem({
+          id: `aguja_criogenica_viral_${Date.now()}`,
+          name: 'Aguja Criogénica Parasitaria',
+          category: 'materials',
+          count: 1,
+          icon: '/assets/items/fragmento_de_quitina.webp',
+          rarity: 'SSR',
+          priceGold: 6000,
+          description: 'Púa glacial extraída de los acechadores congelados que inocula la mutación viral arácnida.',
+        });
+      }
       return;
     }
 
     if (isFuriaCarmesiEpilogue) {
+      const alreadyCleared = isMissionCompleted('m3_cuevas_rojo');
       completeQuestMission('m3_cuevas_rojo', 3);
-      addGold(7000);
-      addCrystals(250);
-      addShelfItem({
-        id: `huevo_carmesi_calcificado_${Date.now()}`,
-        name: 'Huevo Carmesí Calcificado',
-        category: 'materials',
-        count: 1,
-        icon: '/assets/items/fragmento_de_quitina.webp',
-        rarity: 'SSR',
-        priceGold: 5000,
-        description: 'Huevo mutante petrificado de la cámara de cría tras la purga de Edacorn. Reliquia repleta de maná primigenio.',
-      });
-      addShelfItem({
-        id: `ing_huevos_araknoide_${Date.now()}`,
-        name: 'Huevos de Araknoide',
-        category: 'materials',
-        count: 4,
-        icon: '/assets/items/ing_huevos_araknoide.webp',
-        rarity: 'SR',
-        priceGold: 160,
-        description: 'Huevos translúcidos recolectados en los nidos carmesíes de la colonia. Ingrediente exótico con suave luminiscencia nutritiva.',
-      });
-      addShelfItem({
-        id: `ing_larvas_araknoide_${Date.now()}`,
-        name: 'Larvas de Araknoide',
-        category: 'materials',
-        count: 4,
-        icon: '/assets/items/ing_larvas_araknoide.webp',
-        rarity: 'SR',
-        priceGold: 150,
-        description: 'Larvas cavernícolas ricas en proteínas y maná residual. Crujientes al saltear y de gran valor culinario.',
-      });
-      try {
-        const stock = loadTavernCookingStock();
-        stock['ing_huevos_araknoide'] = (stock['ing_huevos_araknoide'] || 0) + 4;
-        stock['ing_larvas_araknoide'] = (stock['ing_larvas_araknoide'] || 0) + 4;
-        saveTavernCookingStock(stock);
-      } catch (e) {
-        console.error('Failed to update tavern stock:', e);
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
+        addGold(7000);
+        addCrystals(250);
+        addShelfItem({
+          id: `huevo_carmesi_calcificado_${Date.now()}`,
+          name: 'Huevo Carmesí Calcificado',
+          category: 'materials',
+          count: 1,
+          icon: '/assets/items/fragmento_de_quitina.webp',
+          rarity: 'SSR',
+          priceGold: 5000,
+          description: 'Huevo mutante petrificado de la cámara de cría tras la purga de Edacorn. Reliquia repleta de maná primigenio.',
+        });
+        addShelfItem({
+          id: `ing_huevos_araknoide_${Date.now()}`,
+          name: 'Huevos de Araknoide',
+          category: 'materials',
+          count: 4,
+          icon: '/assets/items/ing_huevos_araknoide.webp',
+          rarity: 'SR',
+          priceGold: 160,
+          description: 'Huevos translúcidos recolectados en los nidos carmesíes de la colonia. Ingrediente exótico con suave luminiscencia nutritiva.',
+        });
+        addShelfItem({
+          id: `ing_larvas_araknoide_${Date.now()}`,
+          name: 'Larvas de Araknoide',
+          category: 'materials',
+          count: 4,
+          icon: '/assets/items/ing_larvas_araknoide.webp',
+          rarity: 'SR',
+          priceGold: 150,
+          description: 'Larvas cavernícolas ricas en proteínas y maná residual. Crujientes al saltear y de gran valor culinario.',
+        });
+        try {
+          const stock = loadTavernCookingStock();
+          stock['ing_huevos_araknoide'] = (stock['ing_huevos_araknoide'] || 0) + 4;
+          stock['ing_larvas_araknoide'] = (stock['ing_larvas_araknoide'] || 0) + 4;
+          saveTavernCookingStock(stock);
+        } catch (e) {
+          console.error('Failed to update tavern stock:', e);
+        }
       }
       return;
     }
 
     if (isMinasHistoriaMission) {
+      const alreadyCleared = isMissionCompleted('m5_minas_historia');
       completeQuestMission('m5_minas_historia', 3);
-      addGold(5000);
-      addCrystals(200);
-      addShelfItem({
-        id: `plata_glimmerstone_${Date.now()}`,
-        name: 'Lingote de Plata Glimmerstone',
-        category: 'materials',
-        count: 2,
-        icon: '/assets/items/lingote_de_plata.webp',
-        rarity: 'SSR',
-        priceGold: 3500,
-        description: 'Plata subterránea pura de máxima pureza extraída por los hermanos Boran y Thora en las minas profundas.',
-      });
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
+        addGold(5000);
+        addCrystals(200);
+        addShelfItem({
+          id: `plata_glimmerstone_${Date.now()}`,
+          name: 'Lingote de Plata Glimmerstone',
+          category: 'materials',
+          count: 2,
+          icon: '/assets/items/lingote_de_plata.webp',
+          rarity: 'SSR',
+          priceGold: 3500,
+          description: 'Plata subterránea pura de máxima pureza extraída por los hermanos Boran y Thora en las minas profundas.',
+        });
+      }
+      return;
+    }
+
+    if (isAsaltoOrcoEpilogue) {
+      // Oro, joyas y materiales de sastrería orcos ya fueron otorgados al vencer al Caudillo Gorrak en combate.
       return;
     }
 
@@ -1825,74 +1938,133 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
     }
 
     if (isPuertasEpilogue) {
+      const alreadyCleared = isMissionCompleted('m4_puertas_selladas');
       completeQuestMission('m4_puertas_selladas', 3);
       setActiveQuestChapter(2);
-      addGold(8000);
-      addCrystals(300);
-      addShelfItem({
-        id: 'coraza_quitinosa_titan',
-        name: 'Placas del Devorador Quitinoso',
-        category: 'materials',
-        count: 1,
-        icon: '/assets/items/fragmento_de_quitina.webp',
-        rarity: 'SSR',
-        priceGold: 6000,
-        description: 'Placas titánicas de quitina adamantina arrancadas del Devorador Quitinoso en las Puertas de Glimmerstone.',
-      });
-      addShelfItem({
-        id: `ing_carne_devorador_${Date.now()}`,
-        name: 'Carne de Devorador',
-        category: 'materials',
-        count: 3,
-        icon: '/assets/items/ing_carne_devorador.webp',
-        rarity: 'SSR',
-        priceGold: 240,
-        description: 'Carne densa y marmolada protegida por la coraza quitinosa del Devorador. Jugosa, potente y digna de un banquete colosal.',
-      });
-      try {
-        const stock = loadTavernCookingStock();
-        stock['ing_carne_devorador'] = (stock['ing_carne_devorador'] || 0) + 3;
-        saveTavernCookingStock(stock);
-      } catch (e) {
-        console.error('Failed to update tavern stock:', e);
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
+        addGold(8000);
+        addCrystals(300);
+        addShelfItem({
+          id: 'coraza_quitinosa_titan',
+          name: 'Placas del Devorador Quitinoso',
+          category: 'materials',
+          count: 1,
+          icon: '/assets/items/fragmento_de_quitina.webp',
+          rarity: 'SSR',
+          priceGold: 6000,
+          description: 'Placas titánicas de quitina adamantina arrancadas del Devorador Quitinoso en las Puertas de Glimmerstone.',
+        });
+        addShelfItem({
+          id: `ing_carne_devorador_${Date.now()}`,
+          name: 'Carne de Devorador',
+          category: 'materials',
+          count: 3,
+          icon: '/assets/items/ing_carne_devorador.webp',
+          rarity: 'SSR',
+          priceGold: 240,
+          description: 'Carne densa y marmolada protegida por la coraza quitinosa del Devorador. Jugosa, potente y digna de un banquete colosal.',
+        });
+        try {
+          const stock = loadTavernCookingStock();
+          stock['ing_carne_devorador'] = (stock['ing_carne_devorador'] || 0) + 3;
+          saveTavernCookingStock(stock);
+        } catch (e) {
+          console.error('Failed to update tavern stock:', e);
+        }
       }
       return;
     }
 
     if (isRoboEpilogue) {
+      const alreadyCleared = isMissionCompleted('m2_robo');
       completeQuestMission('m2_robo', 3);
-      addGold(2000);
-      addCrystals(100);
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
+        addGold(2000);
+        addCrystals(100);
+      }
       return;
     }
 
     if (isBosqueEpilogue) {
+      const alreadyCleared = isMissionCompleted('m3_bosque');
       completeQuestMission('m3_bosque', 3);
-      addGold(4000);
-      addCrystals(150);
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
+        addGold(4000);
+        addCrystals(150);
+        addShelfItem({
+          id: `ing_orejas_goblin_${Date.now()}`,
+          name: 'Orejas de Goblin',
+          category: 'materials',
+          count: 3,
+          icon: '/src/assets/images/ing_orejas_goblin.webp',
+          rarity: 'SR',
+          priceGold: 150,
+          description: 'Orejas puntiagudas recolectadas de los goblins del bosque para el Fogón de la taberna.',
+        });
+        try {
+          const stock = loadTavernCookingStock();
+          stock['ing_orejas_goblin'] = (stock['ing_orejas_goblin'] || 0) + 3;
+          saveTavernCookingStock(stock);
+        } catch (e) {
+          console.error('Failed to update tavern stock:', e);
+        }
+      }
       return;
     }
 
     if (isBosqueMission) {
+      const alreadyCleared = isMissionCompleted('m3_bosque');
       completeQuestMission('m3_bosque', 3);
-      addGold(3000);
-      addCrystals(150);
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
+        addGold(3000);
+        addCrystals(150);
+        addShelfItem({
+          id: `ing_orejas_goblin_${Date.now()}`,
+          name: 'Orejas de Goblin',
+          category: 'materials',
+          count: 3,
+          icon: '/src/assets/images/ing_orejas_goblin.webp',
+          rarity: 'SR',
+          priceGold: 150,
+          description: 'Orejas puntiagudas recolectadas de los goblins del bosque para el Fogón de la taberna.',
+        });
+        try {
+          const stock = loadTavernCookingStock();
+          stock['ing_orejas_goblin'] = (stock['ing_orejas_goblin'] || 0) + 3;
+          saveTavernCookingStock(stock);
+        } catch (e) {
+          console.error('Failed to update tavern stock:', e);
+        }
+      }
       return;
     }
 
+    const alreadyClearedTirano = isMissionCompleted('m1_tirano');
     completeQuestMission('m1_tirano', 3);
-    addGold(2500);
-    addCrystals(150);
-    addShelfItem({
-      id: 'escamas_cryovain_recompensa',
-      name: 'Escamas de Cryovain',
-      category: 'materials',
-      count: 2,
-      icon: '/assets/items/escamas_de_cryovain.webp',
-      rarity: 'SSR',
-      priceGold: 2000,
-      description: 'Gélidas escamas desprendidas del dragón blanco Cryovain tras su ataque a Icespear.',
-    });
+    if (alreadyClearedTirano) {
+      setStoryReplayNoCurrency(true);
+    } else {
+      addGold(2500);
+      addCrystals(150);
+      addShelfItem({
+        id: 'escamas_cryovain_recompensa',
+        name: 'Escamas de Cryovain',
+        category: 'materials',
+        count: 2,
+        icon: '/assets/items/escamas_de_cryovain.webp',
+        rarity: 'SSR',
+        priceGold: 2000,
+        description: 'Gélidas escamas desprendidas del dragón blanco Cryovain tras su ataque a Icespear.',
+      });
+    }
   };
 
   const handleSkipStory = () => {
@@ -2141,7 +2313,7 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
     }
   };
 
-  // La bienvenida de Raxxar tampoco es una misión: al terminar se vuelve a la botica.
+  // La bienvenida de la botica tampoco es una misión: al terminar se vuelve a la botica.
   const finishBoticaIntro = () => {
     if (onFinish) {
       onFinish();
@@ -3794,51 +3966,51 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
             e.stopPropagation();
             setIsBacklogOpen(false);
           }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xs p-4 select-none animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#140A05]/80 p-4 select-none animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-sm max-h-[80vh] flex flex-col bg-[#1c0a03] border-4 border-[#6e2b0d] rounded-2xl shadow-2xl overflow-hidden"
+            className="relative w-full max-w-sm max-h-[80vh] flex flex-col mat-wood-oak border-2 border-[#E5A93B] rounded-xl shadow-[0_6px_0_#160702] overflow-hidden"
           >
             {/* Header */}
-            <div className="px-4 py-2.5 bg-[#2b1005] border-b border-[#5e250b] flex items-center justify-between">
+            <div className="px-4 py-2.5 mat-wood-dark border-b-2 border-[#2A1407] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-amber-400" />
-                <h3 className="font-serif font-black text-xs uppercase tracking-wider text-amber-200">
+                <BookOpen className="w-4 h-4 text-amber-300" />
+                <h3 className="font-serif font-black text-xs uppercase tracking-wider text-[#FDE68A]">
                   Historial de Diálogo (Log)
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsBacklogOpen(false)}
-                className="text-stone-400 hover:text-white cursor-pointer"
+                className="w-7 h-7 rounded-md mat-crimson border-2 border-[#2A0B07] text-white flex items-center justify-center shadow-[0_2px_0_#2A0B07] cursor-pointer active:translate-y-0.5"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Scrollable list of lines heard so far */}
-            <div className="flex-1 overflow-y-auto p-3 space-y-3 [scrollbar-width:thin] text-left">
+            <div className="flex-1 overflow-y-auto p-3 space-y-2.5 [scrollbar-width:thin] text-left">
               {dialogueLines.slice(0, currentLineIndex + 1).map((line, idx) => {
                 const charProf = CHARACTER_PROFILES[line.speakerId] || CHARACTER_PROFILES.arlem;
                 return (
                   <div
                     key={line.id}
-                    className="flex gap-2.5 p-2 rounded-xl bg-[#130601] border border-[#4a1c07] shadow-sm"
+                    className="flex gap-2.5 p-2 rounded-lg mat-wood-dark border border-[#2A1407]"
                   >
                     <img
                       src={resolveStoryAvatarUrl(line, charProf)}
                       alt={charProf.name}
-                      className="w-10 h-10 rounded-lg object-cover border border-amber-600/60 shrink-0"
+                      className="w-10 h-10 rounded-md object-cover border-2 border-[#E5A93B] shrink-0"
                     />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
-                        <span className="font-serif font-black text-[11px] text-amber-300">
+                        <span className="font-serif font-black text-[11px] text-[#FDE68A]">
                           {charProf.name}
                         </span>
-                        <span className="text-[8px] font-mono text-stone-500">#{idx + 1}</span>
+                        <span className="text-[8px] font-mono text-stone-400">#{idx + 1}</span>
                       </div>
-                      <p className="text-[10.5px] text-stone-200 leading-snug mt-0.5">
+                      <p className="text-[10.5px] text-stone-100 leading-snug mt-0.5">
                         {formatDialogueText(line.text)}
                       </p>
                     </div>
@@ -3848,11 +4020,11 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="p-2 bg-[#2b1005] border-t border-[#5e250b] text-center">
+            <div className="p-2.5 mat-wood-dark border-t-2 border-[#2A1407] text-center">
               <button
                 type="button"
                 onClick={() => setIsBacklogOpen(false)}
-                className="w-full py-1.5 rounded-lg bg-gradient-to-r from-amber-700 to-amber-800 text-white font-black text-[10px] uppercase tracking-wider cursor-pointer shadow hover:brightness-110"
+                className="w-full py-1.5 rounded-lg mat-brass border-2 border-[#2A1407] text-[#240F04] font-black text-[10px] uppercase tracking-wider cursor-pointer shadow-[0_2px_0_#2A1407] active:translate-y-0.5"
               >
                 Cerrar Historial
               </button>
@@ -3868,11 +4040,11 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
             e.stopPropagation();
             setIsSkipConfirmOpen(false);
           }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xs p-4 select-none animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#140A05]/80 p-4 select-none animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-xs p-4 bg-[#210c04] border-3 border-[#78350f] rounded-2xl text-center space-y-3 shadow-2xl"
+            className="relative w-full max-w-xs p-4 mat-wood-oak border-2 border-[#E5A93B] rounded-xl text-center space-y-3 shadow-[0_6px_0_#160702]"
           >
             <h4 className="font-serif font-black text-sm uppercase text-amber-300">
               {isCh6VerdadGabrielMission
@@ -3920,7 +4092,7 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                 : isForgeIntro
                 ? '¿Saltar la bienvenida de Goryn?'
                 : isBoticaIntro
-                ? '¿Saltar la bienvenida de Raxxar?'
+                ? '¿Saltar la bienvenida de la Botica?'
                 : isOrderHqIntro
                 ? '¿Saltar la presentación de Nala?'
                 : isRoboMission
@@ -3997,7 +4169,7 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                 : isForgeIntro
                 ? 'Pasarás directamente al tutorial de forja: Goryn te dejará el material y el oro para la Espada de Hierro y te señalará qué tocar.'
                 : isBoticaIntro
-                ? 'Pasarás directamente al tutorial de la botica: Raxxar te dejará los materiales y el oro para la Poción de Vida Menor y te señalará qué tocar.'
+                ? 'Pasarás directamente al tutorial de la botica: tendrás los materiales y el oro para la Poción de Vida Menor y se te señalará qué tocar.'
                 : isOrderHqIntro
                 ? 'Pasarás directamente a la Sede de Orden, donde Nala te señalará qué pestaña tocar para aprender a usar la sede.'
                 : isRoboMission
@@ -4036,14 +4208,14 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
               <button
                 type="button"
                 onClick={() => setIsSkipConfirmOpen(false)}
-                className="flex-1 py-1.5 rounded-lg bg-[#381608] border border-[#5a240c] text-stone-300 text-[10px] font-bold uppercase cursor-pointer hover:text-white"
+                className="flex-1 py-1.5 rounded-lg mat-iron border-2 border-[#201D20] text-stone-100 text-[10px] font-bold uppercase shadow-[0_2px_0_#160702] cursor-pointer active:translate-y-0.5"
               >
                 Continuar Viendo
               </button>
               <button
                 type="button"
                 onClick={handleSkipStory}
-                className="flex-1 py-1.5 rounded-lg bg-gradient-to-r from-red-600 to-amber-600 text-white text-[10px] font-black uppercase tracking-wider cursor-pointer shadow hover:brightness-110"
+                className="flex-1 py-1.5 rounded-lg mat-crimson border-2 border-[#2A0B07] text-white text-[10px] font-black uppercase tracking-wider cursor-pointer shadow-[0_2px_0_#2A0B07] active:translate-y-0.5"
               >
                 {isMidasCap6BossEpilogue || isMidasCap5BossEpilogue || isMidasCap4BossEpilogue || isMidasCap3BossEpilogue || isMidasCap2BossEpilogue || isMidasCap1BossEpilogue || isMidasEasyEpilogue || isCh6VerdadGabrielMission || isCh6ForzarPuertaEpilogue || isCh6CasaGabrielMission || isAireMazmorraEpilogue || isGorgonMazmorraEpilogue || isDespertarSuenosMission || isAudienciaBaronMission || isDespachoFertonMission || isPlantaIntermediaMansionEpilogue || isDurnikEscalerasEpilogue || isRecibidorMansionEpilogue || isMansionFertonLlegadaMission || isTabernaDuergarEpilogue ? 'Finalizar' : isMidasCap6Intro || isMidasCap5Intro || isMidasCap4Intro || isMidasCap3Intro || isMidasCap2Intro ? '¡Al Combate!' : isMidasEasyMission ? '¡Al Semiplano!' : isAireMazmorraMission || isGorgonMazmorraMission || isPlantaIntermediaMansionMission || isDurnikEscalerasMission || isRecibidorMansionMission ? '¡Al Combate!' : isTabernaDuergarMission ? '¡Elegir Héroe!' : isKitchenMonstersIntro ? 'Ver Monstruos' : isKitchenIntro ? 'Al Tutorial' : isForgeIntro ? 'Al Yunque' : isBoticaIntro ? 'Al Alambique' : isRoboMission ? '¡A las Armas!' : 'Saltar'}
               </button>
@@ -4054,10 +4226,10 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
 
       {/* BATTLE TRANSITION ALERT OVERLAY (IMMEDIATE CUTSCENE TO COMBAT / MINIGAME TRANSITION) */}
       {battleTransitionAlert && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 select-none animate-in fade-in zoom-in-95">
-          <div className="relative w-full max-w-xs p-5 bg-gradient-to-b from-red-950 via-[#1f0704] to-black border-2 border-red-500 rounded-2xl text-center space-y-2.5 shadow-[0_0_35px_rgba(239,68,68,0.8)]">
-            <div className="w-12 h-12 mx-auto rounded-full bg-red-600/30 border border-red-500 flex items-center justify-center animate-pulse">
-              <Swords className="w-6 h-6 text-red-400" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#140A05]/85 p-4 select-none animate-in fade-in zoom-in-95">
+          <div className="relative w-full max-w-xs p-5 mat-wood-dark border-2 border-[#B93829] rounded-xl text-center space-y-2.5 shadow-[0_6px_0_#160702]">
+            <div className="w-12 h-12 mx-auto rounded-lg mat-crimson border-2 border-[#2A0B07] flex items-center justify-center shadow-[0_2px_0_#2A0B07]">
+              <Swords className="w-6 h-6 text-white" />
             </div>
             <span className="text-[10px] font-black uppercase tracking-widest text-red-400 block animate-pulse">
               {isMidasCap6Intro
@@ -4184,19 +4356,19 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
       {isStoryCompleted && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm p-4 select-none animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#140A05]/85 p-4 select-none animate-fade-in"
         >
-          <div className="relative w-full max-w-sm bg-gradient-to-b from-[#2a1005] via-[#1a0802] to-[#0c0401] border-4 border-[#d97706] rounded-2xl p-4 sm:p-5 text-center text-stone-200 shadow-[0_0_30px_rgba(217,119,6,0.6)] space-y-3.5">
+          <div className="relative w-full max-w-sm mat-wood-oak border-2 border-[#E5A93B] rounded-xl p-4 sm:p-5 text-center text-stone-100 shadow-[0_6px_0_#160702] space-y-3.5">
             {/* Top Crest */}
             <div className="flex justify-center -mt-8 sm:-mt-9">
-              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-amber-500 via-amber-600 to-amber-800 p-1 border-2 border-amber-300 shadow-[0_0_15px_rgba(245,158,11,0.8)] flex items-center justify-center">
-                <Trophy className="w-7 h-7 text-amber-100 drop-shadow" />
+              <div className="w-14 h-14 rounded-xl mat-brass p-1 border-2 border-[#2A1407] shadow-[0_3px_0_#2A1407] flex items-center justify-center">
+                <Trophy className="w-7 h-7 text-[#240F04]" />
               </div>
             </div>
 
             {/* Mission Clear Banner */}
             <div>
-              <span className="px-3 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/60 text-[9px] font-black uppercase tracking-widest text-amber-300 inline-block mb-1">
+              <span className="px-2.5 py-0.5 rounded-[4px] mat-brass border border-[#2A1407] text-[9px] font-black uppercase tracking-widest text-[#240F04] inline-block mb-1">
                 {isMidasCap6BossEpilogue
                   ? 'CAPÍTULO VI • DESENLACE DEL SEMIPLANO'
                   : isMidasCap5BossEpilogue
@@ -4449,15 +4621,17 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
             </div>
 
             {/* Mission Rewards Container */}
-            <div className="bg-[#120501] border border-[#521c08] rounded-xl p-2.5 space-y-2">
+            <div className="mat-wood-dark border-2 border-[#2A1407] rounded-xl p-2.5 space-y-2">
               <span className="text-[9px] font-black uppercase tracking-wider text-amber-400 block">
                 Recompensas de Misión
               </span>
               <div className="grid grid-cols-3 gap-2">
                 {/* Reward 1: Oro */}
-                <div className="flex flex-col items-center p-1.5 rounded-lg bg-[#240c04] border border-[#6b2507]">
+                <div className="flex flex-col items-center p-1.5 rounded-lg mat-wood-oak border border-[#2A1407]">
                   <span className="font-mono text-xs font-black text-amber-400">
-                    {isMidasCap6BossEpilogue
+                    {storyReplayNoCurrency
+                      ? '+0'
+                      : isMidasCap6BossEpilogue
                       ? '+50,000'
                       : isMidasCap5BossEpilogue
                       ? '+30,000'
@@ -4521,6 +4695,8 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                       ? '+5,000'
                       : isAsaltoOrcoEpilogue
                       ? '+5,000'
+                      : isEmboscadaEpilogue
+                      ? '+4,000'
                       : isAsaltoOrcoMission
                       ? '+3,000'
                       : isPuertasEpilogue
@@ -4540,9 +4716,11 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                   <span className="text-[8px] font-bold uppercase text-amber-200">ORO</span>
                 </div>
                 {/* Reward 2: Gemas */}
-                <div className="flex flex-col items-center p-1.5 rounded-lg bg-[#240c04] border border-[#6b2507]">
+                <div className="flex flex-col items-center p-1.5 rounded-lg mat-wood-oak border border-[#2A1407]">
                   <span className="font-mono text-xs font-black text-sky-400">
-                    {isMidasCap6BossEpilogue
+                    {storyReplayNoCurrency
+                      ? '+0'
+                      : isMidasCap6BossEpilogue
                       ? '+1,200'
                       : isMidasCap5BossEpilogue
                       ? '+700'
@@ -4606,6 +4784,8 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                       ? '+200'
                       : isAsaltoOrcoEpilogue
                       ? '+200'
+                      : isEmboscadaEpilogue
+                      ? '+150'
                       : isAsaltoOrcoMission
                       ? '+100'
                       : isPuertasEpilogue
@@ -4625,7 +4805,7 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                   <span className="text-[8px] font-bold uppercase text-sky-200">{isMidasEasyEpilogue ? 'NUEVO RETO' : 'GEMAS'}</span>
                 </div>
                 {/* Reward 3 */}
-                <div className="flex flex-col items-center p-1.5 rounded-lg bg-[#240c04] border border-[#6b2507]">
+                <div className="flex flex-col items-center p-1.5 rounded-lg mat-wood-oak border border-[#2A1407]">
                   <img
                     src={
                       isMidasCap6BossEpilogue
@@ -4690,6 +4870,8 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                         ? '/assets/portraits/enanos_mineros_thumb.webp'
                         : isAsaltoOrcoEpilogue || isAsaltoOrcoMission
                         ? '/assets/combat/orco_caudillo_thumb.webp'
+                        : isEmboscadaEpilogue || isEmboscadaMission
+                        ? '/assets/combat/bandido_lider_thumb.webp'
                         : isPuertasEpilogue || isPuertasMission
                         ? '/assets/combat/bestia_jaula_clean.webp'
                         : isRoboEpilogue
@@ -4772,7 +4954,9 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                       : isMinasHistoriaMission
                       ? 'PACTO ENANO'
                       : isAsaltoOrcoEpilogue
-                      ? 'COLMILLO GORRAK'
+                      ? 'BOTÍN ORCO'
+                      : isEmboscadaEpilogue
+                      ? 'BOTÍN BANDIDOS'
                       : isAsaltoOrcoMission
                       ? 'BANDA ORCA'
                       : isPuertasEpilogue
@@ -4801,7 +4985,7 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                 <button
                   type="button"
                   onClick={handleStartCombatAfterStory}
-                  className="w-full py-2.5 bg-gradient-to-r from-red-600 via-amber-600 to-orange-600 hover:brightness-110 text-white font-black rounded-xl text-xs uppercase tracking-wider cursor-pointer shadow-[0_0_15px_rgba(234,88,12,0.6)] flex items-center justify-center gap-2 active:scale-95 transition-transform"
+                  className="w-full py-2.5 mat-terracotta border-2 border-[#2A1407] text-white font-black rounded-lg text-xs uppercase tracking-wider cursor-pointer shadow-[0_3px_0_#160702] flex items-center justify-center gap-2 active:translate-y-0.5 transition-transform"
                 >
                   <Swords className="w-4 h-4" />
                   <span>
@@ -4853,7 +5037,7 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                     setSelectedCombatMissionId('midas_dungeon_boss_devorador');
                     navigateTo('party', true);
                   }}
-                  className="w-full py-2.5 bg-gradient-to-r from-amber-600 via-orange-600 to-red-600 hover:brightness-110 text-white font-black rounded-xl text-xs uppercase tracking-wider cursor-pointer shadow-[0_0_18px_rgba(245,158,11,0.65)] flex items-center justify-center gap-2 active:scale-95 transition-transform"
+                  className="w-full py-2.5 mat-terracotta border-2 border-[#2A1407] text-white font-black rounded-lg text-xs uppercase tracking-wider cursor-pointer shadow-[0_3px_0_#160702] flex items-center justify-center gap-2 active:translate-y-0.5 transition-transform"
                 >
                   <Swords className="w-4 h-4 text-amber-200" />
                   <span>¡Enfrentar al Jefe: Devorador de Hierro!</span>
@@ -4868,9 +5052,9 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                     setActiveWorldPlane('plano_suenos');
                     navigateTo('world');
                   }}
-                  className="w-full py-2.5 bg-gradient-to-r from-purple-700 via-fuchsia-600 to-cyan-600 hover:brightness-110 text-white font-black rounded-xl text-xs uppercase tracking-wider cursor-pointer shadow-[0_0_18px_rgba(192,132,252,0.7)] flex items-center justify-center gap-2 active:scale-95 transition-transform"
+                  className="w-full py-2.5 mat-emerald border-2 border-[#103824] text-white font-black rounded-lg text-xs uppercase tracking-wider cursor-pointer shadow-[0_3px_0_#103824] flex items-center justify-center gap-2 active:translate-y-0.5 transition-transform"
                 >
-                  <Sparkles className="w-4 h-4 text-cyan-200" />
+                  <Sparkles className="w-4 h-4 text-emerald-200" />
                   <span>¡Viajar al Plano de los Sueños!</span>
                 </button>
               )}
@@ -4884,7 +5068,7 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                     setIsStoryCompleted(false);
                     setIsAutoPlay(false);
                   }}
-                  className="w-full py-2.5 bg-gradient-to-r from-purple-700 via-indigo-700 to-amber-600 hover:brightness-110 text-white font-black rounded-xl text-xs uppercase tracking-wider cursor-pointer shadow-[0_0_15px_rgba(168,85,247,0.6)] flex items-center justify-center gap-2 active:scale-95 transition-transform"
+                  className="w-full py-2.5 mat-emerald border-2 border-[#103824] text-white font-black rounded-lg text-xs uppercase tracking-wider cursor-pointer shadow-[0_3px_0_#103824] flex items-center justify-center gap-2 active:translate-y-0.5 transition-transform"
                 >
                   <Trophy className="w-4 h-4 text-amber-300" />
                   <span>¡Ver Epílogo: El Retorno a Glimmerstone!</span>
@@ -4903,7 +5087,7 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                     setSelectedCombatMissionId('m21c_forzar_puerta');
                     navigateTo('party', true);
                   }}
-                  className="w-full py-2.5 bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 hover:brightness-110 text-white font-black rounded-xl text-xs uppercase tracking-wider cursor-pointer shadow-[0_0_18px_rgba(34,211,238,0.55)] flex items-center justify-center gap-2 active:scale-95 transition-transform"
+                  className="w-full py-2.5 mat-emerald border-2 border-[#103824] text-white font-black rounded-lg text-xs uppercase tracking-wider cursor-pointer shadow-[0_3px_0_#103824] flex items-center justify-center gap-2 active:translate-y-0.5 transition-transform"
                 >
                   <Sparkles className="w-4 h-4 text-cyan-200" />
                   <span>¡Forzar la Puerta de Gabriel!</span>
@@ -4920,7 +5104,7 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                     setIsStoryCompleted(false);
                     setIsAutoPlay(false);
                   }}
-                  className="w-full py-2.5 bg-gradient-to-r from-sky-700 via-cyan-600 to-indigo-700 hover:brightness-110 text-white font-black rounded-xl text-xs uppercase tracking-wider cursor-pointer shadow-[0_0_18px_rgba(34,211,238,0.55)] flex items-center justify-center gap-2 active:scale-95 transition-transform"
+                  className="w-full py-2.5 mat-emerald border-2 border-[#103824] text-white font-black rounded-lg text-xs uppercase tracking-wider cursor-pointer shadow-[0_3px_0_#103824] flex items-center justify-center gap-2 active:translate-y-0.5 transition-transform"
                 >
                   <Sparkles className="w-4 h-4 text-cyan-200" />
                   <span>¡Continuar: La Verdad Bajo el Hielo!</span>
@@ -4939,7 +5123,7 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                     setSelectedCombatMissionId('m22_cryovain_final');
                     navigateTo('party', true);
                   }}
-                  className="w-full py-2.5 bg-gradient-to-r from-red-700 via-orange-600 to-amber-600 hover:brightness-110 text-white font-black rounded-xl text-xs uppercase tracking-wider cursor-pointer shadow-[0_0_18px_rgba(239,68,68,0.65)] flex items-center justify-center gap-2 active:scale-95 transition-transform"
+                  className="w-full py-2.5 mat-crimson border-2 border-[#2A0B07] text-white font-black rounded-lg text-xs uppercase tracking-wider cursor-pointer shadow-[0_3px_0_#2A0B07] flex items-center justify-center gap-2 active:translate-y-0.5 transition-transform"
                 >
                   <Swords className="w-4 h-4 text-amber-200" />
                   <span>¡Enfrentar a Cryovain, El Tirano Blanco!</span>
@@ -4979,11 +5163,7 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                     handleReturnToQuests();
                   }
                 }}
-                className={`w-full py-2.5 bg-gradient-to-r ${
-                  isMidasCap6BossEpilogue || isMidasCap5BossEpilogue || isMidasCap4BossEpilogue || isMidasCap3BossEpilogue || isMidasCap2BossEpilogue || isMidasCap1BossEpilogue || isCh6VerdadGabrielMission || isCh6ForzarPuertaEpilogue || isCh6CasaGabrielMission || isEventoColiseoEpilogue || isColiseoSuenosMission || isBulezauMazmorraEpilogue || isAireMazmorraEpilogue || isGorgonMazmorraEpilogue || isDespertarSuenosMission || isAudienciaBaronMission || isDespachoFertonMission || isPlantaIntermediaMansionEpilogue || isDurnikEscalerasEpilogue || isRecibidorMansionEpilogue || isMansionFertonLlegadaMission || isTabernaDuergarEpilogue || isBaronMansionMission || isCapitulo3IntroMission || isAldeaEpilogue || isLaberintoMission || isFuriaCarmesiEpilogue || isPuertasEpilogue
-                    ? 'from-amber-500 via-yellow-400 to-amber-500 text-stone-950 font-black shadow-[0_0_15px_rgba(245,158,11,0.7)] ring-2 ring-yellow-400/60'
-                    : 'from-amber-700 via-amber-600 to-yellow-600 text-stone-950 font-black shadow-md'
-                } hover:brightness-110 rounded-xl text-xs uppercase tracking-wider cursor-pointer transition-all active:scale-95`}
+                className="w-full py-2.5 mat-brass border-2 border-[#2A1407] text-[#240F04] font-black shadow-[0_3px_0_#2A1407] rounded-lg text-xs uppercase tracking-wider cursor-pointer transition-transform active:translate-y-0.5"
               >
                 {isMidasCap6BossEpilogue
                   ? '¡Mazmorra de Midas Completada! Volver al Hub'

@@ -4,6 +4,12 @@ import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
 import { pvpCardArt, pvpCardsForHero, pvpUltimateArt } from '../data/pvpCards';
 import {
+  getArlemCombatSprite,
+  getEdacornCombatSprite,
+  getHeroEffectivePortrait,
+  normalizeSkinHeroId,
+} from '../data/heroSkins';
+import {
 
   PVP_MAX_ORBS,
   PVP_RANKS,
@@ -33,6 +39,9 @@ import { RaxxarSkillVfxOverlay } from './RaxxarSkillVfxOverlay';
 import { RoxanneSkillVfxOverlay } from './RoxanneSkillVfxOverlay';
 import { SmurphSkillVfxOverlay } from './SmurphSkillVfxOverlay';
 import { MidasNinaSkillVfxOverlay } from './MidasNinaSkillVfxOverlay';
+import { StariaxSkillVfxOverlay } from './StariaxSkillVfxOverlay';
+import { PerseoSkillVfxOverlay } from './PerseoSkillVfxOverlay';
+import { MongraalSkillVfxOverlay } from './MongraalSkillVfxOverlay';
 
 const PLAYER_ID_KEY = 'cdd_pvp_player_id';
 const RANK_KEY = 'cdd_pvp_rank_v1';
@@ -113,6 +122,9 @@ const PVP_BATTLE_SPRITES = new Set([
   'roxanne',
   'smurph',
   'midas_nina',
+  'stariax',
+  'perseo',
+  'mongraal',
 ]);
 
 /** Algunos héroes usan el sprite de combate de otro id, como en la historia. */
@@ -128,18 +140,33 @@ const heroSpriteId = (heroId: string): string | null => {
   return PVP_BATTLE_SPRITES.has(candidate) ? candidate : null;
 };
 
-const heroIdleSprite = (heroId: string) => `/assets/combat/${heroId}_idle.webp`;
-const heroAttackSprite = (heroId: string) => `/assets/combat/${heroId}_attack.webp`;
+const heroIdleSprite = (heroId: string, equippedSkins?: Record<string, string>) => {
+  const canonicalId = normalizeSkinHeroId(heroId);
+  if (canonicalId === 'arlem_diaz') return getArlemCombatSprite('idle', equippedSkins?.arlem_diaz);
+  if (canonicalId === 'edacorn') return getEdacornCombatSprite('idle', equippedSkins?.edacorn);
+  return `/assets/combat/${heroId}_idle.webp`;
+};
+const heroAttackSprite = (heroId: string, equippedSkins?: Record<string, string>) => {
+  const canonicalId = normalizeSkinHeroId(heroId);
+  if (canonicalId === 'arlem_diaz') return getArlemCombatSprite('attack', equippedSkins?.arlem_diaz);
+  if (canonicalId === 'edacorn') return getEdacornCombatSprite('attack', equippedSkins?.edacorn);
+  return `/assets/combat/${heroId}_attack.webp`;
+};
 
-const heroInput = (hero: Hero, squadMaxHp = 0): PvpHeroInput => {
+const heroInput = (
+  hero: Hero,
+  squadMaxHp = 0,
+  equippedSkins?: Record<string, string>
+): PvpHeroInput => {
   const spriteId = heroSpriteId(hero.id);
+  const effectivePortrait = getHeroEffectivePortrait(hero.id, hero.portrait, equippedSkins);
   return {
     heroId: hero.id,
     heroName: hero.name,
     // Sin sprite de combate se pinta el retrato en un marco, como en las fichas del coliseo.
-    spriteUrl: spriteId ? heroIdleSprite(spriteId) : hero.portrait,
-    attackSpriteUrl: spriteId ? heroAttackSprite(spriteId) : '',
-    portraitUrl: hero.portrait,
+    spriteUrl: spriteId ? heroIdleSprite(spriteId, equippedSkins) : effectivePortrait,
+    attackSpriteUrl: spriteId ? heroAttackSprite(spriteId, equippedSkins) : '',
+    portraitUrl: effectivePortrait,
     cards: pvpCardsForHero(hero.id, { attack: hero.stats?.attack, squadMaxHp }),
   };
 };
@@ -222,6 +249,12 @@ const skillVfxOverlay = (
       return <RaxxarSkillVfxOverlay {...props} />;
     case 'midas_nina':
       return <MidasNinaSkillVfxOverlay {...props} />;
+    case 'stariax':
+      return <StariaxSkillVfxOverlay {...props} />;
+    case 'perseo':
+      return <PerseoSkillVfxOverlay {...props} />;
+    case 'mongraal':
+      return <MongraalSkillVfxOverlay {...props} />;
     default:
       return null;
   }
@@ -243,7 +276,7 @@ interface HitFx {
 }
 
 export const PitArenaView: React.FC = () => {
-  const { heroes, team, playerName, addGold, goBack } = useGame();
+  const { heroes, team, playerName, addGold, goBack, equippedSkins } = useGame();
 
   const playerId = useMemo(getPlayerId, []);
   const [phase, setPhase] = useState<Phase>('lobby');
@@ -292,8 +325,8 @@ export const PitArenaView: React.FC = () => {
     const squadMaxHp = Math.round(
       squadHeroes.reduce((sum, hero) => sum + (hero.stats?.maxHp ?? 0), 0) * 0.75
     );
-    return squadHeroes.map((hero) => heroInput(hero, squadMaxHp));
-  }, [squadHeroes]);
+    return squadHeroes.map((hero) => heroInput(hero, squadMaxHp, equippedSkins));
+  }, [squadHeroes, equippedSkins]);
   const rankInfo = rankFor(rank.rating);
 
   useEffect(() => {
@@ -493,7 +526,7 @@ export const PitArenaView: React.FC = () => {
       botPool: [...roster]
         .sort((a, b) => Number(Boolean(heroSpriteId(b.id))) - Number(Boolean(heroSpriteId(a.id))))
         .slice(0, 12)
-        .map(heroInput),
+        .map((h) => heroInput(h, 0, equippedSkins)),
     };
     try {
       const res = await fetch('/api/pvp/find', {
@@ -604,7 +637,21 @@ export const PitArenaView: React.FC = () => {
   const attackerHero = attackerFighter
     ? attackerFighter.heroes[attackerFighter.activeIndex] ?? attackerFighter.heroes[0] ?? null
     : null;
-  const attackerCast = fx?.skillId && attackerHero ? pvpSkillCastSprite(attackerHero.heroId, fx.skillId) : null;
+  const attackerCanonicalId = attackerHero ? normalizeSkinHeroId(attackerHero.heroId) : '';
+  const attackerSkinId =
+    fx?.seat === seat
+      ? equippedSkins[attackerCanonicalId]
+      : attackerHero?.spriteUrl?.includes('orco')
+      ? 'orco'
+      : attackerHero?.spriteUrl?.includes('monje')
+      ? 'monje'
+      : attackerHero?.spriteUrl?.includes('calavera')
+      ? 'calavera'
+      : attackerHero?.spriteUrl?.includes('escarlata')
+      ? 'escarlata'
+      : 'clasico';
+  const attackerCast =
+    fx?.skillId && attackerHero ? pvpSkillCastSprite(attackerHero.heroId, fx.skillId, attackerSkinId) : null;
   const myTurn = Boolean(room && room.status === 'playing' && room.turnSeat === seat);
   const turnMsLeft = room && room.deadline ? Math.max(0, room.deadline - now) : 0;
   const turnRatio = room ? Math.min(1, turnMsLeft / (room.turnMs || 25000)) : 0;
@@ -738,15 +785,15 @@ export const PitArenaView: React.FC = () => {
         return (
           <span
             key={index}
-            className={`w-3.5 h-3.5 rounded-full transition-all duration-300 ${
+            className={`w-3.5 h-3.5 rounded-full transition-transform duration-300 ${
               filled
                 ? enemy
-                  ? 'border border-rose-300 bg-gradient-to-tr from-rose-700 via-red-500 to-rose-300 shadow-[0_0_9px_#ef4444]'
-                  : 'border border-yellow-200 bg-gradient-to-tr from-amber-400 via-yellow-300 to-yellow-100 shadow-[0_0_10px_#fde047]'
+                  ? 'border-2 border-[#2A0B07] bg-[#EF4444]'
+                  : 'border-2 border-[#2A1407] bg-[#FACC15]'
                 : enemy
-                ? 'border border-red-900/40 bg-black/55 shadow-[inset_0_2px_4px_rgba(0,0,0,0.95)]'
-                : 'border border-yellow-600/40 bg-black/55 shadow-[inset_0_2px_4px_rgba(0,0,0,0.95)]'
-            } ${filled && count >= PVP_MAX_ORBS ? 'scale-110 animate-pulse' : ''}`}
+                ? 'border border-[#2A0B07] bg-[#160702]'
+                : 'border border-[#2A1407] bg-[#160702]'
+            } ${filled && count >= PVP_MAX_ORBS ? 'scale-110' : ''}`}
           />
         );
       })}
@@ -873,20 +920,20 @@ export const PitArenaView: React.FC = () => {
             alt="Pozos de Pelea"
             className="absolute inset-0 w-full h-full object-cover opacity-70 pointer-events-none"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/35 to-black/85 pointer-events-none" />
+          <div className="absolute inset-0 bg-[#140A05]/45 pointer-events-none" />
         </>
       )}
 
       <div className={`relative z-30 items-center justify-between px-2.5 pt-1.5 ${phase === 'duel' ? 'hidden' : 'flex'}`}>
         <button
           onClick={leaveArena}
-          className="h-7 px-2 rounded-md border border-amber-700/80 bg-[#2a120a]/90 text-amber-200 text-[10px] font-black tracking-wide cursor-pointer hover:bg-[#3a180c]"
+          className="h-7 px-2.5 rounded-md border-2 border-[#2A1407] mat-wood-oak text-[#FDE68A] text-[10px] font-black tracking-wide shadow-[0_2px_0_#160702] cursor-pointer active:translate-y-0.5"
         >
           ← SALIR
         </button>
         <div className="text-center">
           <div className="text-[11px] font-serif font-black text-amber-200 tracking-[0.18em]">POZOS DE PELEA</div>
-          <div className="text-[7.5px] text-stone-400 font-bold uppercase tracking-widest">Coliseo · Duelos 1v1</div>
+          <div className="text-[7.5px] text-stone-300 font-bold uppercase tracking-widest">Coliseo · Duelos 1v1</div>
         </div>
         <div className="w-14 text-right">
           <span className={`text-[8px] font-bold ${connected ? 'text-emerald-300' : 'text-rose-300'}`}>
@@ -896,7 +943,7 @@ export const PitArenaView: React.FC = () => {
       </div>
 
       {notice && (
-        <div className="relative z-30 mx-auto mt-1 px-3 py-1 rounded-lg bg-black/85 border border-amber-500/70 text-amber-200 text-[10px] font-bold shadow-xl">
+        <div className="relative z-30 mx-auto mt-1 px-3 py-1 rounded-md mat-wood-dark border-2 border-[#E5A93B] text-[#FDE68A] text-[10px] font-bold shadow-[0_2px_0_#160702]">
           {notice}
         </div>
       )}
@@ -904,7 +951,7 @@ export const PitArenaView: React.FC = () => {
       {(phase === 'lobby' || phase === 'searching') && (
         <div className="relative z-10 flex-1 flex flex-col justify-center px-3 gap-2 overflow-y-auto">
           {/* Rango */}
-          <div className="rounded-2xl border-2 border-amber-800/70 bg-[#1b0d07]/85 p-2.5 shadow-2xl">
+          <div className="rounded-xl border-2 border-[#E5A93B] mat-wood-oak p-2.5 shadow-[0_4px_0_#160702]">
             <div className="flex items-center gap-2">
               <div
                 className="w-10 h-10 rounded-xl flex items-center justify-center text-lg border-2 shrink-0"
@@ -938,35 +985,38 @@ export const PitArenaView: React.FC = () => {
           </div>
 
           {/* Escuadrón */}
-          <div className="rounded-2xl border border-amber-800/60 bg-[#1b0d07]/80 p-2.5">
+          <div className="rounded-xl border-2 border-[#2A1407] mat-wood-dark p-2.5 shadow-[0_4px_0_#160702]">
             <div className="flex items-center justify-between">
-              <div className="text-[9px] uppercase tracking-widest text-amber-400/90 font-black">
+              <div className="text-[9px] uppercase tracking-widest text-[#FDE68A] font-black">
                 Tu escuadrón
               </div>
-              <span className="px-1.5 py-0.5 rounded bg-rose-950/70 border border-rose-700/60 text-rose-200 text-[8px] font-bold">
+              <span className="px-1.5 py-0.5 rounded-[4px] mat-crimson border border-[#2A0B07] text-white text-[8px] font-bold">
                 ♥ 2000
               </span>
             </div>
 
             <div className="flex items-center gap-1.5 mt-1.5">
-              {squadHeroes.map((hero) => (
+              {squadHeroes.map((hero) => {
+                const effectivePortrait = getHeroEffectivePortrait(hero.id, hero.portrait, equippedSkins);
+                return (
                 <div key={hero.id} className="flex flex-col items-center w-[52px]">
-                  <div className="w-[52px] h-[52px] rounded-lg border border-amber-700/60 bg-black/50 flex items-end justify-center overflow-hidden">
+                  <div className="w-[52px] h-[52px] rounded-lg border-2 border-[#E5A93B] mat-wood-oak flex items-end justify-center overflow-hidden">
                     <img
-                      src={heroIdleSprite(hero.id)}
+                      src={heroIdleSprite(hero.id, equippedSkins)}
                       alt={hero.name}
                       onError={(event) => {
-                        if (event.currentTarget.src !== hero.portrait) event.currentTarget.src = hero.portrait;
+                        if (event.currentTarget.src !== effectivePortrait) event.currentTarget.src = effectivePortrait;
                       }}
                       className="h-[50px] object-contain"
                     />
                   </div>
-                  <span className="text-[7px] font-bold text-stone-300 truncate w-full text-center">
+                  <span className="text-[7px] font-bold text-stone-200 truncate w-full text-center">
                     {hero.name.split(' ')[0]}
                   </span>
                 </div>
-              ))}
-              <div className="text-[7.5px] text-stone-400 leading-tight flex-1">
+                );
+              })}
+              <div className="text-[7.5px] text-stone-300 leading-tight flex-1">
                 {playerName || 'Gladiador'} · {squadHeroes.length}/3 héroes
                 <br />
                 Cada héroe lleva sus cartas de la campaña.
@@ -977,18 +1027,19 @@ export const PitArenaView: React.FC = () => {
               <div className="flex gap-1 mt-1.5 overflow-x-auto pb-1">
                 {roster.slice(0, 10).map((hero) => {
                   const active = squadHeroes.some((h) => h.id === hero.id);
+                  const thumbPortrait = getHeroEffectivePortrait(hero.id, hero.portrait, equippedSkins);
                   return (
                     <button
                       key={hero.id}
                       onClick={() => toggleSquad(hero.id)}
                       className={`shrink-0 relative w-9 h-9 rounded-lg border-2 overflow-hidden cursor-pointer transition-transform hover:scale-105 ${
-                        active ? 'border-amber-400' : 'border-stone-700/70 opacity-65'
+                        active ? 'border-[#F5C542] ring-1 ring-[#F5C542]' : 'border-[#2A1407] opacity-65'
                       }`}
                       title={`${hero.name} · nivel ${hero.level}`}
                     >
-                      <img src={hero.portrait} alt={hero.name} className="w-full h-full object-cover" />
+                      <img src={thumbPortrait} alt={hero.name} className="w-full h-full object-cover" />
                       {active && (
-                        <span className="absolute bottom-0 right-0 text-[7px] bg-amber-500 text-black font-black px-0.5">
+                        <span className="absolute bottom-0 right-0 text-[7px] bg-[#E5A93B] text-[#240F04] font-black px-0.5">
                           ✓
                         </span>
                       )}
@@ -999,12 +1050,12 @@ export const PitArenaView: React.FC = () => {
             )}
 
             <div className="mt-1.5 space-y-1">
-              <div className="text-[8px] uppercase tracking-widest text-stone-500 font-black">
+              <div className="text-[8px] uppercase tracking-widest text-amber-200/80 font-black">
                 Manos del escuadrón
               </div>
               {squadHeroes.map((hero) => (
                 <div key={hero.id} className="flex items-center gap-1">
-                  <span className="text-[7px] font-black text-stone-400 w-[44px] truncate">
+                  <span className="text-[7px] font-black text-stone-300 w-[44px] truncate">
                     {hero.name.split(' ')[0]}
                   </span>
                   <div className="flex gap-1 flex-1 overflow-hidden">
@@ -1013,7 +1064,7 @@ export const PitArenaView: React.FC = () => {
                       .map((card) => (
                         <span
                           key={card.skillId}
-                          className="px-1 py-0.5 rounded border border-amber-500/50 bg-gradient-to-b from-amber-700/40 to-[#2a1206] text-[6.5px] font-bold text-amber-100 truncate"
+                          className="px-1 py-0.5 rounded-[4px] border border-[#2A1407] mat-wood-oak text-[6.5px] font-bold text-[#FDE68A] truncate"
                         >
                           {card.name}
                         </span>
@@ -1021,7 +1072,7 @@ export const PitArenaView: React.FC = () => {
                   </div>
                 </div>
               ))}
-              <div className="text-[7px] text-stone-500 font-bold leading-tight">
+              <div className="text-[7px] text-stone-400 font-bold leading-tight">
                 Mismo combate que en la historia: 4 cartas en mano, 5 orbes y definitiva.
               </div>
             </div>
@@ -1031,7 +1082,7 @@ export const PitArenaView: React.FC = () => {
             <button
               onClick={findMatch}
               disabled={busy || squadHeroes.length === 0}
-              className="w-full py-2.5 rounded-xl border-2 border-amber-400 bg-gradient-to-b from-amber-500 to-amber-800 text-[#1a0b03] font-black tracking-wide text-sm shadow-2xl cursor-pointer disabled:opacity-50 hover:brightness-110 active:scale-[0.99]"
+              className="w-full py-2.5 rounded-lg border-2 border-[#2A1407] mat-brass text-[#240F04] font-black tracking-wide text-sm shadow-[0_3px_0_#2A1407] cursor-pointer disabled:opacity-50 active:translate-y-0.5"
             >
               ⚔️ BUSCAR RIVAL
             </button>
@@ -1039,19 +1090,19 @@ export const PitArenaView: React.FC = () => {
             <div className="flex flex-col items-center gap-1.5">
               <div className="relative w-14 h-14">
                 <div className="absolute inset-0 rounded-full border-4 border-amber-500/70 animate-ping" />
-                <div className="absolute inset-0 rounded-full border-4 border-amber-300/90 flex items-center justify-center text-xl">
+                <div className="absolute inset-0 rounded-full border-4 border-[#F5C542] mat-wood-oak flex items-center justify-center text-xl">
                   ⚔️
                 </div>
               </div>
               <div className="text-[11px] font-black text-amber-200 animate-pulse">Buscando rival en los Pozos…</div>
-              <div className="text-[8.5px] text-stone-400 font-bold text-center px-3">
+              <div className="text-[8.5px] text-stone-300 font-bold text-center px-3">
                 {waiting > 1
                   ? `${waiting} gladiadores en la cola`
                   : 'Si no aparece nadie en unos segundos, entra un escuadrón bot'}
               </div>
               <button
                 onClick={cancelSearch}
-                className="mt-0.5 px-3 py-1 rounded-lg border border-stone-600 bg-black/60 text-stone-300 text-[10px] font-bold cursor-pointer hover:text-white"
+                className="mt-0.5 px-3 py-1 rounded-md border-2 border-[#201D20] mat-iron text-stone-100 text-[10px] font-bold shadow-[0_2px_0_#160702] cursor-pointer active:translate-y-0.5"
               >
                 Cancelar
               </button>
@@ -1294,7 +1345,7 @@ export const PitArenaView: React.FC = () => {
                     title={canSwitch ? `Cambiar a ${hero.heroName}` : hero.heroName}
                     className={`relative w-6 h-6 rounded-full overflow-hidden border-2 transition-all ${
                       isActive
-                        ? 'border-yellow-400 scale-110 shadow-[0_0_8px_#facc15]'
+                        ? 'border-yellow-400 scale-110 ring-2 ring-[#FACC15]'
                         : canSwitch
                         ? 'border-stone-600 opacity-60 hover:opacity-100 hover:scale-110 cursor-pointer'
                         : 'border-stone-700/60 opacity-50'
@@ -1307,11 +1358,11 @@ export const PitArenaView: React.FC = () => {
             </div>
 
             <div className="relative w-[54px] h-[54px] shrink-0 z-30 pointer-events-none">
-              <div className="absolute inset-0 rounded-lg overflow-hidden border-2 border-[#1d4e74] bg-[#06131d] shadow-[0_0_10px_rgba(56,189,248,0.35),0_4px_10px_rgba(0,0,0,0.85),inset_0_0_12px_rgba(0,0,0,0.9)]">
+              <div className="absolute inset-0 rounded-lg overflow-hidden border-2 border-[#1d4e74] bg-[#06131d] shadow-[0_3px_0_#06131D]">
                 <img
                   src={myHero?.portraitUrl}
                   alt={myHero?.heroName}
-                  className="w-full h-full object-cover object-top ring-1 ring-inset ring-sky-200/25"
+                  className="w-full h-full object-cover object-top"
                 />
               </div>
             </div>
@@ -1405,7 +1456,7 @@ export const PitArenaView: React.FC = () => {
                           }`}
                         />
                       ) : (
-                        <div className="w-full h-full rounded-lg border-2 border-amber-500/70 bg-gradient-to-b from-amber-700/60 to-[#2a1206] flex flex-col items-center justify-center px-1">
+                        <div className="w-full h-full rounded-lg border-2 border-[#E5A93B] mat-wood-oak flex flex-col items-center justify-center px-1 shadow-[0_2px_0_#160702]">
                           <span className="text-[16px]">⚔️</span>
                           <span className="text-[7px] font-black text-amber-100 text-center leading-tight">
                             {card.name}
@@ -1426,7 +1477,7 @@ export const PitArenaView: React.FC = () => {
                   sound.playSFX('click');
                   setNotice('En los Pozos no hay objetos: solo tus cartas.');
                 }}
-                className="h-[44px] px-3 bg-gradient-to-b from-[#e44901] via-[#c64400] to-[#9d3d01] hover:brightness-110 active:brightness-95 border-[2px] border-[#ff6900] text-white font-black text-[12px] uppercase tracking-wider rounded-[8px] shadow-[inset_0_1px_2px_rgba(255,255,255,0.4),0_3px_6px_rgba(0,0,0,0.7)] cursor-pointer transition-all active:scale-[0.98] flex items-center justify-center"
+                className="h-[44px] px-3 mat-terracotta border-2 border-[#2A1407] text-white font-black text-[12px] uppercase tracking-wider rounded-lg shadow-[0_3px_0_#160702] cursor-pointer active:translate-y-0.5 flex items-center justify-center"
               >
                 INVENTARIO
               </button>
@@ -1436,7 +1487,7 @@ export const PitArenaView: React.FC = () => {
                   sound.playSFX('click');
                   void leaveArena();
                 }}
-                className="h-[44px] px-3 bg-gradient-to-b from-[#e44901] via-[#c64400] to-[#9d3d01] hover:brightness-110 active:brightness-95 border-[2px] border-[#ff6900] text-white font-black text-[12px] uppercase tracking-wider rounded-[8px] shadow-[inset_0_1px_2px_rgba(255,255,255,0.4),0_3px_6px_rgba(0,0,0,0.7)] cursor-pointer transition-all active:scale-[0.98] flex items-center justify-center"
+                className="h-[44px] px-3 mat-terracotta border-2 border-[#2A1407] text-white font-black text-[12px] uppercase tracking-wider rounded-lg shadow-[0_3px_0_#160702] cursor-pointer active:translate-y-0.5 flex items-center justify-center"
               >
                 HUIR
               </button>
@@ -1446,53 +1497,55 @@ export const PitArenaView: React.FC = () => {
       )}
 
       {phase === 'result' && room && (
-        <div className="relative z-20 flex-1 flex flex-col items-center justify-center gap-1.5 px-5 animate-[dossierIn_0.22s_ease-out]">
-          <div
-            className={`text-3xl font-serif font-black tracking-wider ${
-              room.winnerSeat === seat ? 'text-amber-300 drop-shadow-[0_0_22px_rgba(251,191,36,0.7)]' : 'text-rose-400'
-            }`}
-          >
-            {room.winnerSeat === seat ? '¡VICTORIA!' : 'DERROTA'}
-          </div>
-          <div className="text-[10px] text-stone-300 text-center max-w-[88%] leading-snug">{room.reason}</div>
-
-          <div className="flex items-center gap-3 text-[10px] font-black">
-            <span className="text-amber-200">+{room.winnerSeat === seat ? 250 : 60} oro</span>
-            <span className={room.ratingDelta?.[seat] >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
-              {room.ratingDelta?.[seat] >= 0 ? '+' : ''}
-              {room.ratingDelta?.[seat] ?? 0} pts
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <span className="text-lg" style={{ color: rankInfo.tier.color }}>
-              {rankInfo.tier.icon}
-            </span>
-            <span className="text-[11px] font-black" style={{ color: rankInfo.tier.color }}>
-              {rankInfo.tier.name}
-            </span>
-            <span className="text-[9px] font-bold text-stone-400">{rank.rating} pts</span>
-          </div>
-
-          {promotion && (
-            <div className="px-2.5 py-1 rounded-lg border-2 border-amber-400 bg-amber-500/20 text-amber-200 text-[10px] font-black text-center animate-pulse">
-              ¡Nuevo rango {promotion.name}! +{promotion.reward} oro de recompensa
+        <div className="relative z-20 flex-1 flex flex-col items-center justify-center gap-2 px-5 animate-[dossierIn_0.22s_ease-out]">
+          <div className="mat-wood-oak border-2 border-[#E5A93B] rounded-xl p-4 w-full max-w-xs flex flex-col items-center gap-1.5 shadow-[0_6px_0_#160702]">
+            <div
+              className={`text-3xl font-serif font-black tracking-wider ${
+                room.winnerSeat === seat ? 'text-[#F5C542]' : 'text-rose-400'
+              }`}
+            >
+              {room.winnerSeat === seat ? '¡VICTORIA!' : 'DERROTA'}
             </div>
-          )}
+            <div className="text-[10px] text-stone-200 text-center max-w-[92%] leading-snug">{room.reason}</div>
 
-          <div className="flex gap-2 mt-1.5">
-            <button
-              onClick={rematch}
-              className="px-4 py-2 rounded-xl border-2 border-amber-400 bg-gradient-to-b from-amber-500 to-amber-800 text-[#1a0b03] font-black text-xs cursor-pointer hover:brightness-110"
-            >
-              REVANCHA
-            </button>
-            <button
-              onClick={leaveArena}
-              className="px-4 py-2 rounded-xl border border-stone-600 bg-black/70 text-stone-200 font-black text-xs cursor-pointer hover:text-white"
-            >
-              SALIR
-            </button>
+            <div className="flex items-center gap-3 text-[10px] font-black">
+              <span className="text-amber-200">+{room.winnerSeat === seat ? 250 : 60} oro</span>
+              <span className={room.ratingDelta?.[seat] >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
+                {room.ratingDelta?.[seat] >= 0 ? '+' : ''}
+                {room.ratingDelta?.[seat] ?? 0} pts
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <span className="text-lg" style={{ color: rankInfo.tier.color }}>
+                {rankInfo.tier.icon}
+              </span>
+              <span className="text-[11px] font-black" style={{ color: rankInfo.tier.color }}>
+                {rankInfo.tier.name}
+              </span>
+              <span className="text-[9px] font-bold text-stone-300">{rank.rating} pts</span>
+            </div>
+
+            {promotion && (
+              <div className="px-2.5 py-1 rounded-md border-2 border-[#2A1407] mat-brass text-[#240F04] text-[10px] font-black text-center">
+                ¡Nuevo rango {promotion.name}! +{promotion.reward} oro de recompensa
+              </div>
+            )}
+
+            <div className="flex gap-2 mt-1.5 w-full">
+              <button
+                onClick={rematch}
+                className="flex-1 py-2 rounded-lg border-2 border-[#2A1407] mat-brass text-[#240F04] font-black text-xs shadow-[0_3px_0_#2A1407] cursor-pointer active:translate-y-0.5"
+              >
+                REVANCHA
+              </button>
+              <button
+                onClick={leaveArena}
+                className="flex-1 py-2 rounded-lg border-2 border-[#201D20] mat-iron text-stone-100 font-black text-xs shadow-[0_3px_0_#160702] cursor-pointer active:translate-y-0.5"
+              >
+                SALIR
+              </button>
+            </div>
           </div>
         </div>
       )}

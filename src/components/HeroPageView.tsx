@@ -1,58 +1,84 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Crown, Gem, Lock, Shirt, Sparkles, Sword, X } from 'lucide-react';
+import {
+  Bone,
+  BookOpen,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Crown,
+  Flame,
+  Gem,
+  Info,
+  Lock,
+  Package,
+  Shield,
+  Shirt,
+  Sparkles,
+  Sword,
+} from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { GameHeader } from './GameHeader';
 import { sound } from '../services/soundService';
 import { INITIAL_HEROES } from '../data/heroesData';
-
-/**
- * Clon 1:1 de los menús de héroe de Unity (Cdd Idle MKIII).
- * Cada sección usa la plantilla original del juego como fondo y coloca
- * los datos encima, en los huecos reales de la plantilla.
- */
+import { MONGRAAL_IDLE_SPRITE_URL, MONGRAAL_PORTRAIT_URL } from '../data/mongraalCardArt';
+import { ExclusivePassiveModal } from './ExclusivePassiveModal';
+import { getHeroPassive } from '../data/heroPassives';
+import { getHeroSkillsForModal } from '../data/heroSkillInfo';
+import { HERO_EQUIP_ART } from '../data/heroEquipSprites';
+import { HERO_LEVEL_ART } from '../data/heroLevelSprites';
+import { HERO_AWAKEN_ART } from '../data/heroAwakenSprites';
+import {
+  HERO_ULTIMATE_ART,
+  HERO_ULTIMATE_GLOW_CLASS,
+  HERO_ULTIMATE_LEVITATING,
+} from '../data/heroUltimateSprites';
+import {
+  getHeroSkinDefinition,
+  getHeroSkins,
+  getHeroEffectivePortrait,
+  type HeroSkinDefinition,
+} from '../data/heroSkins';
+import { useCleanTrimmedSprite } from '../utils/cutoutAsset';
+import heroDescBorroco from '../assets/images/hero_desc_borroco.png';
+import heroDescGromock from '../assets/images/hero_desc_gromock.png';
+import heroDescWidow from '../assets/images/hero_desc_widow.png';
+import heroDescSven from '../assets/images/hero_desc_sven.png';
+import heroDescOnan from '../assets/images/hero_desc_onan.png';
+import heroDescKurogame from '../assets/images/hero_desc_kurogame.png';
+import heroDescKaladin from '../assets/images/hero_desc_kaladin.png';
+import heroDescAlmaFellas from '../assets/images/hero_desc_alma_fellas.png';
+import heroDescWhisky from '../assets/images/hero_desc_whisky.png';
+import heroDescStariax from '../assets/images/hero_desc_stariax.png';
 
 const A = '/assets/heropage';
 
-
-
-type HeroTab = 'descripcion' | 'equipo' | 'nivel' | 'despertar' | 'skins';
+type HeroTab = 'descripcion' | 'equipo' | 'nivel' | 'despertar' | 'definitiva' | 'skins';
 type EquipmentCategory = 'helmet' | 'armor' | 'weapon' | 'ring' | 'accessory';
 
-/** Páginas del héroe. `cropTop` recorta la franja oscura superior de cada plantilla. */
-const PAGES: { id: HeroTab; label: string; template: string; width: number; height: number; cropTop: number }[] = [
-  {
-    id: 'descripcion',
-    label: 'DESCRIPCIÓN',
-    template: `${A}/fondo_personajes_1.webp`,
-    width: 841,
-    height: 1871,
-    cropTop: 0.155,
-  },
-  { id: 'equipo', label: 'EQUIPO', template: `${A}/fondo_equipo.webp`, width: 852, height: 1846, cropTop: 0.15 },
-  { id: 'nivel', label: 'NIVEL', template: `${A}/fondo_xp_pagina.webp`, width: 853, height: 1844, cropTop: 0.15 },
-  {
-    id: 'despertar',
-    label: 'DESPERTAR',
-    template: `${A}/fondo_despertar_arlem.webp`,
-    width: 853,
-    height: 1844,
-    cropTop: 0.15,
-  },
-  { id: 'skins', label: 'SKINS', template: `${A}/marco_skin.webp`, width: 863, height: 1823, cropTop: 0.178 },
+const PAGES: { id: HeroTab; label: string }[] = [
+  { id: 'descripcion', label: 'DESCRIPCIÓN' },
+  { id: 'equipo', label: 'EQUIPO' },
+  { id: 'nivel', label: 'NIVEL' },
+  { id: 'despertar', label: 'DESPERTAR' },
+  { id: 'definitiva', label: 'DEFINITIVA' },
+  { id: 'skins', label: 'SKINS' },
 ];
+
+const VISIBLE_NAV_TABS = 5;
+const MAX_NAV_OFFSET = Math.max(0, PAGES.length - VISIBLE_NAV_TABS);
+const MAX_ULTIMATE_LEVEL = 6;
 
 const ATTRIBUTE_ORB: Record<string, string> = {
   Arcano: '/assets/items/atributo arcano.webp',
   Natural: '/assets/items/atributo natural.webp',
-  Divino: '/assets/items/atributo fe.webp',
+  Sagrado: '/assets/items/atributo fe.webp',
   Profano: '/assets/items/atributo OSCURO.webp',
-  Hielo: '/assets/items/atributo natural.webp',
 };
 
-/** Arte de cuerpo completo de cada héroe (sprites originales del proyecto Unity). */
+/** Arte de cuerpo completo de cada héroe. */
 const HERO_ART: Record<string, string> = {
-  arlem_diaz: `${A}/arte_cruzado2.webp`,
+  arlem_diaz: '/assets/combat/arlem_idle.webp',
   kairon: `${A}/arte_kairon.webp`,
   el_baron: `${A}/arte_el_baron.webp`,
   pepe_loux: `${A}/arte_pepe_loux.webp`,
@@ -63,24 +89,51 @@ const HERO_ART: Record<string, string> = {
   magordito: `${A}/arte_magordito.webp`,
   edacorn: `${A}/arte_edacorn.webp`,
   midas_nina: `${A}/arte_midas_nina.webp`,
+  stariax: heroDescStariax,
+  perseo: `${A}/arte_perseo.webp`,
+  mongraal: MONGRAAL_IDLE_SPRITE_URL,
+  aeliana: `${A}/arte_aeliana.webp`,
+  arthorius: `${A}/arte_arthorius.webp`,
+  raxxar: '/assets/aistudio/raxxar_brazos_cruzados_bfeb054c.png',
+  barled: '/assets/combat/barled_idle.webp',
+  chispo_deez: '/assets/combat/chispo_idle.webp',
+  giovani: '/assets/combat/giovani_idle.webp',
+  borroco: heroDescBorroco,
+  gromock: heroDescGromock,
+  widow: heroDescWidow,
+  sven: heroDescSven,
+  onan: heroDescOnan,
+  kurogame: heroDescKurogame,
+  kaladin: heroDescKaladin,
+  alma_fellas: heroDescAlmaFellas,
+  whisky: heroDescWhisky,
 };
 
-/** Raza de cada héroe (icono + nombre) para el panel PERSONAJE. */
+/** Raza de cada héroe (icono + nombre). */
 const HERO_RACE: Record<string, { label: string; icon: string }> = {
   edacorn: { label: 'Aasimar', icon: `${A}/raza_aasimar.webp` },
   pepe_loux: { label: 'Enano', icon: `${A}/raza_enano.webp` },
   midas_nina: { label: 'Diosa', icon: `${A}/raza_aasimar.webp` },
+  stariax: { label: 'Tiefling', icon: `${A}/raza_humano.webp` },
+  prometeo: { label: 'Genasi / Tiefling', icon: `${A}/raza_humano.webp` },
+  perseo: { label: 'Genasi / Tiefling', icon: `${A}/raza_humano.webp` },
+  raxxar: { label: 'Tiefling / Leonin', icon: `${A}/raza_humano.webp` },
+  mongraal: { label: 'Tiefling', icon: `${A}/raza_humano.webp` },
+  roxanne: { label: 'Vulpin', icon: `${A}/raza_humano.webp` },
+  giovani: { label: 'Arakokra', icon: `${A}/raza_humano.webp` },
+  alma_fellas: { label: 'Arakokra', icon: `${A}/raza_humano.webp` },
+  whisky: { label: 'Arakokra', icon: `${A}/raza_humano.webp` },
+  kurogame: { label: 'Leonin', icon: `${A}/raza_humano.webp` },
 };
 const DEFAULT_RACE = { label: 'Humano', icon: `${A}/raza_humano.webp` };
 
 const RARITY_BADGE: Record<string, string> = {
-  SSR: `${A}/rarity_sr.webp`,
-  SR: `${A}/rarity_sr.webp`,
-  R: '/assets/ui/marco_r.webp',
-  UR: '/assets/ui/marco_ur.webp',
+  UR: '/assets/ui/grade_badge_ur.webp',
+  SSR: '/assets/ui/grade_badge_ssr.webp',
+  SR: '/assets/ui/grade_badge_sr.webp',
+  R: '/assets/ui/grade_badge_r.webp',
 };
 
-/** Materiales de mejora del Despertar, tomados de Unity (Assets/Resources/Items Mejora). */
 const AWAKEN_MATERIALS: Record<string, { name: string; icon: string; stars: number }> = {
   pergamino_natural: { name: 'Pergamino Natural', icon: `${A}/mat_pergamino_natural.webp`, stars: 4 },
   pergamino_arcano: { name: 'Pergamino Arcano', icon: `${A}/mat_pergamino_arcano.webp`, stars: 4 },
@@ -95,7 +148,6 @@ const AWAKEN_MATERIALS: Record<string, { name: string; icon: string; stars: numb
   emblema_mercado_negro: { name: 'Insignia Mercado Negro', icon: `${A}/mat_emblema_mercado_negro.webp`, stars: 4 },
 };
 
-/** Set del panel Despertar de cada héroe en Unity: [pergamino, grimorio, sello/insignia]. */
 const AWAKEN_KITS: Record<string, [string, string, string]> = {
   arlem_diaz: ['pergamino_arcano', 'grimorio_culto', 'sello_caldo_dragon'],
   kairon: ['pergamino_oscuro', 'grimorio_luz_solar', 'sello_caldo_dragon'],
@@ -106,19 +158,22 @@ const AWAKEN_KITS: Record<string, [string, string, string]> = {
   ragnavaldr: ['pergamino_oscuro', 'grimorio_piedad', 'sello_caldo_dragon'],
   smurph_draco: ['pergamino_oscuro', 'grimorio_culto', 'sello_caldo_dragon'],
   midas_nina: ['pergamino_divino', 'grimorio_luz_solar', 'sello_caldo_dragon'],
+  stariax: ['pergamino_oscuro', 'grimorio_luna_oscura', 'emblema_mercado_negro'],
+  perseo: ['pergamino_oscuro', 'grimorio_piedad', 'sello_caldo_dragon'],
+  mongraal: ['pergamino_oscuro', 'grimorio_piedad', 'emblema_mercado_negro'],
 };
 
 const ATTR_PERGAMINO: Record<string, string> = {
   Natural: 'pergamino_natural',
   Arcano: 'pergamino_arcano',
-  Divino: 'pergamino_divino',
+  Sagrado: 'pergamino_divino',
   Profano: 'pergamino_oscuro',
 };
 
 const AWAKEN_QTY = [5, 1, 10];
 const AWAKEN_GOLD = 50000;
+const AWAKEN_GEMS = 10;
 
-/** Cada tipo de objeto del inventario cae en una de las cinco categorías del Equipo. */
 const equipCategoryOf = (type: string): EquipmentCategory => {
   if (type === 'helmet') return 'helmet';
   if (type === 'armor') return 'armor';
@@ -138,73 +193,16 @@ const EQUIP_CATEGORIES: { id: EquipmentCategory; label: string; Icon: typeof Swo
   { id: 'accessory', label: 'Abalorios', Icon: Sparkles },
 ];
 
-/** Materiales de sastrería con los que se fabrican las skins (iconos del juego). */
-const SKIN_MATS = {
-  libro: { name: 'Libro Sagrado', icon: `${A}/skinmat_libro.webp` },
-  arapos: { name: 'Montón de Arapos', icon: `${A}/skinmat_arapos.webp` },
-  hadas: { name: 'Polvo de Hadas', icon: `${A}/skinmat_polvo_hadas.webp` },
-  paquetes: { name: 'Paquetes Sospechosos', icon: `${A}/skinmat_paquetes.webp` },
-  colmillos: { name: 'Colmillos Desgastados', icon: `${A}/skinmat_colmillo.webp` },
-  huesos: { name: 'Fragmentos Óseos', icon: `${A}/skinmat_huesos.webp` },
-  talisman: { name: 'Talismán de Jefe Orco', icon: `${A}/skinmat_talisman.webp` },
+const renderSkinMaterialFallbackIcon = (matId: string, dimmed: boolean) => {
+  const cls = `w-5 h-5 ${dimmed ? 'text-[#9c7246]/55' : 'text-[#fde68a]'}`;
+  if (matId === 'mat_libro_sagrado') return <BookOpen className={cls} />;
+  if (matId === 'mat_arapos') return <Shirt className={cls} />;
+  if (matId === 'mat_polvo_hadas') return <Sparkles className={cls} />;
+  if (matId === 'mat_paquetes_sospechosos') return <Package className={cls} />;
+  if (matId === 'mat_colmillos' || matId === 'mat_fragmentos_oseos') return <Bone className={cls} />;
+  if (matId === 'mat_talisman_orco') return <Shield className={cls} />;
+  return <Gem className={cls} />;
 };
-
-const SKINS = [
-  {
-    id: 'clasico',
-    name: 'Clásico',
-    subtitle: 'Aspecto base del héroe',
-    art: `${A}/skin_clasico.webp`,
-    title: 'CLÁSICO',
-    description: 'Atuendo de bardo errante, cosido en la sastrería más prestigiosa de Moonhaven.',
-    bonus: 'Sin bonificación adicional.',
-    owned: true,
-    materials: [
-      { ...SKIN_MATS.libro, count: 1 },
-      { ...SKIN_MATS['arapos'], count: 2 },
-      { ...SKIN_MATS.hadas, count: 1 },
-      { ...SKIN_MATS.paquetes, count: 1 },
-    ],
-  },
-  {
-    id: 'monje',
-    name: 'Atuendo Monástico',
-    subtitle: 'Ropajes de la iglesia',
-    art: `${A}/skin_monje.webp`,
-    title: 'ATUENDO MONÁSTICO',
-    description: 'Ropajes prestados por la Iglesia de Freya al encontrarte desnudo en su puerta.',
-    bonus: '+8% Defensa · reduce el daño recibido de Profano.',
-    owned: false,
-    materials: [
-      { ...SKIN_MATS.libro, count: 1 },
-      { ...SKIN_MATS['arapos'], count: 3 },
-      { ...SKIN_MATS.hadas, count: 2 },
-      { ...SKIN_MATS.paquetes, count: 2 },
-    ],
-  },
-  {
-    id: 'orco',
-    name: 'Orco Ilusorio',
-    subtitle: 'Ilusión de Gromock',
-    art: `${A}/skin_orco.webp`,
-    title: 'ORCO ILUSORIO',
-    description: 'Ilusión creada por Arlem para engañar a Gromock y a su horda.',
-    bonus: '+15% al Ataque · cuenta como Semiorco.',
-    owned: false,
-    materials: [
-      { ...SKIN_MATS.colmillos, count: 2 },
-      { ...SKIN_MATS.huesos, count: 3 },
-      { ...SKIN_MATS.hadas, count: 2 },
-      { ...SKIN_MATS.talisman, count: 1 },
-    ],
-  },
-];
-
-/** Skins desbloqueadas (se guardan aparte de la partida en curso). */
-const SKIN_STORE_KEY = 'cdd_gacha_2_save_v1_unlocked_skins';
-
-/** Posición de los cuatro huecos de material que trae la plantilla de skins. */
-const SKIN_SLOT_LEFT = ['11%', '29.5%', '48%', '66.5%'];
 
 const fmt = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 1 });
 
@@ -233,19 +231,28 @@ const useResponsiveGameScale = () => {
 
 const starCountFor = (rarity?: string) => (rarity === 'SSR' || rarity === 'UR' ? 5 : rarity === 'SR' ? 4 : 3);
 
-const StatTile: React.FC<{ icon: string; value: string; label: string }> = ({ icon, value, label }) => (
-  <div className="relative flex flex-col items-center justify-center rounded-[7px] border border-[#c8862f]/80 bg-[#2a1006] shadow-[inset_0_1px_0_rgba(255,196,110,0.25),0_2px_4px_rgba(0,0,0,0.45)] py-[3px]">
-    <img src={icon} alt="" className="w-[21px] h-[21px] object-contain drop-shadow" />
-    <span className="mt-[1px] font-mono text-[10.5px] font-black leading-none text-[#f6c46a]">{value}</span>
-    <span className="text-[7.5px] font-black uppercase leading-tight tracking-[0.02em] text-[#f6c46a]/80">
-      {label}
-    </span>
+/** Cinta/separador cartoony de madera para cada sección del libro (reemplaza las cintas raster). */
+const BookRibbon: React.FC<{ title: string }> = ({ title }) => (
+  <div className="relative flex items-center justify-center shrink-0">
+    <div className="h-[1.5px] flex-1 bg-[#9C6B38]/60" />
+    <div className="mx-1.5 rounded-[5px] border-2 border-[#2A1407] mat-wood-oak px-3 py-[2px] shadow-[inset_0_1px_0_rgba(255,220,160,0.22),0_2px_0_#160702]">
+      <span className="block font-serif text-[8.5px] font-black uppercase tracking-[0.15em] text-[#fde68a] leading-tight">
+        {title}
+      </span>
+    </div>
+    <div className="h-[1.5px] flex-1 bg-[#9C6B38]/60" />
   </div>
 );
 
-const DarkSlot: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
-  <div className="relative w-full h-full rounded-[6px] border border-[#6b3a14] bg-[#23100a] shadow-[inset_0_2px_6px_rgba(0,0,0,0.7)] flex items-center justify-center overflow-hidden">
-    {children}
+const StatTile: React.FC<{ icon: string; value: string; label: string }> = ({ icon, value, label }) => (
+  <div className="relative flex flex-col items-center justify-center rounded-[7px] border-2 border-[#8A4A10] mat-wood-dark shadow-[inset_0_2px_0_rgba(255,220,160,0.14),0_2px_0_#160702] py-[5px] px-0.5">
+    <img src={icon} alt="" className="w-[21px] h-[21px] object-contain" />
+    <span className="mt-[2px] font-mono tabular-nums text-[10.5px] font-black leading-none text-[#f6c46a] drop-shadow-[0_1px_0_#160702]">
+      {value}
+    </span>
+    <span className="mt-[2px] text-[7px] font-black uppercase leading-none tracking-[0.03em] text-[#f6c46a]/85">
+      {label}
+    </span>
   </div>
 );
 
@@ -261,38 +268,45 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
     gold,
     addGold,
     astralShards,
+    addAstralShards,
     inventory,
-    shelfInventory,
     deductMaterials,
     getMaterialCount,
     useInventoryItem,
     awakenHero,
-    equipment,
+    upgradeHeroUltimate,
     getOwnedEquipment,
     equipHeroItem,
     unequipHeroItem,
-    upgradeEquipmentItem,
+    openForgeEquipmentUpgrade,
+    openItemSource,
+    equippedSkins,
+    getEquippedSkinId,
+    isSkinUnlocked,
+    unlockHeroSkin,
+    equipHeroSkin,
   } = useGame();
+
   const [tab, setTab] = useState<HeroTab>('descripcion');
+  const [navOffset, setNavOffset] = useState(0);
+  const [navDragPx, setNavDragPx] = useState(0);
+  const [isNavDragging, setIsNavDragging] = useState(false);
+  const [ultFeedback, setUltFeedback] = useState<string | null>(null);
+  const [brokenUltIcon, setBrokenUltIcon] = useState(false);
   const [skinIndex, setSkinIndex] = useState(0);
-  // Skins desbloqueadas: se fabrican con materiales y se guardan aparte.
-  const [unlockedSkins, setUnlockedSkins] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem(SKIN_STORE_KEY);
-      const parsed = raw ? JSON.parse(raw) : null;
-      if (Array.isArray(parsed)) return parsed.filter((id): id is string => typeof id === 'string');
-    } catch {
-      /* guardado ilegible: se usan las skins de serie */
-    }
-    return SKINS.filter((s) => s.owned).map((s) => s.id);
-  });
+  const [brokenMatIcons, setBrokenMatIcons] = useState<Record<string, boolean>>({});
   const [equipTab, setEquipTab] = useState<EquipmentCategory>('weapon');
-  const [upgradeOpen, setUpgradeOpen] = useState(false);
-  const [upgradeItemId, setUpgradeItemId] = useState<string | null>(null);
-  const [kitAssigned, setKitAssigned] = useState(0);
-  const kitAssignedRef = useRef(0);
-  const kitLimitsRef = useRef({ need: 0, remaining: 0 });
   const [showInfo, setShowInfo] = useState(false);
+  const [showPassiveModal, setShowPassiveModal] = useState(false);
+  const pageCanvasRef = useRef<HTMLDivElement | null>(null);
+  const navSwipeRef = useRef<{ pointerId: number | null; startX: number; moved: boolean }>({
+    pointerId: null,
+    startX: 0,
+    moved: false,
+  });
+  const suppressNavClickRef = useRef(false);
+  const navWheelLockRef = useRef(0);
+  const ultFeedbackTimerRef = useRef<number | null>(null);
   const [assigned, setAssigned] = useState<Record<string, number>>({});
   const assignedRef = useRef<Record<string, number>>({});
   const [matAssigned, setMatAssigned] = useState<Record<string, number>>({});
@@ -300,7 +314,7 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
   const pressRef = useRef<{
     itemId: string;
     direction: 1 | -1;
-    mode: 'xp' | 'mat' | 'kit';
+    mode: 'xp' | 'mat';
     x: number;
     y: number;
     timer: number | null;
@@ -310,37 +324,115 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
 
   const baseHero = useMemo(() => INITIAL_HEROES.find((h) => h.id === heroId), [heroId]);
   const ownedHero = useMemo(() => heroes.find((h) => h.id === heroId), [heroes, heroId]);
+  const resolvedHero = ownedHero ?? baseHero;
 
-  if (!baseHero) return null;
+  const heroSkins = useMemo(() => getHeroSkins(resolvedHero?.id), [resolvedHero?.id]);
+  const hasCustomSkins = heroSkins.length > 0;
+  const equippedSkinId = getEquippedSkinId(resolvedHero?.id ?? '');
+  const equippedSkinDef = useMemo(
+    () => getHeroSkinDefinition(resolvedHero?.id, equippedSkinId),
+    [resolvedHero?.id, equippedSkinId]
+  );
 
-  const hero = ownedHero ?? baseHero;
+  useEffect(() => {
+    if (heroSkins.length === 0) {
+      setSkinIndex(0);
+      return;
+    }
+    const idx = heroSkins.findIndex((s) => s.id === equippedSkinId);
+    setSkinIndex(idx >= 0 ? idx : 0);
+  }, [heroId, tab, heroSkins, equippedSkinId]);
+
+  const baseRawHeroArt = resolvedHero
+    ? HERO_ART[resolvedHero.id] ?? resolvedHero.portrait ?? resolvedHero.backgroundArt ?? '/assets/combat/arlem_idle.webp'
+    : '/assets/combat/arlem_idle.webp';
+  const rawHeroArt = equippedSkinDef?.art ?? baseRawHeroArt;
+  const heroArt = useCleanTrimmedSprite(rawHeroArt);
+  const rawHeroEquipArt =
+    equippedSkinDef?.equipArt ?? (resolvedHero ? HERO_EQUIP_ART[resolvedHero.id] ?? baseRawHeroArt : baseRawHeroArt);
+  const heroEquipArt = useCleanTrimmedSprite(rawHeroEquipArt);
+  const rawHeroLevelArt =
+    equippedSkinDef?.levelArt ?? (resolvedHero ? HERO_LEVEL_ART[resolvedHero.id] ?? baseRawHeroArt : baseRawHeroArt);
+  const heroLevelArt = useCleanTrimmedSprite(rawHeroLevelArt);
+  const rawHeroAwakenArt =
+    equippedSkinDef?.awakenArt ?? (resolvedHero ? HERO_AWAKEN_ART[resolvedHero.id] ?? baseRawHeroArt : baseRawHeroArt);
+  const heroAwakenArt = useCleanTrimmedSprite(rawHeroAwakenArt);
+  const rawHeroUltimateArt = resolvedHero
+    ? HERO_ULTIMATE_ART[resolvedHero.id] ?? rawHeroAwakenArt
+    : rawHeroAwakenArt;
+  const heroUltimateArt = useCleanTrimmedSprite(rawHeroUltimateArt);
+
+  const selectedSkin: HeroSkinDefinition | null = heroSkins[skinIndex] ?? heroSkins[0] ?? null;
+  const selectedSkinPreview = useCleanTrimmedSprite(selectedSkin?.art ?? rawHeroArt);
+
+  useEffect(() => {
+    setUltFeedback(null);
+    setBrokenUltIcon(false);
+    return () => {
+      if (ultFeedbackTimerRef.current !== null) {
+        window.clearTimeout(ultFeedbackTimerRef.current);
+      }
+    };
+  }, [heroId]);
+
+  const heroUltimateEntry = useMemo(() => {
+    if (!resolvedHero) return null;
+    const entries = getHeroSkillsForModal({
+      id: resolvedHero.id,
+      name: resolvedHero.name,
+      portrait: resolvedHero.portrait,
+      skills: resolvedHero.skills,
+    });
+    return entries.find((e) => e.isUltimate) ?? null;
+  }, [resolvedHero]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (showPassiveModal) return;
+      if (showInfo) {
+        sound.playSFX('click');
+        setShowInfo(false);
+        return;
+      }
+      sound.playSFX('click');
+      onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showPassiveModal, showInfo, onClose]);
+
+  if (!baseHero || !resolvedHero) return null;
+
+  const hero = resolvedHero;
   const stats = hero.stats;
   const stars = Math.min(5, Math.max(1, hero.stars ?? 1));
   const isArlem = hero.id === 'arlem_diaz';
   const level = hero.level ?? 1;
   const maxLevel = 60;
-  const activeSkin = SKINS[skinIndex] ?? SKINS[0];
 
-  const isSkinUnlocked = (id: string) => unlockedSkins.includes(id);
-  const skinHas = (m: { icon: string; name: string }) => getMaterialCount(m.icon, m.name);
-  const canCraftSkin = (skin: (typeof SKINS)[number]) =>
-    !isSkinUnlocked(skin.id) && skin.materials.every((m) => skinHas(m) >= m.count);
+  const skinMatHas = (m: { icon: string; name: string }) => getMaterialCount(m.icon, m.name);
+  const canCraftSkin = (skin: HeroSkinDefinition) =>
+    !isSkinUnlocked(hero.id, skin.id) && skin.materials.every((m) => skinMatHas(m) >= m.count);
 
   const craftSkin = () => {
-    const skin = SKINS[skinIndex];
-    if (!skin || isSkinUnlocked(skin.id)) return;
-    const requirements = skin.materials.map((m) => ({ icon: m.icon, name: m.name, count: m.count }));
+    if (!selectedSkin || isSkinUnlocked(hero.id, selectedSkin.id)) return;
+    const requirements = selectedSkin.materials.map((m) => ({ icon: m.icon, name: m.name, count: m.count }));
     if (!deductMaterials(requirements)) {
       sound.playSFX('hurt');
       return;
     }
-    const next = [...unlockedSkins, skin.id];
-    setUnlockedSkins(next);
-    try {
-      localStorage.setItem(SKIN_STORE_KEY, JSON.stringify(next));
-    } catch {
-      /* sin persistencia: la skin queda desbloqueada en esta sesión */
+    unlockHeroSkin(hero.id, selectedSkin.id);
+    equipHeroSkin(hero.id, selectedSkin.id);
+    sound.playSFX('upgrade');
+  };
+
+  const handleEquipSkin = (skinId: string) => {
+    if (!isSkinUnlocked(hero.id, skinId)) {
+      sound.playSFX('hurt');
+      return;
     }
+    equipHeroSkin(hero.id, skinId);
     sound.playSFX('click');
   };
 
@@ -358,18 +450,114 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
     { label: 'Suerte', value: fmt(luck), icon: `${A}/stat_suerte.webp` },
   ];
 
-  const goTab = (next: HeroTab) => {
-    sound.playSFX('click');
-    setTab(next);
+  const ultimateLevel = Math.min(MAX_ULTIMATE_LEVEL, Math.max(1, hero.ultimateLevel ?? 1));
+  const heroDupes = Math.max(0, hero.dupes ?? 0);
+  const ultGoldCost = ultimateLevel * 25000;
+  const ultCrystalCost = ultimateLevel * 5;
+  const isUltMax = ultimateLevel >= MAX_ULTIMATE_LEVEL;
+  const canUpgradeUltGold = !isUltMax && heroDupes >= 1 && gold >= ultGoldCost;
+  const canUpgradeUltCrystals = !isUltMax && heroDupes >= 1 && astralShards >= ultCrystalCost;
+
+  const stepNavOffset = (delta: -1 | 1) => {
+    setNavOffset((prev) => {
+      const next = Math.min(MAX_NAV_OFFSET, Math.max(0, prev + delta));
+      if (next !== prev) sound.playSFX('click');
+      return next;
+    });
   };
 
-  /* ---- Asignación de pociones de EXP: toque = 1, mantener = uno a uno acelerando ---- */
+  const handleNavPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    navSwipeRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      moved: false,
+    };
+  };
+
+  const handleNavPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const swipe = navSwipeRef.current;
+    if (swipe.pointerId !== e.pointerId) return;
+    const dx = e.clientX - swipe.startX;
+    if (!swipe.moved && Math.abs(dx) > 8) {
+      swipe.moved = true;
+      setIsNavDragging(true);
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if capture not supported
+      }
+    }
+    if (swipe.moved) {
+      const atStart = navOffset === 0 && dx > 0;
+      const atEnd = navOffset === MAX_NAV_OFFSET && dx < 0;
+      const damped = atStart || atEnd ? dx * 0.24 : Math.max(-78, Math.min(78, dx));
+      setNavDragPx(damped);
+    }
+  };
+
+  const finishNavSwipe = (e: React.PointerEvent<HTMLDivElement>) => {
+    const swipe = navSwipeRef.current;
+    if (swipe.pointerId !== e.pointerId) return;
+    const dx = e.clientX - swipe.startX;
+    const didMove = swipe.moved;
+    navSwipeRef.current = { pointerId: null, startX: 0, moved: false };
+    setIsNavDragging(false);
+    setNavDragPx(0);
+
+    if (didMove) {
+      suppressNavClickRef.current = true;
+      window.setTimeout(() => {
+        suppressNavClickRef.current = false;
+      }, 90);
+      if (dx <= -20 && navOffset < MAX_NAV_OFFSET) {
+        stepNavOffset(1);
+      } else if (dx >= 20 && navOffset > 0) {
+        stepNavOffset(-1);
+      }
+    }
+  };
+
+  const handleNavWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    const now = performance.now();
+    if (now - navWheelLockRef.current < 180) return;
+    const axis = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (Math.abs(axis) < 8) return;
+    navWheelLockRef.current = now;
+    if (axis > 0 && navOffset < MAX_NAV_OFFSET) stepNavOffset(1);
+    else if (axis < 0 && navOffset > 0) stepNavOffset(-1);
+  };
+
+  const goTab = (next: HeroTab) => {
+    if (suppressNavClickRef.current) return;
+    sound.playSFX('click');
+    setTab(next);
+    const idx = PAGES.findIndex((p) => p.id === next);
+    if (idx >= 0) {
+      setNavOffset((prev) => {
+        if (idx < prev) return idx;
+        if (idx >= prev + VISIBLE_NAV_TABS) return Math.min(MAX_NAV_OFFSET, idx - VISIBLE_NAV_TABS + 1);
+        return prev;
+      });
+    }
+  };
+
+  const handleUpgradeUltimate = (payment: 'gold' | 'crystals') => {
+    const ok = upgradeHeroUltimate(hero.id, payment);
+    if (!ok) return;
+    const nextLv = Math.min(MAX_ULTIMATE_LEVEL, ultimateLevel + 1);
+    setUltFeedback(`¡Definitiva mejorada a Nv. ${nextLv}/${MAX_ULTIMATE_LEVEL}!`);
+    if (ultFeedbackTimerRef.current !== null) {
+      window.clearTimeout(ultFeedbackTimerRef.current);
+    }
+    ultFeedbackTimerRef.current = window.setTimeout(() => {
+      setUltFeedback(null);
+    }, 2400);
+  };
 
   const xpPotions = inventory.filter((i) => (i.effect?.xpAmount ?? 0) > 0);
   const potionsRef = useRef(xpPotions);
   potionsRef.current = xpPotions;
-
-  /* ---- Materiales del Despertar: mismo set que el panel de Unity ---- */
 
   const awakenKit: string[] =
     AWAKEN_KITS[hero.id] ?? [
@@ -392,7 +580,8 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
   const matAssignedTotal = awakenRequirements.reduce((sum, r) => sum + (matAssigned[r.id] ?? 0), 0);
   const matNeedTotal = awakenRequirements.reduce((sum, r) => sum + r.need, 0);
   const allMaterialsAssigned = awakenRequirements.every((r) => (matAssigned[r.id] ?? 0) >= r.need);
-  const canAwaken = allMaterialsAssigned && gold >= AWAKEN_GOLD;
+  const canAwaken = allMaterialsAssigned && stars < 5 && gold >= AWAKEN_GOLD;
+  const canAwakenWithGems = allMaterialsAssigned && stars < 5 && astralShards >= AWAKEN_GEMS;
 
   const applyAwakening = () => {
     const pending = awakenRequirements.map((r) => ({ id: r.id, count: matAssigned[r.id] ?? 0 }));
@@ -405,35 +594,28 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
     setMatAssigned({});
   };
 
+  const applyAwakeningWithGems = () => {
+    const pending = awakenRequirements.map((r) => ({ id: r.id, count: matAssigned[r.id] ?? 0 }));
+    if (
+      pending.some((p, i) => p.count < awakenRequirements[i].need) ||
+      stars >= 5 ||
+      astralShards < AWAKEN_GEMS
+    ) {
+      sound.playSFX('hurt');
+      return;
+    }
+    if (!awakenHero(hero.id, pending, 0)) return;
+    addAstralShards(-AWAKEN_GEMS);
+    matAssignedRef.current = {};
+    setMatAssigned({});
+  };
+
   const writeAssigned = (next: Record<string, number>) => {
     assignedRef.current = next;
     setAssigned(next);
   };
 
-  /**
-   * Asigna (o retira) UNA poción. Al asignar desde un tier superior, cuando ese
-   * tier se agota sigue con los tiers inferiores, como en 7DS. Al retirar hace
-   * lo mismo hacia abajo (primero el tier pulsado y luego los más baratos).
-   *
-   * En modo `mat` asigna materiales del Despertar, sin cascada y sin pasar de
-   * lo que pide el Despertar ni de lo que hay en el inventario.
-   */
-  const stepAssign = (itemId: string, direction: 1 | -1, mode: 'xp' | 'mat' | 'kit' = 'xp'): boolean => {
-    if (mode === 'kit') {
-      const limit = kitLimitsRef.current;
-      const current = kitAssignedRef.current;
-      if (direction === 1) {
-        if (current >= limit.need || current >= limit.remaining) return false;
-        kitAssignedRef.current = current + 1;
-        setKitAssigned(current + 1);
-        return true;
-      }
-      if (current <= 0) return false;
-      kitAssignedRef.current = current - 1;
-      setKitAssigned(current - 1);
-      return true;
-    }
-
+  const stepAssign = (itemId: string, direction: 1 | -1, mode: 'xp' | 'mat' = 'xp'): boolean => {
     if (mode === 'mat') {
       const requirement = awakenReqRef.current.find((r) => r.id === itemId);
       if (!requirement) return false;
@@ -479,7 +661,7 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
   const pressTick = (press: {
     itemId: string;
     direction: 1 | -1;
-    mode: 'xp' | 'mat' | 'kit';
+    mode: 'xp' | 'mat';
     timer: number | null;
     ticks: number;
     moved: boolean;
@@ -489,7 +671,6 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
     if (!stepAssign(press.itemId, press.direction, press.mode)) return;
     sound.playSFX('click');
     press.ticks += 1;
-    // Cada vez más rápido: 150 ms y bajando hasta 45 ms.
     press.timer = window.setTimeout(() => pressTick(press), Math.max(45, 150 - press.ticks * 9));
   };
 
@@ -497,7 +678,7 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
     e: React.PointerEvent,
     itemId: string,
     direction: 1 | -1,
-    mode: 'xp' | 'mat' | 'kit' = 'xp'
+    mode: 'xp' | 'mat' = 'xp'
   ) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     stopPress();
@@ -515,7 +696,6 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
     press.timer = window.setTimeout(() => pressTick(press), 300);
   };
 
-  /** Cualquier arrastre (scroll) cancela la pulsación: nunca asigna de más. */
   const movePress = (e: React.PointerEvent) => {
     const press = pressRef.current;
     if (!press) return;
@@ -535,7 +715,6 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
     }
   };
 
-  // Soltar fuera de la casilla o cancelar el gesto nunca asigna.
   useEffect(() => {
     const cancel = () => stopPress();
     window.addEventListener('pointerup', cancel);
@@ -548,8 +727,8 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
     };
   }, []);
 
-  /** Coste en oro de la EXP asignada (mismo criterio que la pantalla de Unity). */
   const goldCostForXp = (xp: number) => Math.round(xp / 5);
+  const gemCostForXp = (xp: number) => (xp > 0 ? Math.max(1, Math.ceil(goldCostForXp(xp) / 200)) : 0);
 
   const applyAssignedPotions = () => {
     const pending = Object.entries(assigned).filter(([, qty]) => qty > 0);
@@ -574,133 +753,214 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
     writeAssigned({});
   };
 
-  const page = PAGES.find((p) => p.id === tab)!;
+  const applyAssignedPotionsWithGems = () => {
+    const pending = Object.entries(assigned).filter(([, qty]) => qty > 0);
+    if (pending.length === 0) {
+      sound.playSFX('click');
+      return;
+    }
+    const totalXp = pending.reduce((sum, [itemId, qty]) => {
+      const potion = inventory.find((i) => i.id === itemId);
+      return sum + (potion?.effect?.xpAmount ?? 0) * qty;
+    }, 0);
+    const gemCost = gemCostForXp(totalXp);
+    if (astralShards < gemCost) {
+      sound.playSFX('hurt');
+      return;
+    }
+    addAstralShards(-gemCost);
+    stopPress();
+    pending.forEach(([itemId, qty]) => {
+      for (let i = 0; i < qty; i += 1) useInventoryItem(itemId, hero.id);
+    });
+    writeAssigned({});
+  };
 
-  // Arte real del héroe; si el personaje no tiene sprite propio se usa su retrato.
-  const heroArt = HERO_ART[hero.id] ?? hero.portrait ?? hero.backgroundArt ?? `${A}/arte_cruzado2.webp`;
+  const passive = getHeroPassive(hero);
+  const passiveIconSrc = isArlem
+    ? `${A}/pasiva_arlem.webp`
+    : hero.id === 'mongraal'
+    ? MONGRAAL_PORTRAIT_URL
+    : `/assets/portraits/${hero.id}_icono.webp`;
 
-  /* ======================= Secciones ======================= */
-
+  /* ======================= 1. DESCRIPCIÓN (distribución exacta original) ======================= */
   const renderDescripcion = () => (
-    <>
-      {/* PERSONAJE */}
-      <div className="absolute left-[7%] top-[18%] w-[86%] h-[32.6%]">
-        <img
-          src={RARITY_BADGE[hero.rarity] ?? RARITY_BADGE.SR}
-          alt={hero.rarity}
-          className="absolute left-[1.5%] top-[2%] w-[23%] object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.35)]"
-        />
-        <div className="absolute left-[27%] top-[4%] z-[1] w-[46%] leading-tight">
-          <p className="font-serif text-[11px] font-black text-[#a85a1c]">[Caldo de Dragón]</p>
-          <p className="font-serif text-[19px] font-black leading-none text-[#8a3b0e] drop-shadow-[0_1px_0_rgba(255,242,210,0.9)]">
-            {hero.name}
-          </p>
+    <div className="h-full flex flex-col justify-between px-3 py-2.5 gap-1.5">
+      <BookRibbon title="Personaje" />
+
+      {/* PERSONAJE: contenedor horizontal unificado con datos a la izquierda y sprite integrado a la derecha */}
+      <div className="relative h-[216px] shrink-0">
+        {/* Fondo y borde del contenedor horizontal */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-[10px] bottom-0 z-0 rounded-[10px] border-2 border-[#8A4A10] bg-[linear-gradient(180deg,#F2CA85_0%,#E6AD57_58%,#D78E34_100%)] p-[3px] shadow-[inset_0_1px_0_rgba(255,244,216,0.6),0_2px_0_#5C2C0C]"
+        >
+          <div className="h-full w-full rounded-[6px] border border-[#B86F22]/45" />
         </div>
 
-        <div className="absolute left-[3%] top-[33%] w-[52%]">
-          <p className="font-serif text-[15px] font-black leading-tight text-[#40200a]">Despertar:</p>
-          <div className="mt-[2px] flex items-center gap-[2px]">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <img
-                key={i}
-                src={`${A}/estrella_mejora.webp`}
-                alt=""
-                className={`w-[22px] h-[22px] object-contain ${i < stars ? '' : 'opacity-25 grayscale'}`}
-              />
-            ))}
-          </div>
-        </div>
+        {/* Botón de información en la esquina superior derecha de la ficha */}
+        <button
+          type="button"
+          onClick={() => {
+            sound.playSFX('click');
+            setShowInfo(true);
+          }}
+          title="Ver ficha completa"
+          aria-label="Ver ficha completa"
+          className="absolute right-[8px] top-[16px] z-30 w-4 h-4 rounded border border-[#2A1407] mat-wood-dark flex items-center justify-center text-[#f5d08a] cursor-pointer hover:brightness-110 active:scale-95 transition-transform"
+        >
+          <Info className="w-2.5 h-2.5" />
+        </button>
 
-        <div className="absolute left-[3%] top-[54%] w-[46%]">
-          <p className="font-serif text-[15px] font-black leading-tight text-[#40200a]">Atributo:</p>
-          <div className="mt-[2px] flex items-center gap-[5px]">
+        {/* Columna izquierda: rareza, nombre, despertar, atributo y raza */}
+        <div className="relative z-20 flex h-full w-[56%] flex-col justify-center gap-2 pb-1.5 pl-2.5 pr-1 pt-[15px]">
+          <div className="flex items-start gap-1.5">
             <img
-              src={ATTRIBUTE_ORB[hero.attribute] ?? ATTRIBUTE_ORB.Natural}
-              alt=""
-              className="w-[26px] h-[26px] object-contain"
+              src={RARITY_BADGE[hero.rarity] ?? RARITY_BADGE.SR}
+              alt={hero.rarity}
+              className="w-[46px] h-auto object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.35)] shrink-0"
             />
-            <span className="text-[15px] font-black leading-tight text-[#3b1c06]">{hero.attribute}</span>
+            <div className="leading-tight pt-0.5">
+              <p className="font-serif text-[10px] font-black text-[#7c3810] drop-shadow-[0_1px_0_rgba(255,240,205,0.6)] whitespace-nowrap">
+                [{hero.alliance ?? 'Caldo de Dragón'}]
+              </p>
+              <p className="font-serif text-[18px] font-black leading-none text-[#5f2405] drop-shadow-[0_1px_0_rgba(255,242,210,0.85)] whitespace-nowrap">
+                {hero.name}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-1.5 pl-0.5">
+            <div>
+              <p className="font-serif text-[13.5px] font-black leading-tight text-[#3b1904]">Despertar:</p>
+              <div className="mt-[2px] flex items-center gap-[2px]">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <img
+                    key={i}
+                    src={`${A}/estrella_mejora.webp`}
+                    alt=""
+                    className={`w-[20px] h-[20px] object-contain ${i < stars ? '' : 'opacity-25 grayscale'}`}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="font-serif text-[13.5px] font-black leading-tight text-[#3b1904]">Atributo:</p>
+              <div className="mt-[2px] flex items-center gap-[5px]">
+                <img
+                  src={ATTRIBUTE_ORB[hero.attribute] ?? ATTRIBUTE_ORB.Natural}
+                  alt=""
+                  className="w-[23px] h-[23px] object-contain"
+                />
+                <span className="text-[14px] font-black leading-tight text-[#2b1103]">{hero.attribute}</span>
+              </div>
+            </div>
+
+            <div>
+              <p className="font-serif text-[13.5px] font-black leading-tight text-[#3b1904]">Raza:</p>
+              <div className="mt-[2px] flex items-center gap-[5px]">
+                <img
+                  src={(HERO_RACE[hero.id] ?? DEFAULT_RACE).icon}
+                  alt=""
+                  className="w-[23px] h-[23px] object-contain"
+                />
+                <span className="text-[14px] font-black leading-tight text-[#2b1103]">{passive.race}</span>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div className="absolute left-[3%] top-[76%] w-[52%]">
-          <p className="font-serif text-[15px] font-black leading-tight text-[#40200a]">Raza:</p>
-          <div className="mt-[2px] flex items-center gap-[5px]">
-            <img
-              src={(HERO_RACE[hero.id] ?? DEFAULT_RACE).icon}
-              alt=""
-              className="w-[26px] h-[26px] object-contain"
-            />
-            <span className="text-[15px] font-black leading-tight text-[#3b1c06]">{(HERO_RACE[hero.id] ?? DEFAULT_RACE).label}</span>
-          </div>
-        </div>
-
-        {/* Retrato: enmascarado al hueco del panel para que el sprite no se salga del marco */}
-        <div className="pointer-events-none absolute right-0 top-0 h-full w-[53%] overflow-hidden">
+        {/* Derecha: sprite encajado en el contenedor horizontal, al ras del borde inferior y con la cabeza saliendo arriba */}
+        <div className="pointer-events-none absolute right-[2px] top-[-4px] bottom-[2px] w-[46%] z-10 overflow-hidden rounded-br-[8px] pt-[4px]">
           <img
             src={heroArt}
             alt={hero.name}
-            className={`absolute inset-0 h-full w-full object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.28)] ${
-              isArlem
-                ? // Doble de tamaño y enmascarado por el cuadro: solo se ve de rodillas hacia arriba.
-                  'origin-top scale-[1.45] object-top'
-                : 'origin-bottom object-bottom'
-            }`}
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover object-top drop-shadow-[0_2px_5px_rgba(42,16,4,0.3)] animate-hero-idle-stand"
           />
         </div>
+
+        {/* Borde inferior en primer plano para cerrar limpiamente el recorte del sprite */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[10px] z-20 rounded-b-[10px] border-x-2 border-b-2 border-[#8A4A10]"
+        />
       </div>
 
       {/* ESTADÍSTICAS */}
-      <div className="absolute left-[7%] top-[54.6%] w-[86%] h-[11%] grid grid-cols-5 gap-[3px]">
+      <BookRibbon title="Estadísticas" />
+      <div className="grid grid-cols-5 gap-1.5 shrink-0">
         {statCards.map((s) => (
           <StatTile key={s.label} {...s} />
         ))}
       </div>
 
       {/* HABILIDAD PASIVA */}
-      <img
-        src={isArlem ? `${A}/pasiva_arlem.webp` : `/assets/portraits/${hero.id}_icono.webp`}
-        alt="Habilidad pasiva"
-        className="absolute left-[12%] top-[69.4%] w-[13%] object-contain drop-shadow"
-      />
-      <div className="absolute left-[28%] top-[69.6%] w-[56%]">
-        <p className="text-[10.5px] font-bold leading-[1.15] text-[#40200a]">
-          Aumenta un 15% la defensa de todos los aliados de Atributo{' '}
-          <span className="text-[#1a91c9]">{hero.attribute}</span>
-        </p>
-      </div>
-
-      {/* RANGO */}
-      <img
-        src={RARITY_BADGE[hero.rarity] ?? RARITY_BADGE.SR}
-        alt={hero.rarity}
-        className="absolute left-[8%] top-[79.8%] w-[18%] object-contain"
-      />
-      <div className="absolute left-[29%] top-[80.6%] w-[38%] leading-tight">
-        <p className="text-[10px] font-black text-[#5b3a1c]">
-          {hero.rarity === 'SSR' ? 'Súper Raro' : hero.rarity === 'SR' ? 'Super Raro' : 'Raro'}
-        </p>
-        <p className="text-[10.5px] font-black text-[#3b1c06]">Máximo Nivel:{maxLevel}</p>
-      </div>
+      <BookRibbon title="Habilidad pasiva" />
       <button
         type="button"
-        onClick={() => sound.playSFX('click')}
-        className="absolute right-[7%] top-[79.9%] w-[26%] h-[6%] rounded-[5px] border border-[#8a4a10] bg-gradient-to-b from-[#f0a03a] to-[#d97a12] text-[10.5px] font-black uppercase tracking-wide text-[#3a1a00] shadow-[inset_0_1px_0_rgba(255,225,160,0.7)] cursor-pointer active:scale-95 transition-transform"
+        onClick={() => {
+          sound.playSFX('click');
+          setShowPassiveModal(true);
+        }}
+        aria-label={`Ver habilidad exclusiva de ${hero.name}`}
+        className="group w-full flex items-center gap-2.5 text-left cursor-pointer rounded-[8px] border border-[#8A5A2B]/60 mat-parchment-inset px-2.5 py-2 hover:brightness-[1.03] active:scale-[0.99] transition-all shrink-0"
       >
-        Mejorar
+        <div className="w-[46px] h-[46px] rounded-[7px] border-2 border-[#2A1407] mat-iron p-1 flex items-center justify-center shrink-0">
+          <img
+            src={passiveIconSrc}
+            alt="Habilidad pasiva"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-contain rounded-[3px] group-hover:scale-105 transition-transform"
+          />
+        </div>
+        <p className="text-[9.5px] font-bold leading-[1.2] text-[#40200a] line-clamp-3 flex-1">
+          <span className="text-[#8a1c0b] font-black">{passive.name}:</span> {passive.shortSummary}
+        </p>
       </button>
 
+      {/* RANGO */}
+      <div className="flex items-center justify-between gap-2 px-1 shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <img
+            src={RARITY_BADGE[hero.rarity] ?? RARITY_BADGE.SR}
+            alt={hero.rarity}
+            className="w-[46px] h-auto object-contain shrink-0"
+          />
+          <div className="leading-tight min-w-0">
+            <p className="text-[10px] font-black text-[#5b3a1c]">
+              {hero.rarity === 'UR'
+                ? 'Ultra Raro'
+                : hero.rarity === 'SSR'
+                  ? 'Súper Raro'
+                  : hero.rarity === 'SR'
+                    ? 'Super Raro'
+                    : 'Raro'}
+            </p>
+            <p className="text-[10.5px] font-black text-[#3b1c06]">Máximo Nivel:{maxLevel}</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => goTab('nivel')}
+          className="mat-brass px-4 py-2 rounded-[6px] border-2 border-[#2A1407] text-[10.5px] font-black uppercase tracking-wide text-[#2B1204] shadow-[inset_0_2px_0_rgba(255,250,220,0.45),0_3px_0_#160702] cursor-pointer active:translate-y-0.5 transition-transform shrink-0"
+        >
+          Mejorar
+        </button>
+      </div>
+
       {/* INFORMACIÓN */}
-      <p className="absolute left-[7%] top-[91.2%] w-[86%] text-[9.5px] font-semibold leading-[1.2] text-[#40200a]">
+      <BookRibbon title="Información" />
+      <p className="text-[9.5px] font-semibold leading-[1.25] text-[#40200a] px-0.5 pb-0.5 shrink-0">
         {hero.bio}
       </p>
-    </>
+    </div>
   );
 
+  /* ======================= 2. EQUIPO (distribución exacta original) ======================= */
   const renderEquipo = () => {
-    // Compatibilidad: antes los anillos se guardaban en el hueco de abalorios.
     const legacyRing = hero.equipped?.accessory?.type === 'ring' ? hero.equipped.accessory : undefined;
-
     const slotDefs = [
       { key: 'helmet' as const, label: 'Casco', item: hero.equipped?.helmet, side: 'left' as const },
       { key: 'armor' as const, label: 'Armadura', item: hero.equipped?.armor, side: 'left' as const },
@@ -714,7 +974,6 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
       },
     ];
 
-    // Los objetos que lleva otro héroe no se ofrecen aquí.
     const equippedElsewhere = new Set<string>();
     heroes.forEach((h) => {
       if (h.id === hero.id) return;
@@ -728,12 +987,10 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
         .filter((id): id is string => Boolean(id))
     );
 
-    // Todo el inventario de equipo: piezas equipables + objetos forjados/comprados de la estantería.
     const ownedGear = getOwnedEquipment();
-    const available = ownedGear.filter(
+    const visible = ownedGear.filter(
       (it) => !equippedElsewhere.has(it.id) && !equippedHere.has(it.id) && equipCategoryOf(it.type) === equipTab
     );
-    const visible = available;
 
     const bonus = { hp: 0, attack: 0, defense: 0, speed: 0, critRate: 0 };
     Object.values(hero.equipped ?? {}).forEach((it) => {
@@ -753,167 +1010,171 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
       { label: 'Suerte', value: fmt(Math.round(bonus.critRate * 1000) / 10), icon: `${A}/stat_suerte.webp` },
     ];
 
-    const tabs = EQUIP_CATEGORIES;
     const categoryCount = (id: EquipmentCategory) =>
       ownedGear.filter(
         (it) => !equippedElsewhere.has(it.id) && !equippedHere.has(it.id) && equipCategoryOf(it.type) === id
       ).length;
 
+    const leftSlots = slotDefs.filter((s) => s.side === 'left');
+    const rightSlots = slotDefs.filter((s) => s.side === 'right');
+
+    const renderSlotBtn = (slot: (typeof slotDefs)[number]) => {
+      const item = slot.item;
+      return (
+        <button
+          key={slot.key}
+          type="button"
+          title={
+            item
+              ? `${slot.label}: ${item.name} (Nv ${item.level}) · toca para quitar`
+              : `${slot.label} vacío`
+          }
+          onClick={() => {
+            if (item) unequipHeroItem(hero.id, slot.key);
+            else sound.playSFX('click');
+          }}
+          className={`relative w-[52px] h-[52px] flex items-center justify-center overflow-hidden rounded-[7px] transition-transform ${
+            item
+              ? 'border-2 border-[#E5A93B] mat-wood-dark shadow-[0_2px_0_#160702] cursor-pointer active:scale-95'
+              : 'border border-[#8A5A2B]/60 mat-parchment-inset shadow-[inset_0_2px_5px_rgba(64,32,8,0.22)] cursor-default'
+          }`}
+        >
+          {item ? (
+            <>
+              <img src={item.icon} alt={item.name} className="h-[70%] w-[70%] object-contain" />
+              <span className="absolute left-0.5 top-0.5 rounded-[2px] bg-[#160a04]/90 px-[3px] text-[7px] font-black text-[#f6c46a]">
+                Nv {item.level}
+              </span>
+            </>
+          ) : null}
+        </button>
+      );
+    };
+
     return (
-      <>
-        {/* Arte del héroe: recortado al hueco del panel para que no se salga del marco */}
-        <div className="pointer-events-none absolute left-[25%] top-[19.6%] h-[32%] w-[50%] overflow-hidden">
-          <img
-            src={heroArt}
-            alt={hero.name}
-            className="absolute bottom-0 left-0 h-full w-full object-contain object-bottom drop-shadow-[0_4px_8px_rgba(0,0,0,0.28)]"
-          />
+      <div className="h-full flex flex-col justify-between px-3 py-2.5 gap-1.5">
+        <BookRibbon title="Equipamiento" />
+
+        {/* Héroe en el centro flanqueado por 3 ranuras a la izquierda y 2 a la derecha */}
+        <div className="relative h-[196px] shrink-0 flex items-center justify-between px-1">
+          <div className="flex flex-col gap-2 z-10">{leftSlots.map(renderSlotBtn)}</div>
+
+          <div className="pointer-events-none relative flex-1 h-full overflow-hidden flex items-center justify-center pt-1.5">
+            <div className="absolute inset-x-10 bottom-1 h-2.5 rounded-full bg-[#3A1906]/25 blur-[2px] animate-hero-shadow-idle" />
+            <img
+              src={heroEquipArt}
+              alt={hero.name}
+              referrerPolicy="no-referrer"
+              className="h-full w-full object-contain object-bottom drop-shadow-[0_4px_8px_rgba(0,0,0,0.28)] animate-hero-idle-equip"
+            />
+          </div>
+
+          <div className="flex flex-col justify-center gap-3 z-10">{rightSlots.map(renderSlotBtn)}</div>
         </div>
 
-        {/* Ranuras reales del héroe: casco, armadura y arma a la izquierda; anillo y abalorio a la derecha */}
-        {slotDefs.map((slot) => {
-          const item = slot.item;
-          const indexInSide = slotDefs.filter((s) => s.side === slot.side).findIndex((s) => s.key === slot.key);
-          return (
-            <button
-              key={slot.key}
-              type="button"
-              title={
-                item
-                  ? `${slot.label}: ${item.name} (Nv ${item.level}) · toca para quitar`
-                  : `${slot.label} vacío`
-              }
-              onClick={() => {
-                if (item) unequipHeroItem(hero.id, slot.key);
-                else sound.playSFX('click');
-              }}
-              className={`absolute flex items-center justify-center overflow-hidden rounded-[6px] border transition-transform active:scale-95 ${
-                item
-                  ? 'border-[#e6a13a] bg-[#1d0e07] shadow-[0_0_8px_rgba(255,190,90,0.35)] cursor-pointer'
-                  : 'border-[#6b3a14] bg-[#23100a] shadow-[inset_0_2px_6px_rgba(0,0,0,0.7)] cursor-default'
-              }`}
-              style={{
-                ...(slot.side === 'left' ? { left: '4.6%' } : { right: '4.6%' }),
-                top: `${21 + indexInSide * 11}%`,
-                width: '10.5%',
-                height: '9.6%',
-              }}
-            >
-              {item ? (
-                <>
-                  <img src={item.icon} alt={item.name} className="h-[70%] w-[70%] object-contain" />
-                  <span className="absolute left-0 top-0 bg-[#160a04]/85 px-[2px] text-[6px] font-black text-[#f6c46a]">
-                    Nv {item.level}
-                  </span>
-                </>
-              ) : (
-                <Lock className="h-2.5 w-2.5 text-[#c8862f]/40" />
-              )}
-            </button>
-          );
-        })}
-
-        {/* BONIFICACIONES TOTALES (suma de lo equipado) */}
-        <div className="absolute left-[7.7%] top-[57.4%] w-[84.3%] h-[6.8%] grid grid-cols-5 gap-[4px]">
+        {/* BONIFICACIONES TOTALES */}
+        <BookRibbon title="Bonificaciones totales" />
+        <div className="grid grid-cols-5 gap-1.5 shrink-0">
           {bonusTiles.map((s) => (
             <StatTile key={s.label} icon={s.icon} value={s.value} label={s.label} />
           ))}
         </div>
 
-        {/* INVENTARIO DE EQUIPO: categorías */}
-        <div className="absolute left-[7.7%] top-[69.7%] w-[84.3%] h-[2.8%] grid grid-cols-5 gap-[3px]">
-          {tabs.map(({ id, label, Icon }) => {
-            const active = equipTab === id;
-            const count = categoryCount(id);
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => {
-                  sound.playSFX('click');
-                  setEquipTab(id);
-                }}
-                title={label}
-                className={`flex items-center justify-center gap-1 rounded-[5px] border cursor-pointer transition-colors ${
-                  active
-                    ? 'border-[#e6a13a] bg-[#3a1b09] text-[#f6c46a]'
-                    : 'border-[#6b3a14] bg-[#24110a] text-[#c8862f]/70 hover:text-[#e8bd7e]'
-                }`}
-              >
-                <Icon className="w-2.5 h-2.5 shrink-0" />
-                <span className="text-[5.5px] font-black uppercase tracking-[0.04em]">{label}</span>
-                {count > 0 && (
-                  <span className="rounded-[2px] bg-[#160a04]/80 px-[2px] text-[5.5px] font-black leading-none text-[#f6c46a]">
-                    {count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* INVENTARIO: objetos reales disponibles para este héroe */}
-        <div className="absolute left-[7.7%] top-[73.4%] w-[84.3%] h-[16.5%] grid grid-cols-5 grid-rows-2 gap-[4px]">
-          {Array.from({ length: 10 }).map((_, i) => {
-            const item = visible[i];
-            if (!item) {
+        {/* INVENTARIO DE EQUIPO */}
+        <BookRibbon title="Inventario de equipo" />
+        <div className="space-y-1.5 shrink-0">
+          <div className="grid grid-cols-5 gap-1">
+            {EQUIP_CATEGORIES.map(({ id, label, Icon }) => {
+              const active = equipTab === id;
+              const count = categoryCount(id);
               return (
-                <div
-                  key={`eq-empty-${i}`}
-                  className="rounded-[5px] border border-[#6b3a14]/50 bg-[#1a0d07]/40 shadow-[inset_0_2px_5px_rgba(0,0,0,0.5)]"
-                />
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    sound.playSFX('click');
+                    setEquipTab(id);
+                  }}
+                  title={label}
+                  className={`flex items-center justify-center gap-0.5 rounded-[5px] border-2 py-1.5 cursor-pointer transition-colors ${
+                    active
+                      ? 'border-[#2A1407] mat-brass text-[#240F04] shadow-[0_2px_0_#160702]'
+                      : 'border-[#5A3214] mat-wood-dark text-[#e8bd7e] hover:brightness-110'
+                  }`}
+                >
+                  <Icon className="w-2.5 h-2.5 shrink-0" />
+                  <span className="text-[6.5px] font-black uppercase tracking-tight truncate">{label.slice(0, 5)}</span>
+                  {count > 0 && (
+                    <span className="rounded-[2px] bg-[#160a04]/80 px-[2px] text-[6px] font-black leading-none text-[#f6c46a]">
+                      {count}
+                    </span>
+                  )}
+                </button>
               );
-            }
-            const rarityColor = rarityDotColor(item.rarity);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => equipHeroItem(hero.id, item.id)}
-                title={`${item.name} · Nv ${item.level} · ${item.description}`}
-                className="relative flex items-center justify-center overflow-hidden rounded-[5px] border border-[#6b3a14] bg-[#24110a] cursor-pointer transition-transform active:scale-95 hover:border-[#e6a13a]"
-              >
-                <img src={item.icon} alt={item.name} className="h-[72%] w-[72%] object-contain" />
-                <span className="absolute left-0 top-0 bg-[#160a04]/85 px-[2px] text-[6px] font-black text-[#f6c46a]">
-                  Nv {item.level}
-                </span>
-                <span className="absolute bottom-0 right-0 h-1.5 w-1.5 rounded-full" style={{ backgroundColor: rarityColor }} />
-              </button>
-            );
-          })}
+            })}
+          </div>
+
+          <div className="grid grid-cols-5 gap-2 max-h-[126px] overflow-y-auto no-scrollbar pr-0.5">
+            {Array.from({ length: Math.max(10, Math.ceil(visible.length / 5) * 5) }).map((_, i) => {
+              const item = visible[i];
+              if (!item) {
+                return (
+                  <div
+                    key={`eq-empty-${i}`}
+                    className="aspect-square w-full rounded-[6px] border border-[#8A5A2B]/50 mat-parchment-inset shadow-[inset_0_2px_4px_rgba(64,32,8,0.2)]"
+                  />
+                );
+              }
+              const rarityColor = rarityDotColor(item.rarity);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => equipHeroItem(hero.id, item.id)}
+                  title={`${item.name} · Nv ${item.level} · ${item.description}`}
+                  className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-[6px] border-2 border-[#2A1407] mat-wood-dark cursor-pointer transition-transform active:scale-95 hover:border-[#E5A93B]"
+                >
+                  <img src={item.icon} alt={item.name} className="h-[70%] w-[70%] object-contain" />
+                  <span className="absolute left-0.5 top-0.5 rounded-[2px] bg-[#160a04]/90 px-[3px] text-[6.5px] font-black text-[#f6c46a]">
+                    Nv {item.level}
+                  </span>
+                  <span
+                    className="absolute bottom-1 right-1 h-2 w-2 rounded-full border border-black/50"
+                    style={{ backgroundColor: rarityColor }}
+                  />
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {visible.length === 0 && (
-          <p className="pointer-events-none absolute left-[7.7%] top-[73.4%] z-10 flex h-[16.5%] w-[84.3%] items-center justify-center text-[7px] font-black uppercase tracking-[0.08em] text-[#f0c68a]/70 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
-            Sin {tabs.find((t) => t.id === equipTab)?.label.toLowerCase()} en el inventario
-          </p>
-        )}
-
-        {/* Botones */}
-        <button
-          type="button"
-          onClick={() => {
-            sound.playSFX('click');
-            setUpgradeItemId(hero.equipped?.weapon?.id ?? getOwnedEquipment()[0]?.id ?? null);
-            kitAssignedRef.current = 0;
-            setKitAssigned(0);
-            setUpgradeOpen(true);
-          }}
-          className="absolute left-[17%] top-[91.2%] w-[30%] h-[3.6%] rounded-[5px] border border-[#274b74] bg-gradient-to-b from-[#2f4f78] to-[#1b3252] text-[7.5px] font-black uppercase tracking-wide text-[#cfe3ff] flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-transform"
-        >
-          <Sword className="w-2.5 h-2.5" /> Mejorar equipo
-        </button>
-        <button
-          type="button"
-          onClick={() => sound.playSFX('click')}
-          className="absolute right-[17%] top-[91.2%] w-[30%] h-[3.6%] rounded-[5px] border border-[#1f4a2a] bg-gradient-to-b from-[#2f7546] to-[#1c4a2b] text-[7.5px] font-black uppercase tracking-wide text-[#d7f7dd] flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-transform"
-        >
-          <Gem className="w-2.5 h-2.5" /> Vender equipo
-        </button>
-      </>
+        {/* Botones inferiores */}
+        <div className="flex items-center justify-center gap-3 shrink-0 pt-0.5">
+          <button
+            type="button"
+            onClick={() => {
+              sound.playSFX('click');
+              const target = hero.equipped?.weapon ?? getOwnedEquipment()[0] ?? null;
+              onClose();
+              openForgeEquipmentUpgrade(target);
+            }}
+            className="mat-iron w-[144px] py-2 rounded-[6px] border-2 border-[#161416] text-[9px] font-black uppercase tracking-wide text-[#F4E1C1] shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_0_#160702] flex items-center justify-center gap-1 cursor-pointer active:translate-y-0.5 transition-transform"
+          >
+            <Sword className="w-3 h-3" /> Mejorar equipo
+          </button>
+          <button
+            type="button"
+            onClick={() => sound.playSFX('click')}
+            className="mat-emerald w-[144px] py-2 rounded-[6px] border-2 border-[#103824] text-[9px] font-black uppercase tracking-wide text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_0_#0A2416] flex items-center justify-center gap-1 cursor-pointer active:translate-y-0.5 transition-transform"
+          >
+            <Gem className="w-3 h-3" /> Vender equipo
+          </button>
+        </div>
+      </div>
     );
   };
 
+  /* ======================= 3. NIVEL (distribución exacta original + efectos de texto) ======================= */
   const renderNivel = () => {
     const potions = inventory.filter((i) => (i.effect?.xpAmount ?? 0) > 0);
     const assignedXp = potions.reduce((sum, p) => sum + (assigned[p.id] ?? 0) * (p.effect?.xpAmount ?? 0), 0);
@@ -929,298 +1190,370 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
     const fillPct = Math.min(100, Math.round((projXp / Math.max(1, projReq)) * 100));
     const pendingLevels = projLevel - level;
 
-    return (
-    <>
-      {/* Nombre + gremio */}
-      <div className="absolute left-[30%] top-[16.6%] w-[46%]">
-        <p className="font-serif text-[7px] font-black uppercase leading-none tracking-[0.18em] text-[#8a4a1a]/85">
-          [Caldo de Dragón]
-        </p>
-        <p className="mt-[2px] font-serif text-[17px] font-black leading-[1.05] text-[#6d3308] drop-shadow-[0_1px_0_rgba(255,238,205,0.9)]">
-          {hero.name}
-        </p>
-        <div className="mt-[3px] h-[2px] w-[64%] rounded-full bg-gradient-to-r from-[#b5641a] via-[#e0a44a]/45 to-transparent" />
-      </div>
+    const statRows = [
+      { key: 'Vida', icon: `${A}/stat_vida.webp`, value: hp },
+      { key: 'Ataque', icon: `${A}/stat_ataque.webp`, value: atk },
+      { key: 'Defensa', icon: `${A}/stat_defensa.webp`, value: def },
+      { key: 'Energía', icon: `${A}/stat_energia.webp`, value: energy },
+      { key: 'Suerte', icon: `${A}/stat_suerte.webp`, value: luck },
+    ];
 
-      {/* Nivel + barra de EXP */}
-      <div className="absolute left-[5%] top-[23%] w-[44%]">
-        <div className="flex items-end gap-[4px]">
-          <span className="rounded-[4px] border border-[#8a4a10]/80 bg-gradient-to-b from-[#3a1c0a] to-[#251006] px-[6px] py-[2px] text-[10.5px] font-black uppercase leading-none tracking-[0.1em] text-[#ffd98a] shadow-[0_1px_2px_rgba(0,0,0,0.4)]">
-            Lv.
-          </span>
-          <span className="font-serif text-[20px] font-black leading-none tabular-nums text-[#552006]">{level}</span>
-          {pendingLevels > 0 && (
-            <>
-              <span className="text-[13px] font-black leading-none text-[#0d6f96]">→</span>
-              <span className="font-serif text-[20px] font-black leading-none tabular-nums text-[#0d6f96]">
-                {projLevel}
-              </span>
-            </>
+    return (
+      <div className="h-full flex flex-col justify-between px-3 py-2.5 gap-2">
+        {/* Nombre + gremio (mismo estilo y sombras del original) */}
+        <div className="text-center shrink-0">
+          <p className="font-serif text-[8px] font-black uppercase leading-none tracking-[0.18em] text-[#8a4a1a]/85">
+            [{hero.alliance ?? 'Caldo de Dragón'}]
+          </p>
+          <p className="mt-[3px] font-serif text-[18px] font-black leading-[1.05] text-[#6d3308] drop-shadow-[0_1px_0_rgba(255,238,205,0.9)]">
+            {hero.name}
+          </p>
+          <div className="mx-auto mt-[4px] h-[2px] w-[48%] rounded-full bg-[#B5641A]" />
+        </div>
+
+        {/* Mitad superior: marco horizontal estilo Descripción con Lv, EXP y 5 stats a la izquierda | Hero Art integrado a la derecha */}
+        <div className="relative h-[244px] shrink-0">
+          {/* Fondo y borde del contenedor horizontal */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-[10px] bottom-0 z-0 rounded-[10px] border-2 border-[#8A4A10] bg-[linear-gradient(180deg,#F2CA85_0%,#E6AD57_58%,#D78E34_100%)] p-[3px] shadow-[inset_0_1px_0_rgba(255,244,216,0.6),0_2px_0_#5C2C0C]"
+          >
+            <div className="h-full w-full rounded-[6px] border border-[#B86F22]/45" />
+          </div>
+
+          <div className="relative z-20 flex h-full w-[56%] flex-col justify-center gap-3.5 pb-2 pl-2.5 pr-1 pt-[14px]">
+            <div>
+              <div className="flex items-end gap-[4px]">
+                <span className="mat-wood-dark rounded-[4px] border border-[#8A4A10] px-[6px] py-[2px] text-[10.5px] font-black uppercase leading-none tracking-[0.1em] text-[#FFD98A] shadow-[0_2px_0_#160702]">
+                  Lv.
+                </span>
+                <span className="font-serif text-[20px] font-black leading-none tabular-nums text-[#552006]">
+                  {level}
+                </span>
+                {pendingLevels > 0 && (
+                  <>
+                    <span className="text-[13px] font-black leading-none text-[#0d6f96]">→</span>
+                    <span className="font-serif text-[20px] font-black leading-none tabular-nums text-[#0d6f96]">
+                      {projLevel}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              <div className="relative mt-[6px] h-[17px] overflow-hidden rounded-[4px] border-2 border-[#2C1004] bg-[#3A1206]">
+                <div
+                  className="absolute inset-y-[1.5px] left-[1.5px] rounded-[2px] bg-[#E5A93B] border-b-2 border-[#A66510] transition-all duration-300"
+                  style={{ width: `calc(${Math.max(2, fillPct)}% - 3px)` }}
+                />
+                <div className="pointer-events-none absolute inset-x-[2px] top-[1.5px] h-[2px] rounded-full bg-white/30" />
+                <span className="pointer-events-none absolute inset-y-0 right-[5px] flex items-center text-[9px] font-black leading-none tabular-nums text-[#ffe9c6]">
+                  {fmt(projXp)} / {fmt(projReq)}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-[7px]">
+              {statRows.map((row) => (
+                <div key={row.key} className="flex items-center gap-[7px]">
+                  <span className="flex h-[21px] w-[21px] shrink-0 items-center justify-center rounded-[4px] border border-[#7A3B0C] bg-[#240F05] shadow-[inset_0_1px_2px_rgba(0,0,0,0.75)]">
+                    <img src={row.icon} alt="" className="h-[13.5px] w-[13.5px] object-contain" />
+                  </span>
+                  <span className="w-[52px] shrink-0 font-sans text-[10px] font-black uppercase leading-none tracking-[0.04em] text-[#4C1E05] [text-shadow:0_1px_0_rgba(255,242,205,0.65)]">
+                    {row.key}
+                  </span>
+                  <span className="ml-[4px] font-sans text-[15.5px] font-black leading-none tracking-[-0.02em] tabular-nums text-[#046E9E] [-webkit-text-stroke:0.35px_rgba(2,44,68,0.5)] [text-shadow:0_1px_0_rgba(255,244,214,0.85)]">
+                    {fmt(row.value)}
+                  </span>
+                  <span className="ml-[3px] font-sans text-[10.5px] font-extrabold leading-none tabular-nums text-[#1A738F]/78 [text-shadow:0_1px_0_rgba(255,244,214,0.6)]">
+                    /{fmt(row.value)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="pointer-events-none absolute right-[2px] top-[-4px] bottom-[2px] w-[46%] z-10 overflow-hidden rounded-br-[8px] pt-[4px]">
+            <img
+              src={heroLevelArt}
+              alt={hero.name}
+              referrerPolicy="no-referrer"
+              className="h-full w-full object-cover object-top drop-shadow-[0_2px_5px_rgba(42,16,4,0.3)] animate-hero-idle-level"
+            />
+          </div>
+
+          {/* Borde inferior en primer plano para cerrar limpiamente el recorte del sprite */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[10px] z-20 rounded-b-[10px] border-x-2 border-b-2 border-[#8A4A10]"
+          />
+        </div>
+
+        {/* MATERIALES NECESARIOS */}
+        <BookRibbon title="Materiales necesarios" />
+
+        {/* Fila 1: Pociones asignadas */}
+        <div className="rounded-[9px] border-2 border-[#2A1407] mat-wood-dark px-2.5 h-[56px] shrink-0 flex items-center justify-center gap-2.5 shadow-[inset_0_2px_4px_rgba(0,0,0,0.45)]">
+          {assignedXp === 0 ? (
+            <p className="text-center text-[8.5px] font-black leading-tight text-[#ffeccd]/80 drop-shadow-[0_1px_1px_rgba(60,25,0,0.7)]">
+              Toca una poción abajo para asignarla · mantén pulsado para asignarlas todas
+            </p>
+          ) : (
+            potions
+              .filter((p) => (assigned[p.id] ?? 0) > 0)
+              .map((p) => {
+                const qty = assigned[p.id] ?? 0;
+                return (
+                  <button
+                    key={`sel-${p.id}`}
+                    type="button"
+                    title={`${p.name}: ${qty} asignada(s) · toca para quitar una`}
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      beginPress(e, p.id, -1);
+                    }}
+                    onPointerMove={movePress}
+                    onPointerUp={endPress}
+                    onPointerCancel={stopPress}
+                    onPointerLeave={stopPress}
+                    onContextMenu={(e) => e.preventDefault()}
+                    className="relative h-[44px] w-[44px] rounded-[7px] border-2 border-[#E5A93B] mat-wood-oak shrink-0 cursor-pointer select-none touch-pan-y active:scale-95 transition-transform"
+                  >
+                    <img
+                      src={p.icon}
+                      alt={p.name}
+                      className="absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2 h-[56%] max-w-[60%] object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.65)]"
+                    />
+                    <span className="absolute bottom-[16%] left-[14%] text-[9px] font-black leading-none text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                      {qty}
+                    </span>
+                    <div className="absolute bottom-[6%] inset-x-0 flex justify-center gap-[0.5px]">
+                      {Array.from({ length: starCountFor(p.rarity) }).map((_, s) => (
+                        <img key={s} src={`${A}/estrella_mejora.webp`} alt="" className="w-[5px] h-[5px] object-contain" />
+                      ))}
+                    </div>
+                  </button>
+                );
+              })
           )}
         </div>
 
-        <div
-          className="relative mt-[4px] h-[17px] overflow-hidden rounded-[4px] border border-[#2c1004] bg-[#3a1206]"
-          style={{ boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.8), 0 1px 0 rgba(255,235,195,0.35)' }}
-        >
-          <div
-            className="absolute inset-y-[1.5px] left-[1.5px] rounded-[2px] bg-gradient-to-b from-[#ffd97a] via-[#f2a33c] to-[#c65a0b] transition-all duration-300"
-            style={{
-              width: `calc(${Math.max(2, fillPct)}% - 3px)`,
-              boxShadow: 'inset 0 1px 0 rgba(255,243,200,0.75), 0 0 6px rgba(255,170,60,0.35)',
-            }}
-          />
-          <div className="pointer-events-none absolute inset-x-[2px] top-[1.5px] h-[2px] rounded-full bg-white/25" />
-          <span className="pointer-events-none absolute inset-y-0 right-[5px] flex items-center text-[9px] font-black leading-none tabular-nums text-[#ffe9c6]/85 drop-shadow-[0_1px_1px_rgba(60,20,0,0.8)]">
-            {fmt(projXp)} / {fmt(projReq)}
-          </span>
-        </div>
-      </div>
-
-      {/* Estadísticas */}
-      <div className="absolute left-[5%] top-[31.6%] w-[50%] space-y-[4px]">
-                  {[
-            { key: 'Vida', icon: `${A}/stat_vida.webp`, value: hp },
-            { key: 'Ataque', icon: `${A}/stat_ataque.webp`, value: atk },
-            { key: 'Defensa', icon: `${A}/stat_defensa.webp`, value: def },
-            { key: 'Energía', icon: `${A}/stat_energia.webp`, value: energy },
-            { key: 'Suerte', icon: `${A}/stat_suerte.webp`, value: luck },
-          ].map((row) => (
-            <div key={row.key} className="flex items-center gap-[6px]">
-            <span className="flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-[4px] border border-[#8a4a10]/70 bg-[#2a1206] shadow-[inset_0_1px_2px_rgba(0,0,0,0.65)]">
-              <img src={row.icon} alt="" className="h-[13px] w-[13px] object-contain" />
-            </span>
-            <span className="w-[44px] shrink-0 text-[9.5px] font-black uppercase leading-none tracking-[0.04em] text-[#5a2a08]">
-              {row.key}
-            </span>
-            <span className="ml-[9px] text-[13.5px] font-black leading-none tabular-nums text-[#0b6b92] drop-shadow-[0_1px_0_rgba(255,245,215,0.9)]">
-              {fmt(row.value)}
-            </span>
-            <span className="text-[9.5px] font-black leading-none tabular-nums text-[#0b6b92]/55">
-              /{fmt(row.value)}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      {/* MATERIALES NECESARIOS: fila superior con las pociones asignadas */}
-      <div className="absolute left-[20%] right-[14%] top-[62.4%] h-[5%] flex items-center gap-[6px]">
-        {assignedXp === 0 ? (
-          <p className="px-1 text-[7px] font-black leading-tight text-[#ffeccd]/75 drop-shadow-[0_1px_1px_rgba(60,25,0,0.7)]">
-            Toca una poción para asignarla · mantén pulsado para asignarlas todas
-          </p>
-        ) : (
-          potions
-            .filter((p) => (assigned[p.id] ?? 0) > 0)
-            .map((p) => {
-              const qty = assigned[p.id] ?? 0;
+        {/* Fila 2: 5 pociones disponibles (proporciones uniformes) */}
+        <div className="grid grid-cols-5 gap-2.5 shrink-0">
+          {Array.from({ length: 5 }).map((_, i) => {
+            const potion = potions[i];
+            if (!potion) {
               return (
-                <button
-                  key={`sel-${p.id}`}
-                  type="button"
-                  title={`${p.name}: ${qty} asignada(s) · toca para quitar una, mantén para quitar varias`}
-                  onPointerDown={(e) => {
-                    e.preventDefault();
-                    beginPress(e, p.id, -1);
-                  }}
-                  onPointerMove={movePress}
-                  onPointerUp={endPress}
-                  onPointerCancel={stopPress}
-                  onPointerLeave={stopPress}
-                  onContextMenu={(e) => e.preventDefault()}
-                  className="relative h-full aspect-square shrink-0 cursor-pointer select-none touch-pan-y active:scale-95 transition-transform"
-                >
-                  <div className="absolute inset-0 rounded-[9px] bg-[#120806]" />
-                  <img
-                    src={`${A}/marco_item.webp`}
-                    alt=""
-                    className="absolute inset-0 w-full h-full object-fill pointer-events-none"
-                  />
-                  <img
-                    src={p.icon}
-                    alt={p.name}
-                    className="absolute left-1/2 top-[43%] -translate-x-1/2 -translate-y-1/2 h-[58%] max-w-[62%] object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.65)]"
-                  />
-                  <span className="absolute bottom-[15%] left-[22%] text-[9px] font-black leading-none text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
-                    {qty}
-                  </span>
-                  <div className="absolute bottom-[7%] left-0 right-0 flex justify-center gap-[0.5px]">
-                    {Array.from({ length: starCountFor(p.rarity) }).map((_, s) => (
-                      <img key={s} src={`${A}/estrella_mejora.webp`} alt="" className="w-[5px] h-[5px] object-contain" />
-                    ))}
-                  </div>
-                </button>
+                <div
+                  key={`empty-${i}`}
+                  className="aspect-square rounded-[8px] border border-[#8A5A2B]/50 mat-parchment-inset opacity-60"
+                />
               );
-            })
-        )}
-      </div>
-
-      {/* MATERIALES NECESARIOS: fila inferior con todas las pociones de EXP */}
-      <div className="absolute left-[10.5%] right-[10.5%] top-[68.2%] h-[6.4%] grid grid-cols-5 gap-[6px]">
-        {Array.from({ length: 5 }).map((_, i) => {
-          const potion = potions[i];
-          if (!potion) {
+            }
+            const owned = potion.count;
+            const qty = assigned[potion.id] ?? 0;
+            const remaining = owned - qty;
             return (
-              <div key={`empty-${i}`} className="relative">
-                <img src={`${A}/marco_item.webp`} alt="" className="absolute inset-0 w-full h-full object-fill opacity-50" />
+              <div
+                key={potion.id}
+                role="button"
+                tabIndex={0}
+                title={`${potion.name} · +${potion.effect?.xpAmount ?? 0} EXP · quedan ${remaining}`}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  beginPress(e, potion.id, 1);
+                }}
+                onPointerMove={movePress}
+                onPointerUp={endPress}
+                onPointerCancel={stopPress}
+                onPointerLeave={stopPress}
+                onContextMenu={(e) => e.preventDefault()}
+                className={`relative aspect-square rounded-[8px] border-2 mat-wood-dark select-none touch-pan-y cursor-pointer active:scale-95 transition-transform shadow-[0_2px_0_#160702] ${
+                  qty > 0 ? 'border-[#F5C542] ring-1 ring-[#F5C542]' : 'border-[#2A1407]'
+                }`}
+              >
+                <img
+                  src={potion.icon}
+                  alt={potion.name}
+                  className={`absolute left-1/2 top-[41%] -translate-x-1/2 -translate-y-1/2 h-[56%] max-w-[60%] object-contain ${
+                    remaining === 0 ? 'opacity-30 grayscale' : ''
+                  }`}
+                />
+                <span className="absolute bottom-[18%] left-[14%] text-[10px] font-black leading-none text-white drop-shadow-[0_1px_0_#160702]">
+                  {remaining}
+                </span>
+                <div className="absolute bottom-[6%] inset-x-0 flex justify-center gap-[0.5px]">
+                  {Array.from({ length: starCountFor(potion.rarity) }).map((_, s) => (
+                    <img
+                      key={s}
+                      src={`${A}/estrella_mejora.webp`}
+                      alt=""
+                      className={`w-[5.5px] h-[5.5px] object-contain ${remaining === 0 ? 'opacity-40' : ''}`}
+                    />
+                  ))}
+                </div>
               </div>
             );
-          }
-          const owned = potion.count;
-          const qty = assigned[potion.id] ?? 0;
-          const remaining = owned - qty;
-          return (
-            <div
-              key={potion.id}
-              role="button"
-              tabIndex={0}
-              title={`${potion.name} · +${potion.effect?.xpAmount ?? 0} EXP · quedan ${remaining} · toca para asignar una, mantén para asignar varias`}
-              onPointerDown={(e) => {
-                e.preventDefault();
-                beginPress(e, potion.id, 1);
-              }}
-              onPointerMove={movePress}
-              onPointerUp={endPress}
-              onPointerCancel={stopPress}
-              onPointerLeave={stopPress}
-              onContextMenu={(e) => e.preventDefault()}
-              className="relative select-none touch-pan-y cursor-pointer active:scale-95 transition-transform"
-            >
-              <div className="absolute inset-0 rounded-[9px] bg-[#120806]" />
-              <img
-                src={`${A}/marco_item.webp`}
-                alt=""
-                className={`absolute inset-0 w-full h-full object-fill pointer-events-none ${qty > 0 ? 'drop-shadow-[0_0_6px_rgba(255,190,90,0.55)]' : ''}`}
-              />
-              <img
-                src={potion.icon}
-                alt={potion.name}
-                className={`absolute left-1/2 top-[43%] -translate-x-1/2 -translate-y-1/2 h-[60%] max-w-[64%] object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.65)] ${
-                  remaining === 0 ? 'opacity-30 grayscale' : ''
-                }`}
-              />
-              <span className="absolute bottom-[15%] left-[21%] text-[11px] font-black leading-none text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
-                {remaining}
-              </span>
-              <div className="absolute bottom-[6%] left-0 right-0 flex justify-center gap-[0.5px]">
-                {Array.from({ length: starCountFor(potion.rarity) }).map((_, s) => (
-                  <img
-                    key={s}
-                    src={`${A}/estrella_mejora.webp`}
-                    alt=""
-                    className={`w-[6px] h-[6px] object-contain ${remaining === 0 ? 'opacity-40' : ''}`}
-                  />
-                ))}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+          })}
+        </div>
 
-      {/* COSTE / APLICAR */}
-      <button
-        type="button"
-        onClick={applyAssignedPotions}
-        title="Aplicar las pociones asignadas"
-        className={`absolute left-[10.5%] top-[81.2%] w-[37%] h-[5.6%] rounded-[5px] border flex flex-col items-center justify-center leading-none transition-all ${
-          assignedXp > 0
-            ? 'border-[#8a4a10] bg-gradient-to-b from-[#ffc76a] to-[#e08a16] text-[#3a1a00] shadow-[0_0_10px_rgba(255,190,90,0.6)] animate-pulse cursor-pointer active:scale-95'
-            : 'border-[#8a4a10]/70 bg-gradient-to-b from-[#e0a44a] to-[#b9701a] text-[#3a1a00]/75 cursor-pointer active:scale-95'
-        }`}
-      >
-        <span className="flex items-center gap-1 text-[10.5px] font-black">
-          <img src="/assets/items/moneda_de_moonhaven.webp" alt="" className="w-3.5 h-3.5 object-contain" />
-          {fmt(goldCostForXp(assignedXp))}
-        </span>
-        <span className="mt-[1px] text-[6px] font-black uppercase tracking-[0.1em]">Aplicar EXP</span>
-      </button>
-      <button
-        type="button"
-        onClick={() => sound.playSFX('click')}
-        className="absolute right-[10.5%] top-[81.2%] w-[37%] h-[5.6%] rounded-[5px] border border-[#2a6a86] bg-gradient-to-b from-[#4aa6c9] to-[#1f7fa3] flex items-center justify-center gap-1 text-[10.5px] font-black text-[#062a36] cursor-pointer active:scale-95 transition-transform"
-      >
-        <Gem className="w-3.5 h-3.5" /> 0
-      </button>
-    </>
+        {/* COSTE / APLICAR */}
+        <div className="grid grid-cols-2 gap-3 shrink-0 pt-0.5">
+          <button
+            type="button"
+            onClick={applyAssignedPotions}
+            className={`py-2 rounded-[6px] border-2 flex flex-col items-center justify-center leading-none transition-transform ${
+              assignedXp > 0
+                ? 'mat-brass border-[#2A1407] text-[#2B1204] shadow-[inset_0_2px_0_rgba(255,250,220,0.5),0_3px_0_#160702] cursor-pointer active:translate-y-0.5'
+                : 'mat-parchment-inset border-[#8A5A2B] text-[#5C3616] opacity-85 cursor-pointer active:translate-y-0.5'
+            }`}
+          >
+            <span className="flex items-center gap-1 text-[10.5px] font-black">
+              <img src="/assets/items/moneda_de_moonhaven.webp" alt="" className="w-3.5 h-3.5 object-contain" />
+              {fmt(goldCostForXp(assignedXp))}
+            </span>
+            <span className="mt-[2px] text-[6.5px] font-black uppercase tracking-[0.1em]">Aplicar EXP</span>
+          </button>
+          <button
+            type="button"
+            onClick={applyAssignedPotionsWithGems}
+            title={
+              assignedXp > 0
+                ? `Mejorar con ${fmt(gemCostForXp(assignedXp))} diamantes en vez de oro`
+                : 'Asigna pociones para mejorar con diamantes'
+            }
+            className={`mat-iron py-2 rounded-[6px] border-2 border-[#161416] flex flex-col items-center justify-center leading-none text-[#8CE2FF] shadow-[inset_0_2px_0_rgba(255,255,255,0.18),0_3px_0_#160702] cursor-pointer active:translate-y-0.5 transition-transform ${
+              assignedXp > 0 && astralShards < gemCostForXp(assignedXp) ? 'opacity-70' : ''
+            }`}
+          >
+            <span className="flex items-center gap-1 text-[10.5px] font-black tabular-nums">
+              <Gem className="w-3.5 h-3.5" /> {fmt(gemCostForXp(assignedXp))}
+            </span>
+            <span className="mt-[2px] text-[6.5px] font-black uppercase tracking-[0.1em] text-[#B8EEFF]">
+              Con diamantes
+            </span>
+          </button>
+        </div>
+      </div>
     );
   };
 
+  /* ======================= 4. DESPERTAR (distribución exacta original sin huecos + efectos de texto) ======================= */
   const renderDespertar = () => {
     const requirements = awakenRequirements;
     const filledStars = Math.min(5, Math.max(0, stars));
 
+    const statRows = [
+      { key: 'Vida', icon: `${A}/stat_vida.webp`, value: hp },
+      { key: 'Ataque', icon: `${A}/stat_ataque.webp`, value: atk },
+      { key: 'Defensa', icon: `${A}/stat_defensa.webp`, value: def },
+      { key: 'Energía', icon: `${A}/stat_energia.webp`, value: energy },
+      { key: 'Suerte', icon: `${A}/stat_suerte.webp`, value: luck },
+    ];
+
     return (
-      <>
-        {/* Nombre + gremio */}
-        <div className="absolute left-[30%] top-[16.6%] w-[46%]">
-          <p className="font-serif text-[7px] font-black uppercase leading-none tracking-[0.18em] text-[#8a4a1a]/85">
-            [Caldo de Dragón]
+      <div className="h-full flex flex-col justify-between px-3 py-2.5 gap-2">
+        {/* Nombre + gremio (mismo estilo original) */}
+        <div className="text-center shrink-0">
+          <p className="font-serif text-[8px] font-black uppercase leading-none tracking-[0.18em] text-[#8a4a1a]/85">
+            [{hero.alliance ?? 'Caldo de Dragón'}]
           </p>
-          <p className="mt-[2px] font-serif text-[17px] font-black leading-[1.05] text-[#6d3308] drop-shadow-[0_1px_0_rgba(255,238,205,0.9)]">
+          <p className="mt-[3px] font-serif text-[18px] font-black leading-[1.05] text-[#6d3308] drop-shadow-[0_1px_0_rgba(255,238,205,0.9)]">
             {hero.name}
           </p>
-          <div className="mt-[3px] h-[2px] w-[64%] rounded-full bg-gradient-to-r from-[#b5641a] via-[#e0a44a]/45 to-transparent" />
+          <div className="mx-auto mt-[4px] h-[2px] w-[48%] rounded-full bg-[#B5641A]" />
         </div>
 
-        {/* Estrellas actuales */}
-        <div className="absolute left-[5%] top-[25.2%] flex w-[70%] items-center gap-[5px]">
-          <span className="flex items-center gap-[3px] rounded-[4px] border border-[#8a4a10]/80 bg-gradient-to-b from-[#3a1c0a] to-[#251006] px-[6px] py-[2px] text-[10.5px] font-black uppercase leading-none tracking-[0.1em] text-[#ffd98a] shadow-[0_1px_2px_rgba(0,0,0,0.4)]">
-            <img src={`${A}/estrella_mejora.webp`} alt="" className="h-[10px] w-[10px] object-contain" />
-            Despertar
-          </span>
-          <span className="font-serif text-[20px] font-black leading-none tabular-nums text-[#552006]">{stars}</span>
-          <span className="text-[9px] font-black uppercase leading-none tracking-[0.08em] text-[#8a4a1a]/75">/ 5</span>
-          {allMaterialsAssigned && stars < 5 && (
-            <>
-              <span className="text-[13px] font-black leading-none text-[#0d6f96]">→</span>
-              <span className="font-serif text-[20px] font-black leading-none tabular-nums text-[#0d6f96]">
-                {Math.min(5, stars + 1)}
-              </span>
-            </>
-          )}
-          <div className="ml-[4px] flex items-center gap-[3px]">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <img
-                key={i}
-                src={`${A}/estrella_mejora.webp`}
-                alt=""
-                className={`h-[19px] w-[19px] object-contain drop-shadow-[0_1px_1px_rgba(60,20,0,0.35)] ${
-                  i < filledStars ? '' : 'opacity-25 grayscale'
-                }`}
-              />
-            ))}
+        {/* Mitad superior: marco horizontal estilo Descripción con Estrellas y 5 stats a la izquierda | Hero Art integrado a la derecha */}
+        <div className="relative h-[244px] shrink-0">
+          {/* Fondo y borde del contenedor horizontal */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-[10px] bottom-0 z-0 rounded-[10px] border-2 border-[#8A4A10] bg-[linear-gradient(180deg,#F2CA85_0%,#E6AD57_58%,#D78E34_100%)] p-[3px] shadow-[inset_0_1px_0_rgba(255,244,216,0.6),0_2px_0_#5C2C0C]"
+          >
+            <div className="h-full w-full rounded-[6px] border border-[#B86F22]/45" />
           </div>
-        </div>
 
-        {/* Estadísticas */}
-        <div className="absolute left-[5%] top-[31.2%] w-[50%] space-y-[4px]">
-          {[
-            { key: 'Vida', icon: `${A}/stat_vida.webp`, value: hp },
-            { key: 'Ataque', icon: `${A}/stat_ataque.webp`, value: atk },
-            { key: 'Defensa', icon: `${A}/stat_defensa.webp`, value: def },
-            { key: 'Energía', icon: `${A}/stat_energia.webp`, value: energy },
-            { key: 'Suerte', icon: `${A}/stat_suerte.webp`, value: luck },
-          ].map((row) => (
-            <div key={row.key} className="flex items-center gap-[6px]">
-              <span className="flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-[4px] border border-[#8a4a10]/70 bg-[#2a1206] shadow-[inset_0_1px_2px_rgba(0,0,0,0.65)]">
-                <img src={row.icon} alt="" className="h-[13px] w-[13px] object-contain" />
-              </span>
-              <span className="w-[44px] shrink-0 text-[9.5px] font-black uppercase leading-none tracking-[0.04em] text-[#5a2a08]">
-                {row.key}
-              </span>
-              <span className="ml-[9px] text-[13.5px] font-black leading-none tabular-nums text-[#0b6b92] drop-shadow-[0_1px_0_rgba(255,245,215,0.9)]">
-                {fmt(row.value)}
-              </span>
-              <span className="text-[9.5px] font-black leading-none tabular-nums text-[#0b6b92]/55">/{fmt(row.value)}</span>
+          <div className="relative z-20 flex h-full w-[56%] flex-col justify-center gap-3.5 pb-2 pl-2.5 pr-1 pt-[14px]">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-[5px]">
+                <span className="mat-wood-dark flex items-center gap-[3px] rounded-[4px] border border-[#8A4A10] px-[6px] py-[2px] text-[10px] font-black uppercase leading-none tracking-[0.08em] text-[#FFD98A] shadow-[0_2px_0_#160702]">
+                  <img src={`${A}/estrella_mejora.webp`} alt="" className="h-[10px] w-[10px] object-contain" />
+                  Despertar
+                </span>
+                <span className="font-serif text-[20px] font-black leading-none tabular-nums text-[#552006]">
+                  {stars}
+                </span>
+                <span className="text-[9px] font-black uppercase leading-none tracking-[0.08em] text-[#6e340c]/85">
+                  / 5
+                </span>
+                {allMaterialsAssigned && stars < 5 && (
+                  <>
+                    <span className="text-[13px] font-black leading-none text-[#0d6f96]">→</span>
+                    <span className="font-serif text-[20px] font-black leading-none tabular-nums text-[#0d6f96]">
+                      {Math.min(5, stars + 1)}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              <div className="flex items-center gap-[3px]">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <img
+                    key={i}
+                    src={`${A}/estrella_mejora.webp`}
+                    alt=""
+                    className={`h-[19px] w-[19px] object-contain drop-shadow-[0_1px_1px_rgba(60,20,0,0.35)] ${
+                      i < filledStars ? '' : 'opacity-25 grayscale'
+                    }`}
+                  />
+                ))}
+              </div>
             </div>
-          ))}
+
+            <div className="space-y-[7px]">
+              {statRows.map((row) => (
+                <div key={row.key} className="flex items-center gap-[7px]">
+                  <span className="flex h-[21px] w-[21px] shrink-0 items-center justify-center rounded-[4px] border border-[#7A3B0C] bg-[#240F05] shadow-[inset_0_1px_2px_rgba(0,0,0,0.75)]">
+                    <img src={row.icon} alt="" className="h-[13.5px] w-[13.5px] object-contain" />
+                  </span>
+                  <span className="w-[52px] shrink-0 font-sans text-[10px] font-black uppercase leading-none tracking-[0.04em] text-[#4C1E05] [text-shadow:0_1px_0_rgba(255,242,205,0.65)]">
+                    {row.key}
+                  </span>
+                  <span className="ml-[4px] font-sans text-[15.5px] font-black leading-none tracking-[-0.02em] tabular-nums text-[#046E9E] [-webkit-text-stroke:0.35px_rgba(2,44,68,0.5)] [text-shadow:0_1px_0_rgba(255,244,214,0.85)]">
+                    {fmt(row.value)}
+                  </span>
+                  <span className="ml-[3px] font-sans text-[10.5px] font-extrabold leading-none tabular-nums text-[#1A738F]/78 [text-shadow:0_1px_0_rgba(255,244,214,0.6)]">
+                    /{fmt(row.value)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="pointer-events-none absolute right-[2px] top-[-4px] bottom-[2px] w-[46%] z-10 overflow-hidden rounded-br-[8px] pt-[4px]">
+            <img
+              src={heroAwakenArt}
+              alt={hero.name}
+              referrerPolicy="no-referrer"
+              className="h-full w-full object-cover object-top animate-hero-idle-awaken"
+            />
+          </div>
+
+          {/* Borde inferior en primer plano para cerrar limpiamente el recorte del sprite */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[10px] z-20 rounded-b-[10px] border-x-2 border-b-2 border-[#8A4A10]"
+          />
         </div>
 
-        {/* MATERIALES NECESARIOS — fila superior: materiales asignados (preview) */}
-        <div className="absolute left-[9%] right-[9%] top-[62.4%] h-[5.4%] flex items-center justify-center gap-[7px]">
+        {/* MATERIALES NECESARIOS */}
+        <BookRibbon title="Materiales necesarios" />
+
+        {/* Fila 1: Materiales asignados */}
+        <div className="rounded-[9px] border-2 border-[#2A1407] mat-wood-dark px-2.5 h-[56px] shrink-0 flex items-center justify-center gap-2.5 shadow-[inset_0_2px_4px_rgba(0,0,0,0.45)]">
           {matAssignedTotal === 0 ? (
-            <p className="px-1 text-center text-[7px] font-black leading-tight text-[#ffeccd]/75 drop-shadow-[0_1px_1px_rgba(60,25,0,0.7)]">
-              Toca un material para asignarlo · mantén pulsado para asignar varios
+            <p className="text-center text-[8.5px] font-black leading-tight text-[#ffeccd]/80 drop-shadow-[0_1px_1px_rgba(60,25,0,0.7)]">
+              Toca un material abajo para asignarlo · mantén pulsado para asignar varios
             </p>
           ) : (
             requirements
@@ -1232,7 +1565,7 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
                     key={`sel-${r.id}`}
                     role="button"
                     tabIndex={0}
-                    title={`${r.name}: ${qty} asignado(s) · toca para quitar uno, mantén para quitar varios`}
+                    title={`${r.name}: ${qty} asignado(s) · toca para quitar`}
                     onPointerDown={(e) => {
                       e.preventDefault();
                       beginPress(e, r.id, -1, 'mat');
@@ -1242,23 +1575,17 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
                     onPointerCancel={stopPress}
                     onPointerLeave={stopPress}
                     onContextMenu={(e) => e.preventDefault()}
-                    className="relative h-full aspect-square shrink-0 select-none touch-pan-y cursor-pointer active:scale-95 transition-transform"
+                    className="relative h-[44px] w-[44px] rounded-[7px] border-2 border-[#E5A93B] mat-wood-oak shrink-0 select-none touch-pan-y cursor-pointer active:scale-95"
                   >
-                    <div className="absolute inset-0 rounded-[9px] bg-[#120806]" />
-                    <img
-                      src={`${A}/marco_item.webp`}
-                      alt=""
-                      className="absolute inset-0 h-full w-full object-fill pointer-events-none drop-shadow-[0_0_6px_rgba(255,190,90,0.55)]"
-                    />
                     <img
                       src={r.icon}
                       alt={r.name}
-                      className="absolute left-1/2 top-[43%] h-[58%] max-w-[62%] -translate-x-1/2 -translate-y-1/2 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.65)]"
+                      className="absolute left-1/2 top-[42%] h-[56%] max-w-[60%] -translate-x-1/2 -translate-y-1/2 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.65)]"
                     />
-                    <span className="absolute bottom-[15%] left-[22%] text-[9px] font-black leading-none text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                    <span className="absolute bottom-[16%] left-[14%] text-[9px] font-black leading-none text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
                       {qty}
                     </span>
-                    <div className="absolute bottom-[6%] left-0 right-0 flex justify-center gap-[0.5px]">
+                    <div className="absolute bottom-[6%] inset-x-0 flex justify-center gap-[0.5px]">
                       {Array.from({ length: r.stars }).map((_, s) => (
                         <img key={s} src={`${A}/estrella_mejora.webp`} alt="" className="h-[5px] w-[5px] object-contain" />
                       ))}
@@ -1269,8 +1596,8 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
           )}
         </div>
 
-        {/* MATERIALES NECESARIOS — fila inferior: materiales disponibles */}
-        <div className="absolute left-[9%] right-[9%] top-[68.4%] h-[5.4%] flex items-center justify-center gap-[7px]">
+        {/* Fila 2: 3 materiales centrados con proporción uniforme */}
+        <div className="flex items-center justify-center gap-3.5 shrink-0">
           {requirements.map((r) => {
             const qty = matAssigned[r.id] ?? 0;
             const remaining = r.owned - qty;
@@ -1280,7 +1607,7 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
                 key={r.id}
                 role="button"
                 tabIndex={0}
-                title={`${r.name} · quedan ${remaining} de ${r.owned} · necesitas ${r.need} · toca para asignar uno, mantén para asignar varios`}
+                title={`${r.name} · quedan ${remaining} de ${r.owned} · necesitas ${r.need}`}
                 onPointerDown={(e) => {
                   e.preventDefault();
                   beginPress(e, r.id, 1, 'mat');
@@ -1290,36 +1617,30 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
                 onPointerCancel={stopPress}
                 onPointerLeave={stopPress}
                 onContextMenu={(e) => e.preventDefault()}
-                className="relative h-full aspect-square shrink-0 select-none touch-pan-y cursor-pointer active:scale-95 transition-transform"
+                className={`relative w-[58px] h-[58px] rounded-[8px] border-2 mat-wood-dark shrink-0 select-none touch-pan-y cursor-pointer active:scale-95 transition-transform shadow-[0_2px_0_#160702] ${
+                  qty > 0 ? 'border-[#F5C542] ring-1 ring-[#F5C542]' : 'border-[#2A1407]'
+                }`}
               >
-                <div className="absolute inset-0 rounded-[9px] bg-[#120806]" />
-                <img
-                  src={`${A}/marco_item.webp`}
-                  alt=""
-                  className={`absolute inset-0 h-full w-full object-fill pointer-events-none ${
-                    qty > 0 ? 'drop-shadow-[0_0_6px_rgba(255,190,90,0.55)]' : ''
-                  }`}
-                />
                 <img
                   src={r.icon}
                   alt={r.name}
-                  className={`absolute left-1/2 top-[43%] h-[60%] max-w-[64%] -translate-x-1/2 -translate-y-1/2 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.65)] ${
+                  className={`absolute left-1/2 top-[41%] h-[56%] max-w-[60%] -translate-x-1/2 -translate-y-1/2 object-contain ${
                     remaining === 0 || !missing ? 'opacity-50' : ''
                   }`}
                 />
-                <span className="absolute right-[5%] top-[4%] rounded-[2px] bg-[#160a04]/80 px-[2px] text-[6px] font-black leading-none text-[#f6c46a]">
+                <span className="absolute right-[8%] top-[6%] rounded-[2px] bg-[#160a04]/90 px-[3px] text-[7px] font-black leading-none text-[#f6c46a]">
                   x{r.need}
                 </span>
-                <span className="absolute bottom-[15%] left-[21%] text-[11px] font-black leading-none text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                <span className="absolute bottom-[18%] left-[14%] text-[10.5px] font-black leading-none text-white drop-shadow-[0_1px_0_#160702]">
                   {remaining}
                 </span>
-                <div className="absolute bottom-[6%] left-0 right-0 flex justify-center gap-[0.5px]">
+                <div className="absolute bottom-[6%] inset-x-0 flex justify-center gap-[0.5px]">
                   {Array.from({ length: r.stars }).map((_, s) => (
                     <img
                       key={s}
                       src={`${A}/estrella_mejora.webp`}
                       alt=""
-                      className={`h-[6px] w-[6px] object-contain ${remaining === 0 ? 'opacity-40' : ''}`}
+                      className={`h-[5.5px] w-[5.5px] object-contain ${remaining === 0 ? 'opacity-40' : ''}`}
                     />
                   ))}
                 </div>
@@ -1329,579 +1650,898 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
         </div>
 
         {/* COSTE / DESPERTAR */}
-        <button
-          type="button"
-          onClick={applyAwakening}
-          disabled={!canAwaken}
-          title={
-            canAwaken
-              ? 'Despertar al héroe: sube una estrella'
-              : `Asigna todos los materiales y reúne ${fmt(AWAKEN_GOLD)} de oro`
-          }
-          className={`absolute left-[8%] top-[81.2%] w-[40%] h-[5%] rounded-[5px] border flex flex-col items-center justify-center leading-none transition-all ${
-            canAwaken
-              ? 'border-[#8a4a10] bg-gradient-to-b from-[#ffc76a] to-[#e08a16] text-[#3a1a00] shadow-[0_0_10px_rgba(255,190,90,0.6)] animate-pulse cursor-pointer active:scale-95'
-              : 'border-[#8a4a10]/70 bg-gradient-to-b from-[#e0a44a] to-[#b9701a] text-[#3a1a00]/75 cursor-not-allowed'
-          }`}
-        >
-          <span className="flex items-center gap-1 text-[10px] font-black">
-            <img src="/assets/items/moneda_de_moonhaven.webp" alt="" className="h-3.5 w-3.5 object-contain" />
-            {fmt(AWAKEN_GOLD)}
-          </span>
-          <span className="mt-[1px] text-[6px] font-black uppercase tracking-[0.1em]">
-            Despertar {matAssignedTotal}/{matNeedTotal}
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={() => sound.playSFX('click')}
-          className="absolute right-[8%] top-[81.2%] w-[40%] h-[5%] rounded-[5px] border border-[#2a6a86] bg-gradient-to-b from-[#4aa6c9] to-[#1f7fa3] flex items-center justify-center gap-1 text-[10px] font-black text-[#062a36] cursor-pointer active:scale-95 transition-transform"
-        >
-          <Gem className="h-3.5 w-3.5" /> 0
-        </button>
-      </>
-    );
-  };
-
-  /** Menú de mejorar equipo (mismo esquema que el panel "Mejorar equipo" de Unity). */
-  const renderEquipoUpgrade = () => {
-    const owned = getOwnedEquipment();
-    const selected = owned.find((it) => it.id === upgradeItemId) ?? owned[0];
-    // Material de forja que muestra el panel (informativo, como en la pantalla de Unity).
-    const forgeKit = shelfInventory.find((it) => /kit/i.test(it.name));
-    const forgeKitCount = forgeKit?.count ?? 0;
-    const cost = (selected?.level ?? 1) * 400;
-    // Kits de herrería que pide la mejora (9 como máximo, como en el panel de Unity).
-    const kitsNeeded = Math.min(9, 3 + (selected?.level ?? 1) * 2);
-    const kitRemaining = Math.max(0, forgeKitCount - kitAssigned);
-    const kitIcon = forgeKit?.icon ?? '/assets/items/kit de herreria app.webp';
-    const canUpgrade = Boolean(selected) && gold >= cost && kitAssigned >= kitsNeeded;
-    kitLimitsRef.current = { need: kitsNeeded, remaining: forgeKitCount };
-
-    const equippedBonus = { hp: 0, attack: 0, defense: 0, speed: 0, critRate: 0 };
-    Object.values(hero.equipped ?? {}).forEach((it) => {
-      if (!it) return;
-      equippedBonus.hp += it.stats.hp ?? 0;
-      equippedBonus.attack += it.stats.attack ?? 0;
-      equippedBonus.defense += it.stats.defense ?? 0;
-      equippedBonus.speed += it.stats.speed ?? 0;
-      equippedBonus.critRate += it.stats.critRate ?? 0;
-    });
-    const bonusTiles = [
-      { label: 'Vida', value: fmt(Math.round(equippedBonus.hp)), icon: `${A}/stat_vida.webp` },
-      { label: 'Ataque', value: fmt(Math.round(equippedBonus.attack)), icon: `${A}/stat_ataque.webp` },
-      { label: 'Defensa', value: fmt(Math.round(equippedBonus.defense)), icon: `${A}/stat_defensa.webp` },
-      { label: 'Energía', value: fmt(Math.round(equippedBonus.speed)), icon: `${A}/stat_energia.webp` },
-      { label: 'Suerte', value: fmt(Math.round(equippedBonus.critRate * 1000) / 10), icon: `${A}/stat_suerte.webp` },
-    ];
-
-    const close = () => {
-      sound.playSFX('click');
-      setUpgradeOpen(false);
-    };
-
-    const upgradeSelected = () => {
-      if (!selected) return;
-      if (!canUpgrade) {
-        sound.playSFX('hurt');
-        return;
-      }
-      if (!upgradeEquipmentItem(selected.id)) {
-        sound.playSFX('hurt');
-        return;
-      }
-      if (forgeKit && kitAssigned > 0) {
-        deductMaterials([{ icon: forgeKit.icon, name: forgeKit.name, count: kitAssigned }]);
-      }
-      kitAssignedRef.current = 0;
-      setKitAssigned(0);
-    };
-
-    const ribbon = (label: string) => (
-      <div className="relative z-10 mx-auto mt-[6px] w-[74%] rounded-[4px] border border-[#8a4a10] bg-gradient-to-b from-[#4a2209] to-[#2a1206] py-[2px] text-center shadow-[0_1px_3px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,210,140,0.3)]">
-        <span className="font-serif text-[7.5px] font-black uppercase tracking-[0.16em] text-[#ffd98a]">{label}</span>
-      </div>
-    );
-
-    const list = owned.filter((it) => equipCategoryOf(it.type) === equipTab);
-
-    return (
-      <div className="absolute inset-0 z-40 flex flex-col overflow-hidden bg-[#e2b077] animate-fade-in">
-        <img
-          src="/assets/backgrounds/fondo_personajes.webp"
-          alt=""
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90 select-none"
-        />
-        <div className="pointer-events-none absolute inset-[6px] rounded-[12px] border-2 border-[#8a4a10]/55 shadow-[inset_0_0_14px_rgba(120,60,15,0.25)]" />
-
-        {/* Cabecera */}
-        <div className="relative z-10 mt-[8px] flex items-center justify-between px-[12px]">
+        <div className="grid grid-cols-2 gap-3 shrink-0 pt-0.5">
           <button
             type="button"
-            onClick={close}
-            className="rounded-[4px] border border-[#8a4a10] bg-gradient-to-b from-[#3a1c0a] to-[#251006] px-[6px] py-[2px] text-[6px] font-black uppercase tracking-[0.12em] text-[#ffd98a] cursor-pointer active:scale-95"
-          >
-            Volver
-          </button>
-          <p className="font-serif text-[9px] font-black uppercase tracking-[0.2em] text-[#6d3308] drop-shadow-[0_1px_0_rgba(255,238,205,0.9)]">
-            Mejorar equipo
-          </p>
-          <button
-            type="button"
-            onClick={close}
-            title="Cerrar"
-            className="flex h-4 w-4 items-center justify-center rounded-full border border-[#8a4a10] bg-[#2a1206] text-[#ffd98a] cursor-pointer active:scale-95"
-          >
-            <X className="h-2.5 w-2.5" />
-          </button>
-        </div>
-
-        {/* Pieza seleccionada */}
-        <div className="relative z-10 mt-[2px] flex justify-center">
-          <div className="relative aspect-square w-[34%]">
-            <div className="absolute inset-0 rounded-[6px] bg-[#2a1206]" />
-            <img src={`${A}/marco_item.webp`} alt="" className="absolute inset-0 h-full w-full object-fill" />
-            {selected && (
-              <img
-                src={selected.icon}
-                alt={selected.name}
-                className="absolute left-1/2 top-[52%] h-[58%] max-w-[62%] -translate-x-1/2 -translate-y-1/2 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]"
-              />
-            )}
-            <span className="absolute left-[4%] top-[3%] text-[10px] font-black leading-none text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.95)]">
-              Nv {selected?.level ?? 0}
-            </span>
-            <span className="absolute right-[2%] top-[2%] h-[14%] w-[14%] rounded-full border border-[#8a5a12] bg-[radial-gradient(circle_at_35%_30%,#fff8d0,#efc257_45%,#a97413)] shadow-[0_1px_3px_rgba(0,0,0,0.65)]" />
-          </div>
-        </div>
-
-        {/* Kits asignados (preview) */}
-        <div className="relative z-10 mx-[7%] mt-[7px] flex h-[9.5%] items-center justify-center gap-[6px] rounded-[9px] border border-[#8a4a10] bg-[#2a1006]/85 px-[8px] shadow-[inset_0_2px_7px_rgba(0,0,0,0.6)]">
-          {kitAssigned === 0 ? (
-            <p className="text-center text-[7px] font-black leading-tight text-[#ffe6c0]/85 drop-shadow-[0_1px_1px_rgba(60,25,0,0.75)]">
-              Toca el kit para asignarlo · mantén pulsado para asignar varios
-            </p>
-          ) : (
-            <div
-              role="button"
-              tabIndex={0}
-              title={`${kitAssigned} kit(s) asignados · toca para quitar uno, mantén para quitar varios`}
-              onPointerDown={(e) => {
-                e.preventDefault();
-                beginPress(e, 'kit', -1, 'kit');
-              }}
-              onPointerMove={movePress}
-              onPointerUp={endPress}
-              onPointerCancel={stopPress}
-              onPointerLeave={stopPress}
-              onContextMenu={(e) => e.preventDefault()}
-              className="relative h-[74%] aspect-square shrink-0 cursor-pointer select-none touch-pan-y transition-transform active:scale-95"
-            >
-              <div className="absolute inset-0 rounded-[7px] bg-[#120806]" />
-              <img src={`${A}/marco_item.webp`} alt="" className="absolute inset-0 h-full w-full object-fill" />
-              <img
-                src={kitIcon}
-                alt=""
-                className="absolute left-1/2 top-[44%] h-[56%] max-w-[60%] -translate-x-1/2 -translate-y-1/2 object-contain"
-              />
-              <span className="absolute bottom-[15%] left-[20%] text-[9px] font-black leading-none text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
-                {kitAssigned}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Kit disponible + cuántos hacen falta */}
-        <div className="relative z-10 mt-[6px] flex flex-col items-center">
-          <div
-            role="button"
-            tabIndex={0}
-            title={`${forgeKit?.name ?? 'Kit de herrería'} · quedan ${kitRemaining} · necesitas ${kitsNeeded} · toca para asignar uno, mantén para asignar varios`}
-            onPointerDown={(e) => {
-              e.preventDefault();
-              beginPress(e, 'kit', 1, 'kit');
-            }}
-            onPointerMove={movePress}
-            onPointerUp={endPress}
-            onPointerCancel={stopPress}
-            onPointerLeave={stopPress}
-            onContextMenu={(e) => e.preventDefault()}
-            className="relative w-[13%] aspect-square shrink-0 cursor-pointer select-none touch-pan-y transition-transform active:scale-95"
-          >
-            <div className="absolute inset-0 rounded-[7px] bg-[#120806]" />
-            <img
-              src={`${A}/marco_item.webp`}
-              alt=""
-              className={`absolute inset-0 h-full w-full object-fill ${kitAssigned > 0 ? 'drop-shadow-[0_0_6px_rgba(255,190,90,0.5)]' : ''}`}
-            />
-            <img
-              src={kitIcon}
-              alt=""
-              className={`absolute left-1/2 top-[44%] h-[58%] max-w-[62%] -translate-x-1/2 -translate-y-1/2 object-contain ${
-                kitRemaining === 0 ? 'opacity-40 grayscale' : ''
-              }`}
-            />
-            <span className="absolute bottom-[15%] left-[20%] text-[9px] font-black leading-none text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
-              {kitRemaining}
-            </span>
-          </div>
-          <span className="mt-[1px] text-[7px] font-black leading-none text-[#5a2a08] drop-shadow-[0_1px_0_rgba(255,238,205,0.85)]">
-            {kitsNeeded}
-          </span>
-        </div>
-
-        {/* Coste */}
-        <div className="relative z-10 mt-[6px] flex items-center justify-center gap-[7px]">
-          <button
-            type="button"
-            onClick={upgradeSelected}
-            disabled={!canUpgrade}
-            title={
-              canUpgrade
-                ? `Mejorar ${selected?.name} con ${kitAssigned} kit(s)`
-                : `Asigna ${kitsNeeded} kit(s) y reúne ${fmt(cost)} de oro`
-            }
-            className={`flex w-[42%] items-center justify-center gap-[4px] rounded-[6px] border-2 px-[6px] py-[5px] text-[9.5px] font-black leading-none transition-all ${
-              canUpgrade
-                ? 'border-[#8a4a10] bg-gradient-to-b from-[#ffcf7a] to-[#dfa02f] text-[#3a1a00] shadow-[0_2px_0_rgba(120,60,10,0.5)] cursor-pointer active:scale-95'
-                : 'border-[#a9672a]/70 bg-gradient-to-b from-[#e8bf80] to-[#c08c3e] text-[#4a2a0a]/70 cursor-not-allowed'
+            onClick={applyAwakening}
+            disabled={!canAwaken}
+            className={`py-2 rounded-[6px] border-2 flex flex-col items-center justify-center leading-none transition-transform ${
+              canAwaken
+                ? 'mat-brass border-[#2A1407] text-[#2B1204] shadow-[inset_0_2px_0_rgba(255,250,220,0.5),0_3px_0_#160702] cursor-pointer active:translate-y-0.5'
+                : 'mat-parchment-inset border-[#8A5A2B] text-[#5C3616] opacity-75 cursor-not-allowed'
             }`}
           >
-            <img src="/assets/items/moneda_de_moonhaven.webp" alt="" className="h-3.5 w-3.5 object-contain" />
-            Oro: {fmt(cost)}
+            <span className="flex items-center gap-1 text-[10.5px] font-black">
+              <img src="/assets/items/moneda_de_moonhaven.webp" alt="" className="h-3.5 w-3.5 object-contain" />
+              {fmt(AWAKEN_GOLD)}
+            </span>
+            <span className="mt-[2px] text-[6.5px] font-black uppercase tracking-[0.1em]">
+              Despertar {matAssignedTotal}/{matNeedTotal}
+            </span>
           </button>
-          <div className="flex w-[42%] items-center justify-center gap-[4px] rounded-[6px] border-2 border-[#2a6a86] bg-gradient-to-b from-[#5cc3ee] to-[#2385c4] px-[6px] py-[5px] text-[9.5px] font-black leading-none text-[#062a36]">
-            <Gem className="h-3.5 w-3.5" />
-            {fmt(astralShards)}
-          </div>
-        </div>
-
-        {/* Bonificaciones totales */}
-        {ribbon('Bonificaciones totales')}
-        <div className="relative z-10 mx-[7%] mt-[4px] rounded-[8px] border border-[#8a4a10]/70 bg-[#2a1006]/45 p-[4px] shadow-[inset_0_2px_6px_rgba(0,0,0,0.35)]">
-          <div className="grid grid-cols-5 gap-[4px]">
-            {bonusTiles.map((s) => (
-              <StatTile key={s.label} icon={s.icon} value={s.value} label={s.label} />
-            ))}
-          </div>
-        </div>
-
-        {/* Inventario de equipo */}
-        {ribbon('Inventario de equipo')}
-        <div className="relative z-10 mx-[7%] mt-[3px] grid grid-cols-5 gap-[3px]">
-          {EQUIP_CATEGORIES.map(({ id, label, Icon }) => {
-            const active = equipTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                title={label}
-                onClick={() => {
-                  sound.playSFX('click');
-                  setEquipTab(id);
-                }}
-                className={`flex items-center justify-center gap-[3px] rounded-[5px] border py-[4px] cursor-pointer transition-colors ${
-                  active
-                    ? 'border-[#e6a13a] bg-[#3a1b09] text-[#f6c46a]'
-                    : 'border-[#6b3a14] bg-[#24110a]/85 text-[#c8862f]/70 hover:text-[#e8bd7e]'
-                }`}
-              >
-                <Icon className="h-2.5 w-2.5" />
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="relative z-10 mx-[7%] mb-[6px] mt-[3px] grid grid-cols-5 gap-[3px]">
-          {Array.from({ length: 10 }).map((_, i) => {
-            const item = list[i];
-            if (!item) {
-              return (
-                <div
-                  key={`up-empty-${i}`}
-                  className="aspect-square rounded-[4px] border border-[#6b3a14]/50 bg-[#1a0d07]/40 shadow-[inset_0_1px_3px_rgba(0,0,0,0.4)]"
-                />
-              );
-            }
-            const isSelected = item.id === selected?.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                title={`${item.name} · Nv ${item.level}`}
-                onClick={() => {
-                  sound.playSFX('click');
-                  setUpgradeItemId(item.id);
-                  kitAssignedRef.current = 0;
-                  setKitAssigned(0);
-                }}
-                className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-[4px] border bg-[#24110a] cursor-pointer active:scale-95 transition-all ${
-                  isSelected ? 'border-[#f0b95a] shadow-[0_0_7px_rgba(255,205,120,0.8)]' : 'border-[#6b3a14]'
-                }`}
-              >
-                <img src={item.icon} alt={item.name} className="h-[72%] w-[72%] object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" />
-                <span className="absolute left-0 top-0 bg-[#160a04]/85 px-[2px] text-[6px] font-black leading-none text-[#f6c46a]">
-                  Nv {item.level}
-                </span>
-                <span
-                  className="absolute bottom-0 right-0 h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: rarityDotColor(item.rarity) }}
-                />
-              </button>
-            );
-          })}
+          <button
+            type="button"
+            onClick={applyAwakeningWithGems}
+            disabled={!canAwakenWithGems}
+            title={`Despertar con ${fmt(AWAKEN_GEMS)} cristales del recuerdo en vez de oro`}
+            className={`mat-iron py-2 rounded-[6px] border-2 border-[#161416] flex flex-col items-center justify-center leading-none text-[#8CE2FF] shadow-[inset_0_2px_0_rgba(255,255,255,0.18),0_3px_0_#160702] transition-transform ${
+              canAwakenWithGems ? 'cursor-pointer active:translate-y-0.5' : 'opacity-65 cursor-not-allowed'
+            }`}
+          >
+            <span className="flex items-center gap-1 text-[10.5px] font-black tabular-nums">
+              <Gem className="h-3.5 w-3.5" /> {fmt(AWAKEN_GEMS)}
+            </span>
+            <span className="mt-[2px] text-[6.5px] font-black uppercase tracking-[0.1em] text-[#B8EEFF]">
+              Con diamantes
+            </span>
+          </button>
         </div>
       </div>
     );
   };
 
-  const renderSkins = () => (
-    <>
+  /* ======================= 5. DEFINITIVA (Mejora con dupes + oro o cristales del recuerdo) ======================= */
+  const renderDefinitiva = () => {
+    const ultTier = heroUltimateEntry?.tiers[0];
+    const fallbackUltSkill = hero.skills[hero.skills.length - 1];
+    const ultTitle = ultTier?.title ?? fallbackUltSkill?.name ?? 'Movimiento Definitivo';
+    const ultDesc =
+      ultTier?.description ??
+      fallbackUltSkill?.description ??
+      'Desata la técnica definitiva del héroe para infligir daño masivo en combate.';
+    const ultImage = ultTier?.image ?? '';
+    const baseDamagePct =
+      ultTier?.damagePercent ?? Math.round((fallbackUltSkill?.damageMultiplier ?? 3.0) * 100);
+    const currentBonusPct = (ultimateLevel - 1) * 20;
+    const currentEffectivePct = Math.round(baseDamagePct * (1 + (ultimateLevel - 1) * 0.2));
+    const nextEffectivePct = Math.round(baseDamagePct * (1 + ultimateLevel * 0.2));
+    const portraitSrc = getHeroEffectivePortrait(
+      hero.id,
+      hero.id === 'mongraal' ? MONGRAAL_PORTRAIT_URL : hero.portrait,
+      equippedSkins
+    );
 
-      {/* Lista de skins: cada una se desbloquea fabricándola */}
-      <div className="absolute left-[4.6%] top-[18.3%] w-[42%] space-y-[5px]">
-        {SKINS.map((skin, i) => {
-          const active = i === skinIndex;
-          const open = isSkinUnlocked(skin.id);
-          return (
-            <button
-              key={skin.id}
-              type="button"
-              title={`${skin.name} · ${open ? 'desbloqueada' : 'bloqueada · fabrícala con materiales'}`}
-              onClick={() => {
-                sound.playSFX('click');
-                setSkinIndex(i);
-              }}
-              className={`w-full text-left rounded-[5px] border px-[4px] py-[3px] flex items-center gap-[5px] cursor-pointer transition-all ${
-                active
-                  ? 'border-[#e6a13a] bg-[#3a1b09] shadow-[0_0_8px_rgba(240,185,90,0.3)]'
-                  : 'border-[#6b3a14] bg-[#24110a]/90 hover:border-[#a5681f]'
-              }`}
-            >
-              <div className="h-[30px] w-[26px] shrink-0 overflow-hidden rounded-[3px] border border-[#6b3a14] bg-[#120806]">
-                <img src={skin.art} alt="" className="h-full w-full object-contain object-top" />
+    return (
+      <div className="h-full flex flex-col justify-between px-3 py-2.5 gap-2">
+        {/* Encabezado del héroe */}
+        <div className="text-center shrink-0">
+          <p className="font-serif text-[8px] font-black uppercase leading-none tracking-[0.18em] text-[#8a4a1a]/85">
+            [{hero.alliance ?? 'Caldo de Dragón'}]
+          </p>
+          <p className="mt-[3px] font-serif text-[18px] font-black leading-[1.05] text-[#6d3308] drop-shadow-[0_1px_0_rgba(255,238,205,0.9)]">
+            {hero.name}
+          </p>
+          <div className="mx-auto mt-[4px] h-[2px] w-[48%] rounded-full bg-[#B5641A]" />
+        </div>
+
+        {/* Vitrina dorada unificada: nivel definitivo + carta de definitiva a la izquierda | arte del héroe a la derecha */}
+        <div className="relative h-[238px] shrink-0">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-[10px] bottom-0 z-0 rounded-[10px] border-2 border-[#8A4A10] bg-[linear-gradient(180deg,#F2CA85_0%,#E6AD57_58%,#D78E34_100%)] p-[3px] shadow-[inset_0_1px_0_rgba(255,244,216,0.6),0_2px_0_#5C2C0C]"
+          >
+            <div className="h-full w-full rounded-[6px] border border-[#B86F22]/45" />
+          </div>
+
+          <div className="relative z-20 flex h-full w-[58%] flex-col justify-between pb-2.5 pl-2.5 pr-1 pt-[16px]">
+            {/* Nivel definitivo actual + previsualización */}
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-[5px]">
+                <span className="mat-wood-dark flex items-center gap-[3px] rounded-[4px] border border-[#8A4A10] px-[6px] py-[2px] text-[9.5px] font-black uppercase leading-none tracking-[0.08em] text-[#FFD98A] shadow-[0_2px_0_#160702]">
+                  <Flame className="h-[10px] w-[10px] text-[#fbbf24]" />
+                  Definitiva
+                </span>
+                <span className="font-serif text-[19px] font-black leading-none tabular-nums text-[#552006]">
+                  Nv.{ultimateLevel}
+                </span>
+                <span className="text-[9px] font-black uppercase leading-none tracking-[0.06em] text-[#6e340c]/85">
+                  /{MAX_ULTIMATE_LEVEL}
+                </span>
+                {!isUltMax && heroDupes >= 1 && (
+                  <>
+                    <span className="text-[12px] font-black leading-none text-[#046E9E]">→</span>
+                    <span className="font-serif text-[19px] font-black leading-none tabular-nums text-[#046E9E]">
+                      {ultimateLevel + 1}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              {/* 6 sellos de nivel definitivo */}
+              <div className="flex items-center gap-[4px]">
+                {Array.from({ length: MAX_ULTIMATE_LEVEL }).map((_, i) => {
+                  const filled = i < ultimateLevel;
+                  const isNextReady = !isUltMax && heroDupes >= 1 && i === ultimateLevel;
+                  return (
+                    <span
+                      key={i}
+                      className={`h-[18px] w-[18px] rounded-[4px] border flex items-center justify-center shadow-[0_1px_0_#160702] transition-all ${
+                        filled
+                          ? 'border-[#5C2C0C] bg-[linear-gradient(180deg,#FEF08A_0%,#F59E0B_100%)] text-[#451A03]'
+                          : isNextReady
+                          ? 'border-[#0369a1] bg-[linear-gradient(180deg,#bae6fd_0%,#38bdf8_100%)] text-[#082f49] animate-pulse'
+                          : 'border-[#5A3214] bg-[#2B1205]/85 text-[#9c7246]/45'
+                      }`}
+                    >
+                      <span className="font-mono text-[9px] font-black leading-none">{i + 1}</span>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Carta + nombre + escalado de potencia */}
+            <div className="flex items-center gap-2 rounded-[8px] border border-[#8A4A10]/70 bg-[#240F05]/92 p-1.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.65)]">
+              <div className="relative h-[44px] w-[44px] shrink-0 overflow-hidden rounded-[6px] border-2 border-[#F5C542] bg-[#160803] flex items-center justify-center">
+                {ultImage && !brokenUltIcon ? (
+                  <img
+                    src={ultImage}
+                    alt={ultTitle}
+                    referrerPolicy="no-referrer"
+                    onError={() => setBrokenUltIcon(true)}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <Flame className="h-5 w-5 text-[#fbbf24]" />
+                )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[9.5px] font-black leading-none text-[#ffe9c2]">{skin.name}</p>
-                <p
-                  className={`truncate text-[6.5px] font-bold leading-tight ${
-                    open ? 'text-[#8fd6a5]' : 'text-[#e59a76]'
-                  }`}
-                >
-                  {open ? 'Desbloqueada' : 'Bloqueada'}
+                <p className="font-serif text-[10.5px] font-black leading-tight text-[#fde68a] line-clamp-2">
+                  {ultTitle}
                 </p>
+                <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[9.5px] font-black tabular-nums leading-none">
+                  <span className="text-[#fbbf24]">{currentEffectivePct}% ATQ</span>
+                  {!isUltMax && (
+                    <span className="text-[#7dd3fc]">→ {nextEffectivePct}%</span>
+                  )}
+                </div>
               </div>
-              <span
-                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                  open ? 'border-[#7fe0a3] bg-[#2f7546]' : 'border-[#d4764f] bg-[#7a2418]'
-                }`}
-              >
-                {open ? (
-                  <Check className="h-2.5 w-2.5 text-[#d9ffe6]" strokeWidth={4} />
-                ) : (
-                  <Lock className="h-2.5 w-2.5 text-[#ffd9c9]" strokeWidth={3} />
+            </div>
+
+            {/* Resumen de bono actual */}
+            <div className="rounded-[6px] border border-[#8A5A2B]/60 mat-parchment-inset px-2 py-1">
+              <p className="text-[8.5px] font-black leading-tight text-[#4C1E05]">
+                Bono en combate:{' '}
+                <span className="text-[#046E9E]">
+                  +{currentBonusPct}% potencia definitiva
+                </span>
+                {!isUltMax && (
+                  <span className="text-[#7c2d12]"> (+20% por nivel)</span>
                 )}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+              </p>
+            </div>
+          </div>
 
-      {/* Vista previa */}
-      <button
-        type="button"
-        onClick={() => {
-          sound.playSFX('click');
-          setSkinIndex((i) => (i - 1 + SKINS.length) % SKINS.length);
-        }}
-        className="absolute left-[47.5%] top-[32%] w-[5%] h-[5%] flex items-center justify-center text-[#f0b95a] cursor-pointer"
-        aria-label="Skin anterior"
-      >
-        <img src={`${A}/boton_flecha.webp`} alt="" className="w-full h-full object-contain -scale-x-100" />
-      </button>
-      {/* Skin: enmascarada al hueco de la vista previa */}
-      <div className="pointer-events-none absolute left-[51%] top-[21%] h-[36%] w-[40%] overflow-hidden">
-        <img
-          src={activeSkin.art}
-          alt={activeSkin.name}
-          className="absolute inset-0 h-full w-full origin-top scale-[2] object-contain object-top drop-shadow-[0_4px_8px_rgba(0,0,0,0.35)]"
-        />
-      </div>
-      <button
-        type="button"
-        onClick={() => {
-          sound.playSFX('click');
-          setSkinIndex((i) => (i + 1) % SKINS.length);
-        }}
-        className="absolute right-[4.5%] top-[32%] w-[5%] h-[5%] flex items-center justify-center cursor-pointer"
-        aria-label="Skin siguiente"
-      >
-        <img src={`${A}/boton_flecha.webp`} alt="" className="w-full h-full object-contain" />
-      </button>
-
-      {/* Descripción de la skin: en el marco que queda bajo la vista previa */}
-      <div className="absolute left-[49%] top-[57.6%] flex h-[10.8%] w-[44%] flex-col justify-center text-center">
-        <p className="font-serif text-[9.5px] font-black uppercase tracking-[0.12em] text-[#f6c46a]">{activeSkin.title}</p>
-        <p className="mt-[2px] text-[7.5px] leading-[1.25] text-[#f0dcbc]/90">{activeSkin.description}</p>
-      </div>
-
-      {/* Bonificación de la skin (dentro del marco del panel) */}
-      <div className="absolute left-[49%] top-[69.2%] flex h-[3.2%] w-[44%] items-center justify-center px-2">
-        <p className="text-center text-[7.5px] font-semibold leading-tight text-[#f0dcbc]/90">{activeSkin.bonus}</p>
-      </div>
-
-      {/* FABRICAR SKIN: materiales + botón (los huecos están en la plantilla) */}
-      {activeSkin.materials.map((mat, i) => {
-        const have = skinHas(mat);
-        const enough = have >= mat.count;
-        return (
-          <div
-            key={`${activeSkin.id}-${mat.name}`}
-            className="absolute"
-            style={{ left: SKIN_SLOT_LEFT[i], top: '83.6%', width: '14%', height: '9%' }}
-            title={`${mat.name} · tienes ${have} de ${mat.count}`}
-          >
+          {/* Sprite del héroe cargando ki a la derecha */}
+          <div className="pointer-events-none absolute right-[1px] top-[-10px] bottom-[2px] w-[46%] z-10 flex items-end justify-center overflow-visible pt-[6px]">
             <img
-              src={mat.icon}
-              alt={mat.name}
-              className={`absolute inset-x-0 top-[9%] mx-auto h-[62%] w-[84%] object-contain ${
-                enough ? '' : 'opacity-40 grayscale'
+              src={heroUltimateArt}
+              alt={`${hero.name} acumulando ki`}
+              referrerPolicy="no-referrer"
+              className={`h-full w-full object-contain object-bottom ${
+                HERO_ULTIMATE_GLOW_CLASS[hero.id] ?? 'hero-ki-gold'
+              } ${
+                HERO_ULTIMATE_LEVITATING.has(hero.id)
+                  ? 'animate-hero-idle-ki-float'
+                  : 'animate-hero-idle-ki'
               }`}
             />
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[10px] z-20 rounded-b-[10px] border-x-2 border-b-2 border-[#8A4A10]"
+          />
+        </div>
+
+        {/* Descripción del movimiento definitivo */}
+        <div className="rounded-[8px] border border-[#8A5A2B]/65 mat-parchment-inset px-2.5 py-1.5 shrink-0">
+          <p className="text-[9px] font-semibold leading-[1.3] text-[#40200a] line-clamp-3">
+            {ultDesc}
+          </p>
+        </div>
+
+        {/* Sección de Dupe del héroe */}
+        <BookRibbon title="Dupe del héroe" />
+
+        <div className="rounded-[9px] border-2 border-[#2A1407] mat-wood-dark px-2.5 py-2 shrink-0 flex items-center gap-2.5 shadow-[inset_0_2px_4px_rgba(0,0,0,0.45)]">
+          {/* Medallón de dupe del héroe */}
+          <div
+            className={`relative h-[48px] w-[48px] shrink-0 rounded-full border-2 p-[2px] shadow-[0_2px_0_#160702] ${
+              heroDupes >= 1
+                ? 'border-[#F5C542] bg-[linear-gradient(180deg,#FEF08A_0%,#B45309_100%)]'
+                : 'border-[#6b3a14] bg-[#241006]'
+            }`}
+          >
+            <div className="h-full w-full overflow-hidden rounded-full bg-[#120806]">
+              <img
+                src={portraitSrc}
+                alt={`Dupe de ${hero.name}`}
+                referrerPolicy="no-referrer"
+                className={`h-full w-full object-cover object-top ${
+                  heroDupes >= 1 ? '' : 'opacity-45 grayscale'
+                }`}
+              />
+            </div>
             <span
-              className={`absolute inset-x-0 bottom-[15%] text-center text-[6.5px] font-black leading-none ${
-                enough ? 'text-[#ffe9c2]' : 'text-[#e59a76]'
+              className={`absolute -bottom-1 -right-1 rounded-[4px] border px-1 py-[1px] font-mono text-[8.5px] font-black leading-none tabular-nums shadow-[0_1px_0_#000] ${
+                heroDupes >= 1
+                  ? 'border-[#451a03] bg-[#fbbf24] text-[#2b1003]'
+                  : 'border-[#5a3214] bg-[#1e0e06] text-[#c8955a]'
               }`}
             >
-              {Math.min(have, mat.count)}/{mat.count}
+              x{heroDupes}
             </span>
           </div>
-        );
-      })}
 
-      <button
-        type="button"
-        onClick={craftSkin}
-        disabled={isSkinUnlocked(activeSkin.id) || !canCraftSkin(activeSkin)}
-        title={
-          isSkinUnlocked(activeSkin.id)
-            ? `${activeSkin.name} ya está desbloqueada`
-            : canCraftSkin(activeSkin)
-              ? `Fabricar ${activeSkin.name}`
-              : 'Faltan materiales para fabricar esta skin'
-        }
-        className={`absolute z-10 flex items-center justify-center rounded-[6px] border-2 text-[11px] font-black uppercase tracking-[0.08em] transition-all ${
-          isSkinUnlocked(activeSkin.id)
-            ? 'border-[#7a4a14] bg-[#2a1206] text-[#c8955a] cursor-default'
-            : canCraftSkin(activeSkin)
-              ? 'border-[#8a4a10] bg-gradient-to-b from-[#ffcf7a] to-[#dfa02f] text-[#3a1a00] shadow-[0_2px_0_rgba(120,60,10,0.5)] cursor-pointer active:scale-95'
-              : 'border-[#7a4a14]/70 bg-gradient-to-b from-[#c8a06a] to-[#8a5c22] text-[#3a1a00]/60 cursor-not-allowed'
-        }`}
-        style={{ left: '27%', top: '93%', width: '46%', height: '4.2%' }}
-      >
-        {isSkinUnlocked(activeSkin.id) ? 'Desbloqueada' : 'Fabricar'}
-      </button>
-
-    </>
-  );
-
-  return createPortal(
-    <div className="fixed inset-0 z-[90] w-full h-full bg-[#0a0402] flex items-center justify-center p-0 select-none overflow-hidden animate-fade-in">
-      <div
-        style={{
-          width: 407,
-          height: 792,
-          transform: `scale(${scale})`,
-          transformOrigin: 'center center',
-        }}
-        className="relative flex flex-col bg-[#1c0803] shadow-2xl overflow-hidden shrink-0 select-none"
-      >
-        {/* Barra superior del juego */}
-        <GameHeader onBack={onClose} />
-
-        {/* Páginas del héroe (arriba, como el menú del juego) */}
-        <div className="relative z-20 flex items-stretch gap-[3px] px-1.5 py-1 bg-[#240e06] border-b-2 border-[#3d1405]">
-          {PAGES.map((p) => {
-            const active = p.id === tab;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => goTab(p.id)}
-                className={`relative flex-1 rounded-[3px] border px-[2px] py-[6px] text-[6.5px] font-black uppercase tracking-[0.03em] transition-all cursor-pointer ${
-                  active
-                    ? 'border-[#f0b95a] bg-gradient-to-b from-[#4a2209] to-[#2a1206] text-[#ffd98a] shadow-[0_0_7px_rgba(240,185,90,0.45)]'
-                    : 'border-[#7a3e1a] bg-[#2a1206] text-[#c8955a] hover:text-[#e8bd7e]'
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-1">
+              <p className="font-serif text-[10.5px] font-black leading-tight text-[#fde68a] truncate">
+                Moneda de {hero.name}
+              </p>
+              <span
+                className={`font-mono text-[9.5px] font-black tabular-nums shrink-0 ${
+                  heroDupes >= 1 || isUltMax ? 'text-[#86efac]' : 'text-[#fca5a5]'
                 }`}
               >
-                {p.label}
+                {isUltMax ? 'MAX' : `${Math.min(heroDupes, 1)}/1`}
+              </span>
+            </div>
+            <p className="mt-0.5 text-[8.5px] font-semibold leading-[1.25] text-[#ffeccd]/85">
+              {ultFeedback ? (
+                <span className="font-black text-[#fde047]">{ultFeedback}</span>
+              ) : isUltMax ? (
+                'Movimiento definitivo alcanzado al nivel máximo (6/6).'
+              ) : heroDupes >= 1 ? (
+                `Tienes ${heroDupes} ${heroDupes === 1 ? 'dupe disponible' : 'dupes disponibles'}. Gasta 1 dupe + oro o cristales del recuerdo.`
+              ) : (
+                `Te falta 1 dupe de ${hero.name}. Cada copia repetida que te toque en Invocación te da +1 dupe.`
+              )}
+            </p>
+          </div>
+        </div>
+
+        {/* Botones de mejora: Oro o Cristales del Recuerdo */}
+        {isUltMax ? (
+          <div className="flex justify-center shrink-0 pt-0.5">
+            <div className="mat-emerald w-full py-2.5 rounded-[6px] border-2 border-[#103824] text-center text-[10.5px] font-black uppercase tracking-[0.08em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_0_#0A2416] flex items-center justify-center gap-1.5">
+              <Check className="w-3.5 h-3.5" strokeWidth={3.5} />
+              <span>Movimiento definitivo al máximo (6/6)</span>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 shrink-0 pt-0.5">
+            <button
+              type="button"
+              onClick={() => handleUpgradeUltimate('gold')}
+              disabled={!canUpgradeUltGold}
+              title={`Mejorar definitiva con 1 dupe y ${fmt(ultGoldCost)} de oro`}
+              className={`py-2 rounded-[6px] border-2 flex flex-col items-center justify-center leading-none transition-transform ${
+                canUpgradeUltGold
+                  ? 'mat-brass border-[#2A1407] text-[#2B1204] shadow-[inset_0_2px_0_rgba(255,250,220,0.5),0_3px_0_#160702] cursor-pointer active:translate-y-0.5'
+                  : 'mat-parchment-inset border-[#8A5A2B] text-[#5C3616] opacity-75 cursor-not-allowed'
+              }`}
+            >
+              <span className="flex items-center gap-1 text-[10.5px] font-black tabular-nums">
+                <img src="/assets/items/moneda_de_moonhaven.webp" alt="" className="h-3.5 w-3.5 object-contain" />
+                {fmt(ultGoldCost)}
+              </span>
+              <span className="mt-[2px] text-[6.5px] font-black uppercase tracking-[0.08em]">
+                Mejorar con oro
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleUpgradeUltimate('crystals')}
+              disabled={!canUpgradeUltCrystals}
+              title={`Mejorar definitiva con 1 dupe y ${fmt(ultCrystalCost)} cristales del recuerdo`}
+              className={`mat-iron py-2 rounded-[6px] border-2 border-[#161416] flex flex-col items-center justify-center leading-none text-[#8CE2FF] shadow-[inset_0_2px_0_rgba(255,255,255,0.18),0_3px_0_#160702] transition-transform ${
+                canUpgradeUltCrystals ? 'cursor-pointer active:translate-y-0.5' : 'opacity-65 cursor-not-allowed'
+              }`}
+            >
+              <span className="flex items-center gap-1 text-[10.5px] font-black tabular-nums">
+                <img
+                  src="/assets/items/gema_del_recuerdo.webp"
+                  alt=""
+                  className="h-3.5 w-3.5 object-contain"
+                />
+                {fmt(ultCrystalCost)}
+              </span>
+              <span className="mt-[2px] text-[6.5px] font-black uppercase tracking-[0.06em] text-[#B8EEFF]">
+                Cristales del recuerdo
+              </span>
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  /* ======================= 6. SKINS (nuevo estilo dorado unificado) ======================= */
+  const renderSkins = () => {
+    const heroHeader = (
+      <div className="text-center shrink-0">
+        <p className="font-serif text-[8px] font-black uppercase leading-none tracking-[0.18em] text-[#8a4a1a]/85">
+          [{hero.alliance ?? 'Caldo de Dragón'}]
+        </p>
+        <p className="mt-[3px] font-serif text-[18px] font-black leading-[1.05] text-[#6d3308] drop-shadow-[0_1px_0_rgba(255,238,205,0.9)]">
+          {hero.name}
+        </p>
+        <div className="mx-auto mt-[4px] h-[2px] w-[48%] rounded-full bg-[#B5641A]" />
+      </div>
+    );
+
+    if (!hasCustomSkins || !selectedSkin) {
+      return (
+        <div className="h-full flex flex-col justify-between px-3 py-2.5 gap-2">
+          {heroHeader}
+
+          {/* Vitrina dorada unificada con aspecto base equipado */}
+          <div className="relative h-[244px] shrink-0">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-[10px] bottom-0 z-0 rounded-[10px] border-2 border-[#8A4A10] bg-[linear-gradient(180deg,#F2CA85_0%,#E6AD57_58%,#D78E34_100%)] p-[3px] shadow-[inset_0_1px_0_rgba(255,244,216,0.6),0_2px_0_#5C2C0C]"
+            >
+              <div className="h-full w-full rounded-[6px] border border-[#B86F22]/45" />
+            </div>
+
+            <div className="relative z-20 flex h-full w-[56%] flex-col justify-between pb-2.5 pl-2.5 pr-1 pt-[18px]">
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5">
+                  <span className="mat-wood-dark rounded-[4px] border border-[#8A4A10] px-[6px] py-[2px] text-[9px] font-black uppercase leading-none tracking-[0.1em] text-[#FFD98A] shadow-[0_2px_0_#160702]">
+                    Atuendo
+                  </span>
+                  <span className="text-[10px] font-black text-[#14532d]">Equipada</span>
+                </div>
+                <p className="font-serif text-[17px] font-black leading-tight text-[#552006] drop-shadow-[0_1px_0_rgba(255,242,210,0.8)]">
+                  Clásico
+                </p>
+                <p className="text-[9.5px] font-bold leading-snug text-[#4d2208]">
+                  Aspecto base · {hero.title}
+                </p>
+              </div>
+
+              <div className="rounded-[7px] border border-[#8A5A2B]/55 mat-parchment-inset px-2 py-1.5">
+                <p className="text-[9px] font-semibold leading-snug text-[#40200a]">
+                  Sin bonificación adicional. Indumentaria original del héroe.
+                </p>
+              </div>
+            </div>
+
+            <div className="pointer-events-none absolute right-[2px] top-[-4px] bottom-[2px] w-[46%] z-10 overflow-hidden rounded-br-[8px] pt-[4px]">
+              <img
+                src={heroArt}
+                alt={hero.name}
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover object-top drop-shadow-[0_2px_5px_rgba(42,16,4,0.3)] animate-hero-idle-stand"
+              />
+            </div>
+
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[10px] z-20 rounded-b-[10px] border-x-2 border-b-2 border-[#8A4A10]"
+            />
+          </div>
+
+          <BookRibbon title="Atuendos del héroe" />
+
+          <div className="rounded-[9px] border-2 border-[#8A5A2B]/70 mat-parchment-inset px-3 py-4 text-center space-y-1.5 shrink-0">
+            <Shirt className="w-6 h-6 text-[#8a4a1a] mx-auto" />
+            <p className="font-serif text-[11px] font-black uppercase tracking-[0.1em] text-[#5C2C0C]">
+              Sastrería en preparación
+            </p>
+            <p className="text-[9.5px] font-semibold leading-[1.35] text-[#40200a]">
+              Próximamente más atuendos para este héroe.
+            </p>
+          </div>
+
+          <div className="flex justify-center shrink-0 pb-1">
+            <div className="mat-emerald w-[66%] py-2 rounded-[6px] border-2 border-[#103824] text-center text-[10.5px] font-black uppercase tracking-[0.08em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_0_#0A2416]">
+              Atuendo clásico equipado
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const isSelectedUnlocked = isSkinUnlocked(hero.id, selectedSkin.id);
+    const isSelectedEquipped = equippedSkinId === selectedSkin.id;
+    const canCraftSelected = canCraftSkin(selectedSkin);
+    const shortSkinLabel = (skin: HeroSkinDefinition) =>
+      skin.shortName ?? (skin.id === 'clasico' ? 'Clásico' : skin.id);
+
+    return (
+      <div className="h-full flex flex-col justify-between px-3 py-2.5 gap-1.5">
+        {heroHeader}
+
+        {/* Vitrina dorada unificada con datos del atuendo a la izquierda y recorte del sprite a la derecha */}
+        <div className="relative h-[244px] shrink-0">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-[10px] bottom-0 z-0 rounded-[10px] border-2 border-[#8A4A10] bg-[linear-gradient(180deg,#F2CA85_0%,#E6AD57_58%,#D78E34_100%)] p-[3px] shadow-[inset_0_1px_0_rgba(255,244,216,0.6),0_2px_0_#5C2C0C]"
+          >
+            <div className="h-full w-full rounded-[6px] border border-[#B86F22]/45" />
+          </div>
+
+          <div className="relative z-20 flex h-full w-[56%] flex-col justify-between pb-2.5 pl-2.5 pr-1 pt-[16px]">
+            <div className="space-y-1">
+              <div className="flex items-center gap-1.5">
+                <span className="mat-wood-dark rounded-[4px] border border-[#8A4A10] px-[6px] py-[2px] text-[9px] font-black uppercase leading-none tracking-[0.1em] text-[#FFD98A] shadow-[0_2px_0_#160702]">
+                  Atuendo
+                </span>
+                <span
+                  className={`text-[9.5px] font-black leading-none ${
+                    isSelectedEquipped
+                      ? 'text-[#14532d]'
+                      : isSelectedUnlocked
+                      ? 'text-[#046E9E]'
+                      : 'text-[#8a1c0b]'
+                  }`}
+                >
+                  {isSelectedEquipped ? 'Equipada' : isSelectedUnlocked ? 'Desbloqueada' : 'Bloqueada'}
+                </span>
+              </div>
+
+              <p className="font-serif text-[15.5px] font-black leading-[1.08] text-[#552006] drop-shadow-[0_1px_0_rgba(255,242,210,0.85)]">
+                {selectedSkin.name}
+              </p>
+              <p className="text-[9.5px] font-bold leading-tight text-[#6e340c]">{selectedSkin.subtitle}</p>
+            </div>
+
+            <div className="rounded-[7px] border border-[#8A5A2B]/55 mat-parchment-inset px-2 py-1.5">
+              <p className="text-[9px] font-black leading-[1.25] text-[#7c2d12]">{selectedSkin.bonus}</p>
+            </div>
+
+            <div className="flex items-center justify-between gap-1.5 pt-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playSFX('click');
+                  setSkinIndex((i) => (i - 1 + heroSkins.length) % heroSkins.length);
+                }}
+                aria-label="Atuendo anterior"
+                className="w-7 h-7 rounded-[6px] border-2 border-[#2A1407] mat-brass text-[#240F04] flex items-center justify-center cursor-pointer shadow-[0_2px_0_#160702] active:translate-y-0.5 transition-transform shrink-0"
+              >
+                <ChevronLeft className="w-4 h-4" strokeWidth={3} />
+              </button>
+
+              <span className="font-mono tabular-nums text-[10px] font-black text-[#4d2208]">
+                {skinIndex + 1} / {heroSkins.length}
+              </span>
+
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playSFX('click');
+                  setSkinIndex((i) => (i + 1) % heroSkins.length);
+                }}
+                aria-label="Atuendo siguiente"
+                className="w-7 h-7 rounded-[6px] border-2 border-[#2A1407] mat-brass text-[#240F04] flex items-center justify-center cursor-pointer shadow-[0_2px_0_#160702] active:translate-y-0.5 transition-transform shrink-0"
+              >
+                <ChevronRight className="w-4 h-4" strokeWidth={3} />
+              </button>
+            </div>
+          </div>
+
+          <div className="pointer-events-none absolute right-[2px] top-[-4px] bottom-[2px] w-[46%] z-10 overflow-hidden rounded-br-[8px] pt-[4px]">
+            <img
+              src={selectedSkinPreview}
+              alt={selectedSkin.name}
+              referrerPolicy="no-referrer"
+              className="h-full w-full object-cover object-top drop-shadow-[0_2px_5px_rgba(42,16,4,0.3)] animate-hero-idle-stand"
+            />
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[10px] z-20 rounded-b-[10px] border-x-2 border-b-2 border-[#8A4A10]"
+          />
+        </div>
+
+        {/* Selector horizontal de 3 atuendos */}
+        <div className="grid grid-cols-3 gap-1.5 shrink-0">
+          {heroSkins.map((skin, i) => {
+            const selected = i === skinIndex;
+            const unlocked = isSkinUnlocked(hero.id, skin.id);
+            const equipped = equippedSkinId === skin.id;
+            return (
+              <button
+                key={skin.id}
+                type="button"
+                title={`${skin.name} · ${equipped ? 'equipada' : unlocked ? 'desbloqueada' : 'bloqueada'}`}
+                onClick={() => {
+                  sound.playSFX('click');
+                  setSkinIndex(i);
+                }}
+                className={`relative rounded-[7px] border-2 px-1.5 py-1 flex items-center gap-1.5 text-left cursor-pointer transition-all active:scale-95 ${
+                  selected
+                    ? 'border-[#E5A93B] mat-wood-oak shadow-[0_2px_0_#160702]'
+                    : 'border-[#5A3214] mat-wood-dark hover:border-[#A5681F]'
+                }`}
+              >
+                <div className="h-[30px] w-[30px] shrink-0 overflow-hidden rounded-[5px] border border-[#6b3a14] bg-[#120806]">
+                  <img
+                    src={skin.portrait}
+                    alt={skin.name}
+                    referrerPolicy="no-referrer"
+                    className={`h-full w-full object-cover object-top ${unlocked ? '' : 'opacity-65 grayscale-[35%]'}`}
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[9px] font-black leading-tight text-[#ffe9c2]">
+                    {shortSkinLabel(skin)}
+                  </p>
+                  <p
+                    className={`mt-0.5 truncate text-[7.5px] font-bold leading-none ${
+                      equipped ? 'text-[#86efac]' : unlocked ? 'text-[#7dd3fc]' : 'text-[#fca5a5]'
+                    }`}
+                  >
+                    {equipped ? 'Equipada' : unlocked ? 'Lista' : 'Bloqueada'}
+                  </p>
+                </div>
+                {equipped ? (
+                  <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[4px] border border-[#7fe0a3] bg-[#2f7546]">
+                    <Check className="h-2.5 w-2.5 text-[#d9ffe6]" strokeWidth={4} />
+                  </span>
+                ) : !unlocked ? (
+                  <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[4px] border border-[#d4764f] bg-[#7a2418]">
+                    <Lock className="h-2 w-2 text-[#ffd9c9]" strokeWidth={3} />
+                  </span>
+                ) : null}
               </button>
             );
           })}
         </div>
 
-        {/* Página */}
-        <div className="relative flex-1 min-h-0 flex items-center justify-center overflow-hidden bg-[#1c0803]">
-          {/* La página ocupa todo el hueco disponible: sin franjas marrones laterales. */}
-          <div className="relative w-full h-full">
+        {/* Historia del atuendo */}
+        <div className="rounded-[8px] border border-[#8A5A2B]/65 mat-parchment-inset px-2.5 py-1.5 text-center shrink-0">
+          <p className="text-[9.5px] font-semibold leading-[1.28] text-[#40200a] line-clamp-2">
+            {selectedSkin.description}
+          </p>
+        </div>
+
+        {/* Sastrería / Equipamiento */}
+        {!isSelectedUnlocked ? (
+          <>
+            <BookRibbon title="Materiales necesarios" />
+            <div className="flex items-center justify-center gap-2.5 shrink-0">
+              {selectedSkin.materials.map((mat) => {
+                const have = skinMatHas(mat);
+                const enough = have >= mat.count;
+                const iconFailed = Boolean(brokenMatIcons[mat.id]);
+                return (
+                  <button
+                    key={`${selectedSkin.id}-${mat.id}`}
+                    type="button"
+                    onClick={() => {
+                      sound.playSFX('click');
+                      openItemSource({
+                        id: mat.id,
+                        name: mat.name,
+                        icon: mat.icon,
+                        ownedCountOverride: have,
+                      });
+                    }}
+                    title={`${mat.name} · tienes ${have} de ${mat.count} · toca para ver dónde conseguirlo`}
+                    className={`relative w-[54px] h-[54px] rounded-[8px] border-2 mat-wood-dark flex flex-col items-center justify-center gap-0.5 shadow-[0_2px_0_#160702] cursor-pointer active:scale-95 transition-transform ${
+                      enough ? 'border-[#E5A93B]' : 'border-[#2A1407]'
+                    }`}
+                  >
+                    {iconFailed ? (
+                      <div className="h-[54%] flex items-center justify-center">
+                        {renderSkinMaterialFallbackIcon(mat.id, !enough)}
+                      </div>
+                    ) : (
+                      <img
+                        src={mat.icon}
+                        alt={mat.name}
+                        referrerPolicy="no-referrer"
+                        onError={() =>
+                          setBrokenMatIcons((prev) => (prev[mat.id] ? prev : { ...prev, [mat.id]: true }))
+                        }
+                        className={`h-[54%] w-[70%] object-contain ${enough ? '' : 'opacity-40 grayscale'}`}
+                      />
+                    )}
+                    <span
+                      className={`font-mono tabular-nums text-[8.5px] font-black leading-none ${
+                        enough ? 'text-[#ffe9c2]' : 'text-[#e59a76]'
+                      }`}
+                    >
+                      {Math.min(have, mat.count)}/{mat.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex justify-center shrink-0 pb-0.5">
+              <button
+                type="button"
+                onClick={craftSkin}
+                disabled={!canCraftSelected}
+                className={`w-[64%] py-2 rounded-[6px] border-2 text-[10.5px] font-black uppercase tracking-[0.08em] transition-transform ${
+                  canCraftSelected
+                    ? 'mat-brass border-[#2A1407] text-[#2B1204] shadow-[inset_0_2px_0_rgba(255,250,220,0.5),0_2px_0_#160702] cursor-pointer active:translate-y-0.5'
+                    : 'mat-parchment-inset border-[#7A4A14] text-[#5C3616] opacity-70 cursor-not-allowed'
+                }`}
+              >
+                Fabricar atuendo
+              </button>
+            </div>
+          </>
+        ) : isSelectedEquipped ? (
+          <>
+            <BookRibbon title="Atuendo activo" />
+            <div className="rounded-[8px] border border-[#103824]/45 mat-parchment-inset px-3 py-2 text-center shrink-0">
+              <p className="text-[9.5px] font-bold leading-snug text-[#14532d]">
+                Aspecto activo en combate, pozos, retrato y fichas del héroe.
+              </p>
+            </div>
+            <div className="flex justify-center shrink-0 pb-0.5">
+              <div className="mat-emerald w-[64%] py-2 rounded-[6px] border-2 border-[#103824] text-center text-[10.5px] font-black uppercase tracking-[0.08em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_0_#0A2416] flex items-center justify-center gap-1.5">
+                <Check className="w-3.5 h-3.5" strokeWidth={3.5} />
+                <span>Atuendo equipado</span>
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <BookRibbon title="Atuendo desbloqueado" />
+            <div className="rounded-[8px] border border-[#8A5A2B]/65 mat-parchment-inset px-3 py-2 text-center shrink-0">
+              <p className="text-[9.5px] font-bold leading-snug text-[#40200a]">
+                Listo para equipar: cambia los sprites del libro, retrato y combate.
+              </p>
+            </div>
+            <div className="flex justify-center shrink-0 pb-0.5">
+              <button
+                type="button"
+                onClick={() => handleEquipSkin(selectedSkin.id)}
+                className="mat-brass w-[64%] py-2 rounded-[6px] border-2 border-[#2A1407] text-[#2B1204] text-[10.5px] font-black uppercase tracking-[0.08em] shadow-[inset_0_2px_0_rgba(255,250,220,0.5),0_2px_0_#160702] cursor-pointer active:translate-y-0.5 transition-transform"
+              >
+                Equipar atuendo
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  };
+
+  const targetContainer =
+    typeof document !== 'undefined'
+      ? document.getElementById('game-canvas') || document.body
+      : null;
+
+  if (!targetContainer) return null;
+
+  const isBodyPortal = typeof document !== 'undefined' && targetContainer === document.body;
+
+  const bookSurface = (
+    <div
+      ref={pageCanvasRef}
+      style={
+        isBodyPortal
+          ? {
+              width: 407,
+              height: 792,
+              transform: `scale(${scale})`,
+              transformOrigin: 'center center',
+            }
+          : undefined
+      }
+      className={
+        isBodyPortal
+          ? 'relative flex flex-col bg-[#1c0803] shadow-2xl overflow-hidden shrink-0 select-none'
+          : 'absolute inset-0 z-[85] flex flex-col bg-[#1c0803] overflow-hidden select-none animate-fade-in'
+      }
+    >
+      {/* Barra superior del juego */}
+      <GameHeader onBack={onClose} />
+
+      {/* Barra de navegación superior deslizable de uno en uno mostrando siempre todos los botones visibles al 100% */}
+      <div className="relative z-20 flex items-center gap-[2px] px-[4px] py-1 bg-[#240e06] border-b-2 border-[#3d1405]">
+        <button
+          type="button"
+          onClick={() => stepNavOffset(-1)}
+          disabled={navOffset <= 0}
+          aria-label="Deslizar pestañas a la izquierda"
+          className={`h-[26px] w-[15px] shrink-0 rounded-[4px] border flex items-center justify-center transition-all ${
+            navOffset > 0
+              ? 'mat-wood-oak border-[#8A4A10] text-[#fde68a] cursor-pointer active:scale-95 hover:brightness-110'
+              : 'bg-[#1a0a04] border-[#3d1b0a] text-[#6d4525]/45 cursor-default'
+          }`}
+        >
+          <ChevronLeft className="w-3 h-3" strokeWidth={3} />
+        </button>
+
+        <div
+          onPointerDown={handleNavPointerDown}
+          onPointerMove={handleNavPointerMove}
+          onPointerUp={finishNavSwipe}
+          onPointerCancel={finishNavSwipe}
+          onWheel={handleNavWheel}
+          className="relative flex-1 min-w-0 overflow-hidden touch-none cursor-grab active:cursor-grabbing"
+        >
+          <div
+            style={{
+              transform: `translateX(calc(-${navOffset * (100 / VISIBLE_NAV_TABS)}% + ${navDragPx}px))`,
+            }}
+            className={`flex items-stretch ${
+              isNavDragging ? '' : 'transition-transform duration-200 ease-out'
+            }`}
+          >
+            {PAGES.map((p) => {
+              const active = p.id === tab;
+              const showUltReadyDot = p.id === 'definitiva' && !isUltMax && heroDupes >= 1;
+              return (
+                <div
+                  key={p.id}
+                  style={{ width: `${100 / VISIBLE_NAV_TABS}%` }}
+                  className="shrink-0 px-[1.5px]"
+                >
+                  <button
+                    type="button"
+                    onClick={() => goTab(p.id)}
+                    className={`relative w-full rounded-[4px] border-2 px-[2px] py-[6px] text-[6.8px] font-black uppercase tracking-[0.02em] whitespace-nowrap transition-transform active:translate-y-0.5 cursor-pointer ${
+                      active
+                        ? 'mat-brass border-[#2A1407] text-[#2B1204] shadow-[inset_0_1px_0_#FDE68A,0_2px_0_#160702]'
+                        : 'mat-wood-dark border-[#5A3214] text-[#C8955A] hover:text-[#E8BD7E]'
+                    }`}
+                  >
+                    {p.label}
+                    {showUltReadyDot && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute -top-[3px] -right-[2px] h-[6px] w-[6px] rounded-full border border-[#2A1407] bg-[#fde047] shadow-[0_0_5px_#facc15]"
+                      />
+                    )}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => stepNavOffset(1)}
+          disabled={navOffset >= MAX_NAV_OFFSET}
+          aria-label="Deslizar pestañas a la derecha"
+          className={`h-[26px] w-[15px] shrink-0 rounded-[4px] border flex items-center justify-center transition-all ${
+            navOffset < MAX_NAV_OFFSET
+              ? 'mat-wood-oak border-[#8A4A10] text-[#fde68a] cursor-pointer active:scale-95 hover:brightness-110'
+              : 'bg-[#1a0a04] border-[#3d1b0a] text-[#6d4525]/45 cursor-default'
+          }`}
+        >
+          <ChevronRight className="w-3 h-3" strokeWidth={3} />
+        </button>
+      </div>
+
+      {/* Marco exterior de madera del libro + Página abierta de pergamino */}
+      <div className="relative flex-1 min-h-0 p-1.5 mat-wood-dark flex flex-col">
+        <div className="relative flex-1 min-h-0 rounded-[12px] mat-wood-oak border-2 border-[#160702] p-1 shadow-[inset_0_2px_0_rgba(255,220,160,0.18),0_4px_12px_rgba(0,0,0,0.75)] flex flex-col">
+          <div className="relative flex-1 min-h-0 rounded-[8px] mat-parchment bg-[#F4E1C1] border-2 border-[#2A1407] shadow-[inset_8px_0_14px_rgba(120,64,18,0.16),inset_0_2px_0_#FFF6E5] overflow-hidden flex flex-col text-[#2B1003]">
+            {/* Doble línea caligráfica + remaches de libro */}
             <div
-              className="absolute left-0 w-full"
-              style={{
-                top: `${(-page.cropTop / (1 - page.cropTop)) * 100}%`,
-                height: `${100 / (1 - page.cropTop)}%`,
-              }}
-            >
-              <img
-                src={page.template}
-                alt=""
-                className="absolute inset-0 w-full h-full object-fill pointer-events-none"
-              />
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-[4px] rounded-[5px] border border-[#8A5A2B]/45 z-0"
+            />
+            <span aria-hidden="true" className="pointer-events-none absolute top-1.5 left-1.5 w-1.5 h-1.5 rounded-full bg-[#E5A93B] border border-[#2A1407] z-10" />
+            <span aria-hidden="true" className="pointer-events-none absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#E5A93B] border border-[#2A1407] z-10" />
+            <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-1.5 w-1.5 h-1.5 rounded-full bg-[#E5A93B] border border-[#2A1407] z-10" />
+            <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#E5A93B] border border-[#2A1407] z-10" />
+
+            <div className="relative z-10 flex-1 min-h-0 overflow-y-auto no-scrollbar">
               {tab === 'descripcion' && renderDescripcion()}
               {tab === 'equipo' && renderEquipo()}
               {tab === 'nivel' && renderNivel()}
               {tab === 'despertar' && renderDespertar()}
+              {tab === 'definitiva' && renderDefinitiva()}
               {tab === 'skins' && renderSkins()}
             </div>
           </div>
-
-          {upgradeOpen && renderEquipoUpgrade()}
         </div>
+      </div>
 
-        {/* Modal de detalles */}
-        {showInfo && (
-          <div
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setShowInfo(false);
-            }}
-            className="absolute inset-0 z-40 flex items-center justify-center bg-black/80 p-4 animate-fade-in"
-          >
-            <div className="relative w-full rounded-xl border border-[#7a3e1a] bg-[#1b0a04] p-3">
-              <div className="flex items-start justify-between">
-                <p className="font-serif text-[11.5px] font-black uppercase tracking-[0.12em] text-amber-200">
-                  {hero.name}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setShowInfo(false)}
-                  className="text-amber-300/70 hover:text-amber-200 cursor-pointer"
-                  aria-label="Cerrar"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <ul className="mt-2 space-y-1 text-[9.5px] text-[#e8cfa4]/90">
+      {/* Modal de detalles (Pergamino enrollado) */}
+      {showInfo && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Ficha de ${hero.name}`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              sound.playSFX('click');
+              setShowInfo(false);
+            }
+          }}
+          className="absolute inset-0 z-40 flex items-center justify-center bg-[#140A05]/80 p-4 animate-fade-in"
+        >
+          <div className="relative w-full max-w-[330px] h-[340px] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]">
+            <img
+              src="/assets/ui/rates_parchment_scroll.webp"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                sound.playSFX('click');
+                setShowInfo(false);
+              }}
+              aria-label="Cerrar"
+              className="absolute top-[11.4%] right-[7.8%] z-30 w-7 h-7 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
+            >
+              <img
+                src="/assets/ui/sello_cerrar.webp"
+                alt="Cerrar"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="w-full h-full object-contain drop-shadow-[0_2px_0_rgba(22,7,2,0.85)]"
+              />
+            </button>
+            <div className="absolute inset-x-[10%] top-[13%] bottom-[13%] flex flex-col justify-center">
+              <p className="font-serif text-[13px] font-black uppercase tracking-[0.1em] text-[#4A2008] text-center pb-2 border-b border-[#8A5A2B]/40">
+                {hero.name}
+              </p>
+              <ul className="mt-2.5 mat-parchment-inset rounded-lg border border-[#8A5A2B]/50 p-2.5 space-y-1.5 text-[10.5px] font-bold text-[#3D1A06]">
                 <li>Clase: {hero.heroClass}</li>
                 <li>Atributo: {hero.attribute}</li>
+                {passive.origin && <li>Origen: {passive.origin}</li>}
                 <li>Alianza: {hero.alliance ?? 'Caldo de Dragón'}</li>
                 <li>Rareza: {hero.rarity}</li>
                 <li>Nivel: {level} / {maxLevel}</li>
                 <li>Estrellas: {stars} / 5</li>
+                <li>Definitiva: Nv. {ultimateLevel} / {MAX_ULTIMATE_LEVEL} ({heroDupes} dupes)</li>
               </ul>
             </div>
           </div>
-        )}
+        </div>
+      )}
+
+      {showPassiveModal && (
+        <ExclusivePassiveModal
+          hero={{
+            id: hero.id,
+            name: hero.name,
+            portrait: getHeroEffectivePortrait(
+              hero.id,
+              hero.id === 'mongraal' ? MONGRAAL_PORTRAIT_URL : hero.portrait,
+              equippedSkins
+            ),
+            heroClass: hero.heroClass,
+            attribute: hero.attribute,
+            alliance: hero.alliance,
+          }}
+          portalTarget={pageCanvasRef.current}
+          onClose={() => setShowPassiveModal(false)}
+        />
+      )}
+    </div>
+  );
+
+  return createPortal(
+    isBodyPortal ? (
+      <div className="fixed inset-0 z-[85] w-full h-full bg-[#0a0402] flex items-center justify-center p-0 select-none overflow-hidden animate-fade-in">
+        {bookSurface}
       </div>
-    </div>,
-    document.body
+    ) : (
+      bookSurface
+    ),
+    targetContainer
   );
 };

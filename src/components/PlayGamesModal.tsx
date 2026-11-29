@@ -25,7 +25,6 @@ import {
   KeyRound,
   ChevronRight,
   Shield,
-  Coins,
   Swords,
   Crown,
   Star,
@@ -37,6 +36,15 @@ import {
 } from 'lucide-react';
 
 const PLAY_GAMES_DOCS = 'https://developer.android.com/games/pgs/android/server-access';
+
+const GoldCoinIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+  <img
+    src="/assets/items/moneda_de_moonhaven.webp"
+    alt="Oro"
+    referrerPolicy="no-referrer"
+    className={`${className} object-contain shrink-0`}
+  />
+);
 
 const renderAchievementIcon = (ach: PlayGamesAchievement) => {
   if (!ach.unlocked) return <Lock className="w-4 h-4 text-stone-500" />;
@@ -58,7 +66,7 @@ const renderAchievementIcon = (ach: PlayGamesAchievement) => {
     case 'trophy':
       return <Trophy className="w-4 h-4 text-amber-300" />;
     case 'coins':
-      return <Coins className="w-4 h-4 text-yellow-300" />;
+      return <GoldCoinIcon className="w-4 h-4" />;
     case 'gem':
       return <Gem className="w-4 h-4 text-cyan-200" />;
     case 'cloud':
@@ -113,7 +121,9 @@ export const PlayGamesModal: React.FC<PlayGamesModalProps> = ({ isOpen, onClose 
   const [isLoadingLb, setIsLoadingLb] = useState(false);
   const [filterAchievement, setFilterAchievement] = useState<'all' | 'unlocked' | 'locked'>('all');
   const [lastBackup, setLastBackup] = useState<PlayGamesCloudSave | null>(null);
+  const [backupSource, setBackupSource] = useState<'cloud' | 'local' | 'none'>('none');
   const [isBackupBusy, setIsBackupBusy] = useState(false);
+  const isNativeAndroid = playGames.isNativePlatform();
 
   useEffect(() => {
     const unsubProfile = playGames.subscribeToProfile((updated) => setProfile(updated));
@@ -134,8 +144,13 @@ export const PlayGamesModal: React.FC<PlayGamesModalProps> = ({ isOpen, onClose 
 
   useEffect(() => {
     if (activeTab === 'leaderboards') void loadLeaderboard(selectedLeaderboardId);
-    if (activeTab === 'backup') playGames.loadLocalBackup().then((save) => setLastBackup(save));
-  }, [activeTab, selectedLeaderboardId]);
+    if (activeTab === 'backup') {
+      playGames.loadCloudBackup().then(({ save, source }) => {
+        setLastBackup(save);
+        setBackupSource(source);
+      });
+    }
+  }, [activeTab, selectedLeaderboardId, profile.isSignedIn]);
 
   if (!isOpen) return null;
 
@@ -154,6 +169,20 @@ export const PlayGamesModal: React.FC<PlayGamesModalProps> = ({ isOpen, onClose 
     setIsLoadingLb(true);
     setLeaderboard(await playGames.getLeaderboard(id));
     setIsLoadingLb(false);
+  };
+
+  const handleNativeSignIn = async () => {
+    sound.playSFX('click');
+    setIsConnecting(true);
+    setMessage(null);
+    const result = await playGames.signInNative();
+    setIsConnecting(false);
+    setProfile(playGames.getProfile());
+    setAchievements(playGames.getAchievements());
+    setMessage({ type: result.success ? 'success' : 'error', text: result.message });
+    if (result.success) {
+      void loadLeaderboard(selectedLeaderboardId);
+    }
   };
 
   const handleConnect = async (e: React.FormEvent) => {
@@ -218,14 +247,13 @@ export const PlayGamesModal: React.FC<PlayGamesModalProps> = ({ isOpen, onClose 
       squadPower: squadPower(),
       data: snapshot,
     };
-    const ok = await playGames.saveLocalBackup(backup);
-    setLastBackup(ok ? backup : null);
+    const res = await playGames.saveCloudBackup(backup);
+    setLastBackup(res.success ? backup : null);
+    setBackupSource(res.cloudSynced ? 'cloud' : res.success ? 'local' : 'none');
     setIsBackupBusy(false);
     setMessage({
-      type: ok ? 'success' : 'error',
-      text: ok
-        ? 'Copia guardada en este navegador. No se ha enviado a Google Play.'
-        : 'No se pudo guardar la copia local.',
+      type: res.success ? 'success' : 'error',
+      text: res.message,
     });
   };
 
@@ -256,26 +284,26 @@ export const PlayGamesModal: React.FC<PlayGamesModalProps> = ({ isOpen, onClose 
   const syncedCount = achievements.filter((a) => a.syncState === 'synced').length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xs p-3 select-none animate-in fade-in duration-200">
-      <div className="relative w-full max-w-sm bg-[#091b13] border-2 border-[#16a34a] rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.95)] flex flex-col max-h-[92vh] overflow-hidden text-stone-100">
-        <div className="bg-gradient-to-r from-[#064e3b] via-[#047857] to-[#065f46] p-3.5 flex items-center justify-between border-b border-emerald-500/40 shadow-md">
+    <div className="fixed inset-0 z-[130] flex items-center justify-center bg-[#140A05]/80 p-3 select-none animate-in fade-in duration-200">
+      <div className="relative w-full max-w-sm bg-[#091b13] border-2 border-[#103824] rounded-2xl shadow-[0_14px_24px_rgba(0,0,0,0.85)] flex flex-col max-h-[92vh] overflow-hidden text-stone-100">
+        <div className="mat-emerald p-3.5 flex items-center justify-between border-b-2 border-[#103824]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-emerald-950 border border-emerald-400 flex items-center justify-center shadow">
+            <div className="w-8 h-8 rounded-lg bg-[#05160e] border-2 border-[#103824] flex items-center justify-center">
               <Gamepad2 className="w-5 h-5 text-emerald-300" />
             </div>
             <div className="text-left">
               <div className="flex items-center gap-1.5">
                 <span className="text-sm font-black tracking-wide text-white font-serif">Google Play Games</span>
-                {profile.isSignedIn && <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" title="Sesión verificada" />}
+                {profile.isSignedIn && <span className="w-2 h-2 rounded-xs bg-emerald-300" title="Sesión verificada" />}
               </div>
-              <div className="text-[10px] text-emerald-200 font-mono">
+              <div className="text-[10px] text-emerald-100 font-mono">
                 {profile.isSignedIn ? profile.gamerTag : 'API oficial · sin conectar'}
               </div>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-7 h-7 rounded-full bg-black/30 hover:bg-black/60 text-emerald-200 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="w-7 h-7 rounded-lg mat-crimson border border-[#2A0B07] text-white flex items-center justify-center shadow-[0_2px_0_#2A0B07] active:translate-y-0.5 cursor-pointer"
             aria-label="Cerrar"
           >
             <X className="w-4 h-4" />
@@ -369,15 +397,24 @@ export const PlayGamesModal: React.FC<PlayGamesModalProps> = ({ isOpen, onClose 
                 </>
               ) : (
                 <>
-                  <div className="bg-[#0d271b] border border-emerald-600/60 rounded-xl p-3.5 space-y-2">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-600 to-green-400 flex items-center justify-center shadow-md border border-emerald-300">
+                  <div className="bg-[#0d271b] border-2 border-[#103824] rounded-xl p-3.5 space-y-2">
+                    <div className="w-12 h-12 rounded-xl mat-emerald flex items-center justify-center border-2 border-[#103824]">
                       <Gamepad2 className="w-7 h-7 text-white" />
                     </div>
                     <h3 className="font-serif font-bold text-sm text-white">Conectar con Play Games Services</h3>
                     <p className="text-[11px] text-emerald-200/90 leading-relaxed">
-                      La sesión usa la API oficial (<span className="font-mono text-[10px]">games.googleapis.com/games/v1</span>).
-                      Google no ofrece SDK web: el código de servidor lo genera tu app Android/nativa con
-                      <span className="font-mono text-[10px]"> GamesSignInClient</span>.
+                      {isNativeAndroid ? (
+                        <>
+                          SDK nativo de Android (<span className="font-mono text-[10px]">play-services-games-v2</span>)
+                          integrado en esta app para inicio de sesión, logros, marcadores y guardado en la nube.
+                        </>
+                      ) : (
+                        <>
+                          La sesión usa la API oficial (<span className="font-mono text-[10px]">games.googleapis.com/games/v1</span>).
+                          Google no ofrece SDK web: el código de servidor lo genera tu app Android/nativa con
+                          <span className="font-mono text-[10px]"> GamesSignInClient</span>.
+                        </>
+                      )}
                     </p>
                   </div>
 
@@ -394,43 +431,59 @@ export const PlayGamesModal: React.FC<PlayGamesModalProps> = ({ isOpen, onClose 
                       <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
                     )}
                     <span>
-                      {profile.isConfigured
+                      {isNativeAndroid
+                        ? profile.isConfigured
+                          ? 'Google Play Games Services v2 está listo en este dispositivo.'
+                          : profile.error || 'Configura tu Project ID de Play Console en games-ids.xml para activar Play Games.'
+                        : profile.isConfigured
                         ? 'El servidor tiene las credenciales de Play Games configuradas.'
                         : 'El servidor aún no tiene PLAY_GAMES_CLIENT_ID y PLAY_GAMES_CLIENT_SECRET. Sin ellas no se puede canjear ningún código.'}
                     </span>
                   </div>
 
-                  <form onSubmit={handleConnect} className="bg-[#081a12] border border-emerald-800/80 rounded-xl p-3 space-y-2.5">
-                    <label className="text-[11px] font-bold text-emerald-300 flex items-center gap-1.5">
-                      <KeyRound className="w-3.5 h-3.5" />
-                      Server auth code de Play Games
-                    </label>
-                    <input
-                      type="text"
-                      value={authCode}
-                      onChange={(e) => setAuthCode(e.target.value)}
-                      placeholder="4/0Axxxxxxxx..."
-                      autoComplete="off"
-                      className="w-full bg-[#040e0a] border border-emerald-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-emerald-400 font-mono"
-                    />
+                  {isNativeAndroid ? (
                     <button
-                      type="submit"
-                      disabled={isConnecting || !authCode.trim() || !profile.isConfigured}
-                      className="w-full py-2 bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-xs rounded-xl shadow flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer"
+                      type="button"
+                      onClick={handleNativeSignIn}
+                      disabled={isConnecting || !profile.isConfigured}
+                      className="w-full py-2.5 mat-emerald border-2 border-[#103824] disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-xs rounded-xl shadow-[0_2px_0_#103824] flex items-center justify-center gap-2 active:translate-y-0.5 transition-transform cursor-pointer"
                     >
-                      {isConnecting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <ChevronRight className="w-4 h-4" />}
-                      {isConnecting ? 'Validando con Google…' : 'Validar código y conectar'}
+                      {isConnecting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Gamepad2 className="w-4 h-4" />}
+                      {isConnecting ? 'Conectando con Google Play…' : 'Iniciar sesión con Google Play Games'}
                     </button>
-                    <a
-                      href={PLAY_GAMES_DOCS}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-[10px] text-emerald-300/80 hover:text-emerald-200 flex items-center gap-1"
-                    >
-                      <ExternalLink className="w-3 h-3" />
-                      Cómo obtener el server auth code
-                    </a>
-                  </form>
+                  ) : (
+                    <form onSubmit={handleConnect} className="bg-[#081a12] border border-emerald-800/80 rounded-xl p-3 space-y-2.5">
+                      <label className="text-[11px] font-bold text-emerald-300 flex items-center gap-1.5">
+                        <KeyRound className="w-3.5 h-3.5" />
+                        Server auth code de Play Games
+                      </label>
+                      <input
+                        type="text"
+                        value={authCode}
+                        onChange={(e) => setAuthCode(e.target.value)}
+                        placeholder="4/0Axxxxxxxx..."
+                        autoComplete="off"
+                        className="w-full bg-[#040e0a] border border-emerald-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-emerald-400 font-mono"
+                      />
+                      <button
+                        type="submit"
+                        disabled={isConnecting || !authCode.trim() || !profile.isConfigured}
+                        className="w-full py-2 mat-emerald border-2 border-[#103824] disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-xs rounded-lg shadow-[0_2px_0_#103824] flex items-center justify-center gap-2 active:translate-y-0.5 transition-transform cursor-pointer"
+                      >
+                        {isConnecting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <ChevronRight className="w-4 h-4" />}
+                        {isConnecting ? 'Validando con Google…' : 'Validar código y conectar'}
+                      </button>
+                      <a
+                        href={PLAY_GAMES_DOCS}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[10px] text-emerald-300/80 hover:text-emerald-200 flex items-center gap-1"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                        Cómo obtener el server auth code
+                      </a>
+                    </form>
+                  )}
 
                   <p className="text-[10px] text-stone-500 leading-relaxed">
                     Mientras no conectes, tu identidad es local (Invitado) y los logros se guardan solo en este
@@ -451,12 +504,26 @@ export const PlayGamesModal: React.FC<PlayGamesModalProps> = ({ isOpen, onClose 
                   </span>
                   <span className="text-emerald-300 font-mono text-[10px]">{syncedCount} en Play</span>
                 </div>
-                <div className="w-full h-2 rounded-full bg-black/60 overflow-hidden border border-emerald-800">
+                <div className="w-full h-2 rounded-sm bg-[#040e0a] overflow-hidden border border-[#103824]">
                   <div
-                    className="h-full bg-gradient-to-r from-amber-500 via-emerald-400 to-green-300 transition-all duration-500"
+                    className="h-full bg-[#34D399] transition-all duration-500"
                     style={{ width: `${(achievements.filter((a) => a.unlocked).length / achievements.length) * 100}%` }}
                   />
                 </div>
+                {isNativeAndroid && profile.isSignedIn && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      sound.playSFX('click');
+                      const r = await playGames.showNativeAchievementsUI();
+                      if (!r.success && r.message) setMessage({ type: 'error', text: r.message });
+                    }}
+                    className="w-full mt-1 py-1.5 bg-emerald-700/80 hover:bg-emerald-600 border border-emerald-500/70 text-white text-[10.5px] font-bold rounded-lg flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    Abrir logros oficiales de Google Play
+                  </button>
+                )}
               </div>
 
               <div className="flex gap-1.5">
@@ -467,10 +534,10 @@ export const PlayGamesModal: React.FC<PlayGamesModalProps> = ({ isOpen, onClose 
                       sound.playSFX('click');
                       setFilterAchievement(mode);
                     }}
-                    className={`flex-1 py-1 text-[10.5px] font-bold rounded-lg border transition-all cursor-pointer ${
+                    className={`flex-1 py-1 text-[10.5px] font-bold rounded-lg border-2 transition-transform cursor-pointer ${
                       filterAchievement === mode
-                        ? 'bg-emerald-700 border-emerald-400 text-white shadow'
-                        : 'bg-[#091e14] border-emerald-900/60 text-emerald-300/70 hover:text-white'
+                        ? 'mat-emerald border-[#103824] text-white shadow-[0_2px_0_#103824]'
+                        : 'bg-[#091e14] border-[#103824] text-emerald-300/70 hover:text-white'
                     }`}
                   >
                     {mode === 'all' ? 'Todos' : mode === 'unlocked' ? 'Conseguidos' : 'Bloqueados'}
@@ -484,17 +551,17 @@ export const PlayGamesModal: React.FC<PlayGamesModalProps> = ({ isOpen, onClose 
                   return (
                     <div
                       key={ach.id}
-                      className={`rounded-xl p-2.5 border transition-all flex items-start gap-2.5 ${
+                      className={`rounded-xl p-2.5 border-2 transition-all flex items-start gap-2.5 ${
                         ach.unlocked
-                          ? 'bg-[#0d2b1b] border-emerald-500/80 shadow-[0_2px_8px_rgba(22,163,74,0.15)]'
-                          : 'bg-[#07160f] border-emerald-950 opacity-70'
+                          ? 'bg-[#0d2b1b] border-[#1B7B58]'
+                          : 'bg-[#07160f] border-[#103824]/60 opacity-75'
                       }`}
                     >
                       <div
-                        className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border shadow ${
+                        className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border-2 ${
                           ach.unlocked
-                            ? 'bg-gradient-to-br from-emerald-600 to-green-800 border-emerald-400 text-white'
-                            : 'bg-stone-900 border-stone-700 text-stone-500'
+                            ? 'mat-emerald border-[#103824] text-white'
+                            : 'mat-iron border-[#201D20] text-stone-400'
                         }`}
                       >
                         {renderAchievementIcon(ach)}
@@ -533,7 +600,7 @@ export const PlayGamesModal: React.FC<PlayGamesModalProps> = ({ isOpen, onClose 
               <div className="grid grid-cols-3 gap-1.5">
                 {[
                   { id: 'lb_power', label: 'Poder', icon: Swords },
-                  { id: 'lb_wealth', label: 'Riqueza', icon: Coins },
+                  { id: 'lb_wealth', label: 'Riqueza', icon: GoldCoinIcon },
                   { id: 'lb_play_xp', label: 'Logros', icon: Trophy },
                 ].map((item) => {
                   const Icon = item.icon;
@@ -566,15 +633,31 @@ export const PlayGamesModal: React.FC<PlayGamesModalProps> = ({ isOpen, onClose 
                 <>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10.5px] text-stone-400">
-                      Datos de <span className="font-mono">games.googleapis.com</span>
+                      {isNativeAndroid ? 'Google Play Games SDK v2' : <>Datos de <span className="font-mono">games.googleapis.com</span></>}
                     </span>
-                    <button
-                      onClick={handleSubmitScore}
-                      className="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold rounded flex items-center gap-1 shadow cursor-pointer"
-                    >
-                      <RefreshCw className="w-3 h-3" />
-                      Enviar puntuación
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      {isNativeAndroid && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            sound.playSFX('click');
+                            const r = await playGames.showNativeLeaderboardUI(selectedLeaderboardId);
+                            if (!r.success && r.message) setMessage({ type: 'error', text: r.message });
+                          }}
+                          className="px-2 py-1 bg-[#0b2a1c] hover:bg-emerald-900 border border-emerald-600/80 text-emerald-200 text-[10px] font-bold rounded flex items-center gap-1 cursor-pointer"
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                          Ver en Play
+                        </button>
+                      )}
+                      <button
+                        onClick={handleSubmitScore}
+                        className="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold rounded flex items-center gap-1 shadow cursor-pointer"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        Enviar puntuación
+                      </button>
+                    </div>
                   </div>
 
                   {isLoadingLb ? (
@@ -587,10 +670,10 @@ export const PlayGamesModal: React.FC<PlayGamesModalProps> = ({ isOpen, onClose 
                       {leaderboard.entries.map((entry) => (
                         <div
                           key={`${entry.rank}-${entry.playerId}-${entry.score}`}
-                          className={`p-2 rounded-xl border flex items-center gap-2.5 ${
+                          className={`p-2 rounded-xl border-2 flex items-center gap-2.5 ${
                             entry.isCurrentPlayer
-                              ? 'bg-[#123824] border-emerald-400 shadow-[0_0_12px_rgba(34,197,94,0.25)]'
-                              : 'bg-[#06150e] border-emerald-950'
+                              ? 'bg-[#123824] border-[#34D399]'
+                              : 'bg-[#06150e] border-[#103824]'
                           }`}
                         >
                           <div className="w-6 text-center font-mono text-xs text-stone-400">#{entry.rank}</div>
@@ -603,7 +686,7 @@ export const PlayGamesModal: React.FC<PlayGamesModalProps> = ({ isOpen, onClose 
                             <div className="flex items-center gap-1.5">
                               <span className="font-bold text-xs truncate text-stone-200">{entry.gamerTag}</span>
                               {entry.isCurrentPlayer && (
-                                <span className="bg-emerald-500 text-black text-[9px] font-black px-1 rounded uppercase">Tú</span>
+                                <span className="mat-emerald border border-[#103824] text-white text-[9px] font-black px-1 rounded uppercase">Tú</span>
                               )}
                             </div>
                             {entry.date && <div className="text-[9.5px] text-stone-400">{entry.date}</div>}
@@ -625,14 +708,21 @@ export const PlayGamesModal: React.FC<PlayGamesModalProps> = ({ isOpen, onClose 
 
           {activeTab === 'backup' && (
             <div className="space-y-3">
-              <div className="bg-[#0b2417] border border-emerald-600/70 rounded-xl p-3 space-y-2 shadow-inner">
+              <div className="bg-[#0b2417] border-2 border-[#103824] rounded-xl p-3 space-y-2">
                 <div className="flex items-center gap-2 text-white">
                   <Cloud className="w-4 h-4 text-emerald-400" />
-                  <span className="font-bold text-xs">Respaldo local del navegador</span>
+                  <span className="font-bold text-xs">
+                    {isNativeAndroid && profile.isSignedIn
+                      ? 'Guardado en la nube (Google Play Snapshots)'
+                      : 'Respaldo local del dispositivo'}
+                  </span>
                 </div>
                 <p className="text-[11px] text-stone-300 leading-relaxed">
-                  Esta copia se guarda en el almacenamiento de este dispositivo. No es Google Play Games: los
-                  Snapshots de Play requieren el SDK nativo de la app Android.
+                  {isNativeAndroid && profile.isSignedIn
+                    ? 'Tu partida se sincroniza con Google Play Games Cloud (Snapshots) y se guarda también localmente.'
+                    : isNativeAndroid
+                    ? 'Inicia sesión con Google Play Games para activar el guardado en la nube (Snapshots). Sin sesión, se guarda localmente en este dispositivo.'
+                    : 'Esta copia se guarda en el almacenamiento de este dispositivo. En la app Android con Play Games conectado se sincroniza con Google Play Snapshots.'}
                 </p>
               </div>
 
@@ -663,20 +753,20 @@ export const PlayGamesModal: React.FC<PlayGamesModalProps> = ({ isOpen, onClose 
                 <button
                   onClick={handleSaveBackup}
                   disabled={isBackupBusy}
-                  className="w-full py-2.5 bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white font-bold text-xs rounded-xl shadow-lg flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+                  className="w-full py-2.5 mat-emerald border-2 border-[#103824] text-white font-bold text-xs rounded-lg shadow-[0_2px_0_#103824] flex items-center justify-center gap-2 active:translate-y-0.5 transition-transform cursor-pointer disabled:opacity-50"
                 >
                   <CloudUpload className="w-4 h-4" />
-                  Guardar copia local
+                  {isNativeAndroid && profile.isSignedIn ? 'Guardar en Google Play Cloud' : 'Guardar copia local'}
                 </button>
 
                 {lastBackup && (
                   <button
                     onClick={handleRestoreBackup}
                     disabled={isBackupBusy}
-                    className="w-full py-2 bg-[#091e14] hover:bg-[#0f2e20] border border-emerald-700 text-emerald-200 hover:text-white font-bold text-xs rounded-xl shadow flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+                    className="w-full py-2 bg-[#091e14] hover:bg-[#0f2e20] border-2 border-[#103824] text-emerald-200 hover:text-white font-bold text-xs rounded-lg shadow-[0_2px_0_#05140d] flex items-center justify-center gap-2 active:translate-y-0.5 transition-transform cursor-pointer disabled:opacity-50"
                   >
                     <CloudDownload className="w-4 h-4 text-emerald-400" />
-                    Restaurar copia local
+                    {backupSource === 'cloud' ? 'Restaurar desde Google Play Cloud' : 'Restaurar copia local'}
                   </button>
                 )}
               </div>
@@ -684,14 +774,14 @@ export const PlayGamesModal: React.FC<PlayGamesModalProps> = ({ isOpen, onClose 
           )}
         </div>
 
-        <div className="bg-[#05140d] p-2.5 border-t border-emerald-900/60 flex items-center justify-between text-[10px] text-stone-400">
+        <div className="bg-[#05140d] p-2.5 border-t border-[#103824] flex items-center justify-between text-[10px] text-stone-400">
           <span className="flex items-center gap-1 text-emerald-300">
             <Shield className="w-3 h-3 text-emerald-400" />
-            <span>Play Games Services API v1</span>
+            <span>{isNativeAndroid ? 'Play Games Services SDK v2' : 'Play Games Services API v1'}</span>
           </span>
           <button
             onClick={onClose}
-            className="px-3 py-1 bg-emerald-900/80 hover:bg-emerald-800 text-emerald-200 rounded-lg text-xs font-bold cursor-pointer"
+            className="px-3 py-1 mat-emerald border-2 border-[#103824] text-white rounded-lg text-xs font-bold shadow-[0_2px_0_#103824] cursor-pointer active:translate-y-0.5"
           >
             Aceptar
           </button>

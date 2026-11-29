@@ -1,6 +1,6 @@
 export type HeroRarity = 'R' | 'SR' | 'SSR' | 'UR';
 
-export type HeroAttribute = 'Divino' | 'Profano' | 'Natural' | 'Arcano' | 'Fuego' | 'Hielo';
+export type HeroAttribute = 'Sagrado' | 'Profano' | 'Natural' | 'Arcano';
 
 export type HeroClass =
   | 'Guerrero'
@@ -20,12 +20,12 @@ export type HeroClass =
   | 'Gunslinger';
 
 export type Alianza =
-  | 'Guardia de Icespear'
+  | 'Caldo de Dragón'
+  | 'Consejo Omega'
   | 'Mercado Negro'
-  | 'Orden Astral'
-  | 'Hermandad del Manantial'
-  | 'Casa Loux'
-  | 'Nómadas del Páramo';
+  | 'Expedición de Moonhaven'
+  | 'El Tribunal'
+  | 'Portadores de Marcas';
 
 export interface HeroSkill {
   id: string;
@@ -89,6 +89,10 @@ export interface Hero {
     accessory?: EquipmentItem;
   };
   inPatrol?: boolean;
+  /** Nivel del movimiento definitivo (1 a 6). */
+  ultimateLevel?: number;
+  /** Copias duplicadas (dupes) disponibles para mejorar el movimiento definitivo. */
+  dupes?: number;
 }
 
 
@@ -111,6 +115,7 @@ export interface SummonBanner {
   featuredHeroIds: string[];
   costSingle: number;
   costMulti: number;
+  currencyType?: 'diamonds' | 'tickets';
   bannerImage: string;
   dropRates: {
     UR: number;

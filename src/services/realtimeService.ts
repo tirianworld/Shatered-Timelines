@@ -1,3 +1,6 @@
+import { API_BASE, apiUrl } from '../utils/api';
+import { shouldUseDirectGitHub } from './directGitHubClient';
+
 type RealtimeChannel = 'orders' | 'auctions';
 type RealtimeHandler = (payload: Record<string, unknown>) => void;
 
@@ -14,9 +17,10 @@ class RealtimeService {
 
   private ensureConnection() {
     if (this.source || typeof window === 'undefined' || typeof EventSource === 'undefined') return;
+    if (shouldUseDirectGitHub() && !API_BASE) return;
 
     try {
-      const source = new EventSource('/api/realtime/stream');
+      const source = new EventSource(apiUrl('/api/realtime/stream'));
       (['orders', 'auctions'] as RealtimeChannel[]).forEach((channel) => {
         source.addEventListener(channel, (event) => {
           let payload: Record<string, unknown> = {};

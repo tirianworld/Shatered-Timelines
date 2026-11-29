@@ -1,5 +1,5 @@
 import React from 'react';
-import { CookingIngredient } from '../data/cookingData';
+import { CookingIngredient, normalizeKitchenAssetPath } from '../data/cookingData';
 
 interface CookingIngredientIconProps {
   ingredient: CookingIngredient;
@@ -13,7 +13,7 @@ export const CookingIngredientIcon: React.FC<CookingIngredientIconProps> = ({
   if (ingredient.icon && ingredient.icon.trim() !== '') {
     return (
       <img
-        src={ingredient.icon}
+        src={normalizeKitchenAssetPath(ingredient.icon)}
         alt={ingredient.name}
         referrerPolicy="no-referrer"
         className={`${className} object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.6)]`}

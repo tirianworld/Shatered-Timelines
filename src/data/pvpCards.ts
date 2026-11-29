@@ -1,5 +1,7 @@
 import { SKILL_DEFINITIONS } from '../components/CombatView';
 import { getHeroById } from './heroesData';
+import { getArlemSkillCastSprite, getEdacornSkillCastSprite, normalizeSkinHeroId } from './heroSkins';
+import { MONGRAAL_CARD_IMAGES } from './mongraalCardArt';
 import type { PvpCardSeed } from '../types/pvp';
 
 /**
@@ -29,6 +31,9 @@ const PVP_HERO_CARD_POOL: Record<string, string[]> = {
   arlem_diaz: ['arlem_rankup', 'arlem_curacion', 'arlem_fuego'],
   magordito: ['rayo_necrotico', 'drenar_maldiciones', 'fortalecer_marioneta'],
   midas_nina: ['midas_toque_dorado', 'midas_polvo_dorado', 'midas_espada_aurea'],
+  stariax: ['stariax_dagas_dobles', 'stariax_pirueta', 'stariax_escupitajo'],
+  perseo: ['perseo_proyectil_hielo', 'perseo_espada_hielo', 'perseo_bola_hielo'],
+  mongraal: ['mongraal_tiro_normal', 'mongraal_cargar_y_disparar'],
 };
 
 const DEFAULT_POOL = ['rayo_necrotico', 'drenar_maldiciones', 'fortalecer_marioneta'];
@@ -47,6 +52,9 @@ const HERO_ULTIMATE_ART: Record<string, string> = {
   giovani_vazquez: '/assets/skills/giovani_ultimate.webp',
   giovani: '/assets/skills/giovani_ultimate.webp',
   midas_nina: '/assets/skills/midas_nina_ultimate.webp',
+  stariax: '/assets/skills/stariax_ultimate.webp',
+  perseo: '/assets/skills/perseo_ultimate.webp',
+  mongraal: MONGRAAL_CARD_IMAGES.ultimate,
 };
 
 export const pvpUltimateArt = (heroId: string): string =>
@@ -79,7 +87,7 @@ export const pvpCardsForHero = (
         .filter((effect) => effect && effect.type && String(effect.type) !== 'none')
         .map((effect) => ({
           type: String(effect.type),
-          duration: Math.max(1, Math.min(3, effect.duration ?? 1)),
+          duration: Math.max(1, Math.min(4, effect.duration ?? 1)),
           stacks: Math.max(1, Math.min(3, effect.stacks ?? 1)),
           target: effect.target === 'hero' ? ('hero' as const) : ('enemy' as const),
         }))
@@ -125,6 +133,14 @@ const SKILL_CAST_SPRITE: Record<string, string> = {
   midas_toque_dorado: '/assets/combat/midas_nina_touch.webp',
   midas_polvo_dorado: '/assets/combat/midas_nina_cast.webp',
   midas_espada_aurea: '/assets/combat/midas_nina_attack.webp',
+  stariax_dagas_dobles: '/assets/combat/stariax_attack.webp',
+  stariax_pirueta: '/assets/combat/stariax_cast_pirueta.webp',
+  stariax_escupitajo: '/assets/combat/stariax_cast_escupitajo.webp',
+  perseo_proyectil_hielo: '/assets/combat/perseo_cast.webp',
+  perseo_espada_hielo: '/assets/combat/perseo_attack.webp',
+  perseo_bola_hielo: '/assets/combat/perseo_cast.webp',
+  mongraal_tiro_normal: '/assets/combat/mongraal_attack.webp',
+  mongraal_cargar_y_disparar: '/assets/combat/mongraal_cast.webp',
 };
 
 /** Pose de casteo genérica de cada héroe (una sola para todas sus cartas). */
@@ -146,7 +162,18 @@ const HERO_CAST_SPRITE: Record<string, string> = {
   smurph_draco: '/assets/combat/smurph_cast.webp',
   edacorn: '/assets/combat/edacorn_cast_furtivo.webp',
   midas_nina: '/assets/combat/midas_nina_cast.webp',
+  stariax: '/assets/combat/stariax_attack.webp',
+  perseo: '/assets/combat/perseo_cast.webp',
+  mongraal: '/assets/combat/mongraal_cast.webp',
 };
 
-export const pvpSkillCastSprite = (heroId: string, skillId: string): string | null =>
-  SKILL_CAST_SPRITE[skillId] ?? HERO_CAST_SPRITE[heroId] ?? null;
+export const pvpSkillCastSprite = (heroId: string, skillId: string, skinId?: string | null): string | null => {
+  const canonicalId = normalizeSkinHeroId(heroId);
+  if (canonicalId === 'arlem_diaz') {
+    return getArlemSkillCastSprite(skillId, skinId);
+  }
+  if (canonicalId === 'edacorn') {
+    return getEdacornSkillCastSprite(skillId, skinId);
+  }
+  return SKILL_CAST_SPRITE[skillId] ?? HERO_CAST_SPRITE[heroId] ?? null;
+};

@@ -116,6 +116,28 @@ class ClanService {
     this.saveState();
   }
 
+  private clearPendingSaveFor(clanId?: string) {
+    if (this.pendingSave && (!clanId || this.pendingSave.id === clanId)) {
+      this.pendingSave = null;
+      if (this.saveTimer) {
+        clearTimeout(this.saveTimer);
+        this.saveTimer = null;
+      }
+    }
+  }
+
+  private async flushPendingSave(): Promise<void> {
+    if (this.saveTimer) {
+      clearTimeout(this.saveTimer);
+      this.saveTimer = null;
+    }
+    const target = this.pendingSave;
+    this.pendingSave = null;
+    if (target) {
+      await this.persistOrder(target);
+    }
+  }
+
   private queueSave(clan: ClanData) {
     this.pendingSave = this.stripPlayerFlags(clan);
     if (this.saveTimer) clearTimeout(this.saveTimer);
@@ -171,10 +193,20 @@ class ClanService {
     const merged = new Map<string, ClanData>();
     snapshot.orders.forEach((remote) => merged.set(remote.id, this.markPlayer(remote)));
 
-    // Conserva órdenes creadas sin conexión que todavía no llegaron a GitHub.
+    // Detecta órdenes creadas o editadas localmente que aún no han llegado a GitHub.
+    const pendingToPush: ClanData[] = [];
     this.allClans.forEach((local) => {
-      if (!merged.has(local.id) && !local.githubSyncedAt) {
+      const remote = merged.get(local.id);
+      if (!remote && !local.githubSyncedAt) {
         merged.set(local.id, local);
+        pendingToPush.push(this.stripPlayerFlags(local));
+      } else if (
+        remote &&
+        !local.githubSyncedAt &&
+        (local.updatedAt || 0) > (remote.updatedAt || 0)
+      ) {
+        merged.set(local.id, local);
+        pendingToPush.push(this.stripPlayerFlags(local));
       }
     });
 
@@ -186,6 +218,19 @@ class ClanService {
 
     this.saveState();
 
+    // Si había órdenes pendientes sin subir a GitHub, empujarlas automáticamente al mismo repositorio.
+    if (pendingToPush.length > 0) {
+      const syncResult = await githubClanService.syncOrders(pendingToPush);
+      if (syncResult.success && syncResult.orders.length > 0) {
+        this.applySyncedOrderList(syncResult.orders);
+        return {
+          success: true,
+          count: this.allClans.length,
+          message: syncResult.message,
+        };
+      }
+    }
+
     return {
       success: true,
       count: this.allClans.length,
@@ -196,12 +241,39 @@ class ClanService {
     };
   }
 
+  private applySyncedOrderList(orders: ClanData[]) {
+    this.allClans = orders.map((o) => this.markPlayer(o)).sort(sortOrders);
+    const currentId = this.currentClan?.id;
+    this.currentClan = currentId ? this.allClans.find((c) => c.id === currentId) || null : null;
+    if (this.currentClan) this.currentClan = this.markPlayer(this.currentClan);
+    this.saveState();
+  }
+
+  /** Fuerza una sincronización completa de las órdenes locales y sus miembros con GitHub. */
+  public async syncWithGitHub(): Promise<{ success: boolean; synced: boolean; count: number; message: string }> {
+    await this.flushPendingSave();
+    const unsyncedOrLocal = this.allClans
+      .filter((c) => !c.githubSyncedAt)
+      .map((c) => this.stripPlayerFlags(c));
+    const result = await githubClanService.syncOrders(unsyncedOrLocal);
+    if (result.success && result.orders.length > 0) {
+      this.applySyncedOrderList(result.orders);
+    }
+    return {
+      success: result.success,
+      synced: result.synced,
+      count: this.allClans.length,
+      message: result.message,
+    };
+  }
+
   public createClan(name: string, tag: string, motto: string, emblem: string): ClanData {
     const profile = playGames.getProfile();
     const leaderTag = profile.gamerTag || 'Gran Maestre';
+    const now = Date.now();
 
     const newClan: ClanData = {
-      id: `clan_${Date.now()}`,
+      id: `clan_${now}`,
       name,
       tag: tag.toUpperCase(),
       motto: motto || 'Por el honor del bastión y la gloria eterna.',
@@ -214,6 +286,7 @@ class ClanService {
       trophies: 1000,
       minPlayGamesLevel: 1,
       leaderGamerTag: leaderTag,
+      updatedAt: now,
       members: [
         {
           playerId: profile.playerId,
@@ -261,7 +334,7 @@ class ClanService {
       ],
       activities: [
         {
-          id: `act_${Date.now()}`,
+          id: `act_${now}`,
           text: `La Orden ${name} [${tag}] ha sido fundada oficialmente en la sede de Icespear.`,
           time: 'Ahora',
           type: 'join',
@@ -271,12 +344,13 @@ class ClanService {
     };
 
     const withTotals = withDerivedTotals(this.markPlayer(newClan));
+    this.clearPendingSaveFor();
     this.allClans.unshift(withTotals);
     this.allClans.sort(sortOrders);
     this.currentClan = withTotals;
     sound.playSFX('coin');
     this.saveState();
-    this.queueSave(withTotals);
+    void this.persistOrder(this.stripPlayerFlags(withTotals));
     return withTotals;
   }
 
@@ -289,6 +363,7 @@ class ClanService {
     if (this.currentClan) {
       await this.leaveClan();
     }
+    this.clearPendingSaveFor(clanId);
 
     const profile = playGames.getProfile();
     const newMember: ClanMember = {
@@ -303,16 +378,18 @@ class ClanService {
       lastActive: 'En línea',
     };
 
+    const { githubSyncedAt: _discardedSync, ...targetBase } = JSON.parse(JSON.stringify(target)) as ClanData;
     const optimistic = withDerivedTotals(
       this.markPlayer({
-        ...JSON.parse(JSON.stringify(target)),
+        ...targetBase,
+        updatedAt: Date.now(),
         members: [newMember, ...target.members.filter((m) => m.playerId !== profile.playerId)],
         activities: [
           {
             id: `act_${Date.now()}`,
             text: `${newMember.gamerTag} se ha unido a la Orden.`,
             time: 'Ahora',
-            type: 'join',
+            type: 'join' as const,
             icon: 'shield',
           },
           ...target.activities,
@@ -339,7 +416,8 @@ class ClanService {
   public updateEmblem(emblem: string): void {
     if (!this.currentClan || this.currentClan.emblem === emblem) return;
 
-    const updated = this.markPlayer({ ...this.currentClan, emblem });
+    const { githubSyncedAt: _discardedSync, ...base } = this.currentClan;
+    const updated = this.markPlayer({ ...base, emblem, updatedAt: Date.now() });
     this.currentClan = updated;
     this.allClans = this.allClans
       .map((c) => (c.id === updated.id ? updated : c))
@@ -352,12 +430,29 @@ class ClanService {
     const clan = this.currentClan;
     if (!clan) return;
 
+    this.clearPendingSaveFor(clan.id);
     const profile = playGames.getProfile();
+    const remainingMembers = clan.members.filter((m) => m.playerId !== profile.playerId);
+    const optimisticLeft = withDerivedTotals(
+      this.markPlayer({
+        ...clan,
+        updatedAt: Date.now(),
+        members: remainingMembers,
+      })
+    );
+    delete optimisticLeft.githubSyncedAt;
+
     this.currentClan = null;
+    this.allClans = this.allClans
+      .map((c) => (c.id === clan.id ? optimisticLeft : c))
+      .sort(sortOrders);
     sound.playSFX('click');
     this.saveState();
 
-    await githubClanService.leaveOrder(clan.id, profile.playerId, profile.gamerTag);
+    const result = await githubClanService.leaveOrder(clan.id, profile.playerId, profile.gamerTag);
+    if (result.success && result.order) {
+      this.applyRemoteOrder(result.order);
+    }
   }
 
   public donateGold(goldAmount: number): { success: boolean; earnedPlayGamesXp: number; earnedClanXp: number } {
@@ -390,6 +485,12 @@ class ClanService {
       icon: 'donation',
     });
     this.currentClan.activities = this.currentClan.activities.slice(0, 40);
+    this.currentClan.updatedAt = Date.now();
+    delete this.currentClan.githubSyncedAt;
+
+    this.allClans = this.allClans
+      .map((c) => (c.id === this.currentClan?.id ? this.currentClan : c))
+      .sort(sortOrders);
 
     sound.playSFX('coin');
     this.saveState();
@@ -415,6 +516,12 @@ class ClanService {
       icon: 'order',
     });
     this.currentClan.activities = this.currentClan.activities.slice(0, 40);
+    this.currentClan.updatedAt = Date.now();
+    delete this.currentClan.githubSyncedAt;
+
+    this.allClans = this.allClans
+      .map((c) => (c.id === this.currentClan?.id ? this.currentClan : c))
+      .sort(sortOrders);
 
     sound.playSFX('upgrade');
     this.saveState();

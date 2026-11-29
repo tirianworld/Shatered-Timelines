@@ -1,8 +1,17 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
 import { realtime } from '../services/realtimeService';
 import { apiUrl } from '../utils/api';
+import {
+  directBuyAuction,
+  directCancelAuction,
+  directClaimAuction,
+  directListAuction,
+  directLoadAuctions,
+  shouldUseDirectGitHub,
+} from '../services/directGitHubClient';
 import { launchConfetti } from '../utils/confetti';
 import {
   RefreshCw,
@@ -13,9 +22,13 @@ import {
   CheckCircle2,
   AlertCircle,
   Tag,
+  Gavel,
+  Minus,
+  Plus,
   X,
 } from 'lucide-react';
 import { ForgeMaskedSlider } from './ForgeMaskedSlider';
+import { NormalizedItemIcon } from './NormalizedItemIcon';
 
 export interface AuctionListing {
   id: string;
@@ -46,7 +59,47 @@ interface AuctionHouseModalProps {
   onClose?: () => void;
 }
 
-export const AuctionHouseModal: React.FC<AuctionHouseModalProps> = ({ isOpen, onClose }) => {
+interface InventorySellCandidate {
+  id: string;
+  name: string;
+  icon: string;
+  category: 'materials' | 'food' | 'tools' | 'cards' | 'equipment';
+  rarity: 'R' | 'SR' | 'SSR' | 'UR';
+  count: number;
+  description: string;
+  priceGold?: number;
+}
+
+const CATEGORY_FILTERS = [
+  { key: 'all', label: 'Todos', fullLabel: 'Todos los lotes' },
+  { key: 'materials', label: 'Mat.', fullLabel: 'Materiales' },
+  { key: 'equipment', label: 'Equipo', fullLabel: 'Equipamiento' },
+  { key: 'food', label: 'Cons.', fullLabel: 'Consumibles' },
+  { key: 'tools', label: 'Herr.', fullLabel: 'Herramientas' },
+] as const;
+
+const CATEGORY_LABEL_MAP: Record<string, string> = {
+  materials: 'Materiales',
+  equipment: 'Equipamiento',
+  food: 'Consumibles',
+  tools: 'Herramientas',
+  cards: 'Cartas',
+};
+
+const getRarityTextColor = (rarity: string) => {
+  switch (rarity) {
+    case 'UR':
+      return 'text-[#fde047]';
+    case 'SSR':
+      return 'text-[#fbbf24]';
+    case 'SR':
+      return 'text-[#d8b4fe]';
+    default:
+      return 'text-[#e7dcc8]';
+  }
+};
+
+export const AuctionHouseModal: React.FC<AuctionHouseModalProps> = ({ isOpen }) => {
   const {
     gold,
     addGold,
@@ -54,7 +107,6 @@ export const AuctionHouseModal: React.FC<AuctionHouseModalProps> = ({ isOpen, on
     shelfInventory,
     addShelfItem,
     removeShelfItem,
-    goBack,
   } = useGame();
 
   const [activeTab, setActiveTab] = useState<'browse' | 'sell' | 'my_listings'>('browse');
@@ -65,28 +117,66 @@ export const AuctionHouseModal: React.FC<AuctionHouseModalProps> = ({ isOpen, on
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Selling state
-  const [selectedItemToSell, setSelectedItemToSell] = useState<any | null>(null);
+  // Modales estilo pergamino de La Forja
+  const [inspectAuction, setInspectAuction] = useState<AuctionListing | null>(null);
+  const [selectedItemToSell, setSelectedItemToSell] = useState<InventorySellCandidate | null>(null);
   const [sellCount, setSellCount] = useState<number>(1);
   const [sellPrice, setSellPrice] = useState<number>(250);
+
+  const showToast = useCallback((type: 'success' | 'error', text: string) => {
+    setStatusMessage({ type, text });
+  }, []);
+
+  useEffect(() => {
+    if (!statusMessage) return;
+    const timer = window.setTimeout(() => setStatusMessage(null), 3500);
+    return () => window.clearTimeout(timer);
+  }, [statusMessage]);
+
+  useEffect(() => {
+    if (!inspectAuction && !selectedItemToSell) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        sound.playSFX('click');
+        setInspectAuction(null);
+        setSelectedItemToSell(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [inspectAuction, selectedItemToSell]);
 
   // Fetch live auctions from server / GitHub
   const fetchAuctions = useCallback(async () => {
     setIsLoading(true);
     try {
+      if (shouldUseDirectGitHub()) {
+        const data = await directLoadAuctions();
+        if (data.success && Array.isArray(data.auctions)) {
+          setAuctions(data.auctions as AuctionListing[]);
+        }
+        return;
+      }
       const res = await fetch(apiUrl('/api/auctions'));
       const data = await res.json();
       if (data.success && Array.isArray(data.auctions)) {
         setAuctions(data.auctions);
       }
-    } catch (err: any) {
-      console.error('Error al cargar subastas:', err);
+    } catch {
+      try {
+        const fallback = await directLoadAuctions();
+        if (fallback.success && Array.isArray(fallback.auctions)) {
+          setAuctions(fallback.auctions as AuctionListing[]);
+        }
+      } catch (err) {
+        console.error('Error al cargar subastas:', err);
+      }
     } finally {
       setIsLoading(false);
     }
   }, []);
 
-  // Sincronización en tiempo real: el servidor avisa en cuanto cambia un lote.
+  // Sincronización en tiempo real
   useEffect(() => {
     if (!isOpen) return;
 
@@ -97,7 +187,6 @@ export const AuctionHouseModal: React.FC<AuctionHouseModalProps> = ({ isOpen, on
       void fetchAuctions();
     });
 
-    // Respaldo por si el flujo en tiempo real se cae (red, proxy o navegador antiguo).
     const pollInterval = setInterval(() => {
       void fetchAuctions();
     }, 20000);
@@ -108,23 +197,49 @@ export const AuctionHouseModal: React.FC<AuctionHouseModalProps> = ({ isOpen, on
     };
   }, [isOpen, fetchAuctions]);
 
+  const filteredAuctions = useMemo(() => {
+    return auctions.filter((a) => {
+      if (a.status !== 'active') return false;
+      if (selectedCategory !== 'all' && a.item.category !== selectedCategory) return false;
+      if (
+        searchQuery.trim() &&
+        !a.item.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
+        !a.sellerName.toLowerCase().includes(searchQuery.toLowerCase())
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [auctions, selectedCategory, searchQuery]);
+
+  const myListings = useMemo(() => {
+    return auctions.filter(
+      (a) => a.sellerName.toLowerCase() === playerName.toLowerCase() || a.sellerId === playerName
+    );
+  }, [auctions, playerName]);
+
+  const unclaimedSoldCount = useMemo(
+    () => myListings.filter((a) => a.status === 'sold' && !a.claimedBySeller).length,
+    [myListings]
+  );
+
   if (!isOpen) return null;
 
-  // Handle buying an auction item (one-time purchase per unit)
+  // Handle buying an auction item
   const handleBuy = async (auction: AuctionListing) => {
     if (auction.status !== 'active') {
-      setStatusMessage({ type: 'error', text: '¡Este lote ya ha sido adquirido por otro jugador!' });
+      showToast('error', '¡Este lote ya ha sido adquirido por otro jugador!');
       return;
     }
 
     if (auction.sellerName.toLowerCase() === playerName.toLowerCase()) {
-      setStatusMessage({ type: 'error', text: 'No puedes comprar tu propio lote.' });
+      showToast('error', 'No puedes comprar tu propio lote.');
       return;
     }
 
     if (gold < auction.price) {
       sound.playSFX('hurt');
-      setStatusMessage({ type: 'error', text: `¡Oro insuficiente! Necesitas ${auction.price.toLocaleString()} Oro.` });
+      showToast('error', `¡Oro insuficiente! Necesitas ${auction.price.toLocaleString('en-US')} Oro.`);
       return;
     }
 
@@ -132,32 +247,44 @@ export const AuctionHouseModal: React.FC<AuctionHouseModalProps> = ({ isOpen, on
     sound.playSFX('click');
 
     try {
-      const res = await fetch(apiUrl('/api/auctions/buy'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      let data: any;
+      if (shouldUseDirectGitHub()) {
+        data = await directBuyAuction({
           auctionId: auction.id,
           buyerId: playerName,
           buyerName: playerName,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok || !data.success) {
-        sound.playSFX('hurt');
-        setStatusMessage({
-          type: 'error',
-          text: data.error || 'Error al procesar la compra en la casa de subastas.',
         });
+      } else {
+        try {
+          const res = await fetch(apiUrl('/api/auctions/buy'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              auctionId: auction.id,
+              buyerId: playerName,
+              buyerName: playerName,
+            }),
+          });
+          data = await res.json();
+          if (!res.ok) data.success = false;
+        } catch {
+          data = await directBuyAuction({
+            auctionId: auction.id,
+            buyerId: playerName,
+            buyerName: playerName,
+          });
+        }
+      }
+
+      if (!data?.success) {
+        sound.playSFX('hurt');
+        showToast('error', data?.error || 'Error al procesar la compra en la casa de subastas.');
         await fetchAuctions();
         return;
       }
 
-      // Deduct gold
       addGold(-auction.price);
 
-      // Add item to player inventory
       addShelfItem({
         id: data.item.id,
         name: data.item.name,
@@ -171,16 +298,20 @@ export const AuctionHouseModal: React.FC<AuctionHouseModalProps> = ({ isOpen, on
 
       sound.playSFX('coin');
       launchConfetti();
+      setInspectAuction(null);
 
-      setStatusMessage({
-        type: 'success',
-        text: `¡Comprado con éxito! Has adquirido ${data.item.name} (${data.item.count || 1}x) por ${auction.price.toLocaleString()} Oro.`,
-      });
+      showToast(
+        'success',
+        data.syncedWithGitHub
+          ? `¡Comprado y guardado en la nube! ${data.item.name} (${data.item.count || 1}x) por ${auction.price.toLocaleString('en-US')} Oro.`
+          : `¡Comprado! ${data.item.name} (${data.item.count || 1}x) por ${auction.price.toLocaleString('en-US')} Oro.`
+      );
 
       await fetchAuctions();
-    } catch (err: any) {
+    } catch (err: unknown) {
       sound.playSFX('hurt');
-      setStatusMessage({ type: 'error', text: err.message || 'Error de conexión con el servidor.' });
+      const msg = err instanceof Error ? err.message : 'Error de conexión con el servidor.';
+      showToast('error', msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -189,17 +320,17 @@ export const AuctionHouseModal: React.FC<AuctionHouseModalProps> = ({ isOpen, on
   // Handle putting an item up for sale
   const handleCreateListing = async () => {
     if (!selectedItemToSell) {
-      setStatusMessage({ type: 'error', text: 'Selecciona un objeto de tu inventario para vender.' });
+      showToast('error', 'Selecciona un objeto de tu inventario para vender.');
       return;
     }
 
     if (sellPrice < 1) {
-      setStatusMessage({ type: 'error', text: 'El precio debe ser al menos 1 Oro.' });
+      showToast('error', 'El precio debe ser al menos 1 Oro.');
       return;
     }
 
     if (sellCount < 1 || sellCount > selectedItemToSell.count) {
-      setStatusMessage({ type: 'error', text: 'Cantidad inválida para poner en subasta.' });
+      showToast('error', 'Cantidad inválida para poner en subasta.');
       return;
     }
 
@@ -209,34 +340,45 @@ export const AuctionHouseModal: React.FC<AuctionHouseModalProps> = ({ isOpen, on
     const removed = removeShelfItem(selectedItemToSell.id, sellCount);
     if (!removed) {
       setIsSubmitting(false);
-      setStatusMessage({ type: 'error', text: 'No dispones de suficientes unidades en tu inventario.' });
+      showToast('error', 'No dispones de suficientes unidades en tu inventario.');
       return;
     }
 
     try {
-      const res = await fetch(apiUrl('/api/auctions/list'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sellerId: playerName,
-          sellerName: playerName,
-          item: {
-            id: selectedItemToSell.id,
-            name: selectedItemToSell.name,
-            icon: selectedItemToSell.icon,
-            category: selectedItemToSell.category,
-            rarity: selectedItemToSell.rarity,
-            count: sellCount,
-            description: selectedItemToSell.description,
-          },
-          price: sellPrice,
-          mode: 'buyout',
-        }),
-      });
+      const payload = {
+        sellerId: playerName,
+        sellerName: playerName,
+        item: {
+          id: selectedItemToSell.id,
+          name: selectedItemToSell.name,
+          icon: selectedItemToSell.icon,
+          category: selectedItemToSell.category,
+          rarity: selectedItemToSell.rarity,
+          count: sellCount,
+          description: selectedItemToSell.description,
+        },
+        price: sellPrice,
+        mode: 'buyout' as const,
+      };
 
-      const data = await res.json();
+      let data: any;
+      if (shouldUseDirectGitHub()) {
+        data = await directListAuction(payload);
+      } else {
+        try {
+          const res = await fetch(apiUrl('/api/auctions/list'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          data = await res.json();
+          if (!res.ok) data.success = false;
+        } catch {
+          data = await directListAuction(payload);
+        }
+      }
 
-      if (!res.ok || !data.success) {
+      if (!data?.success) {
         addShelfItem({
           id: selectedItemToSell.id,
           name: selectedItemToSell.name,
@@ -248,23 +390,25 @@ export const AuctionHouseModal: React.FC<AuctionHouseModalProps> = ({ isOpen, on
         });
 
         sound.playSFX('hurt');
-        setStatusMessage({ type: 'error', text: data.error || 'Error al guardar en la casa de subastas.' });
+        showToast('error', data?.error || 'Error al guardar en la casa de subastas.');
         return;
       }
 
       sound.playSFX('coin');
       launchConfetti();
-      setStatusMessage({
-        type: 'success',
-        text: `¡Lote publicado! "${selectedItemToSell.name}" (${sellCount}x) está ahora disponible en la Casa de Subastas.`,
-      });
+      showToast(
+        'success',
+        data.syncedWithGitHub
+          ? `¡Lote publicado en la nube! "${selectedItemToSell.name}" (${sellCount}x) ya está en la lonja.`
+          : `¡Lote publicado! "${selectedItemToSell.name}" (${sellCount}x) está en la lonja (pendiente de token GitHub en servidor).`
+      );
 
       setSelectedItemToSell(null);
       setSellCount(1);
       setSellPrice(250);
       await fetchAuctions();
       setActiveTab('my_listings');
-    } catch (err: any) {
+    } catch (err: unknown) {
       addShelfItem({
         id: selectedItemToSell.id,
         name: selectedItemToSell.name,
@@ -276,7 +420,8 @@ export const AuctionHouseModal: React.FC<AuctionHouseModalProps> = ({ isOpen, on
       });
 
       sound.playSFX('hurt');
-      setStatusMessage({ type: 'error', text: err.message || 'Error de conexión.' });
+      const msg = err instanceof Error ? err.message : 'Error de conexión.';
+      showToast('error', msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -288,18 +433,36 @@ export const AuctionHouseModal: React.FC<AuctionHouseModalProps> = ({ isOpen, on
     sound.playSFX('click');
 
     try {
-      const res = await fetch(apiUrl('/api/auctions/cancel'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      let data: any;
+      if (shouldUseDirectGitHub()) {
+        data = await directCancelAuction({
           auctionId: auction.id,
           sellerId: playerName,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        setStatusMessage({ type: 'error', text: data.error || 'No se pudo retirar el lote.' });
+          sellerName: playerName,
+        });
+      } else {
+        try {
+          const res = await fetch(apiUrl('/api/auctions/cancel'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              auctionId: auction.id,
+              sellerId: playerName,
+              sellerName: playerName,
+            }),
+          });
+          data = await res.json();
+          if (!res.ok) data.success = false;
+        } catch {
+          data = await directCancelAuction({
+            auctionId: auction.id,
+            sellerId: playerName,
+            sellerName: playerName,
+          });
+        }
+      }
+      if (!data?.success) {
+        showToast('error', data?.error || 'No se pudo retirar el lote.');
         return;
       }
 
@@ -314,14 +477,16 @@ export const AuctionHouseModal: React.FC<AuctionHouseModalProps> = ({ isOpen, on
       });
 
       sound.playSFX('sparkle');
-      setStatusMessage({
-        type: 'success',
-        text: `Has recuperado ${data.item.name} (${data.item.count || 1}x) de vuelta a tu inventario.`,
-      });
+      setInspectAuction(null);
+      showToast(
+        'success',
+        `Has recuperado ${data.item.name} (${data.item.count || 1}x) en tu inventario.`
+      );
 
       await fetchAuctions();
-    } catch (err: any) {
-      setStatusMessage({ type: 'error', text: err.message || 'Error al conectar con el servidor.' });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Error al conectar con el servidor.';
+      showToast('error', msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -333,18 +498,36 @@ export const AuctionHouseModal: React.FC<AuctionHouseModalProps> = ({ isOpen, on
     sound.playSFX('click');
 
     try {
-      const res = await fetch(apiUrl('/api/auctions/claim'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      let data: any;
+      if (shouldUseDirectGitHub()) {
+        data = await directClaimAuction({
           auctionId: auction.id,
           sellerId: playerName,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        setStatusMessage({ type: 'error', text: data.error || 'No se pudieron cobrar las ganancias.' });
+          sellerName: playerName,
+        });
+      } else {
+        try {
+          const res = await fetch(apiUrl('/api/auctions/claim'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              auctionId: auction.id,
+              sellerId: playerName,
+              sellerName: playerName,
+            }),
+          });
+          data = await res.json();
+          if (!res.ok) data.success = false;
+        } catch {
+          data = await directClaimAuction({
+            auctionId: auction.id,
+            sellerId: playerName,
+            sellerName: playerName,
+          });
+        }
+      }
+      if (!data?.success) {
+        showToast('error', data?.error || 'No se pudieron cobrar las ganancias.');
         return;
       }
 
@@ -352,672 +535,983 @@ export const AuctionHouseModal: React.FC<AuctionHouseModalProps> = ({ isOpen, on
       sound.playSFX('coin');
       launchConfetti();
 
-      setStatusMessage({
-        type: 'success',
-        text: `¡Cobrado! +${data.gold.toLocaleString()} Oro añadido a tu tesoro.`,
-      });
+      showToast('success', `¡Cobrado! +${data.gold.toLocaleString('en-US')} Oro añadido a tu tesoro.`);
 
       await fetchAuctions();
-    } catch (err: any) {
-      setStatusMessage({ type: 'error', text: err.message || 'Error al cobrar.' });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Error al cobrar.';
+      showToast('error', msg);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Filtered browse list
-  const filteredAuctions = auctions.filter((a) => {
-    if (a.status !== 'active') return false;
-    if (selectedCategory !== 'all' && a.item.category !== selectedCategory) return false;
-    if (
-      searchQuery.trim() &&
-      !a.item.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
-      !a.sellerName.toLowerCase().includes(searchQuery.toLowerCase())
-    ) {
-      return false;
-    }
-    return true;
-  });
+  const portalTarget =
+    typeof document !== 'undefined'
+      ? document.getElementById('game-canvas') || document.body
+      : null;
+  const isBodyPortal = typeof document !== 'undefined' && portalTarget === document.body;
 
-  const myListings = auctions.filter(
-    (a) => a.sellerName.toLowerCase() === playerName.toLowerCase() || a.sellerId === playerName
-  );
+  const isErrorToast = statusMessage?.type === 'error';
 
-  const getRarityBadgeColor = (rarity: string) => {
-    switch (rarity) {
-      case 'UR':
-        return 'text-rose-400 border-rose-500/60 bg-rose-950/60';
-      case 'SSR':
-        return 'text-amber-400 border-amber-500/60 bg-amber-950/60';
-      case 'SR':
-        return 'text-purple-400 border-purple-500/60 bg-purple-950/60';
-      default:
-        return 'text-stone-300 border-stone-600/60 bg-stone-900/60';
-    }
-  };
+  const middleBarTitle =
+    activeTab === 'browse'
+      ? 'Lonja de Subastas'
+      : activeTab === 'sell'
+      ? 'Inventario para Venta'
+      : 'Registro de Tus Lotes';
+
+  const middleBarCount =
+    activeTab === 'browse'
+      ? `${filteredAuctions.length} ${filteredAuctions.length === 1 ? 'lote' : 'lotes'}`
+      : activeTab === 'sell'
+      ? `${shelfInventory.length} obj.`
+      : `${myListings.length} ${myListings.length === 1 ? 'lote' : 'lotes'}`;
 
   return (
-    <div className="relative w-full h-full flex flex-col overflow-hidden bg-[#120502] select-none">
-      {/* 1. TOP HANGING SIGN: CASA DE SUBASTAS WITH AUTHENTIC CARTEL METAL ASSET */}
-      <div className="relative w-full px-3 pt-1 pb-1 shrink-0 flex items-center justify-center">
-        <div className="relative w-[94%] max-w-[390px] h-[58px] sm:h-[62px] flex items-center justify-center">
-          <img
-            src="/assets/items/cartel_metal.webp"
-            alt="Casa de Subastas"
-            className="absolute inset-0 w-full h-full object-fill pointer-events-none drop-shadow-lg"
-          />
-          <span className="relative z-10 font-serif font-black text-[#fae59a] text-[13px] sm:text-[14px] tracking-[0.14em] drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] pt-1.5 text-center">
-            CASA DE SUBASTAS
-          </span>
+    <div className="relative w-full h-full flex-1 bg-[#1e0c05] select-none overflow-hidden overscroll-none text-[#2b1003]">
+      {/* Tablero ilustrado Cartoony de la Casa de Subastas (fondo intacto) */}
+      <img
+        src="/src/assets/images/auction_board_cartoony_1795621137358.jpg"
+        alt="Tablero de Casa de Subastas"
+        referrerPolicy="no-referrer"
+        draggable={false}
+        className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none z-0"
+      />
+
+      {/* 1. CARTEL COLGANTE SUPERIOR */}
+      <div className="absolute left-[27.2%] right-[27.2%] top-[10.5%] h-[7.5%] z-20 flex items-center justify-center px-2 overflow-hidden">
+        <div className="text-center leading-tight">
+          <h1 className="font-serif font-black text-[13px] text-[#FEF3C7] tracking-tight [text-shadow:0_2px_0_#160702] truncate">
+            Casa de Subastas
+          </h1>
+          <p className="text-[8px] font-bold uppercase tracking-widest text-[#FDE68A] [text-shadow:0_1.5px_0_#160702] leading-none mt-0.5 truncate">
+            Lonja de Icespear
+          </p>
         </div>
       </div>
 
-      {/* 2. THREE NAVIGATION TABS (MATCHING REFERENCE IMAGE_DB9C6375) */}
-      <div className="px-3 flex items-center gap-2 w-full shrink-0">
-        {/* Tab 1: Explorar (count) */}
-        <button
-          onClick={() => {
-            sound.playSFX('click');
-            setActiveTab('browse');
-          }}
-          className={`flex-1 h-[38px] rounded-lg relative flex items-center justify-center gap-1.5 px-2 cursor-pointer transition-all active:scale-95 ${
-            activeTab === 'browse'
-              ? 'bg-gradient-to-b from-[#f59f42] to-[#db7c1e] border border-[#f8b465] shadow-[0_0_15px_rgba(245,158,11,0.55),inset_0_1px_1px_rgba(255,255,255,0.35)] z-10'
-              : 'bg-gradient-to-b from-[#875130] to-[#64371e] border border-[#3d1c0b] shadow-[inset_0_1px_1px_rgba(255,200,150,0.15),0_2px_4px_rgba(0,0,0,0.5)] opacity-85 hover:opacity-100'
-          }`}
-        >
-          <ShoppingBag className="w-4 h-4 text-[#1a0800] shrink-0" strokeWidth={2.4} />
-          <span className={`font-serif text-[#1a0800] text-[12px] sm:text-[13px] tracking-tight whitespace-nowrap ${activeTab === 'browse' ? 'font-black' : 'font-bold'}`}>
-            Explorar ({filteredAuctions.length})
-          </span>
-        </button>
-
-        {/* Tab 2: Poner en Subasta (two-line text stacked beside package icon) */}
-        <button
-          onClick={() => {
-            sound.playSFX('click');
-            setActiveTab('sell');
-          }}
-          className={`flex-1 h-[38px] rounded-lg relative flex items-center justify-center gap-1.5 px-2 cursor-pointer transition-all active:scale-95 ${
-            activeTab === 'sell'
-              ? 'bg-gradient-to-b from-[#f59f42] to-[#db7c1e] border border-[#f8b465] shadow-[0_0_15px_rgba(245,158,11,0.55),inset_0_1px_1px_rgba(255,255,255,0.35)] z-10'
-              : 'bg-gradient-to-b from-[#875130] to-[#64371e] border border-[#3d1c0b] shadow-[inset_0_1px_1px_rgba(255,200,150,0.15),0_2px_4px_rgba(0,0,0,0.5)] opacity-85 hover:opacity-100'
-          }`}
-        >
-          <PackagePlus className="w-4 h-4 text-[#1a0800] shrink-0" strokeWidth={2.2} />
-          <div className="flex flex-col text-left leading-[1.05]">
-            <span className={`font-serif text-[#1a0800] text-[10px] sm:text-[11px] ${activeTab === 'sell' ? 'font-black' : 'font-bold'}`}>
-              Poner en
-            </span>
-            <span className={`font-serif text-[#1a0800] text-[10px] sm:text-[11px] ${activeTab === 'sell' ? 'font-black' : 'font-bold'}`}>
-              Subasta
-            </span>
-          </div>
-        </button>
-
-        {/* Tab 3: Mis Lotes (count) */}
-        <button
-          onClick={() => {
-            sound.playSFX('click');
+      {/* BOTÓN CIRCULAR FLOTANTE DE MIS LOTES (ESTILO FORJA / BOTICA) */}
+      <button
+        type="button"
+        onClick={() => {
+          sound.playSFX('click');
+          if (activeTab === 'my_listings') {
+            void fetchAuctions();
+          } else {
             setActiveTab('my_listings');
-          }}
-          className={`flex-1 h-[38px] rounded-lg relative flex items-center justify-center gap-1.5 px-2 cursor-pointer transition-all active:scale-95 ${
-            activeTab === 'my_listings'
-              ? 'bg-gradient-to-b from-[#f59f42] to-[#db7c1e] border border-[#f8b465] shadow-[0_0_15px_rgba(245,158,11,0.55),inset_0_1px_1px_rgba(255,255,255,0.35)] z-10'
-              : 'bg-gradient-to-b from-[#875130] to-[#64371e] border border-[#3d1c0b] shadow-[inset_0_1px_1px_rgba(255,200,150,0.15),0_2px_4px_rgba(0,0,0,0.5)] opacity-85 hover:opacity-100'
-          }`}
-        >
-          <History className="w-4 h-4 text-[#1a0800] shrink-0" strokeWidth={2.2} />
-          <span className={`font-serif text-[#1a0800] text-[11px] sm:text-[12px] tracking-tight whitespace-nowrap ${activeTab === 'my_listings' ? 'font-black' : 'font-bold'}`}>
-            Mis Lotes ({myListings.length})
+          }
+        }}
+        title={
+          unclaimedSoldCount > 0
+            ? `Tienes ${unclaimedSoldCount} venta(s) por cobrar · Ir a Mis Lotes`
+            : 'Ir a Mis Lotes y Caja de Subastas'
+        }
+        aria-label="Mis Lotes y Caja de Subastas"
+        className="group absolute top-[2.5%] left-[3.2%] z-30 w-[50px] h-[50px] rounded-full mat-iron bg-[#3A3539] hover:bg-[#494348] border-2 border-[#E5A93B] shadow-[inset_0_2px_0_#6B646A,0_3px_0_#160702] flex items-center justify-center cursor-pointer active:translate-y-0.5 transition-transform"
+      >
+        <Gavel className="w-5 h-5 text-[#FDE68A]" />
+        {unclaimedSoldCount > 0 && (
+          <span className="absolute -top-1 -right-1 min-w-[20px] h-[20px] px-1 rounded-full mat-crimson bg-[#B93829] border-2 border-[#2A0B07] text-white font-mono tabular-nums font-black text-[10px] leading-none flex items-center justify-center shadow-[0_2px_0_#160702]">
+            {unclaimedSoldCount}
           </span>
-        </button>
-      </div>
+        )}
+      </button>
 
-      {/* 3. SEARCH BAR (MATCHING REFERENCE IMAGE_DB9C6375) */}
-      <div className="px-3 mt-3 mb-2.5 w-full shrink-0">
-        <div className="relative w-full h-[36px] bg-[#000000] border border-[#522510] rounded-lg flex items-center px-3 shadow-inner">
-          <Search className="w-4 h-4 text-[#756a60] shrink-0 mr-2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar lote o vendedor..."
-            className="w-full bg-transparent text-xs text-stone-200 placeholder:text-[#756a60] focus:outline-none"
-          />
-        </div>
-      </div>
-
-      {/* 4. CATEGORY CHIPS ROW (5 BUTTONS MATCHING REFERENCE IMAGE_DB9C6375) */}
-      <div className="px-3 mb-2.5 flex gap-1.5 items-center w-full shrink-0">
-        {[
-          { key: 'all', label: 'Todos' },
-          { key: 'materials', label: 'Materiales' },
-          { key: 'equipment', label: 'Equipo' },
-          { key: 'food', label: 'Consumi...' },
-          { key: 'tools', label: 'Herramie...' },
-        ].map(({ key, label }) => {
-          const isSelected = selectedCategory === key;
-          return (
-            <button
-              key={key}
-              onClick={() => {
-                sound.playSFX('click');
-                setSelectedCategory(key);
-              }}
-              className={`h-[30px] flex-1 flex items-center justify-center rounded-md font-bold text-xs cursor-pointer transition-transform active:scale-95 truncate px-0.5 ${
-                isSelected
-                  ? 'bg-[#e0750a] text-black shadow-md'
-                  : 'bg-[#16100d] border border-[#38281e] text-[#a3988e] hover:text-stone-200'
-              }`}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Global Status Message Toast */}
+      {/* AVISO / NOTIFICACIÓN CON PERGAMINO CARTOONY PLANO */}
       {statusMessage && (
         <div
-          className={`mx-3 mb-2 px-3 py-1.5 text-xs flex items-center justify-between gap-2 rounded-lg border shrink-0 animate-in fade-in ${
-            statusMessage.type === 'success'
-              ? 'bg-emerald-950/90 text-emerald-200 border-emerald-700/60'
-              : 'bg-rose-950/90 text-rose-200 border-rose-700/60'
-          }`}
+          role="status"
+          className="absolute left-[10.5%] right-[10.5%] top-[19.8%] z-30 min-h-[50px] px-3 py-2 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] flex items-center justify-between gap-2 animate-fade-in"
         >
-          <div className="flex items-center gap-1.5 min-w-0">
-            {statusMessage.type === 'success' ? (
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-            ) : (
-              <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-            )}
-            <span className="leading-tight text-[11px] truncate">{statusMessage.text}</span>
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <span
+              className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                isErrorToast
+                  ? 'mat-crimson bg-[#B93829] border-[#2A0B07] text-white'
+                  : 'mat-emerald bg-[#1D8A5A] border-[#103824] text-white'
+              }`}
+            >
+              {isErrorToast ? (
+                <AlertCircle className="w-3.5 h-3.5" />
+              ) : (
+                <CheckCircle2 className="w-3.5 h-3.5" />
+              )}
+            </span>
+            <span className="font-serif font-black text-[10px] text-[#281004] leading-tight line-clamp-2">
+              {statusMessage.text}
+            </span>
           </div>
+
           <button
-            onClick={() => setStatusMessage(null)}
-            className="text-stone-400 hover:text-white cursor-pointer p-0.5 shrink-0"
+            type="button"
+            onClick={() => {
+              sound.playSFX('click');
+              setStatusMessage(null);
+            }}
+            aria-label="Cerrar aviso"
+            className="w-6 h-6 rounded-md mat-crimson bg-[#B93829] hover:bg-[#D14332] border-2 border-[#2A0B07] text-white shadow-[0_2px_0_#2A0B07] flex items-center justify-center shrink-0 cursor-pointer active:translate-y-0.5 transition-transform"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-3.5 h-3.5 stroke-[2.8]" />
           </button>
         </div>
       )}
 
-      {/* 5. MAIN CONTENT SCROLL AREA */}
-      <div className="flex-1 min-h-0 w-full relative overflow-hidden bg-[#120502]">
-        <ForgeMaskedSlider className="w-full h-full" contentClassName="px-3 pb-4 space-y-2.5">
-          {/* ------------------------------------------------------------- */}
-          {/* TAB 1: EXPLORAR SUBASTAS (COMPRAR) */}
-          {/* ------------------------------------------------------------- */}
-          {activeTab === 'browse' && (
-            <div className="space-y-2.5">
-              {isLoading && auctions.length === 0 ? (
-                <div className="text-center py-16 space-y-2">
-                  <RefreshCw className="w-8 h-8 text-amber-500 animate-spin mx-auto" />
-                  <p className="text-xs text-[#fae59a] font-serif">Consultando el registro de subastas...</p>
-                </div>
-              ) : filteredAuctions.length === 0 ? (
-                <div className="text-center py-16 px-4 rounded-xl border border-dashed border-[#441f0f] bg-black/40 space-y-2">
-                  <Tag className="w-8 h-8 text-amber-600/60 mx-auto" />
-                  <p className="text-xs text-amber-200 font-bold">No hay lotes disponibles con estos filtros.</p>
-                  <p className="text-[11px] text-stone-400 max-w-xs mx-auto">
-                    Sé el primero en poner a la venta objetos de tu inventario en la pestaña "Poner en Subasta".
-                  </p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 gap-2.5">
-                  {filteredAuctions.map((auction) => {
-                    const isOwner = auction.sellerName.toLowerCase() === playerName.toLowerCase();
-                    const canAfford = gold >= auction.price;
+      {/* 2. MINICARTEL INTEGRADO EN EL FONDO (TÍTULO DE SECCIÓN, CONTADOR Y ACTUALIZAR) */}
+      <div className="absolute left-[13.5%] right-[13.5%] top-[35.5%] h-[5.4%] z-20 px-2.5 flex items-center justify-between gap-2 overflow-hidden">
+        <span className="font-serif font-black text-[11.5px] text-[#FEF3C7] [text-shadow:0_1.5px_0_#160702] truncate">
+          {middleBarTitle}
+        </span>
 
-                    return (
-                      <div
-                        key={auction.id}
-                        className="relative bg-[#1a0a04] border border-[#4a2211] rounded-xl p-2.5 sm:p-3 flex items-center justify-between gap-2.5 shadow-lg hover:border-[#8f4b1e] transition-all"
-                      >
-                        {/* Item Info Left with Boton Tienda 2 Frame */}
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="relative w-13 h-13 sm:w-14 sm:h-14 p-1.5 flex items-center justify-center shrink-0">
-                            <img
-                              src="/assets/items/boton_tienda_2.webp"
-                              alt=""
-                              className="absolute inset-0 w-full h-full object-fill pointer-events-none drop-shadow"
-                            />
-                            <img
-                              src={auction.item.icon}
-                              alt={auction.item.name}
-                              className="relative z-10 w-9 h-9 object-contain filter drop-shadow"
-                              onError={(e) => {
-                                (e.currentTarget as HTMLImageElement).src = '/assets/items/base item app.webp';
-                              }}
-                            />
-                            {auction.item.count > 1 && (
-                              <span className="absolute bottom-1 right-1 z-20 bg-black/90 text-amber-300 text-[9px] font-mono font-bold px-1 rounded border border-amber-600/50">
-                                x{auction.item.count}
-                              </span>
-                            )}
-                          </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="text-[9.5px] font-mono tabular-nums font-black text-[#FDE68A] [text-shadow:0_1.5px_0_#160702] whitespace-nowrap">
+            {middleBarCount}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              sound.playSFX('click');
+              void fetchAuctions();
+            }}
+            disabled={isLoading}
+            title="Actualizar registro de subastas"
+            aria-label="Actualizar subastas"
+            className="w-[26px] h-[24px] rounded-[6px] mat-wood-dark bg-[#36190A] hover:bg-[#4A2511] border-2 border-[#2A1407] shadow-[inset_0_1px_0_#6B3A1E,0_2px_0_#160702] text-[#FDE68A] flex items-center justify-center cursor-pointer active:translate-y-0.5 transition-transform"
+          >
+            <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
+      </div>
 
-                          {/* Details */}
-                          <div className="min-w-0 space-y-0.5">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-serif font-black text-xs sm:text-sm text-[#fae59a] truncate">
-                                {auction.item.name}
-                              </span>
-                              <span
-                                className={`text-[8px] font-black px-1.5 py-0.2 rounded border ${getRarityBadgeColor(
-                                  auction.item.rarity
-                                )}`}
-                              >
-                                {auction.item.rarity}
-                              </span>
-                            </div>
+      {/* 3. CÁMARA CENTRAL DEL TABLÓN DE SUBASTAS (MATERIALES PLANOS CARTOONY) */}
+      <div className="absolute left-[12.8%] right-[12.8%] top-[43.0%] bottom-[10.2%] z-10 overflow-hidden flex flex-col px-1.5 py-1">
+        {/* PESTAÑAS DE NAVEGACIÓN: LATÓN ACTIVO / ROBLE OSCURO INACTIVO */}
+        <div className="grid grid-cols-3 gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              sound.playSFX('click');
+              setActiveTab('browse');
+            }}
+            className={`h-[32px] px-2 rounded-[7px] border-2 flex items-center justify-center gap-1 font-serif text-[10px] whitespace-nowrap cursor-pointer transition-transform active:translate-y-0.5 ${
+              activeTab === 'browse'
+                ? 'mat-brass bg-[#E5A93B] border-[#2A1407] text-[#240F04] font-black shadow-[inset_0_2px_0_#FDE68A,0_3px_0_#160702]'
+                : 'mat-wood-dark bg-[#36190A] hover:bg-[#4A2511] border-[#2A1407] text-[#FDE68A] font-bold shadow-[inset_0_1px_0_#6B3A1E,0_3px_0_#160702]'
+            }`}
+          >
+            <ShoppingBag className="w-3 h-3 shrink-0" strokeWidth={2.5} />
+            <span className="truncate">Explorar ({filteredAuctions.length})</span>
+          </button>
 
-                            <p className="text-[10px] text-stone-400 line-clamp-1">
-                              {auction.item.description || 'Lote de la Casa de Subastas'}
-                            </p>
+          <button
+            type="button"
+            onClick={() => {
+              sound.playSFX('click');
+              setActiveTab('sell');
+            }}
+            className={`h-[32px] px-2 rounded-[7px] border-2 flex items-center justify-center gap-1 font-serif text-[10px] whitespace-nowrap cursor-pointer transition-transform active:translate-y-0.5 ${
+              activeTab === 'sell'
+                ? 'mat-brass bg-[#E5A93B] border-[#2A1407] text-[#240F04] font-black shadow-[inset_0_2px_0_#FDE68A,0_3px_0_#160702]'
+                : 'mat-wood-dark bg-[#36190A] hover:bg-[#4A2511] border-[#2A1407] text-[#FDE68A] font-bold shadow-[inset_0_1px_0_#6B3A1E,0_3px_0_#160702]'
+            }`}
+          >
+            <PackagePlus className="w-3 h-3 shrink-0" strokeWidth={2.5} />
+            <span className="truncate">Vender</span>
+          </button>
 
-                            <div className="flex items-center gap-2 text-[9px] text-stone-400">
-                              <span>
-                                Vendedor:{' '}
-                                <strong className="text-amber-300 font-mono">
-                                  {isOwner ? 'Tú (Mismo)' : auction.sellerName}
-                                </strong>
-                              </span>
-                              <span>•</span>
-                              <span className="text-emerald-400">Disponible</span>
-                            </div>
-                          </div>
-                        </div>
+          <button
+            type="button"
+            onClick={() => {
+              sound.playSFX('click');
+              setActiveTab('my_listings');
+            }}
+            className={`h-[32px] px-2 rounded-[7px] border-2 flex items-center justify-center gap-1 font-serif text-[10px] whitespace-nowrap cursor-pointer transition-transform active:translate-y-0.5 ${
+              activeTab === 'my_listings'
+                ? 'mat-brass bg-[#E5A93B] border-[#2A1407] text-[#240F04] font-black shadow-[inset_0_2px_0_#FDE68A,0_3px_0_#160702]'
+                : 'mat-wood-dark bg-[#36190A] hover:bg-[#4A2511] border-[#2A1407] text-[#FDE68A] font-bold shadow-[inset_0_1px_0_#6B3A1E,0_3px_0_#160702]'
+            }`}
+          >
+            <History className="w-3 h-3 shrink-0" strokeWidth={2.5} />
+            <span className="truncate">Lotes ({myListings.length})</span>
+          </button>
+        </div>
 
-                        {/* Price Tag & Buy Button */}
-                        <div className="flex flex-col items-end gap-1.5 shrink-0">
-                          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-black/70 border border-amber-500/50 text-amber-300 font-mono font-black text-xs">
-                            <img
-                              src="/assets/items/moneda_de_moonhaven.webp"
-                              alt="Oro"
-                              className="w-3.5 h-3.5 object-contain filter drop-shadow shrink-0"
-                            />
-                            <span>{auction.price.toLocaleString()}</span>
-                          </div>
+        {/* Barra separadora de hierro forjado con remaches */}
+        <div
+          aria-hidden="true"
+          className="w-full h-[9px] my-1.5 px-1 rounded-[3px] mat-iron bg-[#3A3539] border-2 border-[#181517] shadow-[inset_0_1px_0_#6B646A,0_2px_0_#140702] flex items-center justify-between shrink-0"
+        >
+          <span className="w-1 h-1 rounded-full bg-[#C88D32]" />
+          <span className="w-1 h-1 rounded-full bg-[#C88D32]" />
+        </div>
 
-                          {isOwner ? (
-                            <div className="px-2.5 py-1 rounded bg-stone-900 border border-stone-700 text-stone-400 text-[10px] font-bold">
-                              Tu Lote
-                            </div>
-                          ) : (
-                            <button
-                              onClick={() => handleBuy(auction)}
-                              disabled={!canAfford || isSubmitting}
-                              className={`relative h-8 px-3.5 flex items-center justify-center cursor-pointer transition-transform active:scale-95 ${
-                                !canAfford ? 'opacity-50 cursor-not-allowed' : 'hover:scale-105'
-                              }`}
-                            >
-                              <img
-                                src="/assets/items/boton_boton_tienda.webp"
-                                alt=""
-                                className="absolute inset-0 w-full h-full object-fill pointer-events-none drop-shadow"
-                              />
-                              <span className="relative z-10 font-serif font-black text-stone-950 text-xs drop-shadow-xs">
-                                {canAfford ? 'Comprar' : 'Falta Oro'}
-                              </span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+        {/* ================================================================= */}
+        {/* TAB 1: EXPLORAR LOTES                                             */}
+        {/* ================================================================= */}
+        {activeTab === 'browse' && (
+          <div className="flex-1 min-h-0 flex flex-col gap-1.5">
+            {/* Buscador tallado en roble oscuro */}
+            <div className="w-full h-[32px] px-2.5 rounded-[7px] mat-wood-dark bg-[#36190A] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#1E0B03,0_2px_0_#160702] flex items-center gap-1.5 shrink-0">
+              <Search className="w-3.5 h-3.5 text-[#FDE68A] shrink-0" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Buscar objeto o vendedor..."
+                className="w-full bg-transparent text-[10.5px] font-serif font-bold text-[#FEF3C7] placeholder:text-[#D6B283]/70 focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Limpiar búsqueda"
+                  className="w-4 h-4 rounded-[4px] mat-crimson bg-[#B93829] border border-[#2A0B07] text-white flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  <X className="w-2.5 h-2.5 stroke-[3]" />
+                </button>
               )}
             </div>
-          )}
 
-          {/* ------------------------------------------------------------- */}
-          {/* TAB 2: PONER EN SUBASTA */}
-          {/* ------------------------------------------------------------- */}
-          {activeTab === 'sell' && (
-            <div className="space-y-3">
-              <div className="bg-[#1a0a04] p-2.5 rounded-xl border border-[#4a2211] space-y-1">
-                <h3 className="font-serif font-black text-[#fae59a] text-xs">
-                  Selecciona un objeto de tu inventario:
-                </h3>
-                <p className="text-[10px] text-stone-400 leading-tight">
-                  Al publicarlo, saldrá de tu inventario y quedará a la venta en la Casa de Subastas.
-                </p>
-              </div>
+            {/* Filtros de categoría estilo placas de latón e hierro */}
+            <div className="grid grid-cols-5 gap-1 shrink-0">
+              {CATEGORY_FILTERS.map(({ key, label, fullLabel }) => {
+                const isSelected = selectedCategory === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    title={fullLabel}
+                    onClick={() => {
+                      sound.playSFX('click');
+                      setSelectedCategory(key);
+                    }}
+                    className={`h-[25px] px-1 rounded-[5px] border-2 flex items-center justify-center font-serif text-[8.5px] whitespace-nowrap cursor-pointer transition-transform active:translate-y-0.5 ${
+                      isSelected
+                        ? 'mat-brass bg-[#E5A93B] border-[#2A1407] text-[#240F04] font-black shadow-[inset_0_1px_0_#FDE68A,0_2px_0_#160702]'
+                        : 'mat-iron bg-[#3A3539] hover:bg-[#494348] border-[#181517] text-[#FDE68A] font-bold shadow-[inset_0_1px_0_#6B646A,0_2px_0_#140702]'
+                    }`}
+                  >
+                    <span className="truncate">{label}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-              {/* Inventory Picker Grid */}
-              <div className="bg-black/50 p-2.5 rounded-xl border border-[#4a2211] max-h-44 overflow-y-auto space-y-1 custom-scrollbar">
-                {shelfInventory.length === 0 ? (
-                  <p className="text-xs text-stone-500 text-center py-6">Tu inventario está vacío.</p>
-                ) : (
-                  <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
-                    {shelfInventory.map((item) => {
-                      const isSelected = selectedItemToSell?.id === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          onClick={() => {
-                            sound.playSFX('click');
-                            setSelectedItemToSell(item);
-                            setSellCount(1);
-                            setSellPrice(Math.max(100, (item.priceGold || 100) * 2));
-                          }}
-                          className={`relative p-1.5 rounded-xl flex flex-col items-center justify-center transition-all cursor-pointer aspect-square ${
-                            isSelected
-                              ? 'scale-105 drop-shadow-[0_0_12px_#f59e0b]'
-                              : 'hover:scale-102 opacity-85 hover:opacity-100'
-                          }`}
+            {/* Listado desplazable de tarjetas de pergamino cartoony */}
+            <ForgeMaskedSlider hideScrollbar className="flex-1 min-h-0" contentClassName="space-y-1.5 pb-1 pt-0.5">
+              {isLoading && auctions.length === 0 ? (
+                <div className="w-full py-10 px-4 rounded-[10px] mat-wood-dark bg-[#36190A] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#1E0B03,0_3px_0_#160702] flex flex-col items-center justify-center text-center gap-2">
+                  <RefreshCw className="w-7 h-7 text-[#FDE68A] animate-spin" />
+                  <p className="font-serif font-bold text-[11px] text-[#FEF3C7] [text-shadow:0_1.5px_0_#160702]">
+                    Consultando el registro de subastas...
+                  </p>
+                </div>
+              ) : filteredAuctions.length === 0 ? (
+                <div className="w-full py-5 px-4 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] flex flex-col items-center justify-center text-center gap-1.5">
+                  <Tag className="w-6 h-6 text-[#6E3E1B]" />
+                  <p className="font-serif font-black text-[11.5px] text-[#281004] leading-tight">
+                    No hay lotes con estos filtros
+                  </p>
+                  <p className="text-[9px] font-bold text-[#5A3114] leading-snug max-w-[220px]">
+                    Sé el primero en ofrecer materiales o equipo en la pestaña Vender.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playSFX('click');
+                      setActiveTab('sell');
+                    }}
+                    className="mt-1 px-4 py-1.5 rounded-[7px] mat-emerald bg-[#1D8A5A] hover:bg-[#239D68] border-2 border-[#103824] shadow-[inset_0_2px_0_#6EE7B7/35,0_3px_0_#103824] font-serif font-black text-[9.5px] text-white [text-shadow:0_1px_0_#103824] cursor-pointer active:translate-y-0.5 transition-transform"
+                  >
+                    Poner en Subasta
+                  </button>
+                </div>
+              ) : (
+                filteredAuctions.map((auction) => {
+                  const isOwner = auction.sellerName.toLowerCase() === playerName.toLowerCase();
+                  const canAfford = gold >= auction.price;
+
+                  return (
+                    <div
+                      key={auction.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => {
+                        sound.playSFX('click');
+                        setInspectAuction(auction);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          sound.playSFX('click');
+                          setInspectAuction(auction);
+                        }
+                      }}
+                      className="group w-full min-h-[66px] px-2.5 py-1.5 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] text-left flex items-center gap-2 transition-transform duration-150 cursor-pointer hover:-translate-y-0.5 active:translate-y-0.5"
+                      title={`${auction.item.name} · Pulsa para inspeccionar el lote`}
+                    >
+                      {/* Casquillo de hierro forjado */}
+                      <div className="relative w-[46px] h-[46px] rounded-[8px] border-2 border-[#2A1407] mat-iron bg-[#3A3539] shadow-[inset_0_2px_0_#1E1B1E] flex items-center justify-center p-1 shrink-0 overflow-hidden">
+                        <NormalizedItemIcon
+                          src={auction.item.icon}
+                          alt={auction.item.name}
+                          boxClassName="w-[30px] h-[30px]"
+                          imgClassName=""
+                        />
+                        <span
+                          className={`absolute top-0.5 left-1 font-mono font-black text-[7px] [text-shadow:0_1px_0_#160702] leading-none ${getRarityTextColor(
+                            auction.item.rarity
+                          )}`}
                         >
-                          <img
-                            src="/assets/items/boton_tienda_2.webp"
-                            alt=""
-                            className="absolute inset-0 w-full h-full object-fill pointer-events-none"
-                          />
-                          <img
-                            src={item.icon}
-                            alt={item.name}
-                            className="relative z-10 w-8 h-8 object-contain filter drop-shadow mb-1"
-                            onError={(e) => {
-                              (e.currentTarget as HTMLImageElement).src = '/assets/items/base item app.webp';
-                            }}
-                          />
-                          <span className="relative z-10 text-[8px] text-stone-200 text-center font-black line-clamp-1 w-full px-1">
-                            {item.name}
+                          {auction.item.rarity}
+                        </span>
+                        {auction.item.count > 1 && (
+                          <span className="absolute bottom-0.5 right-1 font-mono tabular-nums font-black text-[7.5px] text-[#FEF3C7] [text-shadow:0_1px_0_#160702] leading-none">
+                            x{auction.item.count}
                           </span>
-                          <span className="absolute top-1 right-1 z-20 bg-black/90 border border-amber-500/60 text-amber-300 text-[8px] font-mono px-1 rounded">
-                            x{item.count}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Listing Form */}
-              {selectedItemToSell && (
-                <div className="relative p-4 sm:p-5 rounded-2xl shadow-2xl overflow-hidden min-h-[340px] flex flex-col justify-between border border-amber-500/40 bg-[#1e0c05] animate-in fade-in">
-                  <img
-                    src="/assets/items/BOTON TIENDA.webp"
-                    alt=""
-                    className="absolute inset-0 w-full h-full object-fill pointer-events-none drop-shadow-xl opacity-90"
-                  />
-
-                  <div className="relative z-10 space-y-3.5">
-                    {/* Selected Item Preview */}
-                    <div className="flex items-center gap-3 pb-2.5 border-b border-amber-500/30">
-                      <div className="relative w-14 h-14 p-1.5 flex items-center justify-center shrink-0">
-                        <img
-                          src="/assets/items/boton_tienda_2.webp"
-                          alt=""
-                          className="absolute inset-0 w-full h-full object-fill pointer-events-none drop-shadow"
-                        />
-                        <img
-                          src={selectedItemToSell.icon}
-                          alt={selectedItemToSell.name}
-                          className="relative z-10 w-9 h-9 object-contain filter drop-shadow"
-                        />
+                        )}
                       </div>
-                      <div className="min-w-0">
-                        <h4 className="font-serif font-black text-[#fae59a] text-sm drop-shadow">
-                          {selectedItemToSell.name}
-                        </h4>
-                        <p className="text-[10px] text-amber-100/80">
-                          Disponibles en inventario: <strong className="text-amber-300 font-mono">{selectedItemToSell.count}</strong>
+
+                      {/* Datos del lote */}
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="font-serif font-black text-[10.5px] text-[#281004] leading-tight truncate">
+                          {auction.item.name}
+                        </div>
+                        <p className="text-[8px] font-bold text-[#5A3114] leading-tight truncate">
+                          {auction.item.description || CATEGORY_LABEL_MAP[auction.item.category] || 'Lote de Subasta'}
                         </p>
+                        <div className="flex items-center gap-1 text-[8px] font-bold text-[#4C240C] leading-none pt-0.5 truncate">
+                          <span>Vendedor:</span>
+                          <span className="font-serif font-black text-[#281004] truncate">
+                            {isOwner ? 'Tú' : auction.sellerName}
+                          </span>
+                        </div>
                       </div>
-                    </div>
 
-                    {/* Quantity to sell */}
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-bold text-amber-200 flex items-center justify-between">
-                        <span>Cantidad a Poner en Venta:</span>
-                        <span className="font-mono text-xs text-amber-300 font-bold">{sellCount} unidad(es)</span>
-                      </label>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="range"
-                          min="1"
-                          max={selectedItemToSell.count}
-                          value={sellCount}
-                          onChange={(e) => setSellCount(parseInt(e.target.value, 10))}
-                          className="flex-1 accent-amber-500 cursor-pointer"
-                        />
-                        <input
-                          type="number"
-                          min="1"
-                          max={selectedItemToSell.count}
-                          value={sellCount}
-                          onChange={(e) =>
-                            setSellCount(Math.min(selectedItemToSell.count, Math.max(1, parseInt(e.target.value, 10) || 1)))
-                          }
-                          className="w-16 px-2 py-1 bg-black/80 border border-amber-600/70 rounded text-center text-xs font-mono text-amber-200"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Price Setting */}
-                    <div className="space-y-1.5">
-                      <label className="text-[10px] font-bold text-amber-200 flex items-center justify-between">
-                        <span>Precio Total en Oro:</span>
-                        <span className="font-mono text-xs text-amber-300 font-bold flex items-center gap-1">
+                      {/* Precio en oro + botón de compra */}
+                      <div className="flex flex-col items-end justify-center gap-1 shrink-0 pl-0.5">
+                        <div className="flex items-center gap-0.5 font-mono tabular-nums font-black text-[9.5px]">
                           <img
                             src="/assets/items/moneda_de_moonhaven.webp"
                             alt="Oro"
-                            className="w-4 h-4 object-contain"
+                            referrerPolicy="no-referrer"
+                            className="w-3 h-3 object-contain"
                           />
-                          <span>{sellPrice.toLocaleString()} Oro</span>
-                        </span>
-                      </label>
-                      <div className="relative">
-                        <img
-                          src="/assets/items/moneda_de_moonhaven.webp"
-                          alt="Oro"
-                          className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 object-contain filter drop-shadow pointer-events-none"
-                        />
-                        <input
-                          type="number"
-                          min="1"
-                          step="50"
-                          value={sellPrice}
-                          onChange={(e) => setSellPrice(Math.max(1, parseInt(e.target.value, 10) || 0))}
-                          className="w-full pl-9 pr-3 py-1.5 bg-black/80 border border-amber-500/70 rounded-lg text-sm font-mono font-bold text-amber-200 focus:outline-none focus:border-amber-400"
-                        />
-                      </div>
+                          <span className={canAfford || isOwner ? 'text-[#2B1003]' : 'text-[#991B1B]'}>
+                            {auction.price.toLocaleString('en-US')}
+                          </span>
+                        </div>
 
-                      {/* Quick increments */}
-                      <div className="flex items-center gap-1.5 pt-1">
-                        {[100, 500, 1000, 2500].map((amt) => (
+                        {isOwner ? (
+                          <span className="px-2.5 py-0.5 rounded-[5px] border-2 border-[#2A1407] mat-brass bg-[#E5A93B] shadow-[0_2px_0_#241005] font-serif font-black text-[8.5px] text-[#240F04] whitespace-nowrap">
+                            Tuyo
+                          </span>
+                        ) : (
                           <button
-                            key={amt}
-                            onClick={() => setSellPrice((prev) => prev + amt)}
-                            className="flex-1 py-1 rounded bg-[#2a1309] border border-[#5a2e16] text-[#fae59a] font-mono font-bold text-[10px] hover:border-amber-400 cursor-pointer active:scale-95 transition-transform"
+                            type="button"
+                            disabled={isSubmitting}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleBuy(auction);
+                            }}
+                            className={`px-2.5 py-0.5 rounded-[5px] border-2 font-serif font-black text-[8.5px] whitespace-nowrap cursor-pointer transition-transform active:translate-y-0.5 ${
+                              canAfford
+                                ? 'border-[#103824] mat-emerald bg-[#1D8A5A] hover:bg-[#239D68] text-white [text-shadow:0_1px_0_#103824] shadow-[0_2px_0_#103824]'
+                                : 'border-[#181517] mat-iron bg-[#3A3539] text-[#FCA5A5] shadow-[0_2px_0_#140702]'
+                            }`}
                           >
-                            +{amt}
+                            {canAfford ? 'Comprar' : 'Falta Oro'}
                           </button>
-                        ))}
+                        )}
                       </div>
                     </div>
-                  </div>
-
-                  {/* Publish Button */}
-                  <div className="relative z-10 pt-3">
-                    <button
-                      onClick={handleCreateListing}
-                      disabled={isSubmitting}
-                      className="relative w-full h-11 flex items-center justify-center cursor-pointer transition-transform active:scale-95 disabled:opacity-50"
-                    >
-                      <img
-                        src="/assets/items/boton_boton_tienda.webp"
-                        alt=""
-                        className="absolute inset-0 w-full h-full object-fill pointer-events-none drop-shadow-md"
-                      />
-                      <span className="relative z-10 font-serif font-black text-stone-950 text-xs sm:text-sm flex items-center gap-1.5 drop-shadow-xs">
-                        <img
-                          src="/assets/items/moneda_de_moonhaven.webp"
-                          alt="Oro"
-                          className="w-4 h-4 object-contain"
-                        />
-                        <span>
-                          {isSubmitting ? 'Publicando...' : `Publicar Lote (${sellPrice.toLocaleString()} Oro)`}
-                        </span>
-                      </span>
-                    </button>
-                  </div>
-                </div>
+                  );
+                })
               )}
+            </ForgeMaskedSlider>
+          </div>
+        )}
+
+        {/* ================================================================= */}
+        {/* TAB 2: VENDER (ELEGIR OBJETO DEL INVENTARIO Y CONFIGURAR EN PERGAMINO) */}
+        {/* ================================================================= */}
+        {activeTab === 'sell' && (
+          <div className="flex-1 min-h-0 flex flex-col gap-1.5">
+            <div className="w-full min-h-[38px] px-3 py-1.5 rounded-[8px] mat-wood-dark bg-[#36190A] border-2 border-[#2A1407] shadow-[inset_0_1px_0_#6B3A1E,0_2px_0_#160702] flex items-center justify-between gap-2 shrink-0">
+              <span className="font-serif font-bold text-[9.5px] text-[#FDE68A] leading-tight [text-shadow:0_1.5px_0_#160702]">
+                Toca un objeto de tu inventario para fijar precio y subastarlo.
+              </span>
+              <Gavel className="w-3.5 h-3.5 text-[#FDE68A] shrink-0" />
             </div>
-          )}
 
-          {/* ------------------------------------------------------------- */}
-          {/* TAB 3: MIS LOTES (GESTIONAR Y COBRAR) */}
-          {/* ------------------------------------------------------------- */}
-          {activeTab === 'my_listings' && (
-            <div className="space-y-3">
-              <div className="bg-[#1a0a04] p-2.5 rounded-xl border border-[#4a2211] flex items-center justify-between">
-                <div>
-                  <h3 className="font-serif font-black text-[#fae59a] text-xs">Tus Lotes en Subasta</h3>
-                  <p className="text-[10px] text-stone-400">
-                    Retira objetos no vendidos o cobra el oro de los lotes vendidos.
+            <ForgeMaskedSlider hideScrollbar className="flex-1 min-h-0" contentClassName="pb-1 pt-0.5">
+              {shelfInventory.length === 0 ? (
+                <div className="w-full py-6 px-4 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] flex flex-col items-center justify-center text-center gap-1.5">
+                  <PackagePlus className="w-6 h-6 text-[#6E3E1B]" />
+                  <p className="font-serif font-black text-[11.5px] text-[#281004]">
+                    Tu inventario está vacío
                   </p>
-                </div>
-                <button
-                  onClick={fetchAuctions}
-                  className="px-2.5 py-1 rounded-md bg-[#2b1308] border border-[#5c2b14] text-[#fae59a] flex items-center gap-1 font-serif font-bold text-[10px] hover:border-amber-400 cursor-pointer active:scale-95 transition-transform"
-                  title="Actualizar registro"
-                >
-                  <RefreshCw className="w-2.5 h-2.5" />
-                  <span>Actualizar</span>
-                </button>
-              </div>
-
-              {myListings.length === 0 ? (
-                <div className="text-center py-16 px-4 rounded-xl border border-dashed border-[#441f0f] bg-black/40 space-y-2">
-                  <PackagePlus className="w-8 h-8 text-amber-600/60 mx-auto" />
-                  <p className="text-xs text-amber-200 font-bold">No has publicado ningún lote todavía.</p>
-                  <p className="text-[11px] text-stone-400">
-                    Ve a la pestaña "Poner en Subasta" para listar objetos de tu inventario.
+                  <p className="text-[9px] font-bold text-[#5A3114] max-w-[210px]">
+                    Forja equipo o consigue materiales en misiones para venderlos aquí.
                   </p>
                 </div>
               ) : (
-                <div className="space-y-2.5">
-                  {myListings.map((auction) => {
-                    const isSold = auction.status === 'sold';
-                    const isCancelled = auction.status === 'cancelled';
-                    const isClaimed = !!auction.claimedBySeller;
-
-                    return (
-                      <div
-                        key={auction.id}
-                        className={`p-3 rounded-xl border flex items-center justify-between gap-3 shadow-lg ${
-                          isSold
-                            ? 'bg-emerald-950/40 border-emerald-700/80'
-                            : isCancelled
-                            ? 'bg-stone-900/40 border-stone-800 opacity-60'
-                            : 'bg-[#1a0a04] border-[#4a2211]'
-                        }`}
-                      >
-                        {/* Item Info */}
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="relative w-12 h-12 p-1.5 flex items-center justify-center shrink-0">
-                            <img
-                              src="/assets/items/boton_tienda_2.webp"
-                              alt=""
-                              className="absolute inset-0 w-full h-full object-fill pointer-events-none"
-                            />
-                            <img
-                              src={auction.item.icon}
-                              alt={auction.item.name}
-                              className="relative z-10 w-8 h-8 object-contain"
-                              onError={(e) => {
-                                (e.currentTarget as HTMLImageElement).src = '/assets/items/base item app.webp';
-                              }}
-                            />
-                            {auction.item.count > 1 && (
-                              <span className="absolute bottom-1 right-1 z-20 bg-black/90 text-amber-300 text-[8px] font-mono px-1 rounded border border-amber-600/40">
-                                x{auction.item.count}
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="min-w-0 space-y-0.5">
-                            <span className="font-serif font-black text-xs text-[#fae59a] truncate block">
-                              {auction.item.name}
-                            </span>
-                            <div className="flex items-center gap-1.5 text-[9px]">
-                              {isSold ? (
-                                <span className="text-emerald-400 font-bold flex items-center gap-1">
-                                  <CheckCircle2 className="w-3 h-3" />
-                                  ¡Vendido a {auction.buyerName || 'Otro jugador'}!
-                                </span>
-                              ) : isCancelled ? (
-                                <span className="text-stone-400">Lote Cancelado</span>
-                              ) : (
-                                <span className="text-amber-400 font-bold">En Venta Global</span>
-                              )}
-                            </div>
-                            <span className="text-[10px] text-amber-300 font-mono flex items-center gap-1">
-                              <img
-                                src="/assets/items/moneda_de_moonhaven.webp"
-                                alt="Oro"
-                                className="w-3 h-3 object-contain"
-                              />
-                              <span>{auction.price.toLocaleString()} Oro</span>
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Actions */}
-                        <div className="shrink-0 flex items-center gap-2">
-                          {isSold && !isClaimed && (
-                            <button
-                              onClick={() => handleClaimProceeds(auction)}
-                              disabled={isSubmitting}
-                              className="relative h-8 px-3 flex items-center justify-center cursor-pointer transition-transform active:scale-95"
-                            >
-                              <img
-                                src="/assets/items/boton_boton_tienda.webp"
-                                alt=""
-                                className="absolute inset-0 w-full h-full object-fill pointer-events-none drop-shadow"
-                              />
-                              <span className="relative z-10 font-serif font-black text-stone-950 text-xs flex items-center gap-1">
-                                <img
-                                  src="/assets/items/moneda_de_moonhaven.webp"
-                                  alt="Oro"
-                                  className="w-3.5 h-3.5 object-contain"
-                                />
-                                <span>Cobrar</span>
-                              </span>
-                            </button>
-                          )}
-
-                          {isSold && isClaimed && (
-                            <span className="text-[9px] text-emerald-400 font-bold px-2 py-1 rounded bg-black/50 border border-emerald-600/40">
-                              Oro Cobrado
-                            </span>
-                          )}
-
-                          {auction.status === 'active' && (
-                            <button
-                              onClick={() => handleCancelListing(auction)}
-                              disabled={isSubmitting}
-                              className="px-2.5 py-1 rounded-md bg-[#2a1309] border border-[#522510] text-[#fae59a] font-serif font-bold text-xs hover:border-amber-400 cursor-pointer active:scale-95 transition-transform disabled:opacity-50"
-                              title="Retirar lote y devolver al inventario"
-                            >
-                              Retirar
-                            </button>
-                          )}
-                        </div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {shelfInventory.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        sound.playSFX('click');
+                        setSelectedItemToSell(item as InventorySellCandidate);
+                        setSellCount(1);
+                        setSellPrice(Math.max(100, (item.priceGold || 100) * 2));
+                      }}
+                      title={`${item.name} (x${item.count}) · Pulsa para subastar`}
+                      className="group aspect-square p-1.5 rounded-[8px] mat-iron bg-[#3A3539] hover:bg-[#494348] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#1E1B1E,0_3px_0_#160702] flex flex-col items-center justify-between cursor-pointer hover:-translate-y-0.5 active:translate-y-0.5 transition-transform"
+                    >
+                      <div className="w-full flex items-center justify-between leading-none">
+                        <span
+                          className={`font-mono font-black text-[7px] [text-shadow:0_1px_0_#160702] ${getRarityTextColor(
+                            item.rarity
+                          )}`}
+                        >
+                          {item.rarity}
+                        </span>
+                        <span className="font-mono tabular-nums font-black text-[7.5px] text-[#FEF3C7] [text-shadow:0_1px_0_#160702]">
+                          x{item.count}
+                        </span>
                       </div>
-                    );
-                  })}
+
+                      <NormalizedItemIcon
+                        src={item.icon}
+                        alt={item.name}
+                        boxClassName="w-[28px] h-[28px]"
+                        imgClassName="group-hover:scale-105 transition-transform"
+                      />
+
+                      <span className="w-full text-center font-serif font-bold text-[7.5px] text-[#FEF3C7] leading-none truncate [text-shadow:0_1px_0_#160702]">
+                        {item.name}
+                      </span>
+                    </button>
+                  ))}
                 </div>
               )}
-            </div>
-          )}
-        </ForgeMaskedSlider>
+            </ForgeMaskedSlider>
+          </div>
+        )}
+
+        {/* ================================================================= */}
+        {/* TAB 3: MIS LOTES (GESTIONAR Y COBRAR)                             */}
+        {/* ================================================================= */}
+        {activeTab === 'my_listings' && (
+          <ForgeMaskedSlider hideScrollbar className="flex-1 min-h-0" contentClassName="space-y-1.5 pb-1 pt-0.5">
+            {myListings.length === 0 ? (
+              <div className="w-full py-5 px-4 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] flex flex-col items-center justify-center text-center gap-1.5">
+                <History className="w-6 h-6 text-[#6E3E1B]" />
+                <p className="font-serif font-black text-[11.5px] text-[#281004]">
+                  No tienes lotes registrados
+                </p>
+                <p className="text-[9px] font-bold text-[#5A3114] max-w-[215px]">
+                  Publica objetos en la pestaña Vender para ganar oro de otros aventureros.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playSFX('click');
+                    setActiveTab('sell');
+                  }}
+                  className="mt-0.5 px-4 py-1.5 rounded-[7px] mat-emerald bg-[#1D8A5A] hover:bg-[#239D68] border-2 border-[#103824] shadow-[inset_0_2px_0_#6EE7B7/35,0_3px_0_#103824] font-serif font-black text-[9.5px] text-white [text-shadow:0_1px_0_#103824] cursor-pointer active:translate-y-0.5 transition-transform"
+                >
+                  Ir a Vender
+                </button>
+              </div>
+            ) : (
+              myListings.map((auction) => {
+                const isSold = auction.status === 'sold';
+                const isCancelled = auction.status === 'cancelled';
+                const isClaimed = !!auction.claimedBySeller;
+
+                return (
+                  <div
+                    key={auction.id}
+                    className={`w-full min-h-[66px] px-2.5 py-1.5 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] text-left flex items-center gap-2 transition-opacity ${
+                      isCancelled ? 'opacity-65' : ''
+                    }`}
+                  >
+                    {/* Casquillo de hierro forjado */}
+                    <div className="relative w-[46px] h-[46px] rounded-[8px] border-2 border-[#2A1407] mat-iron bg-[#3A3539] shadow-[inset_0_2px_0_#1E1B1E] flex items-center justify-center p-1 shrink-0 overflow-hidden">
+                      <NormalizedItemIcon
+                        src={auction.item.icon}
+                        alt={auction.item.name}
+                        boxClassName="w-[30px] h-[30px]"
+                        imgClassName=""
+                      />
+                      {auction.item.count > 1 && (
+                        <span className="absolute bottom-0.5 right-1 font-mono tabular-nums font-black text-[7.5px] text-[#FEF3C7] [text-shadow:0_1px_0_#160702] leading-none">
+                          x{auction.item.count}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Información del lote */}
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="font-serif font-black text-[10.5px] text-[#281004] leading-tight truncate">
+                        {auction.item.name}
+                      </div>
+
+                      <div className="text-[8.5px] font-black leading-tight flex items-center gap-1">
+                        {isSold ? (
+                          <span className="text-[#166534] inline-flex items-center gap-0.5 truncate">
+                            <CheckCircle2 className="w-2.5 h-2.5 shrink-0" />
+                            Vendido a {auction.buyerName || 'Otro jugador'}
+                          </span>
+                        ) : isCancelled ? (
+                          <span className="text-[#6E3E1B]">Lote retirado</span>
+                        ) : (
+                          <span className="text-[#9A530B]">En venta en la lonja</span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1 text-[9px] font-mono tabular-nums font-black text-[#2B1003]">
+                        <img
+                          src="/assets/items/moneda_de_moonhaven.webp"
+                          alt="Oro"
+                          referrerPolicy="no-referrer"
+                          className="w-2.5 h-2.5 object-contain"
+                        />
+                        <span>{auction.price.toLocaleString('en-US')} Oro</span>
+                      </div>
+                    </div>
+
+                    {/* Acciones */}
+                    <div className="shrink-0">
+                      {isSold && !isClaimed && (
+                        <button
+                          type="button"
+                          onClick={() => void handleClaimProceeds(auction)}
+                          disabled={isSubmitting}
+                          className="px-3 py-1 rounded-[6px] border-2 border-[#103824] mat-emerald bg-[#1D8A5A] hover:bg-[#239D68] shadow-[0_2px_0_#103824] text-white font-serif font-black text-[9px] flex items-center gap-1 cursor-pointer active:translate-y-0.5 disabled:opacity-50"
+                        >
+                          <img
+                            src="/assets/items/moneda_de_moonhaven.webp"
+                            alt="Oro"
+                            referrerPolicy="no-referrer"
+                            className="w-3.5 h-3.5 object-contain shrink-0"
+                          />
+                          <span className="[text-shadow:0_1px_0_#103824]">Cobrar</span>
+                        </button>
+                      )}
+
+                      {isSold && isClaimed && (
+                        <span className="px-2 py-0.5 rounded-[5px] mat-parchment-inset border border-[#8E6232] font-serif font-black text-[8.5px] text-[#166534] whitespace-nowrap">
+                          Cobrado
+                        </span>
+                      )}
+
+                      {auction.status === 'active' && (
+                        <button
+                          type="button"
+                          onClick={() => void handleCancelListing(auction)}
+                          disabled={isSubmitting}
+                          title="Retirar lote y devolver al inventario"
+                          className="px-3 py-1 rounded-[6px] border-2 border-[#2A1407] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] shadow-[inset_0_1px_0_#FDE68A,0_2px_0_#241005] text-[#240F04] font-serif font-black text-[9px] cursor-pointer active:translate-y-0.5 disabled:opacity-50"
+                        >
+                          Retirar
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </ForgeMaskedSlider>
+        )}
       </div>
+
+      {/* =================================================================== */}
+      {/* 4. MODAL PERGAMINO DE INSPECCIÓN Y COMPRA (ESTILO YUNQUE DE FORJA)  */}
+      {/* =================================================================== */}
+      {inspectAuction &&
+        portalTarget &&
+        createPortal(
+          (() => {
+            const isOwner =
+              inspectAuction.sellerName.toLowerCase() === playerName.toLowerCase();
+            const canAfford = gold >= inspectAuction.price;
+
+            return (
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label={`Inspeccionar ${inspectAuction.item.name}`}
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) {
+                    sound.playSFX('click');
+                    setInspectAuction(null);
+                  }
+                }}
+                className={`${
+                  isBodyPortal ? 'fixed' : 'absolute'
+                } inset-0 z-[110] flex items-center justify-center bg-[#140A05]/80 px-3 py-4 select-none`}
+              >
+                <div
+                  className="relative w-full max-w-[366px] h-[min(78%,510px)] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <img
+                    src="/assets/ui/rates_parchment_scroll.webp"
+                    alt=""
+                    aria-hidden="true"
+                    referrerPolicy="no-referrer"
+                    draggable={false}
+                    className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playSFX('click');
+                      setInspectAuction(null);
+                    }}
+                    title="Cerrar lote"
+                    aria-label="Cerrar lote"
+                    className="absolute top-[11.6%] right-[7.8%] z-30 w-8 h-8 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
+                  >
+                    <img
+                      src="/assets/ui/sello_cerrar.webp"
+                      alt="Cerrar"
+                      referrerPolicy="no-referrer"
+                      draggable={false}
+                      className="w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.55)]"
+                    />
+                  </button>
+
+                  <div className="absolute inset-x-[9.8%] top-[12.8%] bottom-[13.2%] flex flex-col items-center justify-between gap-1.5 py-1 overflow-y-auto no-scrollbar">
+                    {/* Título */}
+                    <div className="flex flex-col items-center shrink-0 pt-0.5">
+                      <h3 className="font-serif font-black text-[16px] tracking-tight text-[#4C240C] leading-none">
+                        Lote de Subasta
+                      </h3>
+                      <svg
+                        viewBox="0 0 110 10"
+                        aria-hidden="true"
+                        className="mt-1 w-24 h-2.5 text-[#8A6133]/80"
+                        fill="currentColor"
+                      >
+                        <path d="M6 5h36l4-3 4 3h10l4-3 4 3h36v1H68l-4 3-4-3H50l-4 3-4-3H6V5z" />
+                        <circle cx="55" cy="5" r="2" />
+                      </svg>
+                    </div>
+
+                    {/* Pieza + rareza + cantidad */}
+                    <div className="flex flex-col items-center text-center shrink-0 px-2">
+                      <div className="relative w-[72px] h-[72px] rounded-[10px] border-2 border-[#2A1407] mat-iron bg-[#3A3539] shadow-[inset_0_2px_0_#1E1B1E,0_3px_0_#160702] flex items-center justify-center p-2 overflow-hidden">
+                        <NormalizedItemIcon
+                          src={inspectAuction.item.icon}
+                          alt={inspectAuction.item.name}
+                          boxClassName="w-[46px] h-[46px]"
+                          imgClassName=""
+                        />
+                        <span
+                          className={`absolute top-1 left-1.5 font-mono font-black text-[8.5px] [text-shadow:0_1px_0_#160702] leading-none ${getRarityTextColor(
+                            inspectAuction.item.rarity
+                          )}`}
+                        >
+                          {inspectAuction.item.rarity}
+                        </span>
+                        <span className="absolute bottom-1 right-1.5 font-mono tabular-nums font-black text-[8.5px] text-[#FEF3C7] [text-shadow:0_1px_0_#160702] leading-none">
+                          x{inspectAuction.item.count}
+                        </span>
+                      </div>
+
+                      <h4 className="mt-2 font-serif font-black text-[15px] text-[#281004] leading-tight">
+                        {inspectAuction.item.name}
+                      </h4>
+                      <p className="mt-0.5 text-[10.5px] font-bold text-[#6E3E1B] leading-none">
+                        {CATEGORY_LABEL_MAP[inspectAuction.item.category] || inspectAuction.item.category} · Vendedor:{' '}
+                        {isOwner ? 'Tú' : inspectAuction.sellerName}
+                      </p>
+                    </div>
+
+                    {/* Descripción en franja */}
+                    <div className="w-full px-3 py-2 rounded-[8px] mat-parchment-inset bg-[#E8CE9F]/90 border-2 border-[#8E6232] text-center shrink-0">
+                      <p className="text-[10.5px] font-semibold text-[#3F1D08] leading-snug line-clamp-3">
+                        {inspectAuction.item.description ||
+                          'Artículo certificado por el Gremio de Mercaderes de Icespear.'}
+                      </p>
+                    </div>
+
+                    {/* Precio en oro */}
+                    <div className="flex flex-col items-center justify-center shrink-0">
+                      <div className="flex items-center justify-center gap-1.5 px-3 py-1 rounded-[6px] mat-parchment-inset bg-[#E8CE9F]/90 border-2 border-[#8E6232]">
+                        <img
+                          src="/assets/items/moneda_de_moonhaven.webp"
+                          alt="Oro"
+                          referrerPolicy="no-referrer"
+                          draggable={false}
+                          className="w-4 h-4 object-contain"
+                        />
+                        <span
+                          className={`font-mono tabular-nums font-black text-[16px] leading-none ${
+                            canAfford || isOwner ? 'text-[#281004]' : 'text-[#991B1B]'
+                          }`}
+                        >
+                          {inspectAuction.price.toLocaleString('en-US')}
+                        </span>
+                      </div>
+                      {!isOwner && !canAfford && (
+                        <span className="mt-1 text-[9px] font-extrabold text-[#991B1B] leading-none">
+                          Oro insuficiente (tienes {gold.toLocaleString('en-US')})
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Botón principal */}
+                    <div className="w-full px-3 pt-0.5 shrink-0 flex justify-center">
+                      {isOwner ? (
+                        <button
+                          type="button"
+                          disabled={isSubmitting}
+                          onClick={() => void handleCancelListing(inspectAuction)}
+                          className="w-full h-[40px] rounded-[8px] border-2 border-[#2A1407] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] shadow-[inset_0_2px_0_#FDE68A,0_3px_0_#241005] flex items-center justify-center gap-2 font-serif font-black text-[13.5px] text-[#240F04] cursor-pointer active:translate-y-0.5 disabled:opacity-50"
+                        >
+                          <span>{isSubmitting ? 'Retirando...' : 'Retirar Lote'}</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={!canAfford || isSubmitting}
+                          onClick={() => void handleBuy(inspectAuction)}
+                          className={`w-full h-[40px] rounded-[8px] border-2 border-[#103824] mat-emerald bg-[#1D8A5A] hover:bg-[#239D68] shadow-[inset_0_2px_0_#6EE7B7/35,0_3px_0_#103824] flex items-center justify-center gap-2 transition-transform ${
+                            canAfford && !isSubmitting
+                              ? 'cursor-pointer active:translate-y-0.5'
+                              : 'opacity-50 grayscale cursor-not-allowed'
+                          }`}
+                        >
+                          <Gavel className="w-4 h-4 text-[#FEF08A]" />
+                          <span className="font-serif font-black text-[14px] tracking-wide text-white [text-shadow:0_1.5px_0_#103824]">
+                            {isSubmitting ? 'Comprando...' : canAfford ? 'Comprar Lote' : 'Oro Insuficiente'}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })(),
+          portalTarget
+        )}
+
+      {/* =================================================================== */}
+      {/* 5. MODAL PERGAMINO PARA PUBLICAR LOTE EN SUBASTA                    */}
+      {/* =================================================================== */}
+      {selectedItemToSell &&
+        portalTarget &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Subastar ${selectedItemToSell.name}`}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                sound.playSFX('click');
+                setSelectedItemToSell(null);
+              }
+            }}
+            className={`${
+              isBodyPortal ? 'fixed' : 'absolute'
+            } inset-0 z-[110] flex items-center justify-center bg-[#140A05]/80 px-3 py-4 select-none`}
+          >
+            <div
+              className="relative w-full max-w-[366px] h-[min(84%,545px)] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <img
+                src="/assets/ui/rates_parchment_scroll.webp"
+                alt=""
+                aria-hidden="true"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+              />
+
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playSFX('click');
+                  setSelectedItemToSell(null);
+                }}
+                title="Cerrar publicación"
+                aria-label="Cerrar publicación"
+                className="absolute top-[11.6%] right-[7.8%] z-30 w-8 h-8 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
+              >
+                <img
+                  src="/assets/ui/sello_cerrar.webp"
+                  alt="Cerrar"
+                  referrerPolicy="no-referrer"
+                  draggable={false}
+                  className="w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.55)]"
+                />
+              </button>
+
+              <div className="absolute inset-x-[9.8%] top-[12.8%] bottom-[13.2%] flex flex-col items-center justify-between gap-1.5 py-1 overflow-y-auto no-scrollbar">
+                {/* Título */}
+                <div className="flex flex-col items-center shrink-0 pt-0.5">
+                  <h3 className="font-serif font-black text-[16px] tracking-tight text-[#4C240C] leading-none">
+                    Poner en Subasta
+                  </h3>
+                  <svg
+                    viewBox="0 0 110 10"
+                    aria-hidden="true"
+                    className="mt-1 w-24 h-2.5 text-[#8A6133]/80"
+                    fill="currentColor"
+                  >
+                    <path d="M6 5h36l4-3 4 3h10l4-3 4 3h36v1H68l-4 3-4-3H50l-4 3-4-3H6V5z" />
+                    <circle cx="55" cy="5" r="2" />
+                  </svg>
+                </div>
+
+                {/* Pieza seleccionada */}
+                <div className="flex items-center gap-2.5 w-full px-3 py-2 rounded-[8px] mat-parchment-inset bg-[#E8CE9F]/90 border-2 border-[#8E6232] shrink-0">
+                  <div className="w-[56px] h-[56px] rounded-[9px] border-2 border-[#2A1407] mat-iron bg-[#3A3539] shadow-[inset_0_2px_0_#1E1B1E,0_2px_0_#160702] flex items-center justify-center p-1.5 shrink-0">
+                    <NormalizedItemIcon
+                      src={selectedItemToSell.icon}
+                      alt={selectedItemToSell.name}
+                      boxClassName="w-[38px] h-[38px]"
+                      imgClassName=""
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h4 className="font-serif font-black text-[13.5px] text-[#281004] leading-tight truncate">
+                      {selectedItemToSell.name}
+                    </h4>
+                    <p className="text-[10px] font-bold text-[#5A3114] leading-snug">
+                      Disponibles en alforja:{' '}
+                      <span className="font-mono tabular-nums font-black text-[#281004]">
+                        {selectedItemToSell.count}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+
+                {/* Selector de cantidad */}
+                <div className="w-full px-1 space-y-1 shrink-0">
+                  <div className="flex items-center justify-between text-[10px] font-bold text-[#4C240C]">
+                    <span>Cantidad a subastar</span>
+                    <span className="font-mono tabular-nums font-black text-[#281004]">
+                      {sellCount} / {selectedItemToSell.count}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sound.playSFX('click');
+                        setSellCount((c) => Math.max(1, c - 1));
+                      }}
+                      disabled={sellCount <= 1}
+                      aria-label="Restar cantidad"
+                      className={`w-[30px] h-[30px] rounded-[6px] border-2 border-[#103824] mat-emerald bg-[#1D8A5A] hover:bg-[#239D68] text-white flex items-center justify-center shadow-[0_2px_0_#103824] transition-transform ${
+                        sellCount > 1
+                          ? 'cursor-pointer active:translate-y-0.5'
+                          : 'opacity-40 grayscale cursor-not-allowed'
+                      }`}
+                    >
+                      <Minus className="w-4 h-4 stroke-[3]" />
+                    </button>
+                    <input
+                      type="range"
+                      min={1}
+                      max={selectedItemToSell.count}
+                      value={sellCount}
+                      onChange={(e) => setSellCount(parseInt(e.target.value, 10))}
+                      className="flex-1 accent-[#B45309] cursor-pointer"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sound.playSFX('click');
+                        setSellCount((c) => Math.min(selectedItemToSell.count, c + 1));
+                      }}
+                      disabled={sellCount >= selectedItemToSell.count}
+                      aria-label="Sumar cantidad"
+                      className={`w-[30px] h-[30px] rounded-[6px] border-2 border-[#103824] mat-emerald bg-[#1D8A5A] hover:bg-[#239D68] text-white flex items-center justify-center shadow-[0_2px_0_#103824] transition-transform ${
+                        sellCount < selectedItemToSell.count
+                          ? 'cursor-pointer active:translate-y-0.5'
+                          : 'opacity-40 grayscale cursor-not-allowed'
+                      }`}
+                    >
+                      <Plus className="w-4 h-4 stroke-[3]" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Selector de precio en oro */}
+                <div className="w-full px-1 space-y-1.5 shrink-0">
+                  <div className="flex items-center justify-between text-[10px] font-bold text-[#4C240C]">
+                    <span>Precio total en Oro</span>
+                    <span className="font-mono tabular-nums font-black text-[#281004]">
+                      {sellPrice.toLocaleString('en-US')} Oro
+                    </span>
+                  </div>
+                  <div className="h-[34px] px-2.5 rounded-[6px] mat-parchment-inset bg-[#E8CE9F]/90 border-2 border-[#8E6232] flex items-center gap-2">
+                    <img
+                      src="/assets/items/moneda_de_moonhaven.webp"
+                      alt="Oro"
+                      referrerPolicy="no-referrer"
+                      className="w-4 h-4 object-contain pointer-events-none shrink-0"
+                    />
+                    <input
+                      type="number"
+                      min={1}
+                      step={50}
+                      value={sellPrice}
+                      onChange={(e) =>
+                        setSellPrice(Math.max(1, parseInt(e.target.value, 10) || 0))
+                      }
+                      className="w-full bg-transparent font-mono tabular-nums font-black text-[14px] text-[#281004] focus:outline-none"
+                    />
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {[100, 500, 1000, 2500].map((amt) => (
+                      <button
+                        key={amt}
+                        type="button"
+                        onClick={() => {
+                          sound.playSFX('click');
+                          setSellPrice((prev) => prev + amt);
+                        }}
+                        className="h-[28px] rounded-[6px] border-2 border-[#2A1407] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] font-mono tabular-nums font-black text-[10px] text-[#240F04] shadow-[inset_0_1px_0_#FDE68A,0_2px_0_#241005] cursor-pointer active:translate-y-0.5 transition-transform"
+                      >
+                        +{amt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Botón Publicar Lote */}
+                <div className="w-full px-3 pt-0.5 shrink-0 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => void handleCreateListing()}
+                    disabled={isSubmitting}
+                    className="w-full h-[40px] rounded-[8px] border-2 border-[#103824] mat-emerald bg-[#1D8A5A] hover:bg-[#239D68] shadow-[inset_0_2px_0_#6EE7B7/35,0_3px_0_#103824] flex items-center justify-center gap-2 transition-transform cursor-pointer active:translate-y-0.5 disabled:opacity-55"
+                  >
+                    <Gavel className="w-4 h-4 text-[#FEF08A]" />
+                    <span className="font-serif font-black text-[13px] tracking-wide text-white [text-shadow:0_1.5px_0_#103824] truncate">
+                      {isSubmitting
+                        ? 'Publicando...'
+                        : `Publicar (${sellPrice.toLocaleString('en-US')} Oro)`}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          portalTarget
+        )}
     </div>
   );
 };

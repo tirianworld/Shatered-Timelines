@@ -12,12 +12,12 @@ export const GameFooter: React.FC = () => {
   const { currentTab, navigateTo, setIsOptionsOpen } = useGame();
 
   const navButtons: NavButtonConfig[] = [
-    { id: 'quest', label: 'QUEST', imageSrc: '/assets/items/quest tarot.webp' },
+    { id: 'quest', label: 'QUEST', imageSrc: '/assets/items/quest_nav_btn_v2.png' },
     { id: 'heroes', label: 'HEROES', imageSrc: '/assets/items/recurso_2_4x_ui.webp' },
     { id: 'santuario', label: 'SANTUARIO', imageSrc: '/assets/items/santuario.webp' },
-    { id: 'draw', label: 'DRAW', imageSrc: '/assets/items/DRAW BUTTON.webp' },
+    { id: 'draw', label: 'DRAW', imageSrc: '/assets/items/draw_nav_btn_v2.png' },
     { id: 'shop', label: 'SHOP', imageSrc: '/assets/items/recurso_3_4x_ui.webp' },
-    { id: 'options', label: 'OPTIONS', imageSrc: '/assets/items/Options Idl.webp' },
+    { id: 'options', label: 'OPTIONS', imageSrc: '/assets/items/options_nav_btn_v2.png' },
   ];
 
   const handleTabClick = (id: string) => {

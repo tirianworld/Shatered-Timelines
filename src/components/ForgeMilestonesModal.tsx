@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Check, Hammer } from 'lucide-react';
 import { sound } from '../services/soundService';
 import { launchConfetti } from '../utils/confetti';
-import { Check } from 'lucide-react';
 
 export interface ForgeMilestoneStats {
   totalCrafted: number;
@@ -193,7 +194,28 @@ export const ForgeMilestonesModal: React.FC<ForgeMilestonesModalProps> = ({
 }) => {
   const [filter, setFilter] = useState<'todos' | 'progreso' | 'rareza' | 'maestria'>('todos');
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        sound.playSFX('click');
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
+
+  const targetContainer =
+    typeof document !== 'undefined'
+      ? document.getElementById('game-canvas') || document.body
+      : null;
+
+  if (!targetContainer) return null;
+
+  const isBodyPortal = typeof document !== 'undefined' && targetContainer === document.body;
 
   const filteredMilestones = FORGE_MILESTONES.filter((m) => {
     if (filter === 'todos') return true;
@@ -212,229 +234,224 @@ export const ForgeMilestonesModal: React.FC<ForgeMilestonesModalProps> = ({
     0
   );
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-2 sm:p-4 select-none animate-fade-in"
-      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Hitos de la Forja"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          sound.playSFX('click');
+          onClose();
+        }
+      }}
+      className={`${
+        isBodyPortal ? 'fixed' : 'absolute'
+      } inset-0 z-[115] flex items-center justify-center bg-black/70 px-3 py-4 select-none`}
     >
-      {/* 
-        POPUP CONTAINER:
-        Strictly preserves the native 4197/5588 aspect ratio of POPUP .png so it is NEVER distorted!
-      */}
       <div
-        className="relative w-full max-w-[410px] sm:max-w-[450px] aspect-[4197/5588] max-h-[92vh] flex flex-col select-none animate-fade-in"
+        className="relative w-full max-w-[376px] h-[min(88%,615px)] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* POPUP Background Image (4197x5588 native, zero distortion) */}
         <img
-          src="/assets/forge/POPUP.webp"
-          alt="Marco POPUP"
-          className="absolute inset-0 w-full h-full object-contain pointer-events-none select-none z-0 filter drop-shadow-[0_20px_50px_rgba(0,0,0,0.98)]"
+          src="/assets/ui/rates_parchment_scroll.webp"
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+          draggable={false}
+          className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
         />
-
-        {/* Close Button: Positioned on the top-right frame corner */}
         <button
           type="button"
           onClick={() => {
             sound.playSFX('click');
             onClose();
           }}
-          className="absolute top-[3.2%] right-[4.5%] z-30 w-7 h-7 sm:w-8 sm:h-8 cursor-pointer hover:scale-110 active:scale-95 transition-transform"
           title="Cerrar Hitos"
-          aria-label="Cerrar Hitos"
+          aria-label="Cerrar Hitos de la Forja"
+          className="absolute top-[11.4%] right-[7.6%] z-30 w-8 h-8 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
         >
           <img
-            src="/assets/forge/btn_close_x.webp"
+            src="/assets/ui/sello_cerrar.webp"
             alt="Cerrar"
-            className="w-full h-full object-contain filter drop-shadow-md"
+            referrerPolicy="no-referrer"
+            draggable={false}
+            className="w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.55)]"
           />
         </button>
 
-        {/* 
-          INNER MASK CONTAINER:
-          Strictly masked and positioned within the blue background of the POPUP frame
-          (top: 21.8% to sit cleanly below the top medallion tip, bottom: 8.2%, left: 8.8%, right: 8.8%)
-          Ensures the entire header, title, counter, tabs, and cards are 100% inside the blue canvas mask.
-        */}
-        <div className="absolute top-[21.8%] bottom-[8.2%] left-[8.8%] right-[8.8%] z-10 flex flex-col overflow-hidden">
-          {/* 1. Header (Title, Emblem & Subtitle) - fully inside the mask */}
-          <div className="px-2.5 pt-1 pb-1 shrink-0 flex items-center gap-2">
-            <div className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-full border border-amber-500/70 overflow-hidden bg-black/60 flex items-center justify-center shrink-0 shadow-md">
-              <img
-                src="/assets/forge/boton_logros_forja.webp"
-                alt=""
-                className="w-full h-full object-contain filter drop-shadow"
-              />
+        <div className="absolute inset-x-[9.4%] top-[12.6%] bottom-[12.8%] flex flex-col overflow-hidden">
+          {/* Cabecera */}
+          <div className="flex items-center gap-2.5 pb-2 pt-1 border-b-2 border-[#8E6232]/50 shrink-0 pr-8">
+            <div className="w-10 h-10 rounded-full mat-iron bg-[#3A3539] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#6B646A,0_2px_0_#160702] flex items-center justify-center shrink-0">
+              <Hammer className="w-5 h-5 text-[#FDE68A]" />
             </div>
             <div className="flex-1 min-w-0">
-              <h2 className="text-amber-200 font-serif font-black text-xs sm:text-[13.5px] tracking-wide drop-shadow-[0_2px_4px_rgba(0,0,0,1)] uppercase truncate">
-                HITOS DE LA FORJA
+              <h2 className="font-serif font-black text-[15px] text-[#240F04] leading-tight truncate">
+                Hitos de la Forja
               </h2>
-              <p className="text-[9px] sm:text-[10px] text-amber-300/80 font-medium flex items-center gap-1 truncate">
-                <span>Alcanza metas de forja y reclama Cristales del Recuerdo</span>
-                <img src="/assets/items/gema_del_recuerdo.webp" alt="Cristal del Recuerdo" className="w-3.5 h-3.5 object-contain inline shrink-0" />
+              <p className="text-[10px] font-semibold text-[#5A3114] truncate">
+                Templa piezas y obtén Cristales del Recuerdo
               </p>
             </div>
           </div>
 
-          {/* 2. Overview Stats & Optional "Reclamar Todo" */}
-          <div className="px-2.5 py-0.5 flex items-center justify-between text-[10px] sm:text-[11px] shrink-0 border-b border-[#1b3d52]/50">
-            <div className="flex items-center gap-2">
-              <span className="text-stone-300">
-                Completados:{' '}
-                <strong className="text-amber-400 font-mono">
-                  {totalClaimedCount}/{FORGE_MILESTONES.length}
-                </strong>
-              </span>
-              <span className="text-stone-300 flex items-center gap-1">
-                Total:{' '}
-                <img src="/assets/items/gema_del_recuerdo.webp" alt="Cristal del Recuerdo" className="w-3.5 h-3.5 object-contain inline" />
-                <strong className="text-cyan-300 font-mono">{totalCrystalsEarned.toLocaleString()}</strong>
-              </span>
-            </div>
-
-            {claimableList.length > 0 && (
-              <button
-                onClick={() => {
-                  sound.playSFX('victory');
-                  launchConfetti({ particleCount: 90, spread: 70 });
-                  onClaimAll(claimableList.map((m) => ({ id: m.id, crystals: m.rewardCrystals })));
-                }}
-                className="px-2 py-0.5 bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-black font-bold text-[9.5px] rounded shadow cursor-pointer active:scale-95 animate-pulse shrink-0"
-              >
-                ¡Reclamar Todo! ({claimableList.length})
-              </button>
-            )}
+          {/* Resumen numérico + Reclamar Todo */}
+          <div className="flex items-center justify-between gap-2 py-2 border-b-2 border-[#8E6232]/50 shrink-0">
+          <div className="flex items-center gap-2 text-[10px] font-bold text-[#4C240C] min-w-0">
+            <span className="font-mono tabular-nums whitespace-nowrap">
+              {totalClaimedCount}/{FORGE_MILESTONES.length} logrados
+            </span>
+            <span aria-hidden="true" className="text-[#8A5A32]">·</span>
+            <span className="inline-flex items-center gap-1 font-mono tabular-nums whitespace-nowrap">
+              <img
+                src="/assets/items/gema_del_recuerdo.webp"
+                alt="Cristal del Recuerdo"
+                referrerPolicy="no-referrer"
+                className="w-3.5 h-3.5 object-contain shrink-0"
+              />
+              {totalCrystalsEarned.toLocaleString('en-US')}
+            </span>
           </div>
 
-          {/* 3. Category Filter Tabs */}
-          <div className="px-2.5 py-1 flex items-center gap-1 shrink-0">
-            {(
-              [
-                { id: 'todos', label: 'Todos' },
-                { id: 'progreso', label: 'Cantidad' },
-                { id: 'rareza', label: 'Rareza' },
-                { id: 'maestria', label: 'Maestría' },
-              ] as const
-            ).map((tab) => (
+          {claimableList.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                sound.playSFX('victory');
+                launchConfetti({ particleCount: 90, spread: 70 });
+                onClaimAll(claimableList.map((m) => ({ id: m.id, crystals: m.rewardCrystals })));
+              }}
+              className="px-2.5 py-1 rounded-[6px] border-2 border-[#103824] mat-emerald bg-[#1D8A5A] hover:bg-[#239D68] text-white font-serif font-black text-[10px] whitespace-nowrap shrink-0 shadow-[inset_0_1px_0_#6EE7B7/35,0_2px_0_#103824] active:translate-y-[1px] cursor-pointer"
+            >
+              Reclamar ({claimableList.length})
+            </button>
+          )}
+        </div>
+
+        {/* Filtros segmentados con textura cartoony */}
+        <div className="grid grid-cols-4 gap-1 py-2 shrink-0">
+          {(
+            [
+              { id: 'todos', label: 'Todos' },
+              { id: 'progreso', label: 'Cantidad' },
+              { id: 'rareza', label: 'Rareza' },
+              { id: 'maestria', label: 'Maestría' },
+            ] as const
+          ).map((tab) => {
+            const active = filter === tab.id;
+            return (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => {
                   sound.playSFX('click');
                   setFilter(tab.id);
                 }}
-                className={`flex-1 py-0.5 text-[9.5px] sm:text-[10px] font-bold rounded-md cursor-pointer transition-all ${
-                  filter === tab.id
-                    ? 'bg-amber-600 text-stone-950 shadow-[0_2px_4px_rgba(0,0,0,0.8)]'
-                    : 'bg-black/60 text-stone-300 hover:bg-black/80 hover:text-amber-200 border border-[#1b3d52]/40'
+                className={`py-1 px-1 rounded-[6px] border-2 text-[10px] font-serif font-black whitespace-nowrap cursor-pointer transition-colors ${
+                  active
+                    ? 'mat-wood-oak bg-[#4A2511] border-[#2A1407] text-[#FDE68A] shadow-[0_2px_0_#160702]'
+                    : 'mat-parchment-inset bg-[#E8CE9F] border-[#C8A679] text-[#4C240C] hover:bg-[#DEC08D]'
                 }`}
               >
                 {tab.label}
               </button>
-            ))}
-          </div>
+            );
+          })}
+        </div>
 
-          {/* 4. Scrollable Milestones List (Masked strictly inside the blue area) */}
-          <div className="flex-1 min-h-0 overflow-y-auto px-3 pt-1 pb-2 space-y-1.5 scrollbar-thin scrollbar-thumb-amber-800 scrollbar-track-black/60">
-            {filteredMilestones.map((milestone) => {
-              const isClaimed = claimedIds.includes(milestone.id);
-              const currentProgress = milestone.getProgress(stats);
-              const isCompleted = currentProgress >= milestone.target;
-              const progressRatio = Math.min(1, currentProgress / milestone.target);
-              const progressPercent = Math.round(progressRatio * 100);
+        {/* Lista desplazable */}
+        <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1 [scrollbar-width:thin] [scrollbar-color:#78350f_transparent]">
+          {filteredMilestones.map((milestone) => {
+            const isClaimed = claimedIds.includes(milestone.id);
+            const currentProgress = milestone.getProgress(stats);
+            const isCompleted = currentProgress >= milestone.target;
+            const progressRatio = Math.min(1, currentProgress / milestone.target);
+            const progressPercent = Math.round(progressRatio * 100);
 
-              return (
-                <div
-                  key={milestone.id}
-                  className={`relative rounded-xl p-2 sm:p-2.5 transition-all border ${
-                    isClaimed
-                      ? 'bg-[#08151f]/80 border-stone-800/80 opacity-70'
-                      : isCompleted
-                      ? 'bg-gradient-to-r from-[#1b2c3a] via-[#10212d] to-[#0a1822] border-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.25)]'
-                      : 'bg-[#06141e]/85 border-[#153448]/80 hover:border-[#214f6d]'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    {/* Left: Info & Progress Bar */}
-                    <div className="flex-1 min-w-0 pr-1">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-serif font-bold text-amber-100 text-xs sm:text-[12.5px] tracking-wide">
-                          {milestone.title}
-                        </span>
-                        {isClaimed && (
-                          <span className="text-[8.5px] px-1.5 py-0.2 bg-emerald-950/80 text-emerald-400 border border-emerald-700/60 rounded font-semibold inline-flex items-center gap-0.5">
-                            Reclamado <Check className="w-2.5 h-2.5 text-emerald-400" />
-                          </span>
-                        )}
-                      </div>
-
-                      <p className="text-[10px] text-stone-300 leading-snug mt-0.5">
-                        {milestone.description}
-                      </p>
-
-                      {/* Progress Bar with numbers */}
-                      <div className="mt-1.5 flex items-center gap-2">
-                        <div className="flex-1 h-2 bg-black/80 border border-stone-700/60 rounded-full overflow-hidden p-[1px]">
-                          <div
-                            className={`h-full rounded-full transition-all duration-300 ${
-                              isCompleted
-                                ? 'bg-gradient-to-r from-emerald-500 to-amber-400'
-                                : 'bg-gradient-to-r from-amber-700 to-amber-500'
-                            }`}
-                            style={{ width: `${progressPercent}%` }}
-                          />
-                        </div>
-                        <span className="font-mono text-[9.5px] font-bold text-amber-200/90 shrink-0">
-                          {Math.min(currentProgress, milestone.target)}/{milestone.target}
-                        </span>
-                      </div>
+            return (
+              <div
+                key={milestone.id}
+                className={`rounded-[8px] p-2.5 border-2 transition-colors ${
+                  isClaimed
+                    ? 'mat-parchment-inset bg-[#E3C89A] border-[#B89463] opacity-75'
+                    : isCompleted
+                    ? 'mat-parchment bg-[#FFF5DC] border-[#C88D32] shadow-[0_2px_0_#B4833E]'
+                    : 'mat-parchment-inset bg-[#EBD3AA] border-[#B89463]'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Hammer className="w-3 h-3 text-[#7A3E1A] shrink-0" />
+                      <span className="font-serif font-black text-[11.5px] text-[#240F04] truncate">
+                        {milestone.title}
+                      </span>
                     </div>
 
-                    {/* Right: Reward Badge & Claim Action */}
-                    <div className="flex flex-col items-end justify-between self-stretch shrink-0 gap-1.5 pl-1">
-                      {/* Reward crystal pill */}
-                      <div className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#031d28] border border-[#0e4860] shadow-inner">
-                        <img
-                          src="/assets/items/gema_del_recuerdo.webp"
-                          alt="Cristal del Recuerdo"
-                          className="w-3.5 h-3.5 object-contain filter drop-shadow"
-                        />
-                        <span className="font-mono font-bold text-cyan-300 text-[11px] sm:text-xs">
-                          +{milestone.rewardCrystals}
-                        </span>
-                      </div>
+                    <p className="text-[9.5px] font-medium text-[#5A3114] leading-snug mt-0.5">
+                      {milestone.description}
+                    </p>
 
-                      {/* Status / Claim Button */}
-                      {isClaimed ? (
-                        <div className="px-2 py-0.5 bg-black/60 border border-stone-800 text-stone-500 text-[9.5px] font-bold rounded">
-                          Obtenido
-                        </div>
-                      ) : isCompleted ? (
-                        <button
-                          onClick={() => {
-                            sound.playSFX('victory');
-                            if (milestone.rewardCrystals >= 500) {
-                              launchConfetti({ particleCount: 100, spread: 80 });
-                            }
-                            onClaim(milestone.id, milestone.rewardCrystals);
-                          }}
-                          className="px-2.5 py-0.5 bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-black font-black text-[10px] rounded shadow-[0_2px_6px_rgba(245,158,11,0.6)] cursor-pointer active:scale-95 animate-pulse"
-                        >
-                          Reclamar
-                        </button>
-                      ) : (
-                        <div className="px-2 py-0.5 bg-black/60 border border-stone-800/80 text-stone-400 text-[9.5px] font-mono rounded">
-                          {progressPercent}%
-                        </div>
-                      )}
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <div className="flex-1 h-[8px] mat-wood-dark bg-[#36190A] border border-[#240F04] rounded-[4px] overflow-hidden p-[1px]">
+                        <div
+                          className={`h-full rounded-[2px] transition-all duration-300 ${
+                            isCompleted ? 'mat-emerald bg-[#1D8A5A]' : 'mat-brass bg-[#E5A93B]'
+                          }`}
+                          style={{ width: `${progressPercent}%` }}
+                        />
+                      </div>
+                      <span className="font-mono tabular-nums text-[9px] font-black text-[#4C240C] shrink-0">
+                        {Math.min(currentProgress, milestone.target)}/{milestone.target}
+                      </span>
                     </div>
                   </div>
+
+                  <div className="flex flex-col items-end justify-between self-stretch shrink-0 gap-1.5 pl-1">
+                    <div className="flex items-center gap-1 font-mono tabular-nums font-black text-[10.5px] text-[#0E5A6B]">
+                      <img
+                        src="/assets/items/gema_del_recuerdo.webp"
+                        alt="Cristal del Recuerdo"
+                        referrerPolicy="no-referrer"
+                        className="w-3.5 h-3.5 object-contain"
+                      />
+                      <span>+{milestone.rewardCrystals}</span>
+                    </div>
+
+                    {isClaimed ? (
+                      <span className="inline-flex items-center gap-0.5 text-[9.5px] font-bold text-[#104E37] whitespace-nowrap">
+                        <Check className="w-3 h-3" />
+                        Obtenido
+                      </span>
+                    ) : isCompleted ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.playSFX('victory');
+                          if (milestone.rewardCrystals >= 500) {
+                            launchConfetti({ particleCount: 100, spread: 80 });
+                          }
+                          onClaim(milestone.id, milestone.rewardCrystals);
+                        }}
+                        className="px-2.5 py-1 rounded-[5px] border-2 border-[#103824] mat-emerald bg-[#1D8A5A] hover:bg-[#239D68] text-white font-serif font-black text-[10px] whitespace-nowrap shadow-[0_2px_0_#103824] active:translate-y-[1px] cursor-pointer"
+                      >
+                        Reclamar
+                      </button>
+                    ) : (
+                      <span className="font-mono tabular-nums text-[9px] font-bold text-[#6E3E1B]">
+                        {progressPercent}%
+                      </span>
+                    )}
+                  </div>
                 </div>
-              );
-            })}
+              </div>
+            );
+          })}
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    targetContainer
   );
 };

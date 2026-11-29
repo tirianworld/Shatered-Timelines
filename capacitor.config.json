@@ -1,8 +1,12 @@
 {
-  "appId": "com.cddgacha.app",
-  "appName": "CDD Gacha",
+  "appId": "com.cddgacha.icespear",
+  "appName": "CDD Gacha 2",
   "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
   "android": {
-    "allowMixedContent": false
+    "backgroundColor": "#0c0a09",
+    "allowMixedContent": true
   }
 }

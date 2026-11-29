@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Google Play Games Services IDs (Google Play Console -> Play Games Services -> Configuración y gestión -> Recursos).
+  Sustituye estos valores por los IDs reales de tu proyecto en Google Play Console y recompila el APK.
+-->
+<resources>
+    <!-- ID numérico del proyecto de Play Games Services (Project ID de Play Console) -->
+    <string name="game_services_project_id" translatable="false">000000000000</string>
+
+    <!-- Opcional: OAuth 2.0 Web Client ID si usas autenticación server-side con server.ts -->
+    <string name="play_games_server_client_id" translatable="false"></string>
+
+    <!-- Logros (Achievements) - reemplaza cada CgkI... por el ID generado en Play Console -->
+    <string name="ach_first_summon" translatable="false"></string>
+    <string name="ach_hero_collector" translatable="false"></string>
+    <string name="ach_hero_master" translatable="false"></string>
+    <string name="ach_rarity_ssr" translatable="false"></string>
+    <string name="ach_level_10" translatable="false"></string>
+    <string name="ach_level_25" translatable="false"></string>
+    <string name="ach_patrol_done" translatable="false"></string>
+    <string name="ach_forge_master" translatable="false"></string>
+    <string name="ach_first_victory" translatable="false"></string>
+    <string name="ach_wealthy" translatable="false"></string>
+    <string name="ach_tycoon" translatable="false"></string>
+    <string name="ach_cloud_save" translatable="false"></string>
+
+    <!-- Marcadores (Leaderboards) - reemplaza cada valor por el ID generado en Play Console -->
+    <string name="lb_power" translatable="false"></string>
+    <string name="lb_wealth" translatable="false"></string>
+    <string name="lb_play_xp" translatable="false"></string>
+</resources>

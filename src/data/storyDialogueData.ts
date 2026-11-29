@@ -154,7 +154,7 @@ export const CHARACTER_PROFILES: Record<CharacterId, CharacterProfile> = {
     characterClass: 'Nigromante',
     race: 'Humano',
     accentColor: '#06b6d4',
-    avatar: '/assets/portraits/Magordito.webp',
+    avatar: '/assets/portraits/magordito.webp',
     poses: {
       cruado: '/assets/items/magordito_arms_crossed.webp',
       cara_destapada: '/assets/items/magordito idl cara destapada.webp',
@@ -977,7 +977,7 @@ export const CHARACTER_PROFILES: Record<CharacterId, CharacterProfile> = {
   kairon: {
     id: 'kairon',
     name: 'Kairon',
-    title: 'Pistolero Errante de Icespear',
+    title: 'Pistolero Errante de Kaliria',
     characterClass: 'Gunslinger',
     race: 'Humano',
     accentColor: '#0ea5e9',

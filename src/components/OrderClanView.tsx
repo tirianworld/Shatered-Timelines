@@ -8,14 +8,11 @@ import { sound } from '../services/soundService';
 import { launchConfetti } from '../utils/confetti';
 import {
   AlertCircle,
-  Award,
+  Check,
   CheckCircle2,
   Cloud,
   CloudOff,
-  Coins,
-  Compass,
   Crown,
-  Flame,
   Loader2,
   LogOut,
   Palette,
@@ -23,8 +20,6 @@ import {
   RefreshCw,
   Shield,
   ShieldCheck,
-  Sparkles,
-  Swords,
   Trophy,
   Users,
   X,
@@ -45,42 +40,131 @@ import {
 const ORDER_COST = 10000;
 const MAX_MEMBERS = 30;
 
-const ROLE_STYLES: Record<string, string> = {
-  'Gran Maestre': 'bg-amber-500 text-stone-950 border-amber-300/70',
-  Comandante: 'bg-fuchsia-600/90 text-white border-fuchsia-300/50',
-  Paladín: 'bg-sky-500/90 text-stone-950 border-sky-200/60',
-  Iniciado: 'bg-stone-700 text-stone-200 border-stone-500/50',
+const ROLE_TEXT_TONE: Record<string, string> = {
+  'Gran Maestre': 'text-[#8c3b07]',
+  Comandante: 'text-[#6d2875]',
+  Paladín: 'text-[#1b4f8c]',
+  Iniciado: 'text-[#6e3e1b]',
 };
 
 const renderPerkIcon = (perkId: string) => {
   switch (perkId) {
     case 'perk_gold':
-      return <Coins className="w-5 h-5 text-amber-400" />;
+      return (
+        <img
+          src="/assets/items/moneda_de_moonhaven.webp"
+          alt="Oro"
+          referrerPolicy="no-referrer"
+          draggable={false}
+          className="w-7 h-7 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+        />
+      );
     case 'perk_xp':
-      return <Sparkles className="w-5 h-5 text-cyan-400" />;
+      return (
+        <img
+          src="/src/assets/images/order_perk_astral.png"
+          alt="Sabiduría Astral"
+          referrerPolicy="no-referrer"
+          draggable={false}
+          className="w-8 h-8 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+        />
+      );
     case 'perk_attack':
-      return <Swords className="w-5 h-5 text-red-400" />;
+      return (
+        <img
+          src="/src/assets/images/order_perk_escarcha.png"
+          alt="Temple de Escarcha"
+          referrerPolicy="no-referrer"
+          draggable={false}
+          className="w-8 h-8 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+        />
+      );
     case 'perk_defense':
-      return <Shield className="w-5 h-5 text-emerald-400" />;
+      return (
+        <img
+          src="/src/assets/images/order_tab_hermandad.png"
+          alt="Bastión"
+          referrerPolicy="no-referrer"
+          draggable={false}
+          className="w-8 h-8 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+        />
+      );
     case 'perk_astral':
-      return <Flame className="w-5 h-5 text-purple-400" />;
     default:
-      return <Award className="w-5 h-5 text-amber-400" />;
+      return (
+        <img
+          src="/src/assets/images/order_tab_bendiciones.png"
+          alt="Bendición"
+          referrerPolicy="no-referrer"
+          draggable={false}
+          className="w-8 h-8 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+        />
+      );
   }
 };
 
 const renderActivityIcon = (type: string) => {
   switch (type) {
     case 'achievement':
-      return <Trophy className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />;
+      return (
+        <img
+          src="/src/assets/images/order_tab_ranking.png"
+          alt=""
+          referrerPolicy="no-referrer"
+          draggable={false}
+          className="w-4 h-4 object-contain shrink-0 mt-0.5"
+        />
+      );
     case 'donation':
-      return <Coins className="w-3.5 h-3.5 text-yellow-400 shrink-0 mt-0.5" />;
+      return (
+        <img
+          src="/assets/items/moneda_de_moonhaven.webp"
+          alt=""
+          referrerPolicy="no-referrer"
+          draggable={false}
+          className="w-3.5 h-3.5 object-contain shrink-0 mt-0.5"
+        />
+      );
     case 'join':
-      return <Shield className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />;
     default:
-      return <Shield className="w-3.5 h-3.5 text-stone-400 shrink-0 mt-0.5" />;
+      return (
+        <img
+          src="/src/assets/images/order_tab_hermandad.png"
+          alt=""
+          referrerPolicy="no-referrer"
+          draggable={false}
+          className="w-4 h-4 object-contain shrink-0 mt-0.5"
+        />
+      );
   }
 };
+
+const EmeraldOrnament: React.FC = () => (
+  <span
+    aria-hidden="true"
+    className="pointer-events-none absolute inset-[2px] rounded-[2px] border border-[#f0d07a]/55"
+  />
+);
+
+const BrassOrnament: React.FC = () => (
+  <span
+    aria-hidden="true"
+    className="pointer-events-none absolute inset-[2px] rounded-[2px] border border-[#fff3cc]/45"
+  />
+);
+
+const MissionCardFrame: React.FC = () => (
+  <>
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-[3px] rounded-[8px] border border-[#C89F68]/70 z-0"
+    />
+    <span aria-hidden="true" className="pointer-events-none absolute top-1.5 left-1.5 w-1.5 h-1.5 rounded-full bg-[#E5A93B] border border-[#2A1407] z-20" />
+    <span aria-hidden="true" className="pointer-events-none absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#E5A93B] border border-[#2A1407] z-20" />
+    <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-1.5 w-1.5 h-1.5 rounded-full bg-[#E5A93B] border border-[#2A1407] z-20" />
+    <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#E5A93B] border border-[#2A1407] z-20" />
+  </>
+);
 
 type TabKey = 'members' | 'perks' | 'leaderboard' | 'explore';
 
@@ -216,12 +300,40 @@ export const OrderClanView: React.FC = () => {
   const syncStatus = syncState.lastSyncStatus;
   const syncTone =
     syncStatus === 'error'
-      ? 'text-rose-300'
+      ? 'text-[#991b1b]'
       : syncStatus === 'local'
-      ? 'text-amber-300'
+      ? 'text-[#8c4b07]'
       : syncStatus === 'syncing'
-      ? 'text-sky-300'
-      : 'text-emerald-300';
+      ? 'text-[#1d4ed8]'
+      : 'text-[#15693b]';
+
+  const syncLabel =
+    syncStatus === 'success'
+      ? syncState.source === 'local'
+        ? 'En servidor'
+        : 'En GitHub'
+      : syncStatus === 'local'
+      ? 'En servidor'
+      : syncStatus === 'error'
+      ? 'Sin conexión'
+      : syncStatus === 'syncing'
+      ? 'Guardando…'
+      : 'Sin sincronizar';
+
+  const handleManualSync = async () => {
+    if (syncStatus === 'syncing') return;
+    sound.playSFX('click');
+    const res = await clanService.syncWithGitHub();
+    if (!res.success) {
+      setStatusMessage({ type: 'error', text: res.message });
+      return;
+    }
+    setStatusMessage({
+      type: res.synced ? 'success' : 'info',
+      text: res.message,
+    });
+  };
+
   const openEmblemPicker = (target: 'clan' | 'new') => {
     sound.playSFX('click');
     setEmblemTarget(target);
@@ -368,898 +480,1200 @@ export const OrderClanView: React.FC = () => {
     setStatusMessage({ type: 'info', text: `Has abandonado ${leftName || 'la Orden'}.` });
   };
 
+  const tabs: { key: TabKey; label: string; iconSrc: string; count?: number }[] = [
+    { key: 'members', label: 'Hermandad', iconSrc: '/src/assets/images/order_tab_hermandad.png', count: clan?.members.length },
+    { key: 'perks', label: 'Bendiciones', iconSrc: '/src/assets/images/order_tab_bendiciones.png', count: clan?.perks.length },
+    { key: 'leaderboard', label: 'Ranking', iconSrc: '/src/assets/images/order_tab_ranking.png', count: allClans.length },
+    { key: 'explore', label: 'Órdenes', iconSrc: '/src/assets/images/order_tab_ordenes.png' },
+  ];
+
+  const xpProgress = clan ? Math.min(100, (clan.xp / Math.max(1, clan.xpToNextLevel)) * 100) : 0;
+
   return (
-    <div className="relative w-full h-full flex flex-col overflow-hidden bg-[#120502] select-none text-stone-100">
-      {/* 1. CABECERA DE LA SEDE */}
-      <div className="relative w-full h-[168px] shrink-0 overflow-hidden border-b-2 border-[#451f10] shadow-2xl">
+    <div className="relative w-full h-full flex flex-col justify-start bg-[#5e2d13] p-1.5 sm:p-2 pb-1.5 space-y-1.5 select-none overflow-hidden text-[#2d1204]">
+      {/* 1. BARRA DE PESTAÑAS CON PLACAS PLANAS CARTOONY (latón activo / roble oscuro inactivo) */}
+      <div
+        className={`relative w-full h-[68px] sm:h-[74px] shrink-0 flex items-center justify-center px-4 sm:px-5 py-2 ${
+          hqTutorialStep >= 0 && hqTutorialStep < ORDER_HQ_TUTORIAL_STEPS.length ? 'z-[45]' : 'z-20'
+        }`}
+      >
         <img
-          src={clan?.buildingImage || '/assets/aistudio/image_6578a593.webp'}
-          alt="Sede de la Orden de Icespear"
-          className="w-full h-full object-cover object-center filter brightness-90 contrast-105"
+          src="/assets/items/heroes_top_ledger_panel.webp"
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+          draggable={false}
+          className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-0"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#120502] via-[#120502]/55 to-black/25" />
 
-        <div className="absolute top-2 inset-x-2 z-10 flex items-center justify-between gap-2">
-          <span className="flex items-center gap-1 px-2 py-1 rounded-full bg-black/70 border border-amber-700/50 text-[9px] font-mono font-bold tracking-wider text-amber-200">
-            <ShieldCheck className="w-3 h-3 text-amber-400" />
-            SEDE DE LA ORDEN
-          </span>
+        <div className="relative z-10 grid grid-cols-4 gap-1 sm:gap-1.5 w-full h-[42px] sm:h-[45px] items-center">
+          {tabs.map(({ key, label, iconSrc, count }) => {
+            const isActive = activeTab === key;
+            const isTutorialTarget =
+              hqTutorialStep >= 0 &&
+              hqTutorialStep < ORDER_HQ_TUTORIAL_STEPS.length &&
+              ORDER_HQ_TUTORIAL_STEPS[hqTutorialStep].tab === key;
 
-          {clan && (
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-950/90 border border-amber-600/70 shadow-lg">
-              <Trophy className="w-3 h-3 text-amber-400" />
-              <span className="text-[10px] font-mono font-black text-amber-200">
-                {clan.trophies.toLocaleString()}
-              </span>
-            </div>
-          )}
-        </div>
-
-        <div className="absolute bottom-2 inset-x-3 z-10 flex items-end gap-2.5">
-          <button
-            type="button"
-            onClick={() => openEmblemPicker('clan')}
-            disabled={!clan}
-            title={clan ? 'Personalizar el emblema de la Orden' : 'Funda una Orden para elegir su emblema'}
-            className="relative w-12 h-12 rounded-xl bg-black/75 border-2 border-amber-500/70 p-1.5 shrink-0 shadow-[0_0_18px_rgba(245,158,11,0.25)] cursor-pointer hover:border-amber-300 transition-colors active:scale-95 disabled:cursor-default disabled:hover:border-amber-500/70 disabled:active:scale-100"
-          >
-            {clan ? (
-              <OrderEmblem emblem={clan.emblem} className="w-full h-full" />
-            ) : (
-              <Shield className="w-full h-full text-amber-400" />
-            )}
-            {clan && (
-              <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-amber-500 border border-amber-200 flex items-center justify-center shadow">
-                <Palette className="w-2.5 h-2.5 text-stone-950" />
-              </span>
-            )}
-          </button>
-
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-              <span className="px-1.5 py-0.5 rounded bg-amber-600 text-stone-950 font-black text-[9px] font-mono">
-                {clan?.tag || 'ORDEN'}
-              </span>
-              <h2 className="font-serif font-black text-sm text-[#fae59a] truncate drop-shadow-md">
-                {clan?.name || 'Sede de la Orden de Icespear'}
-              </h2>
-            </div>
-            <p className="text-[10px] text-stone-300 italic truncate">
-              "{clan?.motto || 'Unidos bajo el manto helado de las cumbres'}"
-            </p>
-          </div>
-
-          {clan && (
-            <div className="text-right shrink-0 w-[86px]">
-              <div className="text-[9px] font-bold text-amber-300 font-mono flex items-center justify-end gap-1">
-                <Crown className="w-3 h-3" />
-                Nv. {clan.level}
-              </div>
-              <div className="w-full h-1.5 bg-black/80 rounded-full border border-amber-900/60 overflow-hidden mt-1">
-                <div
-                  className="h-full bg-gradient-to-r from-amber-600 to-yellow-400 rounded-full transition-all"
-                  style={{ width: `${Math.min(100, (clan.xp / Math.max(1, clan.xpToNextLevel)) * 100)}%` }}
-                />
-              </div>
-              <div className="text-[8px] font-mono text-stone-400 mt-0.5">
-                {clan.xp}/{clan.xpToNextLevel} XP · {clan.members.length}/{MAX_MEMBERS}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* 3. NAVEGACIÓN */}
-      <div className="px-2.5 pt-2 pb-1.5 bg-[#1b0a04] border-b border-[#3d1a0b] flex items-center gap-1 shrink-0 overflow-x-auto no-scrollbar">
-        {(
-          [
-            { key: 'members' as TabKey, label: 'Hermandad', icon: Users, badge: clan?.members.length },
-            { key: 'perks' as TabKey, label: 'Bendiciones', icon: Sparkles, badge: clan?.perks.length },
-            { key: 'leaderboard' as TabKey, label: 'Ranking', icon: Trophy, badge: allClans.length },
-            { key: 'explore' as TabKey, label: 'Órdenes', icon: Compass },
-          ]
-        ).map(({ key, label, icon: Icon, badge }) => {
-          const isActive = activeTab === key;
-          const isTutorialTarget =
-            hqTutorialStep >= 0 &&
-            hqTutorialStep < ORDER_HQ_TUTORIAL_STEPS.length &&
-            ORDER_HQ_TUTORIAL_STEPS[hqTutorialStep].tab === key;
-          return (
-            <button
-              key={key}
-              data-order-tab={key}
-              onClick={() => {
-                sound.playSFX('click');
-                setActiveTab(key);
-                if (isTutorialTarget) {
-                  setHqTutorialStep((prev) => prev + 1);
-                }
-              }}
-              className={`flex-1 min-w-[68px] h-[34px] rounded-lg flex items-center justify-center gap-1 px-1.5 cursor-pointer transition-all active:scale-95 ${
-                isActive
-                  ? 'bg-gradient-to-b from-[#f59f42] to-[#db7c1e] border border-[#f8b465] shadow-[0_0_12px_rgba(245,158,11,0.5)]'
-                  : 'bg-[#251007] border border-[#4a2211] text-[#a89b91] hover:text-stone-200'
-              } ${isTutorialTarget ? 'ring-2 ring-amber-300 ring-offset-2 ring-offset-[#1b0a04] animate-pulse' : ''}`}
-            >
-              <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#1c0800]' : 'text-stone-400'}`} />
-              <span className={`text-[10.5px] font-serif whitespace-nowrap ${isActive ? 'font-black text-[#1c0800]' : 'font-bold'}`}>
-                {label}
-              </span>
-              {badge !== undefined && (
+            return (
+              <button
+                key={key}
+                type="button"
+                data-order-tab={key}
+                aria-pressed={isActive}
+                onClick={() => {
+                  sound.playSFX('click');
+                  setActiveTab(key);
+                  if (isTutorialTarget) {
+                    setHqTutorialStep((prev) => prev + 1);
+                  }
+                }}
+                className={`relative h-full w-full min-w-0 px-1 rounded-[7px] border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-transform duration-150 active:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C542] group ${
+                  isActive
+                    ? 'mat-brass bg-[#E5A93B] border-[#2A1407] text-[#240F04] shadow-[inset_0_2px_0_#FDE68A,0_3px_0_#160702]'
+                    : 'mat-wood-dark bg-[#36190A] hover:bg-[#4A2511] border-[#1B0A03] text-[#FDE68A] shadow-[inset_0_1px_0_#6B3A1E,0_2px_0_#140702]'
+                } ${isTutorialTarget ? 'ring-2 ring-[#F5C542]' : ''}`}
+              >
+                <div className="flex items-center justify-center gap-1 leading-none">
+                  <img
+                    src={iconSrc}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    draggable={false}
+                    className="w-[18px] h-[18px] sm:w-5 sm:h-5 object-contain shrink-0 drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)] transition-transform duration-150 group-hover:scale-105"
+                  />
+                  {count !== undefined && (
+                    <span
+                      className={`text-[9px] font-mono tabular-nums font-black leading-none ${
+                        isActive ? 'text-[#240F04]' : 'text-[#FEF3C7] [text-shadow:0_1px_0_#160702]'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  )}
+                </div>
                 <span
-                  className={`text-[8px] px-1 rounded-full font-mono font-bold ${
-                    isActive ? 'bg-[#1c0800] text-amber-400' : 'bg-black/60 text-stone-300'
+                  className={`text-[7.5px] sm:text-[8.5px] font-serif uppercase tracking-tight leading-none whitespace-nowrap truncate max-w-full ${
+                    isActive
+                      ? 'font-black text-[#240F04]'
+                      : 'font-bold text-[#FDE68A] [text-shadow:0_1px_0_#160702]'
                   }`}
                 >
-                  {badge}
+                  {label}
                 </span>
-              )}
-            </button>
-          );
-        })}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* 4. MENSAJES DE ESTADO */}
+      {/* 3. AVISO DE ESTADO SOBRE MARCO DE MADERA */}
       {statusMessage && (
         <div
-          className={`mx-2.5 mt-2 px-3 py-1.5 text-xs flex items-start justify-between gap-2 rounded-lg border shrink-0 ${
+          className={`mx-2 mt-1 px-2.5 py-1.5 text-xs flex items-start justify-between gap-2 rounded-lg border-2 shrink-0 shadow-[0_2px_0_#160702] ${
             statusMessage.type === 'success'
-              ? 'bg-emerald-950/90 text-emerald-200 border-emerald-700/60'
+              ? 'mat-emerald text-white border-[#103824]'
               : statusMessage.type === 'info'
-              ? 'bg-sky-950/90 text-sky-200 border-sky-700/60'
-              : 'bg-rose-950/90 text-rose-200 border-rose-700/60'
+              ? 'mat-wood-oak text-[#F4E1C1] border-[#E5A93B]'
+              : 'mat-crimson text-white border-[#2A0B07]'
           }`}
         >
           <div className="flex items-start gap-1.5 min-w-0">
             {statusMessage.type === 'success' ? (
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#34d399] shrink-0 mt-0.5" />
             ) : statusMessage.type === 'info' ? (
-              <Shield className="w-3.5 h-3.5 text-sky-400 shrink-0 mt-0.5" />
+              <Shield className="w-3.5 h-3.5 text-[#60a5fa] shrink-0 mt-0.5" />
             ) : (
-              <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
+              <AlertCircle className="w-3.5 h-3.5 text-[#fb7185] shrink-0 mt-0.5" />
             )}
-            <span className="leading-tight text-[11px]">{statusMessage.text}</span>
+            <span className="leading-tight text-[10.5px] font-medium">{statusMessage.text}</span>
           </div>
           <button
+            type="button"
             onClick={() => setStatusMessage(null)}
-            className="text-stone-400 hover:text-white cursor-pointer p-0.5 shrink-0"
+            aria-label="Cerrar aviso"
+            className="text-white/70 hover:text-white cursor-pointer p-0.5 shrink-0"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
-      {/* 5. CONTENIDO */}
-      <div className="flex-1 min-h-0 w-full relative overflow-hidden bg-[#120502]">
-        <ForgeMaskedSlider className="w-full h-full" contentClassName="p-2.5 space-y-3">
-          {!clan && (activeTab === 'members' || activeTab === 'perks') && (
-            <div className="text-center py-10 px-4 rounded-2xl border border-dashed border-[#522510] bg-black/40 space-y-4">
-              <div className="w-14 h-14 rounded-full bg-gradient-to-b from-amber-600/30 to-amber-950/60 border-2 border-amber-500/60 flex items-center justify-center mx-auto text-amber-300">
-                <Shield className="w-7 h-7" />
-              </div>
-              <div className="space-y-1">
-                <h3 className="font-serif font-black text-sm text-[#fae59a]">No perteneces a ninguna Orden</h3>
-                <p className="text-xs text-stone-300 max-w-xs mx-auto leading-relaxed">
-                  Funda tu propia hermandad en la Sede de Icespear o únete a una de las Órdenes registradas en la red.
-                </p>
-              </div>
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1">
-                <button
-                  onClick={openCreateModal}
-                  className="w-full sm:w-auto px-4 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-yellow-500 text-stone-950 font-serif font-black text-xs shadow-lg hover:scale-105 active:scale-95 transition-transform cursor-pointer"
-                >
-                  Fundar Orden ({ORDER_COST.toLocaleString()} Oro)
-                </button>
-                <button
-                  onClick={() => {
-                    sound.playSFX('click');
-                    setActiveTab('explore');
-                  }}
-                  className="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#240e06] border border-[#5a2e16] text-[#fae59a] font-serif font-bold text-xs hover:border-amber-400 active:scale-95 transition-transform cursor-pointer"
-                >
-                  Explorar Órdenes
-                </button>
-              </div>
-            </div>
-          )}
+      {/* 3. PANEL PRINCIPAL DE MADERA Y PERGAMINO ENVEJECIDO (estilo HeroesView) */}
+      <div className="relative z-10 flex-1 min-h-0 w-full overflow-hidden">
+        <div className="relative w-full h-full overflow-hidden">
+          <img
+            src="/assets/items/heroes_ledger_panel.webp"
+            alt="Libro de la Orden"
+            referrerPolicy="no-referrer"
+            draggable={false}
+            className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-0"
+          />
 
-          {activeTab === 'members' && clan && (
-            <div className="space-y-3">
-              <div className="p-3 rounded-xl bg-gradient-to-r from-[#240e06] to-[#1a0803] border border-[#5a2e16] shadow-lg space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-1.5 text-xs font-serif font-black text-[#fae59a]">
-                      <Coins className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Donación a la Hermandad</span>
-                    </div>
-                    <p className="text-[10px] text-stone-300">
-                      Aporta oro para subir el nivel de la Orden y ganar XP de Play Games.
+          {/* Ventana de pergamino enmascarada dentro del marco tallado */}
+          <div className="absolute inset-x-[8.8%] inset-y-[8.6%] z-10 overflow-hidden">
+            <ForgeMaskedSlider className="w-full h-full" contentClassName="px-1.5 py-1.5 space-y-2.5">
+              {/* ESTADO VACÍO SIN ORDEN */}
+              {!clan && (activeTab === 'members' || activeTab === 'perks') && (
+                <div className="relative text-center py-7 px-3.5 rounded-[11px] bg-white border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702] space-y-3.5">
+                  <MissionCardFrame />
+                  <div className="relative z-10 w-14 h-14 rounded-lg border-2 border-[#E5A93B] mat-wood-dark shadow-[0_3px_0_#160702] flex items-center justify-center mx-auto">
+                    <img
+                      src="/src/assets/images/order_tab_hermandad.png"
+                      alt="Hermandad"
+                      referrerPolicy="no-referrer"
+                      draggable={false}
+                      className="w-10 h-10 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.75)]"
+                    />
+                  </div>
+                  <div className="relative z-10 space-y-1">
+                    <h3 className="font-serif font-black text-[14px] text-[#2d1204]">
+                      No perteneces a ninguna Orden
+                    </h3>
+                    <p className="text-[11px] font-medium text-[#5a3114] max-w-xs mx-auto leading-relaxed">
+                      Funda tu propia hermandad en la Sede de Icespear o únete a una de las Órdenes registradas en la red.
                     </p>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="relative z-10 flex flex-col gap-2 pt-1 max-w-[240px] mx-auto">
                     <button
-                      onClick={() => handleDonate(1000)}
-                      className="px-2.5 py-1.5 rounded-lg bg-gradient-to-b from-amber-600 to-amber-800 border border-amber-500 font-serif font-black text-xs text-stone-950 shadow hover:scale-105 active:scale-95 transition-transform cursor-pointer"
+                      type="button"
+                      onClick={openCreateModal}
+                      className="relative w-full h-[36px] rounded-lg border-2 border-[#103824] mat-emerald shadow-[0_3px_0_#103824] flex items-center justify-center gap-1.5 cursor-pointer hover:brightness-110 active:translate-y-0.5 transition-all"
                     >
-                      1,000
+                      <EmeraldOrnament />
+                      <img
+                        src="/src/assets/images/order_tab_hermandad.png"
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        draggable={false}
+                        className="relative z-10 w-4 h-4 object-contain"
+                      />
+                      <span className="relative z-10 font-serif font-black text-[11px] text-white whitespace-nowrap shrink-0">
+                        Fundar Orden ({ORDER_COST.toLocaleString()} Oro)
+                      </span>
                     </button>
                     <button
-                      onClick={() => handleDonate(5000)}
-                      className="px-2.5 py-1.5 rounded-lg bg-gradient-to-b from-amber-500 to-amber-700 border border-amber-400 font-serif font-black text-xs text-stone-950 shadow hover:scale-105 active:scale-95 transition-transform cursor-pointer"
+                      type="button"
+                      onClick={() => {
+                        sound.playSFX('click');
+                        setActiveTab('explore');
+                      }}
+                      className="relative w-full h-[34px] rounded-lg border-2 border-[#2A1407] mat-brass shadow-[0_2px_0_#2A1407] flex items-center justify-center gap-1.5 cursor-pointer hover:brightness-105 active:translate-y-0.5 transition-all"
                     >
-                      5,000
+                      <BrassOrnament />
+                      <img
+                        src="/src/assets/images/order_tab_ordenes.png"
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        draggable={false}
+                        className="relative z-10 w-4 h-4 object-contain"
+                      />
+                      <span className="relative z-10 font-serif font-black text-[11px] text-[#2b1003] whitespace-nowrap shrink-0">
+                        Explorar Órdenes
+                      </span>
                     </button>
                   </div>
                 </div>
-                <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-amber-900/40 text-[9px] font-mono text-stone-400">
-                  <span className="truncate">
-                    {playProfile.gamerTag} ·{' '}
-                    {playProfile.isGuest ? 'Invitado local (sin Play Games)' : playProfile.title || 'Google Play Games'}
-                  </span>
-                  <span className="text-emerald-400 flex items-center gap-1 shrink-0">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                    Jugador identificado
-                  </span>
-                </div>
-              </div>
+              )}
 
-              <div className="flex items-center justify-between pt-1">
-                <span className="text-xs font-serif font-black text-[#fae59a]">
-                  Miembros de la Orden ({clan.members.length}/{MAX_MEMBERS})
-                </span>
-                <span
-                  className={`text-[9px] font-mono flex items-center gap-1 ${syncTone}`}
-                  title={syncState.errorMessage || undefined}
-                >
-                  {syncStatus === 'success' ? <Cloud className="w-3 h-3" /> : syncStatus === 'error' ? <CloudOff className="w-3 h-3" /> : <RefreshCw className="w-3 h-3" />}
-                  {syncStatus === 'success'
-                    ? syncState.source === 'local'
-                      ? 'Guardado en el servidor'
-                      : 'Guardado en GitHub'
-                    : syncStatus === 'local'
-                    ? 'Guardado en el servidor'
-                    : syncStatus === 'error'
-                    ? 'Sin conexión'
-                    : syncStatus === 'syncing'
-                    ? 'Guardando…'
-                    : 'Sin sincronizar'}
-                </span>
-              </div>
-
-              <div className="space-y-2">
-                {clan.members.map((member) => {
-                  const roleStyle = ROLE_STYLES[member.role] || ROLE_STYLES.Iniciado;
-                  return (
-                    <div
-                      key={member.playerId}
-                      className={`p-2.5 rounded-xl border flex items-center justify-between gap-2.5 shadow-md transition-all ${
-                        member.isPlayer
-                          ? 'bg-[#2b1307] border-amber-500/80 shadow-[0_0_12px_rgba(245,158,11,0.2)]'
-                          : 'bg-[#190a04] border-[#441f0f]'
-                      }`}
+              {/* PESTAÑA 1: HERMANDAD */}
+              {activeTab === 'members' && clan && (
+                <div className="space-y-2.5">
+                  {/* Ficha de la Orden con blasón personalizable, trofeos y progreso */}
+                  <div className="relative p-3 rounded-[11px] bg-white border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702] flex items-center gap-2.5">
+                    <MissionCardFrame />
+                    <button
+                      type="button"
+                      onClick={() => openEmblemPicker('clan')}
+                      title="Personalizar el emblema de la Orden"
+                      className="relative z-10 w-12 h-12 rounded-lg border-2 border-[#E5A93B] mat-wood-dark shadow-[0_2px_0_#160702] p-1.5 shrink-0 cursor-pointer hover:border-[#F5C542] transition-colors active:translate-y-0.5"
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <OrderEmblem emblem={clan.emblem} className="w-full h-full relative z-10" />
+                      <span className="absolute -bottom-1 -right-1 z-20 w-4 h-4 rounded-md mat-brass border border-[#2A1407] flex items-center justify-center shadow-[0_1px_0_#2A1407]">
+                        <Palette className="w-2.5 h-2.5 text-[#2b1003]" />
+                      </span>
+                    </button>
+
+                    <div className="relative z-10 min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="px-1.5 py-[1px] rounded-[2px] bg-[#8c4b07] text-[#fef3c7] font-black text-[8.5px] font-mono shrink-0">
+                          {clan.tag}
+                        </span>
+                        <h2 className="font-serif font-black text-[13px] text-[#2d1204] truncate">
+                          {clan.name}
+                        </h2>
+                      </div>
+                      <p className="text-[9.5px] text-[#5a3114] italic truncate">"{clan.motto}"</p>
+                      <div className="flex items-center gap-2 pt-0.5 text-[9px] font-mono tabular-nums font-bold text-[#6e3e1b]">
+                        <span className="inline-flex items-center gap-1 text-[#8c4b07]">
+                          <Trophy className="w-3 h-3" />
+                          {clan.trophies.toLocaleString()}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Crown className="w-3 h-3 text-[#9a5b08]" />
+                          Nv. {clan.level}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="relative z-10 w-[74px] shrink-0 text-right space-y-1">
+                      <div className="text-[8.5px] font-mono tabular-nums font-black text-[#4c240c]">
+                        {clan.xp}/{clan.xpToNextLevel} XP
+                      </div>
+                      <div className="w-full h-[6px] bg-[#4a1e09]/15 rounded-[3px] border border-[#7a3e1a]/45 overflow-hidden">
                         <div
-                          className={`relative w-10 h-10 rounded-full border overflow-hidden bg-black/60 shrink-0 ${
-                            member.role === 'Gran Maestre' ? 'border-amber-400' : 'border-amber-600/50'
+                          className="h-full bg-[#E5A93B] transition-all"
+                          style={{ width: `${xpProgress}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Arca de Donación en madera tallada y latón */}
+                  <div className="p-2.5 rounded-lg border-2 border-[#E5A93B] mat-wood-oak text-[#f6e3c2] shadow-[0_3px_0_#160702] space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex items-center gap-1.5 text-[11.5px] font-serif font-black text-[#fae59a]">
+                          <img
+                            src="/assets/items/moneda_de_moonhaven.webp"
+                            alt=""
+                            referrerPolicy="no-referrer"
+                            className="w-3.5 h-3.5 object-contain shrink-0"
+                          />
+                          <span className="truncate">Donación a la Hermandad</span>
+                        </div>
+                        <p className="text-[9.5px] text-[#d6c2a5] leading-snug">
+                          Aporta oro para subir el nivel de la Orden y ganar XP.
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleDonate(1000)}
+                          className="relative h-[30px] px-2 rounded-lg border-2 border-[#2A1407] mat-brass font-mono tabular-nums font-black text-[11px] text-[#2b1003] shadow-[0_2px_0_#2A1407] hover:brightness-110 active:translate-y-0.5 transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap shrink-0"
+                        >
+                          <BrassOrnament />
+                          <img
+                            src="/assets/items/moneda_de_moonhaven.webp"
+                            alt=""
+                            referrerPolicy="no-referrer"
+                            className="relative z-10 w-3 h-3 object-contain"
+                          />
+                          <span className="relative z-10">1,000</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDonate(5000)}
+                          className="relative h-[30px] px-2 rounded-lg border-2 border-[#103824] mat-emerald font-mono tabular-nums font-black text-[11px] text-white shadow-[0_2px_0_#103824] hover:brightness-110 active:translate-y-0.5 transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap shrink-0"
+                        >
+                          <EmeraldOrnament />
+                          <img
+                            src="/assets/items/moneda_de_moonhaven.webp"
+                            alt=""
+                            referrerPolicy="no-referrer"
+                            className="relative z-10 w-3 h-3 object-contain"
+                          />
+                          <span className="relative z-10">5,000</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#7a4b1f]/45 text-[9px] font-mono text-[#cbb89d]">
+                      <span className="truncate">
+                        {playProfile.gamerTag} ·{' '}
+                        {playProfile.isGuest ? 'Identidad local' : playProfile.title || 'Google Play Games'}
+                      </span>
+                      <span className="text-[#6ee7b7] flex items-center gap-1 shrink-0 font-bold">
+                        <Check className="w-2.5 h-2.5" />
+                        Identificado
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Cabecera de miembros + botón de sincronización con GitHub */}
+                  <div className="flex items-center justify-between gap-2 px-0.5 pt-0.5 border-b border-[#7a3e1a]/25 pb-1">
+                    <span className="text-[11.5px] font-serif font-black text-[#2d1204]">
+                      Miembros ({clan.members.length}/{MAX_MEMBERS})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleManualSync()}
+                      disabled={syncStatus === 'syncing'}
+                      className={`text-[9px] font-mono font-bold flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer hover:underline disabled:opacity-70 disabled:cursor-wait ${syncTone}`}
+                      title={syncState.errorMessage || 'Sincronizar órdenes y miembros con GitHub'}
+                    >
+                      {syncStatus === 'success' ? (
+                        <Cloud className="w-3 h-3" />
+                      ) : syncStatus === 'error' ? (
+                        <CloudOff className="w-3 h-3" />
+                      ) : (
+                        <RefreshCw className={`w-3 h-3 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+                      )}
+                      {syncLabel}
+                    </button>
+                  </div>
+
+                  {/* Lista de miembros en tarjetas blancas estilo misión */}
+                  <div className="space-y-1.5">
+                    {clan.members.map((member) => {
+                      const roleTone = ROLE_TEXT_TONE[member.role] || ROLE_TEXT_TONE.Iniciado;
+                      return (
+                        <div
+                          key={member.playerId}
+                          className={`relative p-2.5 rounded-[11px] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702] flex items-center justify-between gap-2 transition-colors ${
+                            member.isPlayer ? 'bg-[#FFFDF2]' : 'bg-white'
                           }`}
                         >
-                          <img
-                            src={member.avatarUrl}
-                            alt={member.gamerTag}
-                            className="w-full h-full object-cover"
-                            onError={(e) => {
-                              (e.currentTarget as HTMLImageElement).src = '/assets/portraits/edacorn icono.webp';
-                            }}
-                          />
-                          {member.role === 'Gran Maestre' && (
-                            <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-amber-500 flex items-center justify-center">
-                              <Crown className="w-2.5 h-2.5 text-stone-950" />
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-mono font-bold text-xs text-stone-100 truncate">{member.gamerTag}</span>
-                            {member.isPlayer && (
-                              <span className="px-1 rounded bg-amber-500 text-stone-950 font-black text-[8px]">TÚ</span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-1.5 text-[9px] font-mono text-stone-400">
-                            <span className={`px-1 rounded border ${roleStyle} font-bold`}>{member.role}</span>
-                            <span>Nv.{member.playGamesLevel}</span>
-                            <span>•</span>
-                            <span className="truncate">{member.lastActive}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="text-right shrink-0 font-mono space-y-0.5">
-                        <div className="text-[11px] font-black text-amber-200">
-                          {member.squadPower.toLocaleString()} <span className="text-[9px] text-amber-500">PDR</span>
-                        </div>
-                        <div className="text-[9px] text-stone-400">+{member.contributionXp.toLocaleString()} XP</div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="pt-1 space-y-1.5">
-                <span className="text-xs font-serif font-black text-[#fae59a]">Registro de Hazañas</span>
-                <div className="p-2.5 rounded-xl bg-black/40 border border-[#3b190a] space-y-2 max-h-36 overflow-y-auto custom-scrollbar">
-                  {clan.activities.length === 0 && (
-                    <p className="text-[10px] text-stone-500 italic">La Orden aún no tiene hazañas registradas.</p>
-                  )}
-                  {clan.activities.map((act) => (
-                    <div key={act.id} className="flex items-start gap-2 text-[10px] text-stone-300">
-                      {renderActivityIcon(act.type)}
-                      <div className="flex-1 leading-tight">
-                        <span>{act.text}</span>
-                        <span className="text-[8px] text-stone-500 block">{act.time}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <button
-                onClick={() => {
-                  sound.playSFX('click');
-                  setShowLeaveConfirm(true);
-                }}
-                className="w-full mt-1 py-2 rounded-xl bg-rose-950/60 border border-rose-800/60 text-rose-300 font-serif font-bold text-[11px] flex items-center justify-center gap-1.5 hover:bg-rose-950 active:scale-[0.99] transition-all cursor-pointer"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                Abandonar la Orden
-              </button>
-            </div>
-          )}
-
-          {activeTab === 'perks' && clan && (
-            <div className="space-y-3">
-              <div className="p-2.5 rounded-xl bg-[#240e06] border border-amber-800/80 space-y-0.5">
-                <h3 className="font-serif font-black text-[#fae59a] text-xs">Bendiciones de la Sede de Icespear</h3>
-                <p className="text-[10px] text-stone-400">
-                  Las mejoras activas refuerzan a todos los miembros de la hermandad.
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                {clan.perks.map((perk) => {
-                  const canAfford = gold >= perk.upgradeCostGold;
-                  const isMax = perk.level >= perk.maxLevel;
-
-                  return (
-                    <div key={perk.id} className="p-3 rounded-xl bg-[#1a0a04] border border-[#4a2211] shadow-lg space-y-2">
-                      <div className="flex items-start gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-black/60 border border-amber-600/60 flex items-center justify-center shrink-0">
-                          {renderPerkIcon(perk.id)}
-                        </div>
-
-                        <div className="min-w-0 flex-1 space-y-0.5">
-                          <div className="flex items-center gap-2">
-                            <span className="font-serif font-black text-xs text-[#fae59a] truncate">{perk.name}</span>
-                            <span className="text-[9px] font-mono px-1.5 rounded bg-amber-950 border border-amber-600/50 text-amber-300 font-bold">
-                              Nv.{perk.level}/{perk.maxLevel}
-                            </span>
-                          </div>
-                          <p className="text-[10px] font-bold text-emerald-400">{perk.bonusText}</p>
-                          <p className="text-[9px] text-stone-400 leading-snug">{perk.description}</p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-amber-900/40">
-                        <div className="flex items-center gap-1">
-                          {Array.from({ length: perk.maxLevel }).map((_, idx) => (
-                            <span
-                              key={idx}
-                              className={`w-1.5 h-1.5 rounded-full ${
-                                idx < perk.level ? 'bg-amber-400 shadow-[0_0_6px_rgba(245,158,11,0.7)]' : 'bg-stone-700'
+                          <MissionCardFrame />
+                          <div className="relative z-10 flex items-center gap-2 min-w-0">
+                            <div
+                              className={`relative w-9 h-9 rounded-[7px] border-[1.5px] overflow-hidden bg-[#1a0b04] shrink-0 shadow-xs ${
+                                member.role === 'Gran Maestre' ? 'border-[#c88a2e]' : 'border-[#7a4b1f]/75'
                               }`}
-                            />
-                          ))}
-                        </div>
-
-                        {isMax ? (
-                          <span className="text-[10px] font-bold text-amber-400 px-2.5 py-1 rounded bg-black/60 border border-amber-500/40">
-                            Nivel máximo
-                          </span>
-                        ) : (
-                          <button
-                            onClick={() => handleUpgradePerk(perk)}
-                            disabled={!canAfford}
-                            className={`px-3 py-1.5 rounded-lg font-serif font-black text-[10px] shadow transition-transform active:scale-95 flex items-center gap-1.5 ${
-                              canAfford
-                                ? 'bg-gradient-to-b from-amber-500 to-amber-700 text-stone-950 hover:scale-105 cursor-pointer'
-                                : 'bg-stone-900 text-stone-500 border border-stone-800 opacity-60 cursor-not-allowed'
-                            }`}
-                          >
-                            <Sparkles className="w-3 h-3" />
-                            Mejorar · {perk.upgradeCostGold.toLocaleString()} Oro
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'leaderboard' && (
-            <div className="space-y-3">
-              <div className="p-2.5 rounded-xl bg-[#200c05] border border-[#522510]">
-                <h3 className="font-serif font-black text-xs text-[#fae59a]">Clasificación de Órdenes</h3>
-                <p className="text-[10px] text-stone-400">
-                  Trofeos y poder combinado de los jugadores registrados en la red.
-                </p>
-              </div>
-
-              {rankedOrders.length === 0 ? (
-                <div className="text-center py-12 px-4 rounded-xl border border-dashed border-[#441f0f] bg-black/40 space-y-2">
-                  <Trophy className="w-8 h-8 text-amber-600/60 mx-auto" />
-                  <p className="text-xs text-amber-200 font-bold">Todavía no hay Órdenes en los marcadores.</p>
-                  <p className="text-[11px] text-stone-400">
-                    Funda la primera Orden de Icespear para liderar la clasificación global.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {rankedOrders.map((order, idx) => {
-                    const rank = idx + 1;
-                    const isUserClan = clan?.id === order.id;
-
-                    return (
-                      <div
-                        key={order.id}
-                        className={`p-2.5 rounded-xl border flex items-center justify-between gap-3 shadow-md ${
-                          isUserClan
-                            ? 'bg-[#2d1205] border-amber-500/80 shadow-[0_0_12px_rgba(245,158,11,0.2)]'
-                            : 'bg-[#180903] border-[#3f1c0d]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div
-                            className={`w-6 h-6 rounded-full flex items-center justify-center font-serif font-black text-xs shrink-0 ${
-                              rank === 1
-                                ? 'bg-yellow-500 text-stone-950'
-                                : rank === 2
-                                ? 'bg-slate-300 text-stone-950'
-                                : rank === 3
-                                ? 'bg-amber-700 text-stone-100'
-                                : 'bg-black/60 text-stone-400'
-                            }`}
-                          >
-                            {rank}
-                          </div>
-
-                          <div className="w-9 h-9 rounded-lg bg-black/60 border border-amber-600/40 p-1 shrink-0 flex items-center justify-center">
-                            <OrderEmblem emblem={order.emblem} className="w-full h-full" />
-                          </div>
-
-                          <div className="min-w-0 space-y-0.5">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-serif font-black text-xs text-[#fae59a] truncate">{order.name}</span>
-                              <span className="px-1 rounded bg-amber-600/40 text-amber-300 font-mono text-[8px] font-bold">
-                                [{order.tag}]
-                              </span>
-                              {isUserClan && (
-                                <span className="px-1 rounded bg-amber-500 text-stone-950 font-black text-[8px]">TU ORDEN</span>
+                            >
+                              <img
+                                src={member.avatarUrl}
+                                alt={member.gamerTag}
+                                referrerPolicy="no-referrer"
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  (e.currentTarget as HTMLImageElement).src = '/assets/portraits/edacorn icono.webp';
+                                }}
+                              />
+                              {member.role === 'Gran Maestre' && (
+                                <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-bl bg-[#d99b38] flex items-center justify-center shadow">
+                                  <Crown className="w-2 h-2 text-[#2b1003]" />
+                                </span>
                               )}
-                            </div>
-                            <p className="text-[9px] text-stone-400 font-mono truncate">
-                              <strong className="text-stone-300">{order.leaderGamerTag}</strong> · Nv. {order.level} ·{' '}
-                              {order.members.length} miembros
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="text-right shrink-0 font-mono space-y-0.5">
-                          <div className="text-xs font-black text-amber-300 flex items-center justify-end gap-1">
-                            <Trophy className="w-3 h-3 text-amber-400" />
-                            <span>{order.trophies.toLocaleString()}</span>
-                          </div>
-                          <div className="text-[9px] text-stone-400">{order.totalPower.toLocaleString()} PDR</div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-
-          {activeTab === 'explore' && (
-            <div className="space-y-3">
-              <div className="p-3 rounded-xl bg-[#200c05] border border-[#522510] flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <h3 className="font-serif font-black text-xs text-[#fae59a]">Explorador de Órdenes</h3>
-                  <p className="text-[10px] text-stone-400">Únete a una hermandad existente o funda la tuya.</p>
-                </div>
-                <button
-                  onClick={openCreateModal}
-                  className="px-3 py-1.5 rounded-lg bg-gradient-to-b from-amber-500 to-amber-700 text-stone-950 font-serif font-black text-xs flex items-center gap-1 hover:scale-105 active:scale-95 transition-transform cursor-pointer shadow shrink-0"
-                >
-                  <PlusCircle className="w-3.5 h-3.5" />
-                  Fundar
-                </button>
-              </div>
-
-              {rankedOrders.length === 0 ? (
-                <div className="text-center py-12 px-4 rounded-xl border border-dashed border-[#441f0f] bg-black/40 space-y-3">
-                  <Shield className="w-8 h-8 text-amber-600/60 mx-auto" />
-                  <p className="text-xs text-amber-200 font-bold">No hay Órdenes creadas en este momento.</p>
-                  <p className="text-[11px] text-stone-400 max-w-xs mx-auto">
-                    Sé el primer Gran Maestre de Icespear y funda la primera hermandad de héroes.
-                  </p>
-                  <button
-                    onClick={openCreateModal}
-                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-yellow-500 text-stone-950 font-serif font-black text-xs shadow hover:scale-105 active:scale-95 transition-transform cursor-pointer mx-auto"
-                  >
-                    Fundar Primera Orden
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {rankedOrders.map((order) => {
-                    const isCurrent = clan?.id === order.id;
-                    const isJoining = pendingJoinId === order.id;
-
-                    return (
-                      <div key={order.id} className="p-3 rounded-xl bg-[#190a04] border border-[#441f0f] shadow-md space-y-2">
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-10 h-10 rounded-xl bg-black/60 border border-amber-600/40 p-1 flex items-center justify-center shrink-0">
-                              <OrderEmblem emblem={order.emblem} className="w-full h-full" />
                             </div>
 
                             <div className="min-w-0 space-y-0.5">
-                              <div className="flex items-center gap-1.5">
-                                <span className="font-serif font-black text-xs text-[#fae59a] truncate">{order.name}</span>
-                                <span className="px-1 rounded bg-amber-600/40 text-amber-300 font-mono text-[8px] font-bold">
-                                  [{order.tag}]
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="font-serif font-black text-[11.5px] text-[#2d1204] truncate">
+                                  {member.gamerTag}
                                 </span>
+                                {member.isPlayer && (
+                                  <span className="text-[8px] font-black uppercase tracking-wider text-[#8c3b07] border border-[#965a18]/50 bg-[#f3c667]/45 px-1 rounded-[2px] shrink-0">
+                                    TÚ
+                                  </span>
+                                )}
                               </div>
-                              <p className="text-[10px] text-stone-400 italic line-clamp-1">"{order.motto}"</p>
+                              <div className="flex items-center gap-1 text-[9px] font-mono text-[#6e3e1b] truncate">
+                                <span className={`font-black ${roleTone}`}>{member.role}</span>
+                                <span aria-hidden="true">·</span>
+                                <span className="tabular-nums">Nv.{member.playGamesLevel}</span>
+                                <span aria-hidden="true">·</span>
+                                <span className="truncate">{member.lastActive}</span>
+                              </div>
                             </div>
                           </div>
 
-                          <div className="shrink-0">
-                            {isCurrent ? (
-                              <span className="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/50 text-emerald-300 font-serif font-black text-[10px] flex items-center gap-1">
-                                <ShieldCheck className="w-3 h-3" />
-                                Actual
+                          <div className="relative z-10 text-right shrink-0 font-mono tabular-nums space-y-0.5">
+                            <div className="text-[11px] font-black text-[#2d1204]">
+                              {member.squadPower.toLocaleString()}{' '}
+                              <span className="text-[8.5px] text-[#8c3b07]">PDR</span>
+                            </div>
+                            <div className="text-[9px] font-bold text-[#6e3e1b]">
+                              +{member.contributionXp.toLocaleString()} XP
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Registro de Hazañas */}
+                  <div className="pt-0.5 space-y-1">
+                    <div className="text-[11px] font-serif font-black text-[#2d1204] border-b border-[#7a3e1a]/25 pb-0.5">
+                      Registro de Hazañas
+                    </div>
+                    <div className="relative p-2.5 rounded-[11px] bg-white border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702] space-y-1.5 max-h-32 overflow-y-auto no-scrollbar">
+                      {clan.activities.length === 0 && (
+                        <p className="text-[10px] text-[#6e3e1b] italic">
+                          La Orden aún no tiene hazañas registradas.
+                        </p>
+                      )}
+                      {clan.activities.map((act) => (
+                        <div key={act.id} className="flex items-start gap-2 text-[10px] text-[#3d1a07]">
+                          {renderActivityIcon(act.type)}
+                          <div className="flex-1 leading-tight min-w-0">
+                            <span className="font-semibold">{act.text}</span>
+                            <span className="text-[8.5px] font-mono text-[#7a4b25] block mt-0.5">{act.time}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Abandonar la Orden */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playSFX('click');
+                      setShowLeaveConfirm(true);
+                    }}
+                    className="w-full py-2 rounded-lg mat-crimson border-2 border-[#2A0B07] text-white shadow-[0_2px_0_#2A0B07] font-serif font-black text-[11px] flex items-center justify-center gap-1.5 hover:brightness-110 active:translate-y-0.5 transition-all cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    Abandonar la Orden
+                  </button>
+                </div>
+              )}
+
+              {/* PESTAÑA 2: BENDICIONES */}
+              {activeTab === 'perks' && clan && (
+                <div className="space-y-2">
+                  <div className="px-0.5 pb-1.5 border-b border-[#7a3e1a]/25">
+                    <h3 className="font-serif font-black text-[#2d1204] text-[12px]">
+                      Bendiciones de la Sede de Icespear
+                    </h3>
+                    <p className="text-[10px] font-medium text-[#5a3114] leading-snug">
+                      Las mejoras activas refuerzan a todos los miembros de la hermandad.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    {clan.perks.map((perk) => {
+                      const canAfford = gold >= perk.upgradeCostGold;
+                      const isMax = perk.level >= perk.maxLevel;
+
+                      return (
+                        <div
+                          key={perk.id}
+                          className="relative p-3 rounded-[11px] bg-white border-2 border-[#2A1407] space-y-2 shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702]"
+                        >
+                          <MissionCardFrame />
+                          <div className="relative z-10 flex items-start gap-2.5">
+                            <div className="relative w-10 h-10 rounded-lg border-2 border-[#E5A93B] mat-wood-dark shadow-[0_2px_0_#160702] flex items-center justify-center shrink-0">
+                              {renderPerkIcon(perk.id)}
+                            </div>
+
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                              <div className="flex items-baseline justify-between gap-2">
+                                <span className="font-serif font-black text-[12px] text-[#2d1204] truncate">
+                                  {perk.name}
+                                </span>
+                                <span className="text-[9.5px] font-mono tabular-nums font-black text-[#7a3e1a] shrink-0">
+                                  Nv. {perk.level}/{perk.maxLevel}
+                                </span>
+                              </div>
+                              <p className="text-[10px] font-extrabold text-[#15693b]">{perk.bonusText}</p>
+                              <p className="text-[9.5px] text-[#5a3114] leading-snug">{perk.description}</p>
+                            </div>
+                          </div>
+
+                          <div className="relative z-10 flex items-center justify-between gap-2 pt-1.5 border-t border-[#7a3e1a]/20">
+                            <div className="flex items-center gap-1" aria-label={`Nivel ${perk.level} de ${perk.maxLevel}`}>
+                              {Array.from({ length: perk.maxLevel }).map((_, idx) => (
+                                <span
+                                  key={idx}
+                                  className={`w-2 h-2 rounded-[2px] border ${
+                                    idx < perk.level
+                                      ? 'bg-[#d99b38] border-[#7a4b10] shadow-xs'
+                                      : 'bg-[#4a1e09]/15 border-[#7a3e1a]/30'
+                                  }`}
+                                />
+                              ))}
+                            </div>
+
+                            {isMax ? (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-serif font-black text-[#8c4b07] px-2 py-0.5">
+                                <Check className="w-3 h-3 stroke-[2.8]" />
+                                Nivel máximo
                               </span>
                             ) : (
                               <button
-                                onClick={() => handleJoinOrder(order)}
-                                disabled={Boolean(pendingJoinId) || order.members.length >= MAX_MEMBERS}
-                                className="px-3 py-1.5 rounded-lg bg-gradient-to-b from-amber-600 to-amber-800 text-stone-950 font-serif font-black text-xs hover:scale-105 active:scale-95 transition-transform cursor-pointer shadow disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+                                type="button"
+                                onClick={() => handleUpgradePerk(perk)}
+                                disabled={!canAfford}
+                                className={`relative h-[28px] px-2.5 rounded-lg border-2 flex items-center justify-center gap-1 font-serif font-black text-[10px] whitespace-nowrap shrink-0 transition-all active:translate-y-0.5 ${
+                                  canAfford
+                                    ? 'border-[#103824] mat-emerald text-white shadow-[0_2px_0_#103824] hover:brightness-110 cursor-pointer'
+                                    : 'border-[#8E6232] mat-parchment-inset bg-[#E8CE9F] text-[#5A3114] opacity-80 cursor-not-allowed'
+                                }`}
                               >
-                                {isJoining ? <Loader2 className="w-3 h-3 animate-spin" /> : <PlusCircle className="w-3 h-3" />}
-                                {order.members.length >= MAX_MEMBERS ? 'Llena' : isJoining ? 'Uniendo…' : 'Unirse'}
+                                {canAfford && <EmeraldOrnament />}
+                                <img
+                                  src="/assets/items/moneda_de_moonhaven.webp"
+                                  alt=""
+                                  referrerPolicy="no-referrer"
+                                  className="relative z-10 w-3 h-3 object-contain"
+                                />
+                                <span className="relative z-10 font-mono tabular-nums">
+                                  Mejorar · {perk.upgradeCostGold.toLocaleString()}
+                                </span>
                               </button>
                             )}
                           </div>
                         </div>
-
-                        <div className="flex items-center gap-3 pt-1.5 border-t border-amber-900/40 text-[9px] font-mono text-stone-400">
-                          <span className="text-amber-300 flex items-center gap-1">
-                            <Trophy className="w-2.5 h-2.5" />
-                            {order.trophies.toLocaleString()}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <Users className="w-2.5 h-2.5" />
-                            {order.members.length}/{MAX_MEMBERS}
-                          </span>
-                          <span>{order.totalPower.toLocaleString()} PDR</span>
-                          <span className="ml-auto">Nv. {order.level}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
               )}
-            </div>
-          )}
-        </ForgeMaskedSlider>
+
+              {/* PESTAÑA 3: RANKING */}
+              {activeTab === 'leaderboard' && (
+                <div className="space-y-2">
+                  <div className="px-0.5 pb-1.5 border-b border-[#7a3e1a]/25">
+                    <h3 className="font-serif font-black text-[#2d1204] text-[12px]">Clasificación de Órdenes</h3>
+                    <p className="text-[10px] font-medium text-[#5a3114] leading-snug">
+                      Trofeos y poder combinado de los jugadores registrados en la red.
+                    </p>
+                  </div>
+
+                  {rankedOrders.length === 0 ? (
+                    <div className="relative text-center py-9 px-3.5 rounded-[11px] border-2 border-[#2A1407] bg-white shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702] space-y-2">
+                      <MissionCardFrame />
+                      <img
+                        src="/src/assets/images/order_tab_ranking.png"
+                        alt="Ranking"
+                        referrerPolicy="no-referrer"
+                        draggable={false}
+                        className="relative z-10 w-11 h-11 object-contain mx-auto drop-shadow-[0_2px_3px_rgba(0,0,0,0.35)]"
+                      />
+                      <p className="relative z-10 text-xs text-[#2d1204] font-serif font-black">
+                        Todavía no hay Órdenes en los marcadores.
+                      </p>
+                      <p className="relative z-10 text-[10.5px] text-[#5a3114]">
+                        Funda la primera Orden de Icespear para liderar la clasificación global.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {rankedOrders.map((order, idx) => {
+                        const rank = idx + 1;
+                        const isUserClan = clan?.id === order.id;
+
+                        return (
+                          <div
+                            key={order.id}
+                            className={`relative p-2.5 rounded-[11px] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702] flex items-center justify-between gap-2 ${
+                              isUserClan ? 'bg-[#FFFDF2]' : 'bg-white'
+                            }`}
+                          >
+                            <MissionCardFrame />
+                            <div className="relative z-10 flex items-center gap-2 min-w-0">
+                              <div
+                                className={`w-6 h-6 rounded-[5px] border flex items-center justify-center font-serif font-black text-[11px] tabular-nums shrink-0 ${
+                                  rank === 1
+                                    ? 'bg-[#E5A93B] border-[#78350f] text-[#2b1003]'
+                                    : rank === 2
+                                    ? 'bg-[#CBD5E1] border-[#475569] text-[#0f172a]'
+                                    : rank === 3
+                                    ? 'bg-[#D46224] border-[#451a03] text-[#fef3c7]'
+                                    : 'bg-[#4a1e09]/12 border-[#7a3e1a]/30 text-[#5a3114]'
+                                }`}
+                              >
+                                {rank}
+                              </div>
+
+                              <div className="w-9 h-9 rounded-lg border-2 border-[#E5A93B] mat-wood-dark p-1 shrink-0 flex items-center justify-center shadow-[0_2px_0_#160702]">
+                                <OrderEmblem emblem={order.emblem} className="w-full h-full" />
+                              </div>
+
+                              <div className="min-w-0 space-y-0.5">
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <span className="font-serif font-black text-[11.5px] text-[#2d1204] truncate">
+                                    {order.name}
+                                  </span>
+                                  <span className="text-[8.5px] font-mono font-black text-[#7a3e1a] shrink-0">
+                                    [{order.tag}]
+                                  </span>
+                                  {isUserClan && (
+                                    <span className="text-[8px] font-black uppercase text-[#8c3b07] border border-[#965a18]/50 bg-[#f3c667]/45 px-1 rounded-[2px] shrink-0">
+                                      Tuya
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[9px] text-[#6e3e1b] font-mono tabular-nums truncate">
+                                  <strong className="text-[#3d1a07]">{order.leaderGamerTag}</strong> · Nv.{order.level} ·{' '}
+                                  {order.members.length} miemb.
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="relative z-10 text-right shrink-0 font-mono tabular-nums space-y-0.5">
+                              <div className="text-[11px] font-black text-[#7a3e1a] flex items-center justify-end gap-1">
+                                <Trophy className="w-3 h-3 text-[#b45309]" />
+                                <span>{order.trophies.toLocaleString()}</span>
+                              </div>
+                              <div className="text-[9px] font-bold text-[#6e3e1b]">
+                                {order.totalPower.toLocaleString()} PDR
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* PESTAÑA 4: ÓRDENES (EXPLORAR) */}
+              {activeTab === 'explore' && (
+                <div className="space-y-2.5">
+                  <div className="px-0.5 pb-2 border-b border-[#7a3e1a]/25 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="font-serif font-black text-[12px] text-[#2d1204]">Explorador de Órdenes</h3>
+                      <p className="text-[10px] font-medium text-[#5a3114] truncate">
+                        Únete a una hermandad o funda la tuya.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={openCreateModal}
+                      className="relative h-[30px] px-2.5 rounded-lg border-2 border-[#103824] mat-emerald text-white font-serif font-black text-[10.5px] flex items-center gap-1 shadow-[0_2px_0_#103824] hover:brightness-110 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <EmeraldOrnament />
+                      <PlusCircle className="relative z-10 w-3.5 h-3.5 text-[#fde68a]" />
+                      <span className="relative z-10">Fundar</span>
+                    </button>
+                  </div>
+
+                  {rankedOrders.length === 0 ? (
+                    <div className="relative text-center py-9 px-3.5 rounded-[11px] border-2 border-[#2A1407] bg-white shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702] space-y-3">
+                      <MissionCardFrame />
+                      <img
+                        src="/src/assets/images/order_tab_ordenes.png"
+                        alt="Órdenes"
+                        referrerPolicy="no-referrer"
+                        draggable={false}
+                        className="relative z-10 w-11 h-11 object-contain mx-auto drop-shadow-[0_2px_3px_rgba(0,0,0,0.35)]"
+                      />
+                      <p className="relative z-10 text-xs text-[#2d1204] font-serif font-black">
+                        No hay Órdenes creadas en este momento.
+                      </p>
+                      <p className="relative z-10 text-[10.5px] text-[#5a3114] max-w-xs mx-auto">
+                        Sé el primer Gran Maestre de Icespear y funda la primera hermandad de héroes.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={openCreateModal}
+                        className="relative z-10 h-[34px] px-4 rounded-lg border-2 border-[#103824] mat-emerald text-white font-serif font-black text-xs shadow-[0_2px_0_#103824] hover:brightness-110 active:translate-y-0.5 transition-all cursor-pointer mx-auto inline-flex items-center gap-1.5"
+                      >
+                        <EmeraldOrnament />
+                        <span className="relative z-10">Fundar Primera Orden</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {rankedOrders.map((order) => {
+                        const isCurrent = clan?.id === order.id;
+                        const isJoining = pendingJoinId === order.id;
+                        const isFull = order.members.length >= MAX_MEMBERS;
+
+                        return (
+                          <div
+                            key={order.id}
+                            className={`relative p-3 rounded-[11px] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702] space-y-1.5 ${
+                              isCurrent ? 'bg-[#FFFDF2]' : 'bg-white'
+                            }`}
+                          >
+                            <MissionCardFrame />
+                            <div className="relative z-10 flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <div className="w-10 h-10 rounded-lg border-2 border-[#E5A93B] mat-wood-dark p-1 flex items-center justify-center shrink-0 shadow-[0_2px_0_#160702]">
+                                  <OrderEmblem emblem={order.emblem} className="w-full h-full" />
+                                </div>
+
+                                <div className="min-w-0 space-y-0.5">
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    <span className="font-serif font-black text-[11.5px] text-[#2d1204] truncate">
+                                      {order.name}
+                                    </span>
+                                    <span className="text-[8.5px] font-mono font-black text-[#7a3e1a] shrink-0">
+                                      [{order.tag}]
+                                    </span>
+                                  </div>
+                                  <p className="text-[9.5px] text-[#5a3114] italic line-clamp-1">"{order.motto}"</p>
+                                </div>
+                              </div>
+
+                              <div className="shrink-0">
+                                {isCurrent ? (
+                                  <span className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-serif font-black text-[#15693b] whitespace-nowrap">
+                                    <ShieldCheck className="w-3.5 h-3.5" />
+                                    Actual
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleJoinOrder(order)}
+                                    disabled={Boolean(pendingJoinId) || isFull}
+                                    className="relative h-[28px] px-2.5 rounded-lg border-2 border-[#2A1407] mat-brass text-[#2b1003] font-serif font-black text-[10.5px] shadow-[0_2px_0_#2A1407] hover:brightness-105 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 whitespace-nowrap shrink-0"
+                                  >
+                                    <BrassOrnament />
+                                    {isJoining ? (
+                                      <Loader2 className="relative z-10 w-3 h-3 animate-spin" />
+                                    ) : (
+                                      <PlusCircle className="relative z-10 w-3 h-3" />
+                                    )}
+                                    <span className="relative z-10">
+                                      {isFull ? 'Llena' : isJoining ? 'Uniendo…' : 'Unirse'}
+                                    </span>
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="relative z-10 flex items-center gap-2.5 pt-1.5 border-t border-[#7a3e1a]/20 text-[9px] font-mono tabular-nums text-[#5a3114] font-bold">
+                              <span className="text-[#8c4b07] flex items-center gap-1">
+                                <Trophy className="w-2.5 h-2.5" />
+                                {order.trophies.toLocaleString()}
+                              </span>
+                              <span className="flex items-center gap-1">
+                                <Users className="w-2.5 h-2.5" />
+                                {order.members.length}/{MAX_MEMBERS}
+                              </span>
+                              <span>{order.totalPower.toLocaleString()} PDR</span>
+                              <span className="ml-auto">Nv. {order.level}</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+            </ForgeMaskedSlider>
+          </div>
+        </div>
       </div>
 
-      {/* MODAL: FUNDAR ORDEN */}
+      {/* MODAL: FUNDAR ORDEN (Pergamino enrollado 7DS + sello rojo de lacre) */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xs p-4">
-          <div className="wood-frame max-w-sm w-full p-4 rounded-2xl space-y-3 border-2 border-amber-600 shadow-2xl bg-[#1e0c05]">
-            <div className="flex items-center justify-between pb-2 border-b border-amber-900/60">
-              <div className="flex items-center gap-2 text-amber-200 font-serif font-black text-sm">
-                <Shield className="w-4 h-4 text-amber-400" />
-                <span>Fundar Nueva Orden</span>
-              </div>
-              <button
-                onClick={() => setShowCreateModal(false)}
-                className="text-stone-400 hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              sound.playSFX('click');
+              setShowCreateModal(false);
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#140A05]/80 p-3 select-none animate-fade-in"
+        >
+          <div className="relative w-full max-w-[374px] h-[min(86vh,575px)] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)] text-[#2d1204]">
+            <img
+              src="/assets/ui/rates_parchment_scroll.webp"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+            />
 
-            <div className="flex items-center gap-3 p-2.5 rounded-xl bg-black/50 border border-[#4a2211]">
-              <button
-                type="button"
-                onClick={() => openEmblemPicker('new')}
-                title="Elegir el emblema de la Orden"
-                className="relative w-11 h-11 rounded-xl bg-black/70 border border-amber-500/70 p-1.5 shrink-0 cursor-pointer hover:border-amber-300 transition-colors active:scale-95"
-              >
-                <OrderEmblem emblem={encodeEmblem(newClanEmblem)} className="w-full h-full" />
-                <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-amber-500 border border-amber-200 flex items-center justify-center shadow">
-                  <Palette className="w-2.5 h-2.5 text-stone-950" />
-                </span>
-              </button>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="px-1 rounded bg-amber-600 text-stone-950 font-black text-[9px] font-mono">
-                    {newClanTag.trim().toUpperCase() || 'TAG'}
-                  </span>
-                  <span className="font-serif font-black text-xs text-[#fae59a] truncate">
-                    {newClanName.trim() || 'Nombre de tu Orden'}
-                  </span>
+            {/* Sello de lacre rojo X */}
+            <button
+              type="button"
+              onClick={() => {
+                sound.playSFX('click');
+                setShowCreateModal(false);
+              }}
+              aria-label="Cerrar ventana"
+              className="absolute top-[11.2%] right-[7.6%] z-30 w-8 h-8 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
+            >
+              <img
+                src="/assets/ui/sello_cerrar.webp"
+                alt="Cerrar"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="w-full h-full object-contain drop-shadow-[0_2px_0_rgba(22,7,2,0.85)]"
+              />
+            </button>
+
+            <div className="absolute inset-x-[9.6%] top-[12.6%] bottom-[12.8%] flex flex-col justify-between">
+              <div className="flex flex-col items-center pb-1.5 border-b border-[#8A5A2B]/40 shrink-0">
+                <h3 className="font-serif font-black text-[15px] text-[#4A2008] uppercase tracking-wider">
+                  Fundar Nueva Orden
+                </h3>
+              </div>
+
+              <form onSubmit={handleCreateClanSubmit} className="flex-1 min-h-0 flex flex-col justify-between pt-2">
+                <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-2.5 pr-0.5">
+                  <div className="flex items-center gap-3 p-2.5 rounded-lg mat-parchment-inset border border-[#8A5A2B]/50">
+                    <button
+                      type="button"
+                      onClick={() => openEmblemPicker('new')}
+                      title="Elegir el emblema de la Orden"
+                      className="relative w-12 h-12 rounded-lg border-2 border-[#E5A93B] mat-wood-dark p-1.5 shrink-0 cursor-pointer hover:border-[#F5C542] transition-colors active:translate-y-0.5 shadow-[0_2px_0_#160702]"
+                    >
+                      <OrderEmblem emblem={encodeEmblem(newClanEmblem)} className="w-full h-full" />
+                      <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-md mat-brass border border-[#2A1407] flex items-center justify-center shadow-[0_1px_0_#2A1407]">
+                        <Palette className="w-2.5 h-2.5 text-[#2b1003]" />
+                      </span>
+                    </button>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="px-1 rounded-[2px] bg-[#8c4b07] text-[#fef3c7] font-black text-[8.5px] font-mono">
+                          {newClanTag.trim().toUpperCase() || 'TAG'}
+                        </span>
+                        <span className="font-serif font-black text-xs text-[#2d1204] truncate">
+                          {newClanName.trim() || 'Nombre de tu Orden'}
+                        </span>
+                      </div>
+                      <p className="text-[9.5px] text-[#5a3114] italic truncate">
+                        "{newClanMotto.trim() || 'Lema de la hermandad'}"
+                      </p>
+                      <p className="text-[8.5px] font-mono font-bold text-[#6e3e1b] mt-0.5">
+                        Gran Maestre: {playProfile.gamerTag}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[10.5px] font-serif font-black text-[#4c240c]">Nombre de la Orden</label>
+                    <input
+                      type="text"
+                      maxLength={24}
+                      value={newClanName}
+                      onChange={(e) => {
+                        setNewClanName(e.target.value);
+                        setCreateError(null);
+                      }}
+                      placeholder="Ej: Orden del Fénix Helado"
+                      required
+                      className="w-full px-2.5 py-1.5 bg-[#FFF7E6] border-2 border-[#8A5A2B]/70 rounded-lg text-xs font-semibold text-[#2d1204] placeholder:text-[#9a744e] outline-none focus:border-[#4A2008]"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[10.5px] font-serif font-black text-[#4c240c]">Etiqueta (3-5 caracteres)</label>
+                    <input
+                      type="text"
+                      maxLength={5}
+                      value={newClanTag}
+                      onChange={(e) => {
+                        setNewClanTag(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''));
+                        setCreateError(null);
+                      }}
+                      placeholder="FENIX"
+                      required
+                      className="w-full px-2.5 py-1.5 bg-[#FFF7E6] border-2 border-[#8A5A2B]/70 rounded-lg text-xs font-mono font-black text-[#2d1204] placeholder:text-[#9a744e] outline-none focus:border-[#4A2008] uppercase"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[10.5px] font-serif font-black text-[#4c240c]">Lema de la Orden</label>
+                    <input
+                      type="text"
+                      maxLength={60}
+                      value={newClanMotto}
+                      onChange={(e) => setNewClanMotto(e.target.value)}
+                      placeholder="Ej: Del fuego y el hielo renace nuestro honor"
+                      className="w-full px-2.5 py-1.5 bg-[#FFF7E6] border-2 border-[#8A5A2B]/70 rounded-lg text-xs font-semibold text-[#2d1204] placeholder:text-[#9a744e] outline-none focus:border-[#4A2008]"
+                    />
+                  </div>
+
+                  {createError && (
+                    <p className="text-[10px] font-bold text-[#991b1b] flex items-start gap-1 leading-tight">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      {createError}
+                    </p>
+                  )}
+
+                  <div className="px-3 py-2 rounded-lg mat-parchment-inset border border-[#8A5A2B]/50 flex items-center justify-between text-xs">
+                    <span className="font-bold text-[#4c240c]">Coste de fundación</span>
+                    <span className="font-mono tabular-nums font-black text-[#2d1204] flex items-center gap-1">
+                      <img
+                        src="/assets/items/moneda_de_moonhaven.webp"
+                        alt="Oro"
+                        referrerPolicy="no-referrer"
+                        className="w-4 h-4 object-contain"
+                      />
+                      {ORDER_COST.toLocaleString()}
+                    </span>
+                  </div>
                 </div>
-                <p className="text-[9px] text-stone-400 italic truncate">
-                  "{newClanMotto.trim() || 'Lema de la hermandad'}"
-                </p>
-                <p className="text-[8px] font-mono text-stone-500 mt-0.5">
-                  Gran Maestre: {playProfile.gamerTag}
-                </p>
-              </div>
+
+                <div className="flex items-center gap-2 pt-2.5 shrink-0">
+                  <button
+                    type="submit"
+                    disabled={gold < ORDER_COST || isCreating}
+                    className="relative flex-1 h-[36px] rounded-lg border-2 border-[#103824] mat-emerald text-white font-serif font-black text-xs shadow-[0_3px_0_#103824] hover:brightness-110 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  >
+                    <EmeraldOrnament />
+                    {isCreating ? (
+                      <Loader2 className="relative z-10 w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Shield className="relative z-10 w-3.5 h-3.5 text-[#fde68a]" />
+                    )}
+                    <span className="relative z-10">{isCreating ? 'Fundando…' : 'Fundar en Icespear'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playSFX('click');
+                      setShowCreateModal(false);
+                    }}
+                    className="h-[36px] px-3.5 rounded-lg border-2 border-[#E5A93B] mat-wood-oak text-[#F4E1C1] font-serif font-black text-xs shadow-[0_2px_0_#160702] hover:brightness-110 active:translate-y-0.5 transition-all cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </form>
             </div>
+          </div>
+        </div>
+      )}
 
-            <form onSubmit={handleCreateClanSubmit} className="space-y-2.5">
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold text-amber-200">Nombre de la Orden</label>
-                <input
-                  type="text"
-                  maxLength={24}
-                  value={newClanName}
-                  onChange={(e) => {
-                    setNewClanName(e.target.value);
-                    setCreateError(null);
-                  }}
-                  placeholder="Ej: Orden del Fénix Helado"
-                  required
-                  className="w-full px-2.5 py-1.5 bg-black/80 border border-amber-600/70 rounded-lg text-xs text-amber-100 placeholder:text-stone-600 outline-none focus:border-amber-400"
-                />
+      {/* MODAL: ICONOS DE LA ORDEN (Pergamino enrollado 7DS) */}
+      {showEmblemPicker && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              sound.playSFX('click');
+              setShowEmblemPicker(false);
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#140A05]/80 p-3 select-none animate-fade-in"
+        >
+          <div className="relative w-full max-w-[374px] h-[min(86vh,575px)] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)] text-[#2d1204]">
+            <img
+              src="/assets/ui/rates_parchment_scroll.webp"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+            />
+
+            {/* Sello de lacre rojo X */}
+            <button
+              type="button"
+              onClick={() => {
+                sound.playSFX('click');
+                setShowEmblemPicker(false);
+              }}
+              aria-label="Cerrar"
+              className="absolute top-[11.2%] right-[7.6%] z-30 w-8 h-8 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
+            >
+              <img
+                src="/assets/ui/sello_cerrar.webp"
+                alt="Cerrar"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="w-full h-full object-contain drop-shadow-[0_2px_0_rgba(22,7,2,0.85)]"
+              />
+            </button>
+
+            <div className="absolute inset-x-[9.6%] top-[12.6%] bottom-[12.8%] flex flex-col justify-between">
+              <div className="pb-1.5 border-b border-[#8A5A2B]/40 text-center shrink-0">
+                <h3 className="font-serif font-black text-[15px] text-[#4A2008] uppercase tracking-wider">
+                  Blasón de la Orden
+                </h3>
               </div>
 
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold text-amber-200">Etiqueta (3-5 caracteres)</label>
-                <input
-                  type="text"
-                  maxLength={5}
-                  value={newClanTag}
-                  onChange={(e) => {
-                    setNewClanTag(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''));
-                    setCreateError(null);
-                  }}
-                  placeholder="FENIX"
-                  required
-                  className="w-full px-2.5 py-1.5 bg-black/80 border border-amber-600/70 rounded-lg text-xs font-mono font-bold text-amber-100 placeholder:text-stone-600 outline-none focus:border-amber-400 uppercase"
-                />
+              <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-2.5 pt-2 pr-0.5">
+                <div className="flex items-center gap-3 p-2.5 rounded-lg mat-parchment-inset border border-[#8A5A2B]/50">
+                  <div className="w-13 h-13 rounded-lg border-2 border-[#E5A93B] mat-wood-dark p-1.5 shrink-0 flex items-center justify-center shadow-[0_2px_0_#160702]">
+                    <OrderEmblem emblem={encodeEmblem(draftEmblem)} className="w-full h-full" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="px-1 rounded-[2px] bg-[#8c4b07] text-[#fef3c7] font-black text-[8.5px] font-mono">
+                        {emblemTarget === 'new' ? newClanTag.trim().toUpperCase() || 'TAG' : clan?.tag || 'ORDEN'}
+                      </span>
+                      <span className="font-serif font-black text-xs text-[#2d1204] truncate">
+                        {emblemTarget === 'new' ? newClanName.trim() || 'Nombre de tu Orden' : clan?.name || 'Tu Orden'}
+                      </span>
+                    </div>
+                    <p className="text-[9.5px] text-[#5a3114] italic truncate">
+                      {emblemTarget === 'new'
+                        ? 'Así lucirá el estandarte de tu nueva Orden'
+                        : 'Personaliza el estandarte de tu Orden'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 mat-parchment-inset rounded-lg border border-[#8A5A2B]/50 p-2">
+                  <p className="text-[10.5px] font-serif font-black text-[#4A2008]">Forma</p>
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {SHAPES.map((shape) => {
+                      const active = draftEmblem.shape === shape.id;
+                      return (
+                        <button
+                          key={shape.id}
+                          type="button"
+                          title={shape.label}
+                          onClick={() => {
+                            sound.playSFX('click');
+                            setDraftEmblem((prev) => ({ ...prev, shape: shape.id }));
+                          }}
+                          className={`h-[48px] rounded-lg flex flex-col items-center justify-center gap-0.5 border-2 cursor-pointer transition-all active:translate-y-0.5 ${
+                            active
+                              ? 'mat-brass border-[#2A1407] text-[#2B1204] shadow-[0_2px_0_#160702]'
+                              : 'mat-wood-dark border-[#2A1407] text-[#F4E1C1] hover:brightness-110'
+                          }`}
+                        >
+                          <OrderEmblem
+                            emblem={encodeEmblem({ ...draftEmblem, shape: shape.id, palette: 'obsidian' })}
+                            className="w-6 h-6"
+                          />
+                          <span className="text-[7.5px] font-mono font-bold leading-none">{shape.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 mat-parchment-inset rounded-lg border border-[#8A5A2B]/50 p-2">
+                  <p className="text-[10.5px] font-serif font-black text-[#4A2008]">Color</p>
+                  <div className="grid grid-cols-8 gap-1.5">
+                    {PALETTES.map((palette) => {
+                      const active = draftEmblem.palette === palette.id;
+                      return (
+                        <button
+                          key={palette.id}
+                          type="button"
+                          title={palette.label}
+                          onClick={() => {
+                            sound.playSFX('click');
+                            setDraftEmblem((prev) => ({ ...prev, palette: palette.id }));
+                          }}
+                          className={`h-7 rounded-md border-2 cursor-pointer transition-all active:translate-y-0.5 ${
+                            active
+                              ? 'border-[#2A1407] ring-2 ring-[#F5C542] shadow-[0_2px_0_#160702]'
+                              : 'border-[#52220b]/80 hover:border-[#2A1407]'
+                          }`}
+                          style={{ backgroundColor: palette.from }}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 mat-parchment-inset rounded-lg border border-[#8A5A2B]/50 p-2">
+                  <p className="text-[10.5px] font-serif font-black text-[#4A2008]">Símbolo</p>
+                  <div className="grid grid-cols-5 gap-1.5 max-h-[24vh] overflow-y-auto no-scrollbar pr-0.5">
+                    {SYMBOLS.map((symbol) => {
+                      const Icon = symbol.icon;
+                      const active = draftEmblem.symbol === symbol.id;
+                      return (
+                        <button
+                          key={symbol.id}
+                          type="button"
+                          title={symbol.label}
+                          onClick={() => {
+                            sound.playSFX('click');
+                            setDraftEmblem((prev) => ({ ...prev, symbol: symbol.id }));
+                          }}
+                          className={`h-9 rounded-lg flex items-center justify-center border-2 cursor-pointer transition-all active:translate-y-0.5 ${
+                            active
+                              ? 'mat-brass border-[#2A1407] text-[#2B1204] shadow-[0_2px_0_#160702]'
+                              : 'mat-wood-dark border-[#2A1407] text-[#F4E1C1] hover:brightness-110'
+                          }`}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
 
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold text-amber-200">Lema de la Orden</label>
-                <input
-                  type="text"
-                  maxLength={60}
-                  value={newClanMotto}
-                  onChange={(e) => setNewClanMotto(e.target.value)}
-                  placeholder="Ej: Del fuego y el hielo renace nuestro honor"
-                  className="w-full px-2.5 py-1.5 bg-black/80 border border-amber-600/70 rounded-lg text-xs text-amber-100 placeholder:text-stone-600 outline-none focus:border-amber-400"
-                />
-              </div>
-
-              {createError && (
-                <p className="text-[10px] text-rose-300 flex items-start gap-1 leading-tight">
-                  <AlertCircle className="w-3 h-3 shrink-0 mt-0.5" />
-                  {createError}
-                </p>
-              )}
-
-              <div className="p-2.5 rounded-xl bg-black/60 border border-amber-900/60 flex items-center justify-between text-xs">
-                <span className="text-stone-400">Coste de fundación</span>
-                <span className="font-mono font-black text-amber-300">{ORDER_COST.toLocaleString()} Oro</span>
-              </div>
-
-              <div className="flex items-center gap-2 pt-1">
+              <div className="flex items-center gap-2 pt-2.5 shrink-0">
                 <button
-                  type="submit"
-                  disabled={gold < ORDER_COST || isCreating}
-                  className="flex-1 py-2 rounded-lg bg-gradient-to-r from-amber-600 to-yellow-500 text-stone-950 font-serif font-black text-xs shadow hover:scale-[1.02] active:scale-95 transition-transform cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+                  type="button"
+                  onClick={handleApplyEmblem}
+                  className="relative flex-1 h-[36px] rounded-lg border-2 border-[#103824] mat-emerald text-white font-serif font-black text-xs shadow-[0_3px_0_#103824] hover:brightness-110 active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
                 >
-                  {isCreating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Shield className="w-3.5 h-3.5" />}
-                  {isCreating ? 'Fundando…' : 'Fundar en Icespear'}
+                  <EmeraldOrnament />
+                  <CheckCircle2 className="relative z-10 w-3.5 h-3.5 text-[#fde68a]" />
+                  <span className="relative z-10">{emblemTarget === 'new' ? 'Usar este emblema' : 'Aplicar emblema'}</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold text-xs cursor-pointer"
+                  onClick={() => {
+                    sound.playSFX('click');
+                    setShowEmblemPicker(false);
+                  }}
+                  className="h-[36px] px-3.5 rounded-lg border-2 border-[#E5A93B] mat-wood-oak text-[#F4E1C1] font-serif font-black text-xs shadow-[0_2px_0_#160702] hover:brightness-110 active:translate-y-0.5 transition-all cursor-pointer"
                 >
                   Cancelar
                 </button>
               </div>
-            </form>
+            </div>
           </div>
         </div>
       )}
 
-      {/* MODAL: ICONOS DE LA ORDEN */}
-      {showEmblemPicker && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xs p-3">
-          <div className="max-w-[340px] w-full max-h-[86vh] overflow-y-auto p-3.5 rounded-2xl space-y-3 border-2 border-amber-700/70 bg-[#1c0805] shadow-2xl">
-            <div className="flex items-center justify-between pb-2 border-b border-amber-900/60">
-              <div className="flex items-center gap-2 text-amber-200 font-serif font-black text-sm">
-                <Palette className="w-4 h-4 text-amber-400" />
-                <span>Iconos de la Orden</span>
-              </div>
-              <button
-                onClick={() => setShowEmblemPicker(false)}
-                aria-label="Cerrar"
-                className="text-stone-400 hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+      {/* MODAL: CONFIRMAR ABANDONO (Pergamino enrollado 7DS) */}
+      {showLeaveConfirm && clan && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              sound.playSFX('click');
+              setShowLeaveConfirm(false);
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#140A05]/80 p-3 select-none animate-fade-in"
+        >
+          <div className="relative w-full max-w-[356px] h-[min(62vh,340px)] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)] text-[#2d1204]">
+            <img
+              src="/assets/ui/rates_parchment_scroll.webp"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+            />
 
-            <div className="flex items-center gap-3 p-2.5 rounded-xl bg-black/50 border border-[#4a2211]">
-              <OrderEmblem emblem={encodeEmblem(draftEmblem)} className="w-14 h-14 shrink-0" />
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="px-1 rounded bg-amber-600 text-stone-950 font-black text-[9px] font-mono">
-                    {emblemTarget === 'new' ? newClanTag.trim().toUpperCase() || 'TAG' : clan?.tag || 'ORDEN'}
-                  </span>
-                  <span className="font-serif font-black text-xs text-[#fae59a] truncate">
-                    {emblemTarget === 'new' ? newClanName.trim() || 'Nombre de tu Orden' : clan?.name || 'Tu Orden'}
-                  </span>
-                </div>
-                <p className="text-[9px] text-stone-400 italic truncate">
-                  {emblemTarget === 'new'
-                    ? 'Así lucirá el estandarte de tu nueva Orden'
-                    : 'Personaliza el estandarte de tu Orden'}
+            <button
+              type="button"
+              onClick={() => {
+                sound.playSFX('click');
+                setShowLeaveConfirm(false);
+              }}
+              aria-label="Cerrar"
+              className="absolute top-[11.2%] right-[7.6%] z-30 w-8 h-8 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
+            >
+              <img
+                src="/assets/ui/sello_cerrar.webp"
+                alt="Cerrar"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="w-full h-full object-contain drop-shadow-[0_2px_0_rgba(22,7,2,0.85)]"
+              />
+            </button>
+
+            <div className="absolute inset-x-[9.6%] top-[13%] bottom-[13%] flex flex-col justify-between">
+              <div className="flex items-center justify-center gap-2 text-[#7f1d1d] font-serif font-black text-sm pb-1.5 border-b border-[#8A5A2B]/40 shrink-0">
+                <LogOut className="w-4 h-4" />
+                <span>Abandonar la Orden</span>
+              </div>
+
+              <div className="mat-parchment-inset rounded-lg border border-[#8A5A2B]/50 p-3 my-auto">
+                <p className="text-[11px] font-medium text-[#3d1a07] leading-relaxed text-center">
+                  Vas a salir de <strong className="font-black text-[#2d1204]">{clan.name}</strong> [{clan.tag}]. Tu plaza de{' '}
+                  <strong className="font-black text-[#2d1204]">
+                    {clan.members.find((m) => m.isPlayer)?.gamerTag || 'jugador'}
+                  </strong>{' '}
+                  se eliminará de la base de órdenes en GitHub.
                 </p>
               </div>
-            </div>
 
-            <div className="space-y-1.5">
-              <p className="text-[10px] font-bold text-amber-200">Forma</p>
-              <div className="grid grid-cols-5 gap-1.5">
-                {SHAPES.map((shape) => {
-                  const active = draftEmblem.shape === shape.id;
-                  return (
-                    <button
-                      key={shape.id}
-                      type="button"
-                      title={shape.label}
-                      onClick={() => {
-                        sound.playSFX('click');
-                        setDraftEmblem((prev) => ({ ...prev, shape: shape.id }));
-                      }}
-                      className={`h-[52px] rounded-lg flex flex-col items-center justify-center gap-0.5 border cursor-pointer transition-all active:scale-95 ${
-                        active
-                          ? 'bg-amber-600/25 border-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.3)]'
-                          : 'bg-black/50 border-[#4a2211] hover:border-amber-600'
-                      }`}
-                    >
-                      <OrderEmblem
-                        emblem={encodeEmblem({ ...draftEmblem, shape: shape.id, palette: 'obsidian' })}
-                        className="w-6 h-6"
-                      />
-                      <span className="text-[7.5px] font-mono text-stone-300 leading-none">{shape.label}</span>
-                    </button>
-                  );
-                })}
+              <div className="flex items-center gap-2 pt-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleLeaveOrder}
+                  disabled={isLeaving}
+                  className="relative flex-1 h-[36px] rounded-lg border-2 border-[#2A0B07] mat-crimson text-white font-serif font-black text-xs shadow-[0_3px_0_#2A0B07] hover:brightness-110 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5 whitespace-nowrap"
+                >
+                  {isLeaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <LogOut className="w-3.5 h-3.5" />}
+                  <span>{isLeaving ? 'Saliendo…' : 'Confirmar salida'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playSFX('click');
+                    setShowLeaveConfirm(false);
+                  }}
+                  className="h-[36px] px-3.5 rounded-lg border-2 border-[#E5A93B] mat-wood-oak text-[#F4E1C1] font-serif font-black text-xs shadow-[0_2px_0_#160702] hover:brightness-110 active:translate-y-0.5 transition-all cursor-pointer"
+                >
+                  Cancelar
+                </button>
               </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <p className="text-[10px] font-bold text-amber-200">Color</p>
-              <div className="grid grid-cols-8 gap-1.5">
-                {PALETTES.map((palette) => {
-                  const active = draftEmblem.palette === palette.id;
-                  return (
-                    <button
-                      key={palette.id}
-                      type="button"
-                      title={palette.label}
-                      onClick={() => {
-                        sound.playSFX('click');
-                        setDraftEmblem((prev) => ({ ...prev, palette: palette.id }));
-                      }}
-                      className={`h-7 rounded-full border cursor-pointer transition-all active:scale-90 ${
-                        active ? 'border-amber-200 ring-2 ring-amber-400/70' : 'border-black/60 hover:border-amber-400'
-                      }`}
-                      style={{ background: `linear-gradient(135deg, ${palette.from}, ${palette.to})` }}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <p className="text-[10px] font-bold text-amber-200">Símbolo</p>
-              <div className="grid grid-cols-5 gap-1.5 max-h-[38vh] overflow-y-auto pr-0.5">
-                {SYMBOLS.map((symbol) => {
-                  const Icon = symbol.icon;
-                  const active = draftEmblem.symbol === symbol.id;
-                  return (
-                    <button
-                      key={symbol.id}
-                      type="button"
-                      title={symbol.label}
-                      onClick={() => {
-                        sound.playSFX('click');
-                        setDraftEmblem((prev) => ({ ...prev, symbol: symbol.id }));
-                      }}
-                      className={`h-9 rounded-lg flex items-center justify-center border cursor-pointer transition-all active:scale-95 ${
-                        active
-                          ? 'bg-amber-600/30 border-amber-400 text-amber-100'
-                          : 'bg-black/50 border-[#4a2211] text-stone-400 hover:border-amber-600 hover:text-amber-200'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 pt-1">
-              <button
-                onClick={handleApplyEmblem}
-                className="flex-1 py-2 rounded-lg bg-gradient-to-r from-amber-600 to-yellow-500 text-stone-950 font-serif font-black text-xs shadow hover:scale-[1.02] active:scale-95 transition-transform cursor-pointer flex items-center justify-center gap-1.5"
-              >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                {emblemTarget === 'new' ? 'Usar este emblema' : 'Aplicar emblema'}
-              </button>
-              <button
-                onClick={() => setShowEmblemPicker(false)}
-                className="px-4 py-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold text-xs cursor-pointer"
-              >
-                Cancelar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL: CONFIRMAR ABANDONO */}
-      {showLeaveConfirm && clan && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xs p-4">
-          <div className="max-w-xs w-full p-4 rounded-2xl space-y-3 border-2 border-rose-700/70 bg-[#1c0805] shadow-2xl">
-            <div className="flex items-center gap-2 text-rose-200 font-serif font-black text-sm">
-              <LogOut className="w-4 h-4 text-rose-400" />
-              Abandonar la Orden
-            </div>
-            <p className="text-[11px] text-stone-300 leading-relaxed">
-              Vas a salir de <strong className="text-amber-200">{clan.name}</strong> [{clan.tag}]. Tu plaza de{' '}
-              <strong className="text-amber-200">{clan.members.find((m) => m.isPlayer)?.gamerTag || 'jugador'}</strong>{' '}
-              se eliminará de la base de órdenes en GitHub.
-            </p>
-            <div className="flex items-center gap-2 pt-1">
-              <button
-                onClick={handleLeaveOrder}
-                disabled={isLeaving}
-                className="flex-1 py-2 rounded-lg bg-gradient-to-b from-rose-700 to-rose-900 border border-rose-500/60 text-rose-50 font-serif font-black text-xs hover:scale-[1.02] active:scale-95 transition-transform cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5"
-              >
-                {isLeaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <LogOut className="w-3.5 h-3.5" />}
-                {isLeaving ? 'Saliendo…' : 'Confirmar salida'}
-              </button>
-              <button
-                onClick={() => setShowLeaveConfirm(false)}
-                className="px-4 py-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold text-xs cursor-pointer"
-              >
-                Cancelar
-              </button>
             </div>
           </div>
         </div>
@@ -1306,7 +1720,7 @@ export const OrderClanView: React.FC = () => {
               <button
                 type="button"
                 onClick={finishHqTutorial}
-                className="absolute right-[3%] top-[4%] z-20 px-2 py-1 rounded-md border border-[#8a4a1c] bg-[#2a1005]/80 text-[9px] font-black uppercase tracking-wider text-amber-200/90 hover:text-amber-100 cursor-pointer"
+                className="absolute right-[3%] top-[4%] z-20 px-2.5 py-1 rounded-lg border-2 border-[#E5A93B] mat-wood-dark shadow-[0_2px_0_#160702] text-[9px] font-black uppercase tracking-wider text-[#F4E1C1] hover:brightness-110 active:translate-y-0.5 transition-all cursor-pointer"
               >
                 Saltar
               </button>
@@ -1319,7 +1733,7 @@ export const OrderClanView: React.FC = () => {
                 <p className="font-sans text-[#fef3c7] font-semibold text-[13px] sm:text-[14px] leading-[1.44] drop-shadow-[0_1px_2px_rgba(0,0,0,0.98)] tracking-wide break-words">
                   {hqTypedText}
                   {hqTypedText.length < hqTutorialFullText.length && (
-                    <span className="inline-block w-1.5 h-3.5 bg-amber-400 ml-1 animate-pulse align-middle" />
+                    <span className="inline-block w-1.5 h-3.5 bg-amber-400 ml-1 align-middle" />
                   )}
                 </p>
               </div>
@@ -1330,11 +1744,11 @@ export const OrderClanView: React.FC = () => {
                   {ORDER_HQ_TUTORIAL_STEPS.map((step, idx) => (
                     <span
                       key={step.tab}
-                      className={`h-1.5 w-4 rounded-full ${idx <= hqTutorialStep ? 'bg-amber-400' : 'bg-amber-900/70'}`}
+                      className={`h-1.5 w-4 rounded-sm ${idx <= hqTutorialStep ? 'bg-[#E5A93B]' : 'bg-[#4A2511]'}`}
                     />
                   ))}
                   <span
-                    className={`h-1.5 w-4 rounded-full ${hqTutorialIsFinal ? 'bg-amber-400' : 'bg-amber-900/70'}`}
+                    className={`h-1.5 w-4 rounded-sm ${hqTutorialIsFinal ? 'bg-[#E5A93B]' : 'bg-[#4A2511]'}`}
                   />
                 </div>
                 <span className="flex-1 text-center text-[9px] font-mono uppercase tracking-wider text-amber-200/75 leading-tight">
@@ -1344,7 +1758,7 @@ export const OrderClanView: React.FC = () => {
                   <button
                     type="button"
                     onClick={finishHqTutorial}
-                    className="px-3 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-400 text-stone-950 font-serif font-black text-[10.5px] shadow hover:scale-[1.02] active:scale-95 transition-transform cursor-pointer shrink-0"
+                    className="px-3 py-1 rounded-lg mat-brass border-2 border-[#2A1407] text-[#2B1204] font-serif font-black text-[10.5px] shadow-[0_2px_0_#2A1407] hover:brightness-105 active:translate-y-0.5 transition-all cursor-pointer shrink-0"
                   >
                     Terminar
                   </button>

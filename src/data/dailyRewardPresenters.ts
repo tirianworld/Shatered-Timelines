@@ -33,7 +33,7 @@ export const DAILY_PRESENTERS: DailyPresenter[] = [
     sprite: '/assets/combat/edacorn_idle.webp',
     portrait: '/assets/portraits/edacorn_icono.webp',
     accent: '#7dd3fc',
-    attribute: 'Hielo',
+    attribute: 'Sagrado',
     lines: {
       greeting: [
         'Centinela. El parte del día está sobre la mesa: suministros de la guarnición, ganados con disciplina.',
@@ -51,7 +51,7 @@ export const DAILY_PRESENTERS: DailyPresenter[] = [
     name: 'Magordito',
     title: 'Nigromante Oscuro',
     sprite: '/assets/combat/magordito_idle.webp',
-    portrait: '/assets/portraits/Magordito.webp',
+    portrait: '/assets/portraits/magordito.webp',
     accent: '#a78bfa',
     attribute: 'Profano',
     lines: {
@@ -73,7 +73,7 @@ export const DAILY_PRESENTERS: DailyPresenter[] = [
     sprite: '/assets/combat/pepe_loux_idle.webp',
     portrait: '/assets/portraits/pepe_loux.webp',
     accent: '#fbbf24',
-    attribute: 'Divino',
+    attribute: 'Sagrado',
     lines: {
       greeting: [
         '¡Por el honor de la Casa Loux! Acepta este presente, digno de un aliado de nuestra estirpe.',

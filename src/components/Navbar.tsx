@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
-import { Volume2, VolumeX, Sparkles, Shield, Coins, Gem, Compass, Swords, Hammer, Beer, ShoppingBag, Home } from 'lucide-react';
+import { Volume2, VolumeX, Sparkles, Shield, Gem, Compass, Swords, Hammer, Beer, ShoppingBag, Home } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
   const {
@@ -36,13 +36,13 @@ export const Navbar: React.FC = () => {
   ];
 
   return (
-    <header className="sticky top-0 z-40 bg-stone-950/95 border-b border-amber-900/40 backdrop-blur-md shadow-2xl">
+    <header className="sticky top-0 z-40 bg-[#1B0A04] border-b-2 border-[#2A1407] shadow-[0_3px_0_#160702]">
       {/* Top Bar: Title & Resources */}
       <div className="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
         {/* Game Logo & Branding */}
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-600 via-red-900 to-black border-2 border-amber-500/60 flex items-center justify-center shadow-lg shadow-amber-950/50">
-            <span className="font-serif font-black text-amber-300 text-xl tracking-tighter">CDD</span>
+          <div className="w-10 h-10 rounded-lg mat-crimson border-2 border-[#E5A93B] flex items-center justify-center shadow-[0_2px_0_#160702]">
+            <span className="font-serif font-black text-[#FDE68A] text-xl tracking-tighter">CDD</span>
           </div>
           <div>
             <h1 className="font-serif font-black text-lg text-amber-200 tracking-wider flex items-center gap-2">
@@ -66,14 +66,14 @@ export const Navbar: React.FC = () => {
               className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-amber-500/20 border border-amber-500/50 hover:bg-amber-500/30 text-amber-300 text-xs font-medium animate-pulse cursor-pointer transition-all"
               title="Reclamar tributo acumulado de la ciudad"
             >
-              <Coins className="w-3.5 h-3.5 text-amber-400" />
+              <img src="/assets/items/moneda_de_moonhaven.webp" alt="Oro" referrerPolicy="no-referrer" className="w-3.5 h-3.5 object-contain shrink-0" />
               <span>+{idleEarningsAvailable} Oro</span>
             </button>
           )}
 
           {/* Gold */}
           <div className="flex items-center gap-1.5 bg-stone-900/90 px-3 py-1 rounded-md border border-stone-800 shadow-inner">
-            <Coins className="w-4 h-4 text-amber-400" />
+            <img src="/assets/items/moneda_de_moonhaven.webp" alt="Oro" referrerPolicy="no-referrer" className="w-4 h-4 object-contain shrink-0" />
             <span className="text-xs font-mono font-bold text-amber-100">{gold.toLocaleString()}</span>
           </div>
 
@@ -111,16 +111,16 @@ export const Navbar: React.FC = () => {
                   sound.playSFX('click');
                   setCurrentTab(item.id);
                 }}
-                className={`relative flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                className={`relative flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-transform cursor-pointer border-2 ${
                   isActive
-                    ? 'bg-gradient-to-r from-amber-900/70 to-red-950/70 text-amber-200 border border-amber-600/60 shadow-lg shadow-amber-950/40'
-                    : 'text-stone-400 hover:text-stone-200 hover:bg-stone-900/60 border border-transparent'
+                    ? 'mat-wood-oak text-[#FDE68A] border-[#E5A93B] shadow-[0_2px_0_#160702]'
+                    : 'text-stone-400 hover:text-stone-200 hover:bg-[#2A1407]/50 border-transparent'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-amber-400' : 'text-stone-500'}`} />
+                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#FDE68A]' : 'text-stone-500'}`} />
                 <span>{item.label}</span>
                 {item.badge && (
-                  <span className="ml-1 px-1.5 py-0.2 rounded-full text-[9px] bg-red-600 text-white font-bold animate-pulse">
+                  <span className="ml-1 px-1.5 py-0.5 rounded-md text-[9px] mat-crimson border border-[#2A0B07] text-white font-bold">
                     {item.badge}
                   </span>
                 )}

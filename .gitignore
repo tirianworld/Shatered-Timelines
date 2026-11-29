@@ -2,29 +2,17 @@ node_modules/
 build/
 dist/
 coverage/
-# Datos de órdenes generados en local: la base real vive en el repo de datos de GitHub
-/export_data/orders.json
 .DS_Store
 *.log
 .env*
 !.env.example
+*.apk
+*.zip
 .aistudio/
-
-/cdd-gacha-v2.3.1.4.zip
-
-/cdd-gacha-v2.3.1.4.zip
-
-.logs/
-
-artifacts/
-
-# Salidas de build de Android y temporales
-/android/app/build/
-/android/build/
-/android/.gradle/
-/android/local.properties
-.tmp_*
-
-# Toolchains locales de build
-.tools/
-scripts/webp-map.json
+-define
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/public/
+android/capacitor-cordova-android-plugins/

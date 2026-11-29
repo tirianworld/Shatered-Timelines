@@ -1,356 +1,1171 @@
-import React, { useState } from 'react';
-import { useGame, ShelfItem } from '../context/GameContext';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  AlertCircle,
+  ArrowUpDown,
+  BookOpen,
+  CheckCircle2,
+  Compass,
+  Gem,
+  Hammer,
+  Minus,
+  Package,
+  Plus,
+  RotateCcw,
+  Search,
+  Shield,
+  ShoppingBag,
+  Sparkles,
+  Utensils,
+  X,
+} from 'lucide-react';
+import {
+  useGame,
+  ShelfItem,
+  isWeaponShelfItem,
+  isUpgradableShelfEquipment,
+  getDefaultEquipmentStats,
+} from '../context/GameContext';
 import { sound } from '../services/soundService';
-import { Sparkles, Coins, X, Check, RotateCcw, ShoppingBag } from 'lucide-react';
+import { NormalizedItemIcon } from './NormalizedItemIcon';
+import { ForgeMaskedSlider } from './ForgeMaskedSlider';
 
 export type { ShelfItem };
 
-type CategoryId = 'materials' | 'food' | 'tools' | 'cards' | 'equipment';
+type CategoryId = 'all' | 'materials' | 'food' | 'tools' | 'cards' | 'equipment';
+type SortMode = 'default' | 'rarity' | 'count' | 'value';
 
 interface CategoryConfig {
   id: CategoryId;
+  shortLabel: string;
   name: string;
   iconSrc: string;
 }
 
-const CATEGORIES: CategoryConfig[] = [
+const CATEGORIES: readonly CategoryConfig[] = [
+  {
+    id: 'all',
+    shortLabel: 'Todos',
+    name: 'Toda la Estantería',
+    iconSrc: '/assets/items/moneda_de_moonhaven.webp',
+  },
   {
     id: 'materials',
-    name: 'Materiales & Piedras',
+    shortLabel: 'Mat.',
+    name: 'Materiales',
     iconSrc: '/assets/items/escamas_de_cryovain.webp',
   },
   {
     id: 'food',
-    name: 'Comida & Consumibles',
+    shortLabel: 'Cons.',
+    name: 'Consumibles',
     iconSrc: '/assets/items/hamburguesa.webp',
   },
   {
     id: 'tools',
-    name: 'Herramientas & Forja',
-    iconSrc: '/assets/items/kit de herreria app.webp',
+    shortLabel: 'Forja',
+    name: 'Herramientas',
+    iconSrc: '/assets/items/kit_de_herreria_app.webp',
   },
   {
     id: 'cards',
-    name: 'Cartas & Grimorios',
+    shortLabel: 'Cartas',
+    name: 'Cartas',
     iconSrc: '/assets/items/Cartas Tribunal app.webp',
   },
   {
     id: 'equipment',
-    name: 'Equipo & Anillos',
-    iconSrc: '/assets/items/anillo del incrustado.webp',
+    shortLabel: 'Equipo',
+    name: 'Equipamiento',
+    iconSrc: '/src/assets/images/forge_icon_anillos.png',
   },
 ];
 
+const CategoryTabIcon: React.FC<{
+  categoryId: CategoryId;
+  src: string;
+  isActive: boolean;
+}> = ({ categoryId, src, isActive }) => {
+  const [errored, setErrored] = useState(false);
+
+  if (errored) {
+    const cls = `w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#240F04]' : 'text-[#FDE68A]'}`;
+    switch (categoryId) {
+      case 'materials':
+        return <Gem className={cls} />;
+      case 'food':
+        return <Utensils className={cls} />;
+      case 'tools':
+        return <Hammer className={cls} />;
+      case 'cards':
+        return <BookOpen className={cls} />;
+      case 'equipment':
+        return <Shield className={cls} />;
+      default:
+        return <Package className={cls} />;
+    }
+  }
+
+  return (
+    <img
+      src={src}
+      alt=""
+      aria-hidden="true"
+      referrerPolicy="no-referrer"
+      draggable={false}
+      onError={() => setErrored(true)}
+      className="w-3.5 h-3.5 object-contain shrink-0"
+    />
+  );
+};
+
+const CATEGORY_LABELS: Record<ShelfItem['category'], string> = {
+  materials: 'Material',
+  food: 'Consumible',
+  tools: 'Herramienta',
+  cards: 'Grimorio / Carta',
+  equipment: 'Equipamiento',
+};
+
+const RARITY_RANK: Record<string, number> = {
+  UR: 4,
+  SSR: 3,
+  SR: 2,
+  R: 1,
+};
+
+const SORT_ORDER: SortMode[] = ['default', 'rarity', 'count', 'value'];
+
+const SORT_LABELS: Record<SortMode, string> = {
+  default: 'Orden',
+  rarity: 'Rareza',
+  count: 'Cant.',
+  value: 'Valor',
+};
+
+const ITEMS_PER_SHELF = 5;
+const MIN_SHELVES = 4;
+
+const getRarityRingBorder = (rarity?: string): string => {
+  switch (rarity) {
+    case 'UR':
+      return 'border-[#FACC15] text-[#FEF08A]';
+    case 'SSR':
+      return 'border-[#F59E0B] text-[#FDE68A]';
+    case 'SR':
+      return 'border-[#C084FC] text-[#F3E8FF]';
+    default:
+      return 'border-[#C88D32] text-[#FEF3C7]';
+  }
+};
+
+const getRarityAccentDot = (rarity?: string): string => {
+  switch (rarity) {
+    case 'UR':
+      return 'bg-[#FACC15]/20 border-[#FACC15]';
+    case 'SSR':
+      return 'bg-[#F59E0B]/15 border-[#F59E0B]';
+    case 'SR':
+      return 'bg-[#A855F7]/15 border-[#C084FC]';
+    default:
+      return 'bg-transparent border-transparent';
+  }
+};
+
+const FlatShelfPlank: React.FC = () => (
+  <div
+    aria-hidden="true"
+    className="relative z-20 -mt-[3px] w-full h-[14px] rounded-[3px] mat-wood-oak bg-[#6B3719] border-2 border-[#240F04] shadow-[inset_0_2px_0_#9A562B,0_4px_0_#160702] flex items-center justify-between px-0.5 pointer-events-none select-none overflow-hidden"
+  >
+    <span className="relative z-10 w-2.5 h-full mat-brass bg-[#C88D32] border-r-2 border-[#240F04] flex items-center justify-center">
+      <span className="w-1 h-1 rounded-full bg-[#240F04]" />
+    </span>
+    {/* Juntas de tablón cartoony */}
+    <span className="w-[2px] h-full bg-[#240F04]/55" />
+    <span className="w-[2px] h-full bg-[#240F04]/55" />
+    <span className="relative z-10 w-2.5 h-full mat-brass bg-[#C88D32] border-l-2 border-[#240F04] flex items-center justify-center">
+      <span className="w-1 h-1 rounded-full bg-[#240F04]" />
+    </span>
+  </div>
+);
+
 export const InventoryView: React.FC = () => {
-  const { shelfInventory, consumeShelfItem, sellShelfItem, resetInventory, navigateTo } = useGame();
-  const [activeCategory, setActiveCategory] = useState<CategoryId>('materials');
+  const {
+    shelfInventory,
+    consumeShelfItem,
+    sellShelfItem,
+    openEquipmentUpgradeFromInventory,
+    resetInventory,
+    navigateTo,
+    openItemSource,
+  } = useGame();
+
+  const [activeCategory, setActiveCategory] = useState<CategoryId>('all');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortMode, setSortMode] = useState<SortMode>('default');
   const [selectedItem, setSelectedItem] = useState<ShelfItem | null>(null);
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [sellQuantity, setSellQuantity] = useState<number>(1);
+  const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [actionNotice, setActionNotice] = useState<{
+    text: string;
+    isError?: boolean;
+    icon?: string;
+  } | null>(null);
 
-  // Filter items for the active category directly from persistent shelfInventory
-  const categoryItems = shelfInventory.filter((it) => it.category === activeCategory);
+  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  // 4 Shelves exactly positioned
-  const SHELF_ROWS = [0, 1, 2, 3];
-  const SLOTS_PER_ROW = 5;
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    };
+  }, []);
+
+  const activeSelectedItem = useMemo(
+    () =>
+      selectedItem
+        ? shelfInventory.find((it) => it.id === selectedItem.id) ?? selectedItem
+        : null,
+    [selectedItem, shelfInventory]
+  );
+
+  useEffect(() => {
+    setSellQuantity(1);
+  }, [activeSelectedItem?.id]);
+
+  useEffect(() => {
+    if (searchOpen) {
+      window.setTimeout(() => searchInputRef.current?.focus(), 40);
+    }
+  }, [searchOpen]);
+
+  useEffect(() => {
+    if (!selectedItem && !resetModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        sound.playSFX('click');
+        setSelectedItem(null);
+        setResetModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedItem, resetModalOpen]);
+
+  const showNotice = (text: string, isError = false, icon?: string) => {
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    setActionNotice({ text, isError, icon });
+    noticeTimerRef.current = setTimeout(() => setActionNotice(null), 2700);
+  };
+
+  const totalUnits = useMemo(
+    () => shelfInventory.reduce((sum, it) => sum + it.count, 0),
+    [shelfInventory]
+  );
+
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = shelfInventory.filter((it) => {
+      if (activeCategory !== 'all' && it.category !== activeCategory) return false;
+      if (!q) return true;
+      return (
+        it.name.toLowerCase().includes(q) ||
+        (it.description || '').toLowerCase().includes(q)
+      );
+    });
+
+    if (sortMode === 'default') return list;
+
+    return [...list].sort((a, b) => {
+      if (sortMode === 'rarity') {
+        const diff = (RARITY_RANK[b.rarity] || 0) - (RARITY_RANK[a.rarity] || 0);
+        if (diff !== 0) return diff;
+        return b.count - a.count || a.name.localeCompare(b.name);
+      }
+      if (sortMode === 'count') {
+        return b.count - a.count || a.name.localeCompare(b.name);
+      }
+      return (b.priceGold || 0) - (a.priceGold || 0) || a.name.localeCompare(b.name);
+    });
+  }, [shelfInventory, activeCategory, searchQuery, sortMode]);
+
+  const totalVaultGold = useMemo(
+    () => filteredItems.reduce((sum, it) => sum + (it.priceGold || 0) * it.count, 0),
+    [filteredItems]
+  );
+
+  const shelfRows = useMemo(() => {
+    const rowCount = Math.max(MIN_SHELVES, Math.ceil(filteredItems.length / ITEMS_PER_SHELF));
+    const rows: (ShelfItem | null)[][] = [];
+    for (let r = 0; r < rowCount; r++) {
+      const slice: (ShelfItem | null)[] = [];
+      for (let c = 0; c < ITEMS_PER_SHELF; c++) {
+        slice.push(filteredItems[r * ITEMS_PER_SHELF + c] ?? null);
+      }
+      rows.push(slice);
+    }
+    return rows;
+  }, [filteredItems]);
+
+  const activeCategoryMeta =
+    CATEGORIES.find((c) => c.id === activeCategory) ?? CATEGORIES[0];
+
+  const handleCycleSort = () => {
+    sound.playSFX('click');
+    const idx = SORT_ORDER.indexOf(sortMode);
+    setSortMode(SORT_ORDER[(idx + 1) % SORT_ORDER.length]);
+  };
 
   const handleUseItem = (item: ShelfItem) => {
     const success = consumeShelfItem(item.id);
     if (success) {
-      setActionNotice(`¡Has consumido 1x ${item.name}! (+${item.effectValue || 150} EXP al equipo)`);
-      setTimeout(() => setActionNotice(null), 2500);
+      sound.playSFX('powerup');
+      const xpSuffix =
+        item.effectType === 'xp' && item.effectValue
+          ? ` (+${item.effectValue} EXP al equipo)`
+          : '';
+      showNotice(`¡Has consumido 1× ${item.name}!${xpSuffix}`, false, item.icon);
       setSelectedItem(null);
+    } else {
+      sound.playSFX('hurt');
+      showNotice(`No quedan unidades de ${item.name}.`, true);
     }
   };
 
-  const handleSellItem = (item: ShelfItem) => {
-    const success = sellShelfItem(item.id);
+  const handleUpgradeItem = (item: ShelfItem) => {
+    sound.playSFX('click');
+    setSelectedItem(null);
+    openEquipmentUpgradeFromInventory(item);
+  };
+
+  const handleSellItem = (item: ShelfItem, quantity: number) => {
+    const qty = Math.max(1, Math.min(item.count, Math.floor(quantity)));
+    const success = sellShelfItem(item.id, qty);
     if (success) {
-      setActionNotice(`¡Has vendido 1x ${item.name} por +${item.priceGold} Oro!`);
-      setTimeout(() => setActionNotice(null), 2500);
+      const gained = (item.priceGold || 0) * qty;
+      showNotice(
+        `¡Vendido ${qty}× ${item.name} por +${gained.toLocaleString('en-US')} Oro!`,
+        false,
+        item.icon
+      );
       setSelectedItem(null);
+    } else {
+      sound.playSFX('hurt');
+      showNotice(`No se pudo vender ${item.name}.`, true);
     }
   };
 
-  const handleResetInventory = () => {
+  const handleConfirmReset = () => {
+    sound.playSFX('click');
     resetInventory();
     setSelectedItem(null);
-    setActionNotice('¡Inventario reiniciado a 0!');
-    setTimeout(() => setActionNotice(null), 2500);
+    setResetModalOpen(false);
+    showNotice('¡Estantería reiniciada a 0!');
   };
 
+  const portalTarget =
+    typeof document !== 'undefined'
+      ? document.getElementById('game-canvas') || document.body
+      : null;
+  const isBodyPortal = typeof document !== 'undefined' && portalTarget === document.body;
+
   return (
-    <div className="relative w-full h-full flex-1 flex flex-col justify-start overflow-hidden select-none bg-[#1d0b04]">
-      {/* Background: Vertical Wood Planks covering the entire screen */}
+    <div className="relative w-full h-full flex-1 flex flex-col overflow-hidden select-none text-[#FEF3C7]">
+      {/* Fondo intacto de vitrina abierta */}
       <img
-        src="/assets/backgrounds/fondo inventario app.webp"
-        alt="Fondo Inventario"
-        className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none z-0"
+        src="/src/assets/images/inventory_shelf_cabinet_bg_1795629994281.jpg"
+        alt="Estantería de Inventario"
+        referrerPolicy="no-referrer"
+        draggable={false}
+        className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none z-0"
       />
 
-      {/* Action Notification Toast */}
-      {actionNotice && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-[#341206]/95 border-2 border-amber-400 text-amber-200 px-4 py-1.5 rounded-xl text-xs font-bold shadow-2xl animate-fade-in pointer-events-none flex items-center gap-2">
-          <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-          <span>{actionNotice}</span>
-        </div>
-      )}
+      <div className="relative z-10 flex-1 flex flex-col min-h-0 px-[6.4%] pt-2.5 pb-[70px]">
+        {/* 1. CABECERA PLANA CON OMBREADO SIMPLE */}
+        <div className="shrink-0 flex items-center justify-between gap-2 px-1 pb-1.5">
+          <div className="min-w-0">
+            <h1 className="font-serif font-black text-[15px] text-[#FEF3C7] tracking-tight leading-none [text-shadow:0_2px_0_#160702] truncate">
+              {activeCategoryMeta.name}
+            </h1>
+            <p className="mt-1 flex items-center gap-1.5 text-[9.5px] font-bold text-[#F3DFC1] leading-none tabular-nums [text-shadow:0_1.5px_0_#160702] whitespace-nowrap">
+              <span>{filteredItems.length} {activeCategory === 'equipment' ? 'piezas' : 'objetos'}</span>
+              <span aria-hidden="true" className="text-[#C88D32]">·</span>
+              <span>{totalUnits.toLocaleString('es-ES')} uds</span>
+              <span aria-hidden="true" className="text-[#C88D32]">·</span>
+              <span className="inline-flex items-center gap-0.5 text-[#FDE047] font-mono font-black">
+                <img
+                  src="/assets/items/moneda_de_moonhaven.webp"
+                  alt="Oro"
+                  referrerPolicy="no-referrer"
+                  className="w-2.5 h-2.5 object-contain"
+                />
+                {totalVaultGold.toLocaleString('en-US')}
+              </span>
+            </p>
+          </div>
 
-      {/* Top Header Row: 5 Hanging Signs hanging straight down from the ceiling border */}
-      <div className="relative z-20 w-full px-2 sm:px-3 -mt-3.5 sm:-mt-4 flex items-start justify-around">
-        {CATEGORIES.map((cat) => {
-          const isActive = activeCategory === cat.id;
-          return (
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
-              key={cat.id}
+              type="button"
               onClick={() => {
                 sound.playSFX('click');
-                setActiveCategory(cat.id);
+                setSearchOpen((prev) => {
+                  if (prev) setSearchQuery('');
+                  return !prev;
+                });
               }}
-              className={`group relative flex flex-col items-center cursor-pointer transition-all duration-150 ${
-                isActive
-                  ? 'translate-y-2 scale-105 drop-shadow-[0_6px_10px_rgba(251,191,36,0.65)]'
-                  : 'opacity-90 hover:opacity-100 hover:translate-y-0.5 drop-shadow-[0_3px_5px_rgba(0,0,0,0.8)]'
+              title="Buscar objeto"
+              aria-label="Buscar objeto"
+              className={`w-[28px] h-[28px] rounded-[6px] border-2 flex items-center justify-center cursor-pointer active:translate-y-[1px] transition-transform ${
+                searchOpen
+                  ? 'mat-brass bg-[#E5A93B] border-[#2A1407] text-[#240F04] shadow-[inset_0_2px_0_#FDE68A,0_2px_0_#160702]'
+                  : 'mat-wood-oak bg-[#4A2511] border-[#1B0A03] text-[#FDE68A] shadow-[inset_0_1px_0_#6B3A1E,0_2px_0_#140702] hover:bg-[#592D15]'
               }`}
-              title={cat.name}
             >
-              {/* Hanging Wood Sign Sprite - 2x wider and tucked into top border */}
-              <div className="relative w-[68px] h-[86px] sm:w-[74px] sm:h-[94px] flex items-center justify-center">
-                <img
-                  src="/assets/items/cartel shop.webp"
-                  alt={cat.name}
-                  className="w-full h-full object-contain"
-                />
-                {/* Category Emblem inside the lower square carved box */}
-                <div className="absolute bottom-3 sm:bottom-3.5 inset-x-0 flex items-center justify-center pointer-events-none">
-                  <img
-                    src={cat.iconSrc}
-                    alt={cat.name}
-                    className={`w-9 h-9 sm:w-10 sm:h-10 object-contain filter ${
-                      isActive
-                        ? 'drop-shadow-[0_0_8px_rgba(255,255,255,0.9)] brightness-110'
-                        : 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]'
-                    }`}
-                  />
-                </div>
-              </div>
+              <Search className="w-3.5 h-3.5" />
             </button>
-          );
-        })}
-      </div>
 
-      {/* 4 Shelves Section - 25% larger, symmetrical legs visible, corners hidden, plates resting on top */}
-      <div className="relative z-10 w-full flex-1 flex flex-col justify-start pt-10 sm:pt-12 overflow-hidden pointer-events-auto">
-        {SHELF_ROWS.map((rowIndex) => {
-          // 5 items per shelf
-          const shelfStartIndex = rowIndex * SLOTS_PER_ROW;
-          const shelfItems = categoryItems.slice(shelfStartIndex, shelfStartIndex + SLOTS_PER_ROW);
-          const hasItemsOnShelf = shelfItems.length > 0;
-
-          return (
-            <div
-              key={rowIndex}
-              className="relative w-full mb-8 sm:mb-9 flex flex-col items-center overflow-visible"
+            <button
+              type="button"
+              onClick={handleCycleSort}
+              title={`Orden: ${SORT_LABELS[sortMode]}`}
+              aria-label={`Cambiar orden (${SORT_LABELS[sortMode]})`}
+              className={`h-[28px] px-2 rounded-[6px] border-2 flex items-center justify-center gap-1 cursor-pointer active:translate-y-[1px] transition-transform ${
+                sortMode !== 'default'
+                  ? 'mat-brass bg-[#E5A93B] border-[#2A1407] text-[#240F04] shadow-[inset_0_2px_0_#FDE68A,0_2px_0_#160702]'
+                  : 'mat-wood-oak bg-[#4A2511] border-[#1B0A03] text-[#FDE68A] shadow-[inset_0_1px_0_#6B3A1E,0_2px_0_#140702] hover:bg-[#592D15]'
+              }`}
             >
-              {/* If items exist on this shelf, render their plates resting on the top plane, item sprites, and counts */}
-              {hasItemsOnShelf ? (
-                <div className="absolute bottom-[58px] sm:bottom-[64px] inset-x-0 w-full px-2 sm:px-3 flex items-end justify-between z-10 pointer-events-auto">
-                  {Array.from({ length: SLOTS_PER_ROW }).map((_, slotIdx) => {
-                    const item = shelfItems[slotIdx];
+              <ArrowUpDown className="w-3 h-3" />
+              <span className="font-serif font-black text-[8.5px] whitespace-nowrap">
+                {SORT_LABELS[sortMode]}
+              </span>
+            </button>
+
+            {shelfInventory.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playSFX('click');
+                  setResetModalOpen(true);
+                }}
+                title="Reiniciar estantería"
+                aria-label="Reiniciar estantería"
+                className="w-[28px] h-[28px] rounded-[6px] mat-wood-oak bg-[#4A2511] hover:bg-[#592D15] border-2 border-[#1B0A03] text-[#FCA5A5] shadow-[inset_0_1px_0_#6B3A1E,0_2px_0_#140702] flex items-center justify-center cursor-pointer active:translate-y-[1px] transition-transform"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* 2. PESTAÑAS PLANAS CON TEXTURA CARTOONY DE MATERIAL */}
+        <div className="shrink-0 grid grid-cols-6 gap-1 px-0.5 pb-1.5">
+          {CATEGORIES.map((cat) => {
+            const isActive = activeCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                title={cat.name}
+                onClick={() => {
+                  sound.playSFX('click');
+                  setActiveCategory(cat.id);
+                }}
+                className={`h-[34px] px-0.5 rounded-[6px] border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-transform active:translate-y-[1px] ${
+                  isActive
+                    ? 'mat-brass bg-[#E5A93B] border-[#2A1407] text-[#240F04] shadow-[inset_0_2px_0_#FDE68A,0_3px_0_#160702]'
+                    : 'mat-wood-oak bg-[#4A2511] border-[#1B0A03] text-[#FDE68A] shadow-[inset_0_1px_0_#6B3A1E,0_2px_0_#140702] hover:bg-[#592D15]'
+                }`}
+              >
+                <CategoryTabIcon
+                  categoryId={cat.id}
+                  src={cat.iconSrc}
+                  isActive={isActive}
+                />
+                <span className="font-serif font-black text-[7.5px] leading-none whitespace-nowrap truncate max-w-full px-0.5">
+                  {cat.shortLabel}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* BARRA DE BÚSQUEDA DESPLEGABLE DE MADERA OSCURA */}
+        {searchOpen && (
+          <div className="shrink-0 px-0.5 pb-1.5 animate-fade-in">
+            <div className="h-[30px] px-2.5 rounded-[6px] mat-wood-dark bg-[#36190A] border-2 border-[#1B0A03] shadow-[inset_0_2px_0_#240F04] flex items-center">
+              <Search className="w-3.5 h-3.5 text-[#FDE68A] shrink-0 mr-1.5" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Buscar en la estantería..."
+                aria-label="Buscar objeto en el inventario"
+                className="w-full bg-transparent text-[10.5px] font-serif font-bold text-[#FEF3C7] placeholder:text-[#D6B283]/75 focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Limpiar búsqueda"
+                  className="text-[#FDE68A] hover:text-white p-0.5 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* AVISO FLOTANTE DE PERGAMINO CARTOONY */}
+        {actionNotice && (
+          <div
+            role="status"
+            className="shrink-0 mx-0.5 mb-1.5 px-3 py-1.5 rounded-[8px] mat-parchment bg-[#F4E1C1] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] flex items-center justify-between gap-2 animate-fade-in"
+          >
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              {actionNotice.icon && !actionNotice.isError ? (
+                <NormalizedItemIcon
+                  src={actionNotice.icon}
+                  alt=""
+                  boxClassName="w-6 h-6 shrink-0"
+                />
+              ) : (
+                <span
+                  className={`w-5 h-5 rounded-full border-2 border-[#2A1407] flex items-center justify-center shrink-0 ${
+                    actionNotice.isError
+                      ? 'mat-crimson bg-[#B93829] text-white'
+                      : 'mat-emerald bg-[#1D8A5A] text-white'
+                  }`}
+                >
+                  {actionNotice.isError ? (
+                    <AlertCircle className="w-3 h-3" />
+                  ) : (
+                    <CheckCircle2 className="w-3 h-3" />
+                  )}
+                </span>
+              )}
+              <span className="font-serif font-black text-[10px] text-[#240F04] leading-tight line-clamp-2">
+                {actionNotice.text}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                sound.playSFX('click');
+                setActionNotice(null);
+              }}
+              aria-label="Cerrar aviso"
+              className="w-5 h-5 rounded-full mat-crimson bg-[#B93829] border-2 border-[#2A0B07] text-white flex items-center justify-center shrink-0 cursor-pointer hover:bg-[#D14332]"
+            >
+              <X className="w-3 h-3 stroke-[3]" />
+            </button>
+          </div>
+        )}
+
+        {/* 3. ESTANTERÍA DE BALDAS DE ROBLE CON TEXTURA CARTOONY */}
+        <ForgeMaskedSlider
+          hideScrollbar
+          className="flex-1 min-h-0"
+          contentClassName="pt-1 pb-2 space-y-2.5"
+        >
+          {filteredItems.length === 0 ? (
+            <div className="space-y-3">
+              <div className="mx-2 mt-2 py-4 px-4 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFF6E5,0_4px_0_#160702] flex flex-col items-center justify-center text-center gap-1.5">
+                <ShoppingBag className="w-6 h-6 text-[#6E3E1B]" />
+                <p className="font-serif font-black text-[12px] text-[#240F04] leading-tight">
+                  {shelfInventory.length === 0
+                    ? 'Tu estantería está vacía'
+                    : searchQuery.trim()
+                    ? 'Sin coincidencias en la estantería'
+                    : `Sin artículos en ${activeCategoryMeta.name}`}
+                </p>
+                <p className="text-[9.5px] font-bold text-[#5A3114] leading-snug max-w-[230px]">
+                  {shelfInventory.length === 0
+                    ? 'Los objetos que compres en la Tienda, forjes o destiles aparecerán colocados aquí.'
+                    : searchQuery.trim()
+                    ? 'Prueba con otro nombre o cambia de categoría.'
+                    : 'Explora la Tienda, la Forja o la Botica para llenar estas baldas.'}
+                </p>
+                {searchQuery.trim() || activeCategory !== 'all' ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playSFX('click');
+                      setSearchQuery('');
+                      setActiveCategory('all');
+                    }}
+                    className="mt-1 px-4 py-1.5 rounded-[6px] mat-emerald bg-[#1D8A5A] hover:bg-[#239D68] border-2 border-[#103824] shadow-[inset_0_2px_0_#6EE7B7/35,0_3px_0_#103824] font-serif font-black text-[10px] text-white cursor-pointer active:translate-y-[1px]"
+                  >
+                    Ver toda la Estantería
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playSFX('click');
+                      navigateTo('shop');
+                    }}
+                    className="mt-1 px-4 py-1.5 rounded-[6px] mat-emerald bg-[#1D8A5A] hover:bg-[#239D68] border-2 border-[#103824] shadow-[inset_0_2px_0_#6EE7B7/35,0_3px_0_#103824] font-serif font-black text-[10px] text-white cursor-pointer active:translate-y-[1px]"
+                  >
+                    Ir a la Tienda
+                  </button>
+                )}
+              </div>
+
+              {[0, 1, 2].map((emptyIdx) => (
+                <div key={`empty-plank-${emptyIdx}`} className="pt-8">
+                  <FlatShelfPlank />
+                </div>
+              ))}
+            </div>
+          ) : (
+            shelfRows.map((row, rowIndex) => (
+              <section
+                key={`shelf-${rowIndex}`}
+                aria-label={`Balda ${rowIndex + 1}`}
+                className="relative pt-1"
+              >
+                <div className="relative z-10 grid grid-cols-5 gap-1 items-end px-1.5 min-h-[76px]">
+                  {row.map((item, colIndex) => {
                     if (!item) {
-                      return <div key={slotIdx} className="flex-1 max-w-[70px] h-[56px]" />;
+                      return (
+                        <div
+                          key={`empty-${rowIndex}-${colIndex}`}
+                          aria-hidden="true"
+                          className="h-[68px] flex flex-col items-center justify-end pb-1"
+                        >
+                          <div className="w-9 h-1.5 rounded-full bg-[#160702]/35" />
+                        </div>
+                      );
                     }
 
+                    const isWeapon = isWeaponShelfItem(item);
+                    const itemLevel = Math.max(1, item.level ?? 1);
+                    const badgeLabel = isWeapon ? `Nv.${itemLevel}` : `×${item.count}`;
+
                     return (
-                      <div
-                        key={slotIdx}
-                        className="relative flex-1 flex flex-col items-center justify-end max-w-[72px]"
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          sound.playSFX('click');
+                          setSelectedItem(item);
+                        }}
+                        title={
+                          isWeapon
+                            ? `${item.name} · Nv.${itemLevel}`
+                            : `${item.name} · ×${item.count}`
+                        }
+                        aria-label={
+                          isWeapon
+                            ? `${item.name}, nivel ${itemLevel}`
+                            : `${item.name}, cantidad ${item.count}`
+                        }
+                        className="group relative flex flex-col items-center justify-end h-[74px] pb-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FDE68A] rounded"
                       >
-                        {/* Round wooden plate resting directly on the top surface plane of the shelf */}
-                        <div className="relative w-[62px] sm:w-[68px] aspect-[1/0.46] flex items-center justify-center">
-                          <img
-                            src="/assets/items/base item app.webp"
-                            alt=""
-                            className="w-full h-full object-contain pointer-events-none filter drop-shadow-[0_3px_4px_rgba(0,0,0,0.85)]"
+                        {/* Halo plano de rareza */}
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute bottom-2 w-[48px] h-[48px] rounded-full border transition-transform duration-150 group-hover:scale-105 ${getRarityAccentDot(
+                            item.rarity
+                          )}`}
+                        />
+
+                        <div className="relative z-10 flex items-center justify-center transition-transform duration-150 group-hover:-translate-y-1.5 group-hover:scale-105 active:scale-95">
+                          <NormalizedItemIcon
+                            src={item.icon}
+                            alt={item.name}
+                            boxClassName="w-[46px] h-[46px]"
+                            imgClassName="drop-shadow-[0_3px_0_rgba(18,6,2,0.55)]"
                           />
+
+                          <span
+                            className={`absolute -bottom-0.5 -right-1 z-20 px-1 min-w-[18px] h-[14px] rounded-[3px] border-2 font-mono tabular-nums font-black text-[8.5px] leading-none flex items-center justify-center shadow-[0_1.5px_0_#120601] ${
+                              isWeapon && itemLevel > 1
+                                ? 'bg-[#3B1D06] border-[#F59E0B] text-[#FDE047]'
+                                : `bg-[#240F04] ${getRarityRingBorder(item.rarity)}`
+                            }`}
+                          >
+                            {badgeLabel}
+                          </span>
                         </div>
 
-                        {/* Item seated upright on the plate */}
+                        {/* Sombra de contacto plana simple */}
+                        <span
+                          aria-hidden="true"
+                          className="relative z-0 mt-0.5 w-10 h-[5px] rounded-full bg-[#120601]/70 transition-transform duration-150 group-hover:scale-75 group-hover:opacity-60"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <FlatShelfPlank />
+
+                <div className="relative z-10 grid grid-cols-5 gap-1 px-1.5 mt-1">
+                  {row.map((item, colIndex) => (
+                    <div
+                      key={`lbl-${rowIndex}-${colIndex}`}
+                      className="min-w-0 text-center"
+                    >
+                      {item ? (
                         <button
+                          type="button"
                           onClick={() => {
                             sound.playSFX('click');
                             setSelectedItem(item);
                           }}
-                          className="absolute bottom-2.5 sm:bottom-3 inset-x-0 mx-auto w-12 h-12 sm:w-13 sm:h-13 flex items-center justify-center group cursor-pointer transition-transform hover:scale-115 active:scale-95 z-10"
-                          title={`${item.name} (${item.count})`}
+                          className="w-full truncate font-serif font-bold text-[7.5px] leading-tight text-[#F6E3C2] hover:text-[#FDE047] [text-shadow:0_1.5px_0_#160702] cursor-pointer"
                         >
-                          <img
-                            src={item.icon}
-                            alt={item.name}
-                            className="w-full h-full object-contain filter drop-shadow-[0_4px_6px_rgba(0,0,0,0.9)] group-hover:brightness-110"
-                          />
+                          {item.name}
                         </button>
+                      ) : (
+                        <span className="block h-[10px]" aria-hidden="true" />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ))
+          )}
+        </ForgeMaskedSlider>
+      </div>
 
-                        {/* Quantity Number positioned at bottom right of plate */}
-                        <span className="absolute bottom-0 right-0 sm:right-0.5 text-xs sm:text-[13px] font-black font-sans text-white leading-none tracking-tight drop-shadow-[0_2px_2px_rgba(0,0,0,1)] pointer-events-none select-none z-20">
-                          {item.count}
+      {/* 4. MODAL INSPECTOR DE OBJETO PLANO CON OMBREADO SIMPLE */}
+      {activeSelectedItem &&
+        portalTarget &&
+        (() => {
+          const isWeaponSelected = isWeaponShelfItem(activeSelectedItem);
+          const isUpgradable = isUpgradableShelfEquipment(activeSelectedItem);
+          const currentLevel = Math.max(1, activeSelectedItem.level ?? 1);
+          const currentStats =
+            activeSelectedItem.stats &&
+            (activeSelectedItem.stats.attack ||
+              activeSelectedItem.stats.defense ||
+              activeSelectedItem.stats.hp)
+              ? activeSelectedItem.stats
+              : isUpgradable
+                ? getDefaultEquipmentStats({ ...activeSelectedItem, level: currentLevel })
+                : undefined;
+          const showQuantityStepper = !isWeaponSelected && activeSelectedItem.count > 1;
+
+          return createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Detalle de ${activeSelectedItem.name}`}
+              onClick={(e) => {
+                if (e.target === e.currentTarget) {
+                  sound.playSFX('click');
+                  setSelectedItem(null);
+                }
+              }}
+              className={`${
+                isBodyPortal ? 'fixed' : 'absolute'
+              } inset-0 z-[115] flex items-center justify-center bg-black/70 px-3 py-4 select-none animate-fade-in`}
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="relative w-full max-w-[366px] h-[min(86%,565px)] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]"
+              >
+                <img
+                  src="/assets/ui/rates_parchment_scroll.webp"
+                  alt=""
+                  aria-hidden="true"
+                  referrerPolicy="no-referrer"
+                  draggable={false}
+                  className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+                />
+
+                {/* Sello de lacre rojo X */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playSFX('click');
+                    setSelectedItem(null);
+                  }}
+                  aria-label="Cerrar detalle de objeto"
+                  className="absolute top-[11.6%] right-[7.8%] z-30 w-8 h-8 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
+                >
+                  <img
+                    src="/assets/ui/sello_cerrar.webp"
+                    alt="Cerrar"
+                    referrerPolicy="no-referrer"
+                    draggable={false}
+                    className="w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.55)]"
+                  />
+                </button>
+
+                <div className="absolute inset-x-[9.8%] top-[12.8%] bottom-[13.2%] flex flex-col items-center justify-between gap-1.5 py-1 text-center overflow-y-auto no-scrollbar">
+                  <div className="w-full pb-1.5 border-b-2 border-[#8E6232]/50 shrink-0 px-6">
+                    <h3 className="font-serif font-black text-[15px] tracking-tight text-[#240F04] leading-none">
+                      Detalle de Objeto
+                    </h3>
+                  </div>
+
+                  {actionNotice && (
+                    <div
+                      role="status"
+                      className={`w-full px-2.5 py-1 rounded-[6px] border-2 flex items-center justify-center gap-1.5 shrink-0 animate-fade-in ${
+                        actionNotice.isError
+                          ? 'mat-crimson bg-[#B93829] border-[#2A0B07] text-white'
+                          : 'mat-emerald bg-[#1D8A5A] border-[#103824] text-white'
+                      }`}
+                    >
+                      {actionNotice.isError ? (
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      ) : (
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      <span className="font-serif font-black text-[10px] leading-tight truncate">
+                        {actionNotice.text}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="flex flex-col items-center w-full">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openItemSource({
+                          id: activeSelectedItem.id,
+                          name: activeSelectedItem.name,
+                          icon: activeSelectedItem.icon,
+                          description: activeSelectedItem.description,
+                          categoryHint: activeSelectedItem.category,
+                          ownedCountOverride: activeSelectedItem.count,
+                          onNavigate: () => setSelectedItem(null),
+                        })
+                      }
+                      title={`Pulsa para ver dónde conseguir ${activeSelectedItem.name}`}
+                      aria-label={`Dónde conseguir ${activeSelectedItem.name}`}
+                      className="group relative w-[68px] h-[68px] rounded-[10px] border-2 border-[#2A1407] mat-wood-dark bg-[#36190A] shadow-[inset_0_2px_0_#592D15,0_3px_0_#160702] flex items-center justify-center p-2 cursor-pointer hover:bg-[#4A2511] active:translate-y-[1px] transition-colors"
+                    >
+                      <NormalizedItemIcon
+                        src={activeSelectedItem.icon}
+                        alt={activeSelectedItem.name}
+                        boxClassName="w-[46px] h-[46px]"
+                      />
+                      {isUpgradable && (
+                        <span className="absolute -top-1.5 -left-1.5 z-20 px-1.5 h-[16px] rounded-[4px] border-2 border-[#2A1407] mat-brass bg-[#E5A93B] font-mono tabular-nums font-black text-[9px] text-[#240F04] flex items-center justify-center shadow-[0_1.5px_0_#160702]">
+                          Nv.{currentLevel}
+                        </span>
+                      )}
+                      <span
+                        aria-hidden="true"
+                        className="absolute -bottom-1.5 -right-1.5 z-20 w-5 h-5 rounded-full mat-emerald bg-[#1D8A5A] border-2 border-[#103824] text-white flex items-center justify-center shadow-[0_2px_0_#103824]"
+                      >
+                        <Compass className="w-3 h-3" />
+                      </span>
+                    </button>
+
+                    <h4 className="mt-2 font-serif font-black text-[15px] text-[#240F04] leading-tight line-clamp-2">
+                      {activeSelectedItem.name}
+                    </h4>
+                    <p className="mt-1 text-[10.5px] font-bold text-[#6E3E1B] leading-none">
+                      <span>{CATEGORY_LABELS[activeSelectedItem.category]}</span>
+                      <span aria-hidden="true"> · </span>
+                      <span className="font-mono font-black text-[#8C2D19]">
+                        {activeSelectedItem.rarity}
+                      </span>
+                      <span aria-hidden="true"> · </span>
+                      {isWeaponSelected ? (
+                        <>
+                          <span>Nivel: </span>
+                          <span className="font-mono tabular-nums font-black text-[#240F04]">
+                            {currentLevel}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span>En estantería: </span>
+                          <span className="font-mono tabular-nums font-black text-[#240F04]">
+                            {activeSelectedItem.count.toLocaleString('en-US')}
+                          </span>
+                        </>
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="w-full px-3 py-1.5 rounded-[8px] mat-parchment-inset bg-[#E8CE9F] border-2 border-[#C8A679] flex flex-col items-center justify-center text-center">
+                    <p className="text-[10.5px] font-semibold text-[#3F1D08] leading-[1.35] line-clamp-3">
+                      {activeSelectedItem.description ||
+                        'Artículo guardado en la estantería de Icespear.'}
+                    </p>
+                    {activeSelectedItem.effectType === 'xp' && activeSelectedItem.effectValue && (
+                      <p className="mt-1 text-[10px] font-extrabold text-[#103824] leading-none flex items-center gap-1">
+                        <Sparkles className="w-3 h-3" />
+                        <span>
+                          Otorga +{activeSelectedItem.effectValue} EXP al equipo al consumir
+                        </span>
+                      </p>
+                    )}
+                  </div>
+
+                  {isUpgradable && currentStats && (
+                    <div className="w-full px-3 py-1.5 rounded-[8px] mat-wood-dark bg-[#36190A] border-2 border-[#2A1407] shadow-[inset_0_1px_0_#592D15] text-[#FEF3C7] flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+                      <span className="font-mono tabular-nums text-[10px] font-black text-[#FDE047]">
+                        Nv.{currentLevel}
+                      </span>
+                      {typeof currentStats.attack === 'number' && (
+                        <span className="text-[10px] font-mono tabular-nums font-black text-[#FCA5A5]">
+                          ATQ +{currentStats.attack}
+                        </span>
+                      )}
+                      {typeof currentStats.defense === 'number' && (
+                        <span className="text-[10px] font-mono tabular-nums font-black text-[#93C5FD]">
+                          DEF +{currentStats.defense}
+                        </span>
+                      )}
+                      {typeof currentStats.hp === 'number' && (
+                        <span className="text-[10px] font-mono tabular-nums font-black text-[#86EFAC]">
+                          PV +{currentStats.hp}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Selector de cantidad con textura de esmeralda y latón (solo objetos apilables) */}
+                  {showQuantityStepper && (
+                    <div className="flex items-center justify-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.playSFX('click');
+                          setSellQuantity((q) => Math.max(1, q - 1));
+                        }}
+                        disabled={sellQuantity <= 1}
+                        aria-label="Disminuir cantidad"
+                        className={`w-[30px] h-[30px] rounded-[6px] border-2 border-[#103824] mat-emerald bg-[#1D8A5A] text-white shadow-[inset_0_2px_0_#6EE7B7/35,0_2px_0_#103824] flex items-center justify-center transition-colors ${
+                          sellQuantity > 1
+                            ? 'cursor-pointer hover:bg-[#239D68] active:translate-y-[1px]'
+                            : 'opacity-45 cursor-not-allowed'
+                        }`}
+                      >
+                        <Minus className="w-3.5 h-3.5 stroke-[3]" />
+                      </button>
+
+                      <div className="min-w-[70px] h-[30px] px-2.5 rounded-[6px] mat-parchment-inset bg-[#E8CE9F] border-2 border-[#2A1407] flex items-center justify-center">
+                        <span className="font-mono tabular-nums font-black text-[12.5px] text-[#240F04] leading-none">
+                          ×{sellQuantity}
                         </span>
                       </div>
-                    );
-                  })}
-                </div>
-              ) : null}
 
-              {/* Wooden Shelf Plank: adjusted 15% to the left (-40% translate) */}
-              <div className="relative z-0 w-[126%] left-1/2 -translate-x-[40%] max-w-none h-[103px] sm:h-[113px]">
-                <img
-                  src="/assets/items/baldas.webp"
-                  alt="Estantería"
-                  className="w-full h-full object-fill pointer-events-none drop-shadow-[0_10px_20px_rgba(0,0,0,0.95)]"
-                />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.playSFX('click');
+                          setSellQuantity((q) => Math.min(activeSelectedItem.count, q + 1));
+                        }}
+                        disabled={sellQuantity >= activeSelectedItem.count}
+                        aria-label="Aumentar cantidad"
+                        className={`w-[30px] h-[30px] rounded-[6px] border-2 border-[#103824] mat-emerald bg-[#1D8A5A] text-white shadow-[inset_0_2px_0_#6EE7B7/35,0_2px_0_#103824] flex items-center justify-center transition-colors ${
+                          sellQuantity < activeSelectedItem.count
+                            ? 'cursor-pointer hover:bg-[#239D68] active:translate-y-[1px]'
+                            : 'opacity-45 cursor-not-allowed'
+                        }`}
+                      >
+                        <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.playSFX('click');
+                          setSellQuantity(activeSelectedItem.count);
+                        }}
+                        disabled={
+                          activeSelectedItem.count <= 1 ||
+                          sellQuantity >= activeSelectedItem.count
+                        }
+                        className={`ml-1 px-2.5 h-[30px] rounded-[6px] border-2 border-[#2A1407] mat-brass bg-[#E5A93B] shadow-[inset_0_2px_0_#FDE68A,0_2px_0_#160702] font-serif font-black text-[10px] tracking-wide text-[#240F04] transition-colors ${
+                          activeSelectedItem.count > 1 &&
+                          sellQuantity < activeSelectedItem.count
+                            ? 'cursor-pointer hover:bg-[#F2B84B] active:translate-y-[1px]'
+                            : 'opacity-45 cursor-not-allowed'
+                        }`}
+                      >
+                        MÁX
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="w-full space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      {activeSelectedItem.category === 'food' && (
+                        <button
+                          type="button"
+                          onClick={() => handleUseItem(activeSelectedItem)}
+                          className="flex-1 h-[38px] rounded-[8px] border-2 border-[#103824] mat-emerald bg-[#1D8A5A] hover:bg-[#239D68] shadow-[inset_0_2px_0_#6EE7B7/35,0_3px_0_#103824] flex items-center justify-center gap-1.5 cursor-pointer active:translate-y-[1px] transition-colors"
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-[#FEF3C7] shrink-0" />
+                          <span className="font-serif font-black text-[11px] text-white whitespace-nowrap">
+                            Consumir ×1
+                          </span>
+                        </button>
+                      )}
+
+                      {isUpgradable && (
+                        <button
+                          type="button"
+                          onClick={() => handleUpgradeItem(activeSelectedItem)}
+                          title="Abrir el menú de Mejorar equipo"
+                          className="flex-1 h-[38px] rounded-[8px] border-2 border-[#103824] mat-emerald bg-[#1D8A5A] hover:bg-[#239D68] shadow-[inset_0_2px_0_#6EE7B7/35,0_3px_0_#103824] flex items-center justify-center gap-1.5 cursor-pointer active:translate-y-[1px] transition-colors"
+                        >
+                          <Hammer className="w-3.5 h-3.5 text-[#FEF3C7] shrink-0" />
+                          <span className="font-serif font-black text-[11px] text-white whitespace-nowrap">
+                            Mejorar
+                          </span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleSellItem(
+                            activeSelectedItem,
+                            showQuantityStepper ? sellQuantity : 1
+                          )
+                        }
+                        className="flex-1 h-[38px] rounded-[8px] border-2 border-[#2A1407] mat-brass bg-[#E5A93B] hover:bg-[#F2B84B] shadow-[inset_0_2px_0_#FDE68A,0_3px_0_#241005] flex items-center justify-center gap-1.5 cursor-pointer active:translate-y-[1px] transition-colors"
+                      >
+                        <img
+                          src="/assets/items/moneda_de_moonhaven.webp"
+                          alt="Oro"
+                          referrerPolicy="no-referrer"
+                          className="w-4 h-4 object-contain shrink-0"
+                        />
+                        <span className="font-serif font-black text-[11px] text-[#240F04] whitespace-nowrap">
+                          Vender{' '}
+                          <span className="font-mono tabular-nums">
+                            +
+                            {(
+                              (activeSelectedItem.priceGold || 0) *
+                              (showQuantityStepper ? sellQuantity : 1)
+                            ).toLocaleString('en-US')}
+                          </span>
+                        </span>
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openItemSource({
+                          id: activeSelectedItem.id,
+                          name: activeSelectedItem.name,
+                          icon: activeSelectedItem.icon,
+                          description: activeSelectedItem.description,
+                          categoryHint: activeSelectedItem.category,
+                          ownedCountOverride: activeSelectedItem.count,
+                          onNavigate: () => setSelectedItem(null),
+                        })
+                      }
+                      className="w-full h-[24px] flex items-center justify-center gap-1 text-[10px] font-serif font-extrabold text-[#5A3114] hover:text-[#240F04] cursor-pointer transition-colors"
+                    >
+                      <Compass className="w-3 h-3" />
+                      <span>Ver dónde conseguir más unidades</span>
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
+            </div>,
+            portalTarget
           );
-        })}
-      </div>
+        })()}
 
-      {/* Empty State Banner when whole inventory is empty */}
-      {shelfInventory.length === 0 && (
-        <div className="absolute top-[48%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 flex flex-col items-center text-center px-4 py-3 bg-[#240c04]/95 border-2 border-amber-600/80 rounded-2xl shadow-2xl max-w-[280px] pointer-events-auto backdrop-blur-xs">
-          <ShoppingBag className="w-7 h-7 text-amber-400 mb-1 drop-shadow" />
-          <span className="font-serif font-black text-amber-200 text-sm">Estanterías Vacías</span>
-          <p className="text-[11px] text-stone-300 mt-1 leading-snug">
-            Los artículos y lotes que compres en la Tienda se colocarán automáticamente aquí.
-          </p>
-          <button
-            onClick={() => {
-              sound.playSFX('click');
-              navigateTo('shop');
+      {/* 5. MODAL CONFIRMACIÓN DE REINICIO PLANO */}
+      {resetModalOpen &&
+        portalTarget &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Reiniciar estantería"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                sound.playSFX('click');
+                setResetModalOpen(false);
+              }
             }}
-            className="mt-3 px-4 py-1.5 bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-stone-950 font-black text-xs rounded-xl shadow-lg border border-amber-300 cursor-pointer flex items-center gap-1.5 active:scale-95 transition-all"
+            className={`${
+              isBodyPortal ? 'fixed' : 'absolute'
+            } inset-0 z-[115] flex items-center justify-center bg-black/70 px-4 py-4 select-none animate-fade-in`}
           >
-            <ShoppingBag className="w-3.5 h-3.5" />
-            <span>Ir a la Tienda</span>
-          </button>
-        </div>
-      )}
-
-      {/* Empty State Banner when category is empty but items exist in other tabs */}
-      {shelfInventory.length > 0 && categoryItems.length === 0 && (
-        <div className="absolute top-[48%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 flex flex-col items-center text-center px-4 py-2.5 bg-[#240c04]/90 border border-amber-700/70 rounded-xl shadow-xl max-w-[250px] pointer-events-auto">
-          <span className="font-serif font-bold text-amber-200 text-xs">Sin artículos en esta sección</span>
-          <button
-            onClick={() => {
-              sound.playSFX('click');
-              navigateTo('shop');
-            }}
-            className="mt-2 px-3 py-1 bg-amber-700/70 hover:bg-amber-600 text-amber-100 text-[10px] font-bold rounded-lg border border-amber-500/50 cursor-pointer flex items-center gap-1 active:scale-95 transition-all"
-          >
-            <ShoppingBag className="w-3 h-3 text-amber-300" />
-            <span>Comprar en Tienda</span>
-          </button>
-        </div>
-      )}
-
-      {/* Manual Reset button at bottom right corner */}
-      <div className="absolute bottom-2 right-2 z-20 pointer-events-auto">
-        <button
-          onClick={() => {
-            sound.playSFX('click');
-            handleResetInventory();
-          }}
-          title="Reiniciar Inventario"
-          className="px-2.5 py-1 bg-[#240d05]/90 hover:bg-[#3d1608] border border-amber-700/60 rounded-lg text-amber-300 text-[10px] font-bold flex items-center gap-1 shadow-md cursor-pointer active:scale-95 transition-all"
-        >
-          <RotateCcw className="w-3 h-3 text-amber-400" />
-          <span>Resetear</span>
-        </button>
-      </div>
-
-      {/* Item Detail & Action Inspector Modal */}
-      {selectedItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xs p-4 select-none animate-fade-in">
-          <div className="wood-frame max-w-sm w-full p-5 rounded-2xl space-y-4 border-2 border-amber-700 shadow-2xl relative">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between pb-2 border-b border-amber-900/60">
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 bg-amber-950 border border-amber-600 text-amber-300 text-[10px] font-black rounded uppercase">
-                  {selectedItem.rarity}
-                </span>
-                <span className="font-serif font-black text-amber-200 text-sm truncate max-w-[200px]">
-                  {selectedItem.name}
-                </span>
-              </div>
-              <button
-                onClick={() => setSelectedItem(null)}
-                className="text-stone-400 hover:text-white cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Item Showcase Card */}
-            <div className="bg-[#120602] border border-amber-800/40 rounded-xl p-4 flex flex-col items-center space-y-3">
-              <div className="relative w-20 h-20 flex items-center justify-center">
-                <img
-                  src="/assets/items/base item app.webp"
-                  alt=""
-                  className="absolute bottom-0 w-22 object-contain pointer-events-none"
-                />
-                <img
-                  src={selectedItem.icon}
-                  alt={selectedItem.name}
-                  className="w-16 h-16 object-contain relative z-10 filter drop-shadow-xl"
-                />
-              </div>
-
-              <div className="text-center space-y-1">
-                <div className="text-xs text-amber-400 font-bold">
-                  En Mochila: <span className="text-white font-mono">{selectedItem.count}</span> unidades
-                </div>
-                <p className="text-[11px] text-stone-300 leading-relaxed px-2">
-                  {selectedItem.description}
-                </p>
-              </div>
-
-              {selectedItem.effectValue && (
-                <div className="px-3 py-1 bg-emerald-950/70 border border-emerald-600/50 rounded text-emerald-300 text-[11px] font-bold flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Efecto: +{selectedItem.effectValue} EXP al Héroe</span>
-                </div>
-              )}
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex items-center gap-2 pt-1">
-              {selectedItem.category === 'food' && (
-                <button
-                  onClick={() => handleUseItem(selectedItem)}
-                  className="flex-1 py-2 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-black font-black text-xs rounded-xl shadow-md cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 transition-all"
-                >
-                  <Check className="w-4 h-4" />
-                  <span>Consumir (1)</span>
-                </button>
-              )}
-
-              <button
-                onClick={() => handleSellItem(selectedItem)}
-                className="flex-1 py-2 bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-stone-950 font-black text-xs rounded-xl shadow-md border border-amber-300 cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 transition-all"
-              >
-                <Coins className="w-4 h-4 text-stone-900" />
-                <span>Vender x1 (+{selectedItem.priceGold} Oro)</span>
-              </button>
-            </div>
-
-            <button
-              onClick={() => setSelectedItem(null)}
-              className="w-full py-1.5 bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold text-xs rounded-xl cursor-pointer"
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-[344px] h-[min(60%,375px)] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]"
             >
-              Cerrar
-            </button>
-          </div>
-        </div>
-      )}
+              <img
+                src="/assets/ui/rates_parchment_scroll.webp"
+                alt=""
+                aria-hidden="true"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playSFX('click');
+                  setResetModalOpen(false);
+                }}
+                aria-label="Cancelar reinicio"
+                className="absolute top-[11.8%] right-[8%] z-30 w-8 h-8 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
+              >
+                <img
+                  src="/assets/ui/sello_cerrar.webp"
+                  alt="Cerrar"
+                  referrerPolicy="no-referrer"
+                  draggable={false}
+                  className="w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.55)]"
+                />
+              </button>
+
+              <div className="absolute inset-x-[10%] top-[13.5%] bottom-[14%] flex flex-col items-center justify-between text-center gap-2 py-1">
+                <div className="w-11 h-11 rounded-full mat-crimson bg-[#B93829] border-2 border-[#2A0B07] shadow-[0_2px_0_#2A0B07] flex items-center justify-center text-white shrink-0">
+                  <RotateCcw className="w-5 h-5" />
+                </div>
+
+                <div className="space-y-1 px-2">
+                  <h3 className="font-serif font-black text-[15px] text-[#240F04] leading-tight">
+                    ¿Vaciar la estantería?
+                  </h3>
+                  <p className="text-[10.5px] font-semibold text-[#5A3114] leading-snug">
+                    Se eliminarán los {totalUnits.toLocaleString('es-ES')} objetos almacenados en las
+                    baldas. Esta acción no se puede deshacer.
+                  </p>
+                </div>
+
+                <div className="w-full flex items-center gap-2 pt-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playSFX('click');
+                      setResetModalOpen(false);
+                    }}
+                    className="flex-1 h-[36px] rounded-[8px] border-2 border-[#2A1407] mat-brass bg-[#E5A93B] hover:bg-[#F2B84B] shadow-[inset_0_2px_0_#FDE68A,0_3px_0_#241005] font-serif font-black text-[11px] text-[#240F04] cursor-pointer active:translate-y-[1px]"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmReset}
+                    className="flex-1 h-[36px] rounded-[8px] border-2 border-[#2A0B07] mat-crimson bg-[#B93829] hover:bg-[#D14332] shadow-[inset_0_2px_0_#FCA5A5/30,0_3px_0_#2A0B07] font-serif font-black text-[11px] text-white cursor-pointer active:translate-y-[1px]"
+                  >
+                    Vaciar todo
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          portalTarget
+        )}
     </div>
   );
 };

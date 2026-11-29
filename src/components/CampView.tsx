@@ -1,7 +1,7 @@
 import React from 'react';
 import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
-import { Swords, Sparkles, Compass, Shield, Coins, Flame, ChevronRight, Trophy, FlaskConical } from 'lucide-react';
+import { Swords, Sparkles, Compass, Shield, Flame, ChevronRight, Trophy, FlaskConical } from 'lucide-react';
 
 export const CampView: React.FC = () => {
   const {
@@ -30,20 +30,20 @@ export const CampView: React.FC = () => {
         className="absolute inset-0 bg-cover bg-center opacity-30 mix-blend-luminosity filter blur-[1px] pointer-events-none"
         style={{ backgroundImage: `url('/assets/backgrounds/taverna_fondo.webp')` }}
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/80 to-transparent pointer-events-none" />
+      <div className="absolute inset-0 bg-[#140A05]/80 pointer-events-none" />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 py-8 space-y-8">
         {/* Hero Banner / Welcome Header */}
-        <div className="relative overflow-hidden rounded-2xl border border-amber-900/50 bg-gradient-to-r from-stone-900/90 via-stone-900/80 to-red-950/60 p-6 sm:p-8 backdrop-blur-md shadow-2xl">
+        <div className="relative overflow-hidden rounded-[14px] border-2 border-[#2A1407] mat-wood-oak bg-[#4A2511] p-6 sm:p-8 shadow-[inset_0_2px_0_#7C4623,0_4px_0_#160702]">
           <div className="max-w-2xl space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold">
-              <Flame className="w-3.5 h-3.5 text-amber-400" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[7px] mat-wood-dark bg-[#36190A] border-2 border-[#2A1407] text-[#FDE68A] text-xs font-serif font-black">
+              <Flame className="w-3.5 h-3.5 text-[#E5A93B]" />
               <span>Bastión de la Guardia Helada</span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-serif font-black text-amber-100 tracking-tight">
+            <h2 className="text-3xl sm:text-4xl font-serif font-black text-[#FDE68A] tracking-tight">
               Campamento de Icespear
             </h2>
-            <p className="text-sm text-stone-300 leading-relaxed">
+            <p className="text-sm text-[#F5DEB3] leading-relaxed">
               Los vientos aulladores del norte golpean las almenas. Reúne a los campeones de las casas nobles,
               despierta los cristales de invocación astral y defiende la frontera de las monstruosidades que acechan en la nieve.
             </p>
@@ -54,7 +54,7 @@ export const CampView: React.FC = () => {
                   sound.playSFX('click');
                   setCurrentTab('combat');
                 }}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-800 to-amber-700 hover:from-red-700 hover:to-amber-600 text-white font-bold text-sm shadow-lg shadow-red-950/60 border border-red-500/40 cursor-pointer transition-all transform hover:-translate-y-0.5 active:translate-y-0"
+                className="flex items-center gap-2 px-5 py-2.5 rounded-[9px] mat-crimson bg-[#B93829] hover:bg-[#CE4130] text-white font-serif font-black text-sm shadow-[inset_0_2px_0_#FCA5A5,0_3px_0_#2A0B07] border-2 border-[#2A0B07] cursor-pointer active:translate-y-0.5 transition-transform"
               >
                 <Swords className="w-4 h-4" />
                 <span>Entrar en Combate</span>
@@ -65,30 +65,35 @@ export const CampView: React.FC = () => {
                   sound.playSFX('click');
                   setCurrentTab('gacha');
                 }}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-stone-800 to-stone-700 hover:bg-stone-700 text-amber-200 font-semibold text-sm border border-amber-500/30 cursor-pointer transition-all"
+                className="flex items-center gap-2 px-5 py-2.5 rounded-[9px] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] text-[#240F04] font-serif font-black text-sm border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FDE68A,0_3px_0_#241005] cursor-pointer active:translate-y-0.5 transition-transform"
               >
-                <Sparkles className="w-4 h-4 text-cyan-400" />
+                <Sparkles className="w-4 h-4 text-[#240F04]" />
                 <span>Invocar Héroes</span>
               </button>
             </div>
           </div>
 
           {/* Quick Idle Chest widget */}
-          <div className="mt-6 sm:mt-0 sm:absolute sm:right-6 sm:top-1/2 sm:-translate-y-1/2 bg-stone-950/80 border border-amber-700/40 rounded-xl p-4 text-center max-w-xs w-full shadow-xl">
-            <div className="w-12 h-12 mx-auto rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mb-2">
-              <Coins className="w-6 h-6 text-amber-400 animate-pulse" />
+          <div className="mt-6 sm:mt-0 sm:absolute sm:right-6 sm:top-1/2 sm:-translate-y-1/2 mat-parchment bg-[#F4E1C1] border-2 border-[#2A1407] rounded-[12px] p-4 text-center max-w-xs w-full shadow-[0_4px_0_#160702]">
+            <div className="w-12 h-12 mx-auto rounded-full mat-brass bg-[#E5A93B] border-2 border-[#2A1407] flex items-center justify-center mb-2">
+              <img
+                src="/assets/items/moneda_de_moonhaven.webp"
+                alt="Oro"
+                referrerPolicy="no-referrer"
+                className="w-7 h-7 object-contain shrink-0"
+              />
             </div>
-            <h4 className="text-xs font-semibold text-stone-400 uppercase tracking-wider">Tributo de la Ciudad</h4>
-            <div className="text-xl font-mono font-bold text-amber-300 my-1">
-              +{idleEarningsAvailable} <span className="text-xs text-stone-400">Oro</span>
+            <h4 className="text-xs font-serif font-black text-[#6E3E1B] uppercase tracking-wider">Tributo de la Ciudad</h4>
+            <div className="text-xl font-mono font-black text-[#281004] my-1">
+              +{idleEarningsAvailable} <span className="text-xs text-[#6E3E1B]">Oro</span>
             </div>
             <button
               disabled={idleEarningsAvailable <= 0}
               onClick={() => claimIdleEarnings()}
-              className={`w-full py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`w-full py-2 rounded-[8px] border-2 text-xs font-serif font-black transition-transform ${
                 idleEarningsAvailable > 0
-                  ? 'bg-amber-600 hover:bg-amber-500 text-stone-950 shadow-md shadow-amber-900/40 cursor-pointer'
-                  : 'bg-stone-800 text-stone-500 cursor-not-allowed'
+                  ? 'mat-emerald bg-[#1D8A5A] hover:bg-[#23A36B] border-[#103824] text-white shadow-[inset_0_2px_0_#6EE7B7,0_2px_0_#0A2416] active:translate-y-0.5 cursor-pointer'
+                  : 'mat-wood-dark bg-[#36190A] border-[#2A1407] text-[#B08A5E] opacity-75 cursor-not-allowed'
               }`}
             >
               {idleEarningsAvailable > 0 ? '¡Reclamar Oro!' : 'Acumulando...'}
@@ -100,10 +105,10 @@ export const CampView: React.FC = () => {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Shield className="w-5 h-5 text-amber-400" />
-              <h3 className="text-xl font-serif font-bold text-stone-200">Escuadrón de Vanguardia</h3>
-              <span className="text-xs text-stone-400 font-mono">
-                (Poder Total: <span className="text-amber-300 font-bold">{totalTeamPower}</span>)
+              <Shield className="w-5 h-5 text-[#E5A93B]" />
+              <h3 className="text-xl font-serif font-black text-[#FDE68A]">Escuadrón de Vanguardia</h3>
+              <span className="text-xs text-[#E8CE9F] font-mono">
+                (Poder Total: <span className="text-[#FDE68A] font-black">{totalTeamPower}</span>)
               </span>
             </div>
 
@@ -112,7 +117,7 @@ export const CampView: React.FC = () => {
                 sound.playSFX('click');
                 setCurrentTab('heroes');
               }}
-              className="flex items-center gap-1 text-xs text-amber-400 hover:text-amber-300 cursor-pointer transition-all"
+              className="flex items-center gap-1 px-3 py-1.5 rounded-[7px] mat-wood-oak bg-[#4A2511] hover:bg-[#5E3219] border-2 border-[#2A1407] text-xs font-serif font-black text-[#FDE68A] shadow-[0_2px_0_#160702] cursor-pointer active:translate-y-0.5 transition-transform"
             >
               <span>Gestionar Formación</span>
               <ChevronRight className="w-4 h-4" />
@@ -132,34 +137,34 @@ export const CampView: React.FC = () => {
                     sound.playSFX('click');
                     setCurrentTab('heroes');
                   }}
-                  className={`group relative overflow-hidden rounded-xl border p-4 transition-all cursor-pointer ${
+                  className={`group relative overflow-hidden rounded-[11px] border-2 p-4 transition-transform cursor-pointer ${
                     hero
-                      ? 'bg-stone-900/90 border-amber-900/60 hover:border-amber-500/60 hover:bg-stone-850 shadow-lg'
-                      : 'bg-stone-950/60 border-stone-800/80 border-dashed hover:border-stone-700'
+                      ? 'mat-parchment-inset bg-[#E8CE9F] border-[#2A1407] hover:-translate-y-0.5 shadow-[0_3px_0_#160702]'
+                      : 'mat-wood-dark bg-[#36190A] border-[#2A1407] border-dashed hover:border-[#8E6232]'
                   }`}
                 >
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-400 mb-2">
+                  <div className={`text-[10px] font-serif font-black uppercase tracking-wider mb-2 ${hero ? 'text-[#6E3E1B]' : 'text-[#E8CE9F]'}`}>
                     {posTitles[slotIdx]}
                   </div>
 
                   {hero ? (
                     <div className="flex items-center gap-3">
-                      <div className="relative w-16 h-16 rounded-lg overflow-hidden border-2 border-amber-600/60 bg-stone-950 shrink-0">
+                      <div className="relative w-16 h-16 rounded-[8px] overflow-hidden border-2 border-[#2A1407] bg-[#1B0A03] shrink-0">
                         <img
                           src={hero.portrait}
                           alt={hero.name}
                           className="w-full h-full object-cover group-hover:scale-105 transition-all"
                           onError={(e) => {
-                            (e.target as HTMLImageElement).src = '/assets/portraits/Aeliana.webp';
+                            (e.target as HTMLImageElement).src = '/assets/portraits/aeliana.webp';
                           }}
                         />
                         <span
-                          className={`absolute bottom-0 right-0 px-1 text-[9px] font-black rounded-tl ${
+                          className={`absolute bottom-0 right-0 px-1 text-[9px] font-black rounded-tl border-t border-l border-[#2A1407] ${
                             hero.rarity === 'UR'
-                              ? 'bg-red-600 text-white'
+                              ? 'bg-[#B93829] text-white'
                               : hero.rarity === 'SSR'
-                              ? 'bg-amber-500 text-black'
-                              : 'bg-purple-600 text-white'
+                              ? 'bg-[#E5A93B] text-[#240F04]'
+                              : 'bg-[#4A2511] text-[#FDE68A]'
                           }`}
                         >
                           {hero.rarity}
@@ -167,19 +172,19 @@ export const CampView: React.FC = () => {
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <h4 className="font-serif font-bold text-sm text-amber-200 truncate">{hero.name}</h4>
-                        <p className="text-[11px] text-stone-400 truncate">{hero.heroClass} &bull; {hero.attribute}</p>
-                        <div className="mt-1 flex items-center gap-2 text-[10px] font-mono text-stone-300">
+                        <h4 className="font-serif font-black text-sm text-[#281004] truncate">{hero.name}</h4>
+                        <p className="text-[11px] font-semibold text-[#5A3114] truncate">{hero.heroClass} &bull; {hero.attribute}</p>
+                        <div className="mt-1 flex items-center gap-2 text-[10px] font-mono font-bold text-[#281004]">
                           <span>Nvl. {hero.level}</span>
-                          <span className="text-red-400 font-semibold">{hero.stats.hp} HP</span>
-                          <span className="text-amber-400 font-semibold">{hero.stats.attack} ATK</span>
+                          <span className="text-[#991B1B] font-black">{hero.stats.hp} HP</span>
+                          <span className="text-[#92400E] font-black">{hero.stats.attack} ATK</span>
                         </div>
                       </div>
                     </div>
                   ) : (
                     <div className="py-4 text-center">
-                      <p className="text-xs text-stone-500">Ranura vacía</p>
-                      <span className="text-[11px] text-amber-400/80 group-hover:underline">+ Asignar Héroe</span>
+                      <p className="text-xs text-[#E8CE9F]">Ranura vacía</p>
+                      <span className="text-[11px] font-bold text-[#FDE68A] group-hover:underline">+ Asignar Héroe</span>
                     </div>
                   )}
                 </div>
@@ -195,17 +200,17 @@ export const CampView: React.FC = () => {
               sound.playSFX('click');
               setCurrentTab('patrol');
             }}
-            className="group relative overflow-hidden rounded-xl border border-stone-800 bg-stone-900/80 p-5 hover:border-amber-600/50 hover:bg-stone-850 transition-all cursor-pointer shadow-lg"
+            className="group relative overflow-hidden rounded-[11px] border-2 border-[#2A1407] mat-wood-oak bg-[#4A2511] p-5 hover:border-[#E5A93B] shadow-[inset_0_2px_0_#7C4623,0_3px_0_#160702] active:translate-y-0.5 transition-transform cursor-pointer"
           >
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-emerald-950/60 border border-emerald-700/50 flex items-center justify-center text-emerald-400">
+              <div className="w-10 h-10 rounded-[8px] mat-emerald bg-[#1D8A5A] border-2 border-[#103824] flex items-center justify-center text-white">
                 <Compass className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="font-serif font-bold text-stone-200 group-hover:text-amber-300 transition-colors">
+                <h4 className="font-serif font-black text-[#FDE68A] group-hover:text-white transition-colors">
                   Expediciones & Patrullas
                 </h4>
-                <p className="text-xs text-stone-400">Envía héroes a patrullar por botín pasivo y minerales.</p>
+                <p className="text-xs text-[#F5DEB3]">Envía héroes a patrullar por botín pasivo y minerales.</p>
               </div>
             </div>
           </div>
@@ -215,17 +220,17 @@ export const CampView: React.FC = () => {
               sound.playSFX('click');
               setCurrentTab('tavern');
             }}
-            className="group relative overflow-hidden rounded-xl border border-stone-800 bg-stone-900/80 p-5 hover:border-amber-600/50 hover:bg-stone-850 transition-all cursor-pointer shadow-lg"
+            className="group relative overflow-hidden rounded-[11px] border-2 border-[#2A1407] mat-wood-oak bg-[#4A2511] p-5 hover:border-[#E5A93B] shadow-[inset_0_2px_0_#7C4623,0_3px_0_#160702] active:translate-y-0.5 transition-transform cursor-pointer"
           >
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-amber-950/60 border border-amber-700/50 flex items-center justify-center text-amber-400">
+              <div className="w-10 h-10 rounded-[8px] mat-brass bg-[#E5A93B] border-2 border-[#2A1407] flex items-center justify-center text-[#240F04]">
                 <Trophy className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="font-serif font-bold text-stone-200 group-hover:text-amber-300 transition-colors">
+                <h4 className="font-serif font-black text-[#FDE68A] group-hover:text-white transition-colors">
                   Taberna & Ganzúas
                 </h4>
-                <p className="text-xs text-stone-400">Charla con aventureros, bebe hidromiel y fuerza cerraduras.</p>
+                <p className="text-xs text-[#F5DEB3]">Charla con aventureros, bebe hidromiel y fuerza cerraduras.</p>
               </div>
             </div>
           </div>
@@ -235,17 +240,17 @@ export const CampView: React.FC = () => {
               sound.playSFX('click');
               setCurrentTab('forge');
             }}
-            className="group relative overflow-hidden rounded-xl border border-stone-800 bg-stone-900/80 p-5 hover:border-amber-600/50 hover:bg-stone-850 transition-all cursor-pointer shadow-lg"
+            className="group relative overflow-hidden rounded-[11px] border-2 border-[#2A1407] mat-wood-oak bg-[#4A2511] p-5 hover:border-[#E5A93B] shadow-[inset_0_2px_0_#7C4623,0_3px_0_#160702] active:translate-y-0.5 transition-transform cursor-pointer"
           >
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-red-950/60 border border-red-700/50 flex items-center justify-center text-red-400">
+              <div className="w-10 h-10 rounded-[8px] mat-terracotta bg-[#D46224] border-2 border-[#2A1407] flex items-center justify-center text-white">
                 <Flame className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="font-serif font-bold text-stone-200 group-hover:text-amber-300 transition-colors">
+                <h4 className="font-serif font-black text-[#FDE68A] group-hover:text-white transition-colors">
                   Herrería de Acero Gélido
                 </h4>
-                <p className="text-xs text-stone-400">Forja espadas, corazas y anillos legendarios.</p>
+                <p className="text-xs text-[#F5DEB3]">Forja espadas, corazas y anillos legendarios.</p>
               </div>
             </div>
           </div>
@@ -255,17 +260,17 @@ export const CampView: React.FC = () => {
               sound.playSFX('skill');
               setCurrentTab('potions');
             }}
-            className="group relative overflow-hidden rounded-xl border border-stone-800 bg-stone-900/80 p-5 hover:border-emerald-600/50 hover:bg-stone-850 transition-all cursor-pointer shadow-lg"
+            className="group relative overflow-hidden rounded-[11px] border-2 border-[#2A1407] mat-wood-oak bg-[#4A2511] p-5 hover:border-[#E5A93B] shadow-[inset_0_2px_0_#7C4623,0_3px_0_#160702] active:translate-y-0.5 transition-transform cursor-pointer"
           >
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-emerald-950/60 border border-emerald-700/50 flex items-center justify-center text-emerald-400">
+              <div className="w-10 h-10 rounded-[8px] mat-emerald bg-[#1D8A5A] border-2 border-[#103824] flex items-center justify-center text-white">
                 <FlaskConical className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="font-serif font-bold text-stone-200 group-hover:text-emerald-300 transition-colors">
+                <h4 className="font-serif font-black text-[#FDE68A] group-hover:text-white transition-colors">
                   Botica & Laboratorio de Pociones
                 </h4>
-                <p className="text-xs text-stone-400">Destila elixires de vida, frascos de éter y brebajes de Raxxar.</p>
+                <p className="text-xs text-[#F5DEB3]">Destila elixires de vida, frascos de éter y aceites alquímicos.</p>
               </div>
             </div>
           </div>

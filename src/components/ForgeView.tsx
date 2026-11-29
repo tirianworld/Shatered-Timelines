@@ -1,11 +1,30 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
-import { ArrowLeft, Shield, Heart, Coins } from 'lucide-react';
+import {
+  ArrowLeft,
+  Shield,
+  Shirt,
+  Heart,
+  Hammer,
+  Sword,
+  Swords,
+  Crown,
+  Gem,
+  Sparkles,
+  Compass,
+  CheckCircle2,
+  AlertCircle,
+  Flame,
+  X,
+} from 'lucide-react';
 import { ForgeMaskedSlider } from './ForgeMaskedSlider';
 import { ForgeMilestonesModal, FORGE_MILESTONES, ForgeMilestoneStats } from './ForgeMilestonesModal';
+import { NormalizedItemIcon } from './NormalizedItemIcon';
 import { safeStorage } from '../utils/storage';
 import type { EquipmentItem } from '../types/game';
+import { getMaterialDisplayName } from '../data/itemSources';
 import {
   FORGE_INTRO_MISSION_ID,
   FORGE_INTRO_SEEN_KEY,
@@ -59,26 +78,125 @@ interface ForgeViewProps {
   isPotionShop?: boolean;
 }
 
+const ForgeStarRow: React.FC<{ stars: number; sizeClass?: string }> = ({
+  stars,
+  sizeClass = 'w-2.5 h-2.5',
+}) => (
+  <div className="flex items-center justify-center gap-[1px]" aria-label={`${stars} estrellas`}>
+    {Array.from({ length: 5 }).map((_, i) => {
+      const lit = i < stars;
+      return (
+        <svg
+          key={i}
+          viewBox="0 0 20 20"
+          aria-hidden="true"
+          className={`${sizeClass} ${lit ? 'text-[#FACC15]' : 'text-[#5A361C]/65'}`}
+          fill="currentColor"
+        >
+          <path d="M10 1.6l2.48 5.02 5.54.8-4.01 3.91.95 5.52L10 14.24l-4.96 2.61.95-5.52-4.01-3.91 5.54-.8L10 1.6z" />
+        </svg>
+      );
+    })}
+  </div>
+);
+
+const FORGE_ELEMENTS = [
+  { id: 'Divino', label: 'Divino', orb: '/assets/items/atributo_fe.webp' },
+  { id: 'Natural', label: 'Natural', orb: '/assets/items/atributo_natural.webp' },
+  { id: 'Arcano', label: 'Arcano', orb: '/assets/items/atributo_arcano.webp' },
+  { id: 'Profano', label: 'Profano', orb: '/assets/items/atributo_oscuro.webp' },
+] as const;
+
+type ForgeUpgradeCategory = 'helmet' | 'armor' | 'weapon' | 'ring' | 'accessory';
+
+const UPGRADE_EQUIP_CATEGORIES: { id: ForgeUpgradeCategory; label: string; Icon: typeof Sword }[] = [
+  { id: 'helmet', label: 'Cascos', Icon: Crown },
+  { id: 'armor', label: 'Armaduras', Icon: Shirt },
+  { id: 'weapon', label: 'Armas', Icon: Sword },
+  { id: 'ring', label: 'Anillos', Icon: Gem },
+  { id: 'accessory', label: 'Abalorios', Icon: Sparkles },
+];
+
+const equipCategoryOf = (type: string): ForgeUpgradeCategory => {
+  if (type === 'helmet') return 'helmet';
+  if (type === 'armor') return 'armor';
+  if (type === 'weapon') return 'weapon';
+  if (type === 'ring') return 'ring';
+  return 'accessory';
+};
+
+const rarityDotColor = (rarity?: string) =>
+  rarity === 'UR' ? '#f97316' : rarity === 'SSR' ? '#c084fc' : rarity === 'SR' ? '#6ee7ff' : '#fbbf24';
+
+const fmtStat = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+
+const ForgeSectionRibbon: React.FC<{ title: string }> = ({ title }) => (
+  <div className="relative flex items-center justify-center gap-1.5 shrink-0">
+    <div
+      aria-hidden="true"
+      className="h-[7px] flex-1 px-1 rounded-[3px] mat-iron bg-[#3A3539] border border-[#181517] shadow-[inset_0_1px_0_#6B646A,0_1.5px_0_#140702] flex items-center"
+    >
+      <span className="w-1 h-1 rounded-full bg-[#C88D32]" />
+    </div>
+    <div className="rounded-[5px] border-2 border-[#181517] mat-iron bg-[#3A3539] px-3 py-[2.5px] shadow-[inset_0_1px_0_#6B646A,0_2px_0_#140702] flex items-center gap-1.5">
+      <span className="w-1 h-1 rounded-full bg-[#E5A93B]" />
+      <span className="block font-serif text-[8.5px] font-black uppercase tracking-[0.15em] text-[#FEF3C7] leading-tight">
+        {title}
+      </span>
+      <span className="w-1 h-1 rounded-full bg-[#E5A93B]" />
+    </div>
+    <div
+      aria-hidden="true"
+      className="h-[7px] flex-1 px-1 rounded-[3px] mat-iron bg-[#3A3539] border border-[#181517] shadow-[inset_0_1px_0_#6B646A,0_1.5px_0_#140702] flex items-center justify-end"
+    >
+      <span className="w-1 h-1 rounded-full bg-[#C88D32]" />
+    </div>
+  </div>
+);
+
+const ForgeUpgradeStatTile: React.FC<{ icon: string; value: string; label: string }> = ({
+  icon,
+  value,
+  label,
+}) => (
+  <div className="relative flex flex-col items-center justify-center rounded-[7px] border-2 border-[#181517] mat-iron bg-[#3A3539] shadow-[inset_0_1.5px_0_#6B646A,0_2px_0_#140702] py-[5px] px-0.5">
+    <img src={icon} alt="" className="w-[21px] h-[21px] object-contain" />
+    <span className="mt-[2px] font-mono tabular-nums text-[10.5px] font-black leading-none text-[#FDE68A] drop-shadow-[0_1px_0_#160702]">
+      {value}
+    </span>
+    <span className="mt-[2px] text-[7px] font-black uppercase leading-none tracking-[0.03em] text-[#FEF3C7]/85">
+      {label}
+    </span>
+  </div>
+);
+
 export const ForgeView: React.FC<ForgeViewProps> = ({
-  backgroundSrc = '/assets/backgrounds/fondo_herreria_1.webp',
   isPotionShop = false,
 }) => {
   const {
     gold,
     addGold,
-    addCrystals,
+    astralShards,
     addAstralShards,
     addShelfItem,
     shelfInventory,
     getMaterialCount,
     deductMaterials,
     addForgedEquipment,
+    getOwnedEquipment,
+    upgradeEquipmentItem,
     forgeCategory,
     setForgeCategory,
     forgeSubcategory,
     setForgeSubcategory,
     navigateTo,
+    goBack,
     setSelectedCombatMissionId,
+    openItemSource,
+    pendingEquipmentUpgrade,
+    clearPendingEquipmentUpgrade,
+    isForgeUpgradeOpen,
+    setIsForgeUpgradeOpen,
   } = useGame();
 
   const tier1Category = forgeCategory || null;
@@ -86,12 +204,164 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
   const setTier1Category = (cat: string | null) => setForgeCategory(cat || '');
   const setTier2Subcategory = (sub: string | null) => setForgeSubcategory(sub);
 
-  const [elementFilter, setElementFilter] = useState<string | null>(null);
+  const [elementFilters, setElementFilters] = useState<string[]>([]);
   const [craftModalItem, setCraftModalItem] = useState<CraftItemData | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showMilestonesModal, setShowMilestonesModal] = useState<boolean>(false);
 
-  // Bienvenida y tutorial guiado de cada taller: Goryn en la forja y Raxxar en la botica.
+  // Estado del submenú oculto de Mejora de Equipo (solo accesible desde fuera de la forja)
+  const [upgradeTab, setUpgradeTab] = useState<ForgeUpgradeCategory>('weapon');
+  const [upgradeItemId, setUpgradeItemId] = useState<string | null>(null);
+  const [kitAssigned, setKitAssigned] = useState(0);
+  const kitAssignedRef = useRef(0);
+  const kitLimitsRef = useRef({ need: 0, remaining: 0 });
+  const kitPressRef = useRef<{
+    direction: 1 | -1;
+    x: number;
+    y: number;
+    timer: number | null;
+    ticks: number;
+    moved: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (isPotionShop || !pendingEquipmentUpgrade) return;
+    const owned = getOwnedEquipment();
+    const targetEquip =
+      (pendingEquipmentUpgrade.equipId
+        ? owned.find((e) => e.id === pendingEquipmentUpgrade.equipId)
+        : undefined) ??
+      owned.find((e) => e.id === `shelf_${pendingEquipmentUpgrade.shelfItemId}`) ??
+      owned.find(
+        (e) => e.name.trim().toLowerCase() === pendingEquipmentUpgrade.itemName.trim().toLowerCase()
+      ) ??
+      owned[0];
+    setUpgradeTab(equipCategoryOf(targetEquip?.type ?? pendingEquipmentUpgrade.itemType));
+    setUpgradeItemId(targetEquip?.id ?? null);
+    kitAssignedRef.current = 0;
+    setKitAssigned(0);
+    setIsForgeUpgradeOpen(true);
+    clearPendingEquipmentUpgrade();
+  }, [
+    isPotionShop,
+    pendingEquipmentUpgrade,
+    getOwnedEquipment,
+    setIsForgeUpgradeOpen,
+    clearPendingEquipmentUpgrade,
+  ]);
+
+  const stopKitPress = () => {
+    const press = kitPressRef.current;
+    if (press && press.timer !== null) window.clearTimeout(press.timer);
+    kitPressRef.current = null;
+  };
+
+  const stepKitAssign = (direction: 1 | -1): boolean => {
+    const limit = kitLimitsRef.current;
+    const current = kitAssignedRef.current;
+    if (direction === 1) {
+      if (current >= limit.need || current >= limit.remaining) return false;
+      kitAssignedRef.current = current + 1;
+      setKitAssigned(current + 1);
+      return true;
+    }
+    if (current <= 0) return false;
+    kitAssignedRef.current = current - 1;
+    setKitAssigned(current - 1);
+    return true;
+  };
+
+  const pressKitTick = (press: {
+    direction: 1 | -1;
+    x: number;
+    y: number;
+    timer: number | null;
+    ticks: number;
+    moved: boolean;
+  }) => {
+    if (kitPressRef.current !== press || press.moved) return;
+    press.timer = null;
+    if (!stepKitAssign(press.direction)) return;
+    sound.playSFX('click');
+    press.ticks += 1;
+    press.timer = window.setTimeout(() => pressKitTick(press), Math.max(45, 150 - press.ticks * 9));
+  };
+
+  const beginKitPress = (e: React.PointerEvent, direction: 1 | -1) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    stopKitPress();
+    const press = {
+      direction,
+      x: e.clientX,
+      y: e.clientY,
+      timer: null as number | null,
+      ticks: 0,
+      moved: false,
+    };
+    kitPressRef.current = press;
+    press.timer = window.setTimeout(() => pressKitTick(press), 300);
+  };
+
+  const moveKitPress = (e: React.PointerEvent) => {
+    const press = kitPressRef.current;
+    if (!press) return;
+    if (Math.abs(e.clientX - press.x) > 10 || Math.abs(e.clientY - press.y) > 10) {
+      press.moved = true;
+      stopKitPress();
+    }
+  };
+
+  const endKitPress = (e: React.PointerEvent) => {
+    const press = kitPressRef.current;
+    if (!press) return;
+    const isQuickTap = !press.moved && press.ticks === 0;
+    stopKitPress();
+    if (isQuickTap && e.type === 'pointerup') {
+      if (stepKitAssign(press.direction)) sound.playSFX('click');
+    }
+  };
+
+  useEffect(() => {
+    const cancel = () => stopKitPress();
+    window.addEventListener('pointerup', cancel);
+    window.addEventListener('pointercancel', cancel);
+    window.addEventListener('blur', cancel);
+    return () => {
+      stopKitPress();
+      window.removeEventListener('pointerup', cancel);
+      window.removeEventListener('pointercancel', cancel);
+      window.removeEventListener('blur', cancel);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isPotionShop || !isForgeUpgradeOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        goBack();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isPotionShop, isForgeUpgradeOpen, goBack]);
+
+  useEffect(() => {
+    setElementFilters([]);
+  }, [tier1Category, tier2Subcategory]);
+
+  useEffect(() => {
+    if (!craftModalItem) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        sound.playSFX('click');
+        setCraftModalItem(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [craftModalItem]);
+
+  // Bienvenida y tutorial guiado de cada taller: Goryn en la forja y el boticario en la botica.
   const workshopIntroSeenKey = isPotionShop ? BOTICA_INTRO_SEEN_KEY : FORGE_INTRO_SEEN_KEY;
   const workshopTutorialDoneKey = isPotionShop
     ? BOTICA_TUTORIAL_DONE_KEY
@@ -104,7 +374,7 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
   const workshopTutorialGold = isPotionShop ? BOTICA_TUTORIAL_GOLD : FORGE_TUTORIAL_GOLD;
   const workshopTutorialMaterials: ReadonlyArray<{ name: string; icon: string; count: number }> =
     isPotionShop ? BOTICA_TUTORIAL_MATERIALS : FORGE_TUTORIAL_MATERIALS;
-  const workshopNpcName = isPotionShop ? 'Raxxar' : 'Goryn';
+  const workshopNpcName = isPotionShop ? 'Icespear' : 'Goryn';
   const workshopTutorialHint = isPotionShop
     ? 'Primero elige Pociones → Poción de Vida Menor.'
     : 'Primero elige Armas → Espadas → Espada de Hierro.';
@@ -119,6 +389,7 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
   const forgeTutorialKitGranted = useRef(false);
 
   useEffect(() => {
+    if (!isPotionShop && (isForgeUpgradeOpen || pendingEquipmentUpgrade)) return;
     if (forgeIntroLaunched.current) return;
     if (safeStorage.getItem(workshopIntroSeenKey) === 'seen') return;
     forgeIntroLaunched.current = true;
@@ -128,6 +399,9 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
     setSelectedCombatMissionId(workshopIntroMissionId);
     navigateTo('story');
   }, [
+    isPotionShop,
+    isForgeUpgradeOpen,
+    pendingEquipmentUpgrade,
     workshopIntroSeenKey,
     workshopIntroMissionId,
     navigateTo,
@@ -139,6 +413,7 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
   // Si el tutorial quedó a medias, se reanuda desde las categorías del taller.
   useEffect(() => {
     if (forgeTutorialStep < 0) return;
+    if (!isPotionShop && (isForgeUpgradeOpen || pendingEquipmentUpgrade)) return;
     setForgeCategory('');
     setForgeSubcategory(null);
     // Solo al montar el taller
@@ -148,6 +423,7 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
   // El maestro del taller deja el material y el oro de la primera pieza en la mesa.
   useEffect(() => {
     if (forgeTutorialStep < 0 || forgeTutorialKitGranted.current) return;
+    if (!isPotionShop && (isForgeUpgradeOpen || pendingEquipmentUpgrade)) return;
     forgeTutorialKitGranted.current = true;
     if (gold < workshopTutorialGold) addGold(workshopTutorialGold - gold);
     workshopTutorialMaterials.forEach((material) => {
@@ -265,64 +541,110 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  // Blacksmith 5 main categories
+  // Estaciones de la Herrería (5 categorías principales)
   const blacksmithCategories = [
     {
       id: 'Armas',
       name: 'Armas',
-      imageSrc: '/assets/forge/btn_armas.webp',
+      description: 'Espadas, dagas, lanzas, hachas y más',
+      showcaseIcon: '/src/assets/images/forge_icon_armas.png',
+      tabIcon: Swords,
     },
     {
       id: 'Armaduras',
       name: 'Armaduras',
-      imageSrc: '/assets/forge/btn_armaduras.webp',
-    },
-    {
-      id: 'Anillos',
-      name: 'Anillos',
-      imageSrc: '/assets/forge/btn_anillos.webp',
+      description: 'Corazas de hierro, plata, oro, electrum y quitina.',
+      showcaseIcon: '/src/assets/images/forge_icon_armaduras.png',
+      tabIcon: Shield,
     },
     {
       id: 'Cascos',
       name: 'Cascos',
-      imageSrc: '/assets/forge/btn_cascos.webp',
+      description: 'Yelmos nórdicos y celadas de hierro.',
+      showcaseIcon: '/src/assets/images/forge_icon_cascos.png',
+      tabIcon: Crown,
+    },
+    {
+      id: 'Anillos',
+      name: 'Anillos',
+      description: 'Sortijas rúnicas de oro y gemas.',
+      showcaseIcon: '/src/assets/images/forge_icon_anillos.png',
+      tabIcon: Gem,
     },
     {
       id: 'Abalorios',
       name: 'Abalorios',
-      imageSrc: '/assets/forge/btn_abalorios.webp',
+      description: 'Amuletos e insignias templadas.',
+      showcaseIcon: '/src/assets/images/forge_icon_abalorios.png',
+      tabIcon: Sparkles,
     },
   ];
 
-  // Potion Shop 3 main start categories requested by user with clean transparent assets
+  // Categorías de Botica (compatibilidad si se usa con isPotionShop)
   const potionMainCategories = [
     {
       id: 'Pociones',
       name: 'Pociones',
-      imageSrc: '/assets/aistudio/btn_pociones.webp',
+      description: 'Elixires curativos y brebajes de alquimia.',
+      showcaseIcon: '/src/assets/images/potion_cat_pociones.png',
+      tabIcon: Flame,
     },
     {
       id: 'Encantamientos',
       name: 'Encantamientos',
-      imageSrc: '/assets/aistudio/btn_encantamientos.webp',
+      description: 'Runas y sellos arcanos para armas.',
+      showcaseIcon: '/assets/items/zafiro_app.webp',
+      tabIcon: Sparkles,
     },
     {
       id: 'Aceites para Armas',
-      name: 'Aceites para Armas',
-      imageSrc: '/assets/aistudio/btn_aceites.webp',
+      name: 'Aceites',
+      description: 'Ungüentos y venenos para el filo.',
+      showcaseIcon: '/assets/items/shop_herb.webp',
+      tabIcon: Swords,
     },
   ];
 
   const mainCategories = isPotionShop ? potionMainCategories : blacksmithCategories;
 
-  // Weapon subcategories matching game assets
+  // Subcategorías de armas
   const weaponSubcategories = [
-    { id: 'Espadas', name: 'Espadas', imageSrc: '/assets/forge/btn_espadas.webp' },
-    { id: 'Dagas', name: 'Dagas', imageSrc: '/assets/forge/btn_dagas.webp' },
-    { id: 'Lanzas', name: 'Lanzas', imageSrc: '/assets/forge/btn_lanzas_final.webp' },
-    { id: 'Hachas', name: 'Hachas', imageSrc: '/assets/forge/btn_hachas_final.webp' },
-    { id: 'Martillos', name: 'Martillos', imageSrc: '/assets/forge/btn_martillos.webp' },
-    { id: 'Grimorios', name: 'Grimorios', imageSrc: '/assets/forge/btn_grimorios_final.webp' },
+    {
+      id: 'Espadas',
+      name: 'Espadas',
+      subtitle: 'Hojas equilibradas y roperas',
+      showcaseIcon: '/assets/aistudio/image_5889f1da.webp',
+    },
+    {
+      id: 'Dagas',
+      name: 'Dagas',
+      subtitle: 'Filos gemelos veloces',
+      showcaseIcon: '/assets/aistudio/dagas_de_hierro_basica_app_afd081a5.webp',
+    },
+    {
+      id: 'Lanzas',
+      name: 'Lanzas',
+      subtitle: 'Astas largas y tridentes',
+      showcaseIcon: '/assets/aistudio/lanza_de_hierro_basica_app_bf1dd7a4.webp',
+    },
+    {
+      id: 'Hachas',
+      name: 'Hachas',
+      subtitle: 'Hachas de mano y de guerra',
+      showcaseIcon: '/assets/aistudio/hacha_de_hierro_basica_app_63e1a4cd.webp',
+    },
+    {
+      id: 'Martillos',
+      name: 'Martillos',
+      subtitle: 'Mazas pesadas de impacto',
+      showcaseIcon: '/assets/aistudio/martillo_de_hierropng_562813c4.webp',
+    },
+    {
+      id: 'Grimorios',
+      name: 'Grimorios',
+      subtitle: 'Tomos con herrajes rúnicos',
+      showcaseIcon: '/assets/aistudio/grimorio_hierroapp_01bcdb9b.webp',
+    },
   ];
 
   // Comprehensive Crafting Catalog for all 5 categories
@@ -1618,23 +1940,24 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
       },
     },
 
-    // === ARMADURAS ===
+    // === ARMADURAS (Hierro, Quitina, Plata, Electrum, Oro) ===
     {
       id: 'armadura_hierro',
-      name: 'Cota de Malla Simple',
+      name: 'Armadura de Hierro',
       category: 'Armaduras',
       level: 1,
-      stars: 1,
-      defense: 20,
-      hp: 120,
-      icon: '/assets/items/ARMADURA LOUX.webp',
-      costGold: 450,
+      stars: 2,
+      defense: 24,
+      hp: 140,
+      portrait: '/src/assets/images/armor_hierro.png',
+      icon: '/src/assets/images/armor_hierro.png',
+      costGold: 550,
       ingredients: {
         ingotIcon: '/assets/items/lingote_app.webp',
         ingotHave: 8,
-        ingotNeed: 5,
+        ingotNeed: 6,
         hiltIcon: '/assets/items/fragmento de quitina.webp',
-        hiltHave: 6,
+        hiltHave: 10,
         hiltNeed: 2,
         kitIcon: '/assets/items/kit_de_herreria_app.webp',
         kitHave: 2,
@@ -1642,41 +1965,72 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
       },
     },
     {
-      id: 'armadura_coraza',
-      name: 'Coraza de Hierro Forjado',
+      id: 'armadura_quitina',
+      name: 'Armadura de Quitina',
       category: 'Armaduras',
-      level: 2,
+      level: 1,
       stars: 2,
-      defense: 38,
+      defense: 34,
       hp: 220,
-      icon: '/assets/items/ARMADURA LOUX.webp',
-      costGold: 950,
+      element: 'Natural',
+      elementOrb: '/assets/items/atributo_natural.webp',
+      portrait: '/src/assets/images/armor_quitina.png',
+      icon: '/src/assets/images/armor_quitina.png',
+      costGold: 1300,
       ingredients: {
-        ingotIcon: '/assets/items/lingote_plata_app.webp',
+        ingotIcon: '/assets/items/fragmento de quitina.webp',
         ingotHave: 10,
-        ingotNeed: 6,
-        hiltIcon: '/assets/items/fragmento de quitina.webp',
-        hiltHave: 6,
-        hiltNeed: 3,
+        ingotNeed: 8,
+        hiltIcon: '/assets/items/lingote_app.webp',
+        hiltHave: 8,
+        hiltNeed: 2,
         kitIcon: '/assets/items/kit_de_herreria_app.webp',
         kitHave: 2,
-        kitNeed: 2,
+        kitNeed: 1,
       },
     },
     {
-      id: 'armadura_pesada',
-      name: 'Armadura Pesada de las Cumbres',
+      id: 'armadura_plata',
+      name: 'Armadura de Plata',
       category: 'Armaduras',
-      level: 3,
-      stars: 3,
-      defense: 65,
-      hp: 400,
-      icon: '/assets/items/ARMADURA LOUX.webp',
-      costGold: 1800,
+      level: 1,
+      stars: 2,
+      defense: 45,
+      hp: 310,
+      element: 'Divino',
+      elementOrb: '/assets/items/atributo_fe.webp',
+      portrait: '/src/assets/images/armor_plata.png',
+      icon: '/src/assets/images/armor_plata.png',
+      costGold: 2200,
+      ingredients: {
+        ingotIcon: '/assets/items/lingote_plata_app.webp',
+        ingotHave: 10,
+        ingotNeed: 8,
+        hiltIcon: '/assets/items/fragmento de quitina.webp',
+        hiltHave: 10,
+        hiltNeed: 3,
+        kitIcon: '/assets/items/kit_de_herreria_app.webp',
+        kitHave: 2,
+        kitNeed: 1,
+      },
+    },
+    {
+      id: 'armadura_electrum',
+      name: 'Armadura de Electrum',
+      category: 'Armaduras',
+      level: 1,
+      stars: 2,
+      defense: 58,
+      hp: 420,
+      element: 'Arcano',
+      elementOrb: '/assets/items/atributo_arcano.webp',
+      portrait: '/src/assets/images/armor_electrum.png',
+      icon: '/src/assets/images/armor_electrum.png',
+      costGold: 3400,
       ingredients: {
         ingotIcon: '/assets/items/lingote_electrum_app.webp',
-        ingotHave: 5,
-        ingotNeed: 4,
+        ingotHave: 8,
+        ingotNeed: 6,
         hiltIcon: '/assets/items/escamas_de_cryovain.webp',
         hiltHave: 8,
         hiltNeed: 2,
@@ -1686,22 +2040,25 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
       },
     },
     {
-      id: 'armadura_titanio',
-      name: 'Placa de Titanio de Moonhaven',
+      id: 'armadura_oro',
+      name: 'Armadura de Oro',
       category: 'Armaduras',
-      level: 4,
-      stars: 4,
-      defense: 95,
-      hp: 650,
-      icon: '/assets/items/ARMADURA LOUX.webp',
-      costGold: 3200,
+      level: 1,
+      stars: 2,
+      defense: 72,
+      hp: 560,
+      element: 'Profano',
+      elementOrb: '/assets/items/atributo_oscuro.webp',
+      portrait: '/src/assets/images/armor_oro.png',
+      icon: '/src/assets/images/armor_oro.png',
+      costGold: 5000,
       ingredients: {
-        ingotIcon: '/assets/items/lingote_netherita_app.webp',
-        ingotHave: 4,
-        ingotNeed: 3,
+        ingotIcon: '/assets/items/lingote_oro_app.webp',
+        ingotHave: 10,
+        ingotNeed: 8,
         hiltIcon: '/assets/items/escamas_de_cryovain.webp',
         hiltHave: 8,
-        hiltNeed: 4,
+        hiltNeed: 3,
         kitIcon: '/assets/items/kit_de_herreria_app.webp',
         kitHave: 2,
         kitNeed: 3,
@@ -2072,8 +2429,8 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
       maxAtk: 1800,
       element: 'Divino',
       elementOrb: '/assets/items/atributo_fe.webp',
-      portrait: '/assets/items/raxxar_pocion.webp',
-      icon: '/assets/items/raxxar_pocion.webp',
+      portrait: '/src/assets/images/potion_cat_pociones.png',
+      icon: '/src/assets/images/potion_cat_pociones.png',
       costGold: 1800,
       ingredients: {
         ingotIcon: '/assets/items/planta_xp.webp',
@@ -2164,7 +2521,7 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
     },
     {
       id: 'brebaje_secreto_raxxar',
-      name: 'Brebaje Secreto de Raxxar',
+      name: 'Elixir Secreto de la Botica',
       category: 'Pociones',
       level: 5,
       stars: 5,
@@ -2172,8 +2529,8 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
       maxAtk: 85,
       element: 'Arcano',
       elementOrb: '/assets/items/atributo_arcano.webp',
-      portrait: '/assets/items/raxxar_pocion.webp',
-      icon: '/assets/items/raxxar_pocion.webp',
+      portrait: '/src/assets/images/potion_cat_pociones.png',
+      icon: '/src/assets/images/potion_cat_pociones.png',
       costGold: 2600,
       ingredients: {
         ingotIcon: '/assets/items/planta_xp.webp',
@@ -2449,8 +2806,8 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
     if (tier1Category === 'Armas' && tier2Subcategory) {
       if (item.subCategory !== tier2Subcategory) return false;
     }
-    if (elementFilter) {
-      if (item.element !== elementFilter) return false;
+    if (elementFilters.length > 0) {
+      if (!item.element || !elementFilters.includes(item.element)) return false;
     }
     return true;
   });
@@ -2511,21 +2868,9 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
       )
     );
 
-    // Save piece to persistent Shelf Inventory
-    const itemRarity: 'R' | 'SR' | 'SSR' = item.stars >= 4 ? 'SSR' : item.stars >= 3 ? 'SR' : 'R';
-    addShelfItem({
-      id: `crafted_${item.id}_${Date.now()}`,
-      name: item.name,
-      category: 'equipment',
-      count: 1,
-      icon: item.icon,
-      rarity: itemRarity,
-      description: `Pieza forjada con maestría en el taller de herrería de Icespear.`,
-      priceGold: Math.round(item.costGold * 0.65),
-    });
-
     // La pieza también entra en el inventario de equipo: aparece en la página
     // de héroe (pestaña Equipo) y se puede equipar, mejorar y vender.
+    const itemRarity: 'R' | 'SR' | 'SSR' = item.stars >= 4 ? 'SSR' : item.stars >= 3 ? 'SR' : 'R';
     const equipmentType: EquipmentItem['type'] | null =
       item.category === 'Anillos'
         ? 'ring'
@@ -2538,25 +2883,41 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
             : item.category === 'Armas' || item.category === 'Aceites para Armas'
               ? 'weapon'
               : null;
-    if (equipmentType) {
-      const attackAvg =
-        item.minAtk || item.maxAtk
-          ? Math.round(((item.minAtk ?? item.maxAtk ?? 0) + (item.maxAtk ?? item.minAtk ?? 0)) / 2)
-          : undefined;
-      addForgedEquipment({
-        name: item.name,
-        type: equipmentType,
-        rarity: itemRarity,
-        level: Math.max(1, item.level),
-        icon: item.icon,
-        description: 'Pieza forjada con maestría en el taller de herrería de Icespear.',
-        stats: {
-          attack: attackAvg,
-          defense: item.defense ?? undefined,
-          hp: item.hp ?? undefined,
-        },
-      });
-    }
+    const attackAvg =
+      item.minAtk || item.maxAtk
+        ? Math.round(((item.minAtk ?? item.maxAtk ?? 0) + (item.maxAtk ?? item.minAtk ?? 0)) / 2)
+        : undefined;
+    const forgedStats = {
+      attack: attackAvg,
+      defense: item.defense ?? undefined,
+      hp: item.hp ?? undefined,
+    };
+    const forgedEquip = equipmentType
+      ? addForgedEquipment({
+          name: item.name,
+          type: equipmentType,
+          rarity: itemRarity,
+          level: Math.max(1, item.level),
+          icon: item.icon,
+          description: 'Pieza forjada con maestría en el taller de herrería de Icespear.',
+          stats: forgedStats,
+        })
+      : null;
+
+    // Save piece to persistent Shelf Inventory (linked 1-to-1 with forged EquipmentItem)
+    addShelfItem({
+      id: `crafted_${item.id}_${Date.now()}`,
+      name: item.name,
+      category: 'equipment',
+      count: 1,
+      icon: item.icon,
+      rarity: itemRarity,
+      description: `Pieza forjada con maestría en el taller de herrería de Icespear.`,
+      priceGold: Math.round(item.costGold * 0.65),
+      level: Math.max(1, item.level),
+      stats: forgedStats,
+      equipId: forgedEquip?.id,
+    });
 
     // Update Forge Milestone statistics
     setMilestoneStats((prev) => {
@@ -2584,8 +2945,12 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
       return updated;
     });
 
+    const isFeminineItem =
+      isPotionShop || /^(Espada|Ropera|Dagas?|Lanza|Hacha|Armadura|Poci[oó]n)/i.test(item.name);
     setToastMessage(
-      `¡${item.name} ${isPotionShop ? 'destilada' : 'forjada'} con éxito! Guardada en el inventario.`
+      `¡${item.name} ${
+        isPotionShop ? 'destilada' : isFeminineItem ? 'forjada' : 'forjado'
+      } con éxito! ${isFeminineItem ? 'Guardada' : 'Guardado'} en el inventario.`
     );
     setTimeout(() => setToastMessage(null), 2800);
     setCraftModalItem(null);
@@ -2654,737 +3019,1254 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
     setCraftModalItem(item);
   };
 
+  // Helper: comprobar disponibilidad de oro y los 3 materiales en tiempo real
+  const getItemForgeStatus = (item: CraftItemData) => {
+    const ingotHave = getMaterialCount(item.ingredients.ingotIcon);
+    const hiltHave = getMaterialCount(
+      item.ingredients.hiltIcon || '/assets/aistudio/mango_de_espada_ITEM_80f48554.webp'
+    );
+    const kitHave = getMaterialCount(item.ingredients.kitIcon);
+    const hasIngot = ingotHave >= item.ingredients.ingotNeed;
+    const hasHilt = hiltHave >= item.ingredients.hiltNeed;
+    const hasKit = kitHave >= item.ingredients.kitNeed;
+    const hasGold = gold >= item.costGold;
+    return {
+      ingotHave,
+      hiltHave,
+      kitHave,
+      hasIngot,
+      hasHilt,
+      hasKit,
+      hasGold,
+      canForge: hasIngot && hasHilt && hasKit && hasGold,
+    };
+  };
+
+
+  const isErrorToast = Boolean(
+    toastMessage &&
+      (toastMessage.includes('insuficiente') ||
+        toastMessage.includes('Faltan') ||
+        toastMessage.includes('Primero'))
+  );
+
+  const portalTarget =
+    typeof document !== 'undefined'
+      ? document.getElementById('game-canvas') || document.body
+      : null;
+  const isBodyPortal = typeof document !== 'undefined' && portalTarget === document.body;
+
+  const renderForgeUpgradeSubmenu = () => {
+    const owned = getOwnedEquipment();
+    const selected = owned.find((it) => it.id === upgradeItemId) ?? owned[0];
+    const forgeKit = shelfInventory.find((it) => /kit/i.test(it.name));
+    const forgeKitCount = forgeKit?.count ?? 0;
+    const cost = (selected?.level ?? 1) * 400;
+    const gemCost = Math.max(1, Math.ceil(cost / 200));
+    const kitsNeeded = Math.min(9, 3 + (selected?.level ?? 1) * 2);
+    const kitRemaining = Math.max(0, forgeKitCount - kitAssigned);
+    const kitIcon = forgeKit?.icon ?? '/assets/items/kit de herreria app.webp';
+    const canUpgrade = Boolean(selected) && gold >= cost && kitAssigned >= kitsNeeded;
+    const canUpgradeWithGems = Boolean(selected) && astralShards >= gemCost && kitAssigned >= kitsNeeded;
+    kitLimitsRef.current = { need: kitsNeeded, remaining: forgeKitCount };
+
+    const selStats = selected?.stats ?? {};
+    const bonusTiles = [
+      { label: 'Vida', value: fmtStat(Math.round(selStats.hp ?? 0)), icon: '/assets/heropage/stat_vida.webp' },
+      { label: 'Ataque', value: fmtStat(Math.round(selStats.attack ?? 0)), icon: '/assets/heropage/stat_ataque.webp' },
+      { label: 'Defensa', value: fmtStat(Math.round(selStats.defense ?? 0)), icon: '/assets/heropage/stat_defensa.webp' },
+      { label: 'Energía', value: fmtStat(Math.round(selStats.speed ?? 0)), icon: '/assets/heropage/stat_energia.webp' },
+      {
+        label: 'Suerte',
+        value: fmtStat(Math.round((selStats.critRate ?? 0) * 1000) / 10),
+        icon: '/assets/heropage/stat_suerte.webp',
+      },
+    ];
+
+    const closeUpgradeSubmenu = () => {
+      stopKitPress();
+      goBack();
+    };
+
+    const upgradeSelected = () => {
+      if (!selected) return;
+      if (!canUpgrade) {
+        sound.playSFX('hurt');
+        return;
+      }
+      if (!upgradeEquipmentItem(selected.id)) {
+        sound.playSFX('hurt');
+        return;
+      }
+      if (forgeKit && kitAssigned > 0) {
+        deductMaterials([{ icon: forgeKit.icon, name: forgeKit.name, count: kitAssigned }]);
+      }
+      kitAssignedRef.current = 0;
+      setKitAssigned(0);
+    };
+
+    const upgradeSelectedWithGems = () => {
+      if (!selected) return;
+      if (!canUpgradeWithGems) {
+        sound.playSFX('hurt');
+        return;
+      }
+      if (!upgradeEquipmentItem(selected.id, gemCost)) {
+        sound.playSFX('hurt');
+        return;
+      }
+      if (forgeKit && kitAssigned > 0) {
+        deductMaterials([{ icon: forgeKit.icon, name: forgeKit.name, count: kitAssigned }]);
+      }
+      kitAssignedRef.current = 0;
+      setKitAssigned(0);
+    };
+
+    const list = owned.filter((it) => equipCategoryOf(it.type) === upgradeTab);
+
+    return (
+      <div className="absolute inset-0 z-40 flex flex-col bg-[#140904]/72 p-2 animate-fade-in">
+        {/* Marco exterior de hierro forjado con remaches de latón (estética de La Forja) */}
+        <div className="relative flex-1 min-h-0 rounded-[12px] mat-iron bg-[#3A3539] border-2 border-[#181517] p-1.5 shadow-[inset_0_2px_0_#6B646A,0_8px_20px_rgba(0,0,0,0.88)] flex flex-col">
+          <span aria-hidden="true" className="pointer-events-none absolute top-1.5 left-1.5 w-1.5 h-1.5 rounded-full bg-[#E5A93B] border border-[#2A1407] z-20" />
+          <span aria-hidden="true" className="pointer-events-none absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#E5A93B] border border-[#2A1407] z-20" />
+          <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-1.5 w-1.5 h-1.5 rounded-full bg-[#E5A93B] border border-[#2A1407] z-20" />
+          <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#E5A93B] border border-[#2A1407] z-20" />
+
+          {/* Pergamino interior del yunque */}
+          <div className="relative flex-1 min-h-0 rounded-[8px] mat-parchment bg-[#F4E1C1] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFF6E5,inset_0_0_18px_rgba(58,53,57,0.16)] overflow-hidden flex flex-col justify-between px-3 py-2.5 text-[#2B1003]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-[4px] rounded-[5px] border border-[#5A422E]/35 z-0"
+            />
+
+            {/* Cabecera (idéntica distribución: Volver · Título · Sello cerrar) */}
+            <div className="relative z-10 flex items-center justify-between shrink-0">
+              <button
+                type="button"
+                onClick={closeUpgradeSubmenu}
+                className="mat-iron rounded-[5px] border-2 border-[#181517] px-2.5 py-[3.5px] text-[8.5px] font-serif font-black uppercase tracking-[0.1em] text-[#FDE68A] shadow-[inset_0_1px_0_#6B646A,0_2px_0_#140702] flex items-center gap-1 cursor-pointer active:translate-y-0.5 transition-transform"
+              >
+                <ArrowLeft className="w-2.5 h-2.5" />
+                Volver
+              </button>
+              <p className="font-serif text-[12px] font-black uppercase tracking-[0.16em] text-[#4C240C] drop-shadow-[0_1px_0_rgba(255,246,229,0.9)]">
+                Mejorar equipo
+              </p>
+              <button
+                type="button"
+                onClick={closeUpgradeSubmenu}
+                title="Cerrar"
+                aria-label="Cerrar mejora de equipo"
+                className="w-6 h-6 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
+              >
+                <img
+                  src="/assets/ui/sello_cerrar.webp"
+                  alt="Cerrar"
+                  referrerPolicy="no-referrer"
+                  draggable={false}
+                  className="w-full h-full object-contain drop-shadow-[0_2px_0_rgba(22,7,2,0.85)]"
+                />
+              </button>
+            </div>
+
+            {/* Pieza seleccionada centrada en casquillo de hierro forjado */}
+            <div className="relative z-10 flex justify-center shrink-0">
+              <div
+                title={selected ? `${selected.name} · Nv ${selected.level}` : 'Sin equipo'}
+                className="relative w-[104px] h-[104px] rounded-[10px] border-2 border-[#181517] mat-iron bg-[#3A3539] flex items-center justify-center shadow-[inset_0_2px_0_#6B646A,0_3px_0_#140702]"
+              >
+                <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-1.5 w-1 h-1 rounded-full bg-[#C88D32]" />
+                <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 right-1.5 w-1 h-1 rounded-full bg-[#C88D32]" />
+                {selected && (
+                  <NormalizedItemIcon
+                    src={selected.icon}
+                    alt={selected.name}
+                    boxClassName="w-[70px] h-[70px]"
+                    imgClassName="drop-shadow"
+                  />
+                )}
+                <span className="absolute left-1.5 top-1 font-mono tabular-nums text-[10px] font-black leading-none text-[#FEF3C7] [text-shadow:0_1px_0_#160702]">
+                  Nv {selected?.level ?? 0}
+                </span>
+                <span
+                  className="absolute right-1.5 top-1.5 h-3 w-3 rounded-full border border-black/60"
+                  style={{ backgroundColor: rarityDotColor(selected?.rarity) }}
+                />
+              </div>
+            </div>
+
+            {/* Bandeja de kits asignados (hierro forjado) */}
+            <div className="relative z-10 mat-iron bg-[#3A3539] flex h-[54px] shrink-0 items-center justify-center gap-2 rounded-[9px] border-2 border-[#181517] px-3 shadow-[inset_0_2px_4px_rgba(0,0,0,0.45),0_2px_0_#140702]">
+              <span aria-hidden="true" className="pointer-events-none absolute top-1.5 left-1.5 w-1 h-1 rounded-full bg-[#C88D32]" />
+              <span aria-hidden="true" className="pointer-events-none absolute top-1.5 right-1.5 w-1 h-1 rounded-full bg-[#C88D32]" />
+              {kitAssigned === 0 ? (
+                <p className="text-center text-[8.5px] font-black leading-tight text-[#FDE68A]/90 drop-shadow-[0_1px_1px_rgba(0,0,0,0.85)]">
+                  Toca el kit para asignarlo · mantén pulsado para asignar varios
+                </p>
+              ) : (
+                <div
+                  role="button"
+                  tabIndex={0}
+                  title={`${kitAssigned} kit(s) asignados · toca para quitar`}
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    beginKitPress(e, -1);
+                  }}
+                  onPointerMove={moveKitPress}
+                  onPointerUp={endKitPress}
+                  onPointerCancel={stopKitPress}
+                  onPointerLeave={stopKitPress}
+                  onContextMenu={(e) => e.preventDefault()}
+                  className="relative w-[42px] h-[42px] rounded-[7px] border-2 border-[#E5A93B] mat-wood-oak flex items-center justify-center shrink-0 cursor-pointer select-none touch-pan-y active:scale-95 shadow-[0_2px_0_#140702]"
+                >
+                  <NormalizedItemIcon
+                    src={kitIcon}
+                    alt=""
+                    boxClassName="w-[28px] h-[28px]"
+                  />
+                  <span className="absolute bottom-0.5 left-1 font-mono tabular-nums text-[9px] font-black leading-none text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                    {kitAssigned}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Kit disponible + cuántos hacen falta */}
+            <div className="relative z-10 flex flex-col items-center shrink-0">
+              <div
+                role="button"
+                tabIndex={0}
+                title={`${forgeKit?.name ?? 'Kit de herrería'} · quedan ${kitRemaining} · necesitas ${kitsNeeded}`}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  if (kitRemaining === 0 && kitAssigned === 0) {
+                    openItemSource({
+                      name: forgeKit?.name ?? 'Kit de Herrería',
+                      icon: kitIcon,
+                      categoryHint: 'tools',
+                      ownedCountOverride: 0,
+                      onNavigate: () => {
+                        setIsForgeUpgradeOpen(false);
+                        clearPendingEquipmentUpgrade();
+                      },
+                    });
+                    return;
+                  }
+                  beginKitPress(e, 1);
+                }}
+                onPointerMove={moveKitPress}
+                onPointerUp={endKitPress}
+                onPointerCancel={stopKitPress}
+                onPointerLeave={stopKitPress}
+                onContextMenu={(e) => e.preventDefault()}
+                className={`relative w-[48px] h-[48px] rounded-[8px] border-2 mat-iron bg-[#3A3539] shadow-[inset_0_1.5px_0_#6B646A,0_2px_0_#140702] flex items-center justify-center cursor-pointer select-none touch-pan-y active:scale-95 ${
+                  kitAssigned > 0 ? 'border-[#E5A93B] ring-1 ring-[#F5C542]' : 'border-[#181517]'
+                }`}
+              >
+                <NormalizedItemIcon
+                  src={kitIcon}
+                  alt={forgeKit?.name ?? 'Kit de Herrería'}
+                  boxClassName="w-[32px] h-[32px]"
+                  imgClassName={kitRemaining === 0 ? 'opacity-40 grayscale' : ''}
+                />
+                <span className="absolute bottom-0.5 left-1 font-mono tabular-nums text-[9.5px] font-black leading-none text-[#FEF3C7] [text-shadow:0_1px_0_#160702]">
+                  {kitRemaining}
+                </span>
+              </div>
+              <span className="mt-0.5 font-mono tabular-nums text-[8.5px] font-black leading-none text-[#4C240C]">
+                {kitsNeeded}
+              </span>
+            </div>
+
+            {/* Botones de coste (Oro / Diamantes) */}
+            <div className="relative z-10 flex items-center justify-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={upgradeSelected}
+                disabled={!canUpgrade}
+                className={`flex w-[44%] items-center justify-center gap-1 rounded-[6px] border-2 px-2 py-1.5 text-[9.5px] font-black leading-none transition-transform ${
+                  canUpgrade
+                    ? 'mat-brass border-[#2A1407] text-[#2B1204] shadow-[inset_0_2px_0_rgba(255,250,220,0.5),0_2px_0_#160702] cursor-pointer active:translate-y-0.5'
+                    : 'mat-parchment-inset border-[#8A5A2B] text-[#5C3616] opacity-75 cursor-not-allowed'
+                }`}
+              >
+                <img src="/assets/items/moneda_de_moonhaven.webp" alt="" className="h-3.5 w-3.5 object-contain" />
+                <span className="tabular-nums">Oro: {fmtStat(cost)}</span>
+              </button>
+              <button
+                type="button"
+                onClick={upgradeSelectedWithGems}
+                disabled={!canUpgradeWithGems}
+                title={`Mejorar con ${fmtStat(gemCost)} diamantes en vez de oro`}
+                className={`mat-iron flex w-[44%] items-center justify-center gap-1 rounded-[6px] border-2 border-[#161416] px-2 py-1.5 text-[9.5px] font-black leading-none text-[#8CE2FF] shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_0_#160702] transition-transform ${
+                  canUpgradeWithGems ? 'cursor-pointer active:translate-y-0.5' : 'opacity-65 cursor-not-allowed'
+                }`}
+              >
+                <Gem className="h-3.5 w-3.5" />
+                <span className="tabular-nums">Diamantes: {fmtStat(gemCost)}</span>
+              </button>
+            </div>
+
+            {/* Bonificaciones totales */}
+            <div className="relative z-10 shrink-0">
+              <ForgeSectionRibbon title="Bonificaciones totales" />
+            </div>
+            <div className="relative z-10 grid grid-cols-5 gap-1.5 shrink-0">
+              {bonusTiles.map((s) => (
+                <ForgeUpgradeStatTile key={s.label} icon={s.icon} value={s.value} label={s.label} />
+              ))}
+            </div>
+
+            {/* Inventario de equipo */}
+            <div className="relative z-10 shrink-0">
+              <ForgeSectionRibbon title="Inventario de equipo" />
+            </div>
+            <div className="relative z-10 space-y-1.5 shrink-0">
+              <div className="grid grid-cols-5 gap-1">
+                {UPGRADE_EQUIP_CATEGORIES.map(({ id, label, Icon }) => {
+                  const active = upgradeTab === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      title={label}
+                      onClick={() => {
+                        sound.playSFX('click');
+                        setUpgradeTab(id);
+                      }}
+                      className={`flex items-center justify-center rounded-[5px] border-2 py-1 cursor-pointer transition-colors ${
+                        active
+                          ? 'border-[#2A1407] mat-brass text-[#240F04] shadow-[inset_0_1px_0_#FDE68A,0_1.5px_0_#160702]'
+                          : 'border-[#181517] mat-iron text-[#FDE68A] shadow-[inset_0_1px_0_#6B646A,0_1.5px_0_#140702]'
+                      }`}
+                    >
+                      <Icon className="h-3 w-3" />
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-5 gap-2 max-h-[126px] overflow-y-auto no-scrollbar pr-0.5">
+                {Array.from({ length: Math.max(10, Math.ceil(list.length / 5) * 5) }).map((_, i) => {
+                  const item = list[i];
+                  if (!item) {
+                    return (
+                      <div
+                        key={`forge-up-empty-${i}`}
+                        className="aspect-square w-full rounded-[6px] border border-[#8E6232]/55 mat-parchment-inset shadow-[inset_0_2px_4px_rgba(64,32,8,0.16)]"
+                      />
+                    );
+                  }
+                  const isSelected = item.id === selected?.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      title={`${item.name} · Nv ${item.level}`}
+                      onClick={() => {
+                        sound.playSFX('click');
+                        setUpgradeItemId(item.id);
+                        kitAssignedRef.current = 0;
+                        setKitAssigned(0);
+                      }}
+                      className={`relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-[6px] border-2 mat-iron bg-[#3A3539] shadow-[inset_0_1px_0_#6B646A,0_2px_0_#140702] cursor-pointer active:scale-95 transition-transform ${
+                        isSelected ? 'border-[#F5C542] ring-1 ring-[#F5C542]' : 'border-[#181517]'
+                      }`}
+                    >
+                      <NormalizedItemIcon
+                        src={item.icon}
+                        alt={item.name}
+                        boxClassName="w-[34px] h-[34px]"
+                      />
+                      <span className="absolute left-0.5 top-0.5 rounded-[2px] bg-[#160a04]/90 px-[3px] font-mono tabular-nums text-[6.5px] font-black leading-none text-[#FEF3C7]">
+                        Nv {item.level}
+                      </span>
+                      <span
+                        className="absolute bottom-1 right-1 h-1.5 w-1.5 rounded-full border border-black/50"
+                        style={{ backgroundColor: rarityDotColor(item.rarity) }}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   // =========================================================================
-  // RENDER: UNIFIED FORGE VIEW WITH AUTHENTIC BACKGROUND FRAME
-  // The upper forge room (flames, swords rack, candle) and horizontal divider
-  // beam remain visible, while all menus scroll masked strictly inside the lower chamber.
+  // RENDER: LA FORJA DE ICESPEAR (TABLERO CARTOONY DE HERRERÍA + NAVEGACIÓN CLÁSICA)
   // =========================================================================
   return (
-    <div className="relative w-full h-full flex flex-col overflow-hidden select-none bg-transparent">
-      {/* 
-        Full Blacksmith or Apothecary Background Art
-        Zoomed slightly (scale-[1.05]) for Potion Shop to completely cover the canvas without any white edges
-      */}
-      <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none select-none z-0">
-        <img
-          src={backgroundSrc}
-          alt={isPotionShop ? 'Botica de Pociones' : 'Taller de Herrería'}
-          className={`w-full h-full ${
-            isPotionShop
-              ? 'object-cover scale-[1.12] -translate-y-[5%] transform origin-center'
-              : 'object-fill'
-          }`}
-        />
+    <div className="relative w-full h-full flex-1 bg-[#1e0c05] select-none overflow-hidden overscroll-none text-[#2b1003]">
+      {/* Tablero ilustrado de Herrería Cartoony con minicartel integrado (fragua encendida, tenazas, pilares rúnicos y mesa de yunque) */}
+      <img
+        src="/src/assets/images/forge_board_cartoony_v2_1795526535236.jpg"
+        alt="Tablero de Herrería de Icespear"
+        referrerPolicy="no-referrer"
+        draggable={false}
+        className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none z-0"
+      />
+
+      {/* 1. CARTEL COLGANTE SUPERIOR (FIJO EN TODA LA FORJA) */}
+      <div className="absolute left-[26.2%] right-[26.2%] top-[5.0%] h-[8.3%] z-20 flex items-center justify-center px-2 overflow-hidden">
+        <div className="text-center leading-tight">
+          <h1 className="font-serif font-black text-[13px] text-[#FEF3C7] tracking-tight [text-shadow:0_2px_0_#160702] truncate">
+            {isPotionShop ? 'Botica de Icespear' : 'Forja de Icespear'}
+          </h1>
+          <p className="text-[8.5px] font-bold uppercase tracking-widest text-[#FDE68A] [text-shadow:0_1.5px_0_#160702] leading-none mt-0.5">
+            {isPotionShop ? 'Alambique de Icespear' : `Yunque de ${workshopNpcName}`}
+          </p>
+        </div>
       </div>
 
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="absolute top-2 left-1/2 -translate-x-1/2 z-50 bg-[#3b170c]/95 border-2 border-amber-400 text-amber-200 px-4 py-1.5 rounded-xl text-xs font-bold text-center shadow-2xl animate-fade-in pointer-events-none max-w-[90%]">
-          {toastMessage}
-        </div>
-      )}
+      {/* Aviso de tutorial o notificación con pergamino cartoony */}
+      {toastMessage ? (
+        <div
+          role="status"
+          className="absolute left-[10.5%] right-[10.5%] top-[14.8%] z-30 min-h-[50px] px-3 py-2 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] flex items-center justify-between gap-2 animate-fade-in"
+        >
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <span
+              className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                isErrorToast
+                  ? 'mat-crimson bg-[#B93829] border-[#2A0B07] text-white'
+                  : 'mat-emerald bg-[#1D8A5A] border-[#103824] text-white'
+              }`}
+            >
+              {isErrorToast ? (
+                <AlertCircle className="w-3.5 h-3.5" />
+              ) : (
+                <CheckCircle2 className="w-3.5 h-3.5" />
+              )}
+            </span>
+            <span className="font-serif font-black text-[10px] text-[#281004] leading-tight line-clamp-2">
+              {toastMessage}
+            </span>
+          </div>
 
-      {/* Tutorial de Goryn: progreso y salida */}
-      {forgeTutorialStep >= 0 && (
-        <div className="absolute top-[54px] left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-3 py-1 rounded-full bg-black/80 border border-amber-400/70 text-[10px] font-bold text-amber-200 shadow-lg whitespace-nowrap">
-          <span>
-            Tutorial de {workshopNpcName} · {forgeTutorialStep + 1}/{workshopTutorialSteps.length}
-          </span>
           <button
+            type="button"
+            onClick={() => {
+              sound.playSFX('click');
+              setToastMessage(null);
+            }}
+            aria-label="Cerrar aviso"
+            className="w-6 h-6 rounded-md mat-crimson bg-[#B93829] hover:bg-[#D14332] border-2 border-[#2A0B07] text-white shadow-[0_2px_0_#2A0B07] flex items-center justify-center shrink-0 cursor-pointer active:translate-y-0.5 transition-transform"
+          >
+            <X className="w-3.5 h-3.5 stroke-[2.8]" />
+          </button>
+        </div>
+      ) : forgeTutorialStep >= 0 ? (
+        <div className="absolute left-[10.5%] right-[10.5%] top-[14.8%] z-30 min-h-[48px] px-3 py-2 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-6 h-6 rounded-full border-2 border-[#2A1004] mat-terracotta bg-[#D46224] text-white flex items-center justify-center shrink-0">
+              <Hammer className="w-3.5 h-3.5" />
+            </span>
+            <span className="font-serif font-black text-[10.5px] text-[#281004] truncate">
+              Guía de {workshopNpcName} ·{' '}
+              <span className="font-mono tabular-nums font-black">
+                {forgeTutorialStep + 1}/{workshopTutorialSteps.length}
+              </span>
+            </span>
+          </div>
+          <button
+            type="button"
             onClick={() => {
               sound.playSFX('click');
               skipForgeTutorial();
             }}
-            className="underline text-amber-300 hover:text-amber-100 cursor-pointer uppercase tracking-wider"
+            className="px-2.5 py-0.5 rounded-[5px] border-2 border-[#2A1407] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] shadow-[inset_0_1px_0_#FDE68A,0_2px_0_#241005] font-serif font-black text-[9px] uppercase tracking-wide text-[#240F04] active:translate-y-0.5 shrink-0 cursor-pointer"
           >
             Saltar
           </button>
         </div>
-      )}
+      ) : null}
 
-      {/* 
-        FORGE MILESTONES BUTTON (Hitos de la Forja):
-        Positioned at the upper right against the dark brick wall in front of the weapons rack,
-        matching exactly image_dcf27380.png and using sprite boton_logros_forja.png!
-      */}
+      {/* 1.5 MINICARTEL INTEGRADO EN EL FONDO (ESTACIONES, CATEGORÍA Y ATRIBUTOS) */}
+      <div className="absolute left-[14.8%] right-[15.8%] top-[28.8%] h-[4.7%] z-20 px-2.5 flex items-center justify-between gap-1.5 overflow-hidden">
+        {!tier1Category ? (
+          <>
+            <span className="font-serif font-black text-[11.5px] text-[#FEF3C7] [text-shadow:0_1.5px_0_#160702] truncate">
+              {isPotionShop ? 'Estaciones de Botica' : 'Estaciones de Forja'}
+            </span>
+            <span className="text-[9.5px] font-mono tabular-nums font-black text-[#FDE68A] [text-shadow:0_1.5px_0_#160702] whitespace-nowrap shrink-0">
+              {mainCategories.length} categorías
+            </span>
+          </>
+        ) : tier1Category === 'Armas' && !tier2Subcategory ? (
+          <>
+            <span className="font-serif font-black text-[11.5px] text-[#FEF3C7] [text-shadow:0_1.5px_0_#160702] truncate">
+              Armería de {workshopNpcName}
+            </span>
+            <span className="text-[9.5px] font-mono tabular-nums font-black text-[#FDE68A] [text-shadow:0_1.5px_0_#160702] whitespace-nowrap shrink-0">
+              {weaponSubcategories.length} tipos
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="font-serif font-black text-[11.5px] text-[#FEF3C7] [text-shadow:0_1.5px_0_#160702] truncate">
+              {tier2Subcategory || tier1Category}
+            </span>
+
+            {tier1Category === 'Armas' || tier1Category === 'Armaduras' ? (
+              <div className="flex items-center gap-1 shrink-0">
+                {FORGE_ELEMENTS.map((el) => {
+                  const active = elementFilters.includes(el.id);
+                  return (
+                    <button
+                      key={el.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        sound.playSFX('click');
+                        setElementFilters((prev) =>
+                          prev.includes(el.id)
+                            ? prev.filter((id) => id !== el.id)
+                            : [...prev, el.id]
+                        );
+                      }}
+                      title={active ? `Quitar filtro ${el.label}` : `Filtrar por temple ${el.label}`}
+                      aria-label={`Elemento ${el.label}`}
+                      className={`w-[22px] h-[22px] rounded-[5px] border-2 flex items-center justify-center cursor-pointer transition-transform ${
+                        active
+                          ? 'mat-brass bg-[#E5A93B] border-[#2A1407] shadow-[0_2px_0_#160702] -translate-y-0.5'
+                          : 'mat-iron bg-[#3A3539] border-[#181517] shadow-[0_2px_0_#140702] opacity-90 hover:opacity-100'
+                      }`}
+                    >
+                      <img
+                        src={el.orb}
+                        alt={el.label}
+                        referrerPolicy="no-referrer"
+                        className="w-3.5 h-3.5 object-contain"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <span className="text-[9.5px] font-mono tabular-nums font-black text-[#FDE68A] [text-shadow:0_1.5px_0_#160702] whitespace-nowrap shrink-0">
+                {currentCategoryItems.length} planos
+              </span>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* 2. CÁMARA CENTRAL DEL BANCO DE FORJA (CONTENIDA ESTRICTAMENTE DENTRO DEL MARCO) */}
+      <div className="absolute left-[18.0%] right-[18.0%] top-[36.2%] bottom-[25.0%] z-10 overflow-hidden flex flex-col px-1.5 py-1.5">
+        {/* VISTA 1: ESTACIONES PRINCIPALES (!tier1Category) — PLACAS PLANAS CEL-SHADED */}
+        {!tier1Category && (
+          <ForgeMaskedSlider hideScrollbar className="flex-1 min-h-0" contentClassName="space-y-2 pb-1 pt-0.5">
+            {mainCategories.length > 0 && (
+              <>
+                {/* Placa principal ancha: Armas */}
+                {(() => {
+                  const primary = mainCategories[0];
+                  const primaryItems = craftItems.filter((it) => it.category === primary.id);
+                  const primaryReady = primaryItems.filter((it) => getItemForgeStatus(it).canForge).length;
+                  const isTarget = tutorialCategoryTarget === primary.id;
+                  const isLocked = Boolean(tutorialCategoryTarget) && !isTarget;
+
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sound.playSFX('click');
+                        if (isLocked) return;
+                        if (tutorialCategoryTarget) {
+                          handleTutorialCategoryPick(primary.id);
+                          return;
+                        }
+                        setTier1Category(primary.id);
+                        setTier2Subcategory(null);
+                        setElementFilters([]);
+                      }}
+                      className={`group relative w-full min-h-[78px] px-3 py-2 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 ${
+                        isTarget ? 'border-[#FACC15] ring-2 ring-[#FACC15]' : 'border-[#2A1407]'
+                      } shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] flex items-center gap-2.5 transition-transform duration-150 cursor-pointer ${
+                        isLocked
+                          ? 'opacity-35 grayscale cursor-not-allowed'
+                          : 'hover:-translate-y-0.5 active:translate-y-0.5'
+                      }`}
+                    >
+                      {isTarget && (
+                        <span className="absolute -top-2 right-2.5 z-30 px-2 py-[1px] rounded-[4px] mat-terracotta bg-[#D46224] border-2 border-[#2A1004] text-white font-serif font-black text-[8.5px] uppercase tracking-wide shadow-[0_2px_0_#160702]">
+                          Toca aquí
+                        </span>
+                      )}
+
+                      <div className="w-[46px] h-[46px] rounded-[8px] mat-iron bg-[#3A3539] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#1E1B1E] flex items-center justify-center shrink-0">
+                        <NormalizedItemIcon
+                          src={primary.showcaseIcon}
+                          alt={primary.name}
+                          boxClassName="w-[34px] h-[34px]"
+                          imgClassName="group-hover:scale-105 transition-transform"
+                        />
+                      </div>
+
+                      <div className="min-w-0 flex-1 text-left space-y-0.5">
+                        <div className="font-serif font-black text-[13px] text-[#281004] leading-tight">
+                          {primary.name}
+                        </div>
+                        <p className="text-[8.5px] font-bold text-[#6E3E1B] leading-snug truncate">
+                          {primary.description}
+                        </p>
+                        <div className="flex items-center gap-1.5 pt-0.5 text-[8.5px] font-serif font-black text-[#4A2511] tabular-nums">
+                          <span>{primaryItems.length} planos</span>
+                          {primaryReady > 0 && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="text-[#166534]">
+                                {primaryReady} {primaryReady === 1 ? 'listo' : 'listos'}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })()}
+
+                {/* Barra separadora de hierro forjado con remaches */}
+                <div
+                  aria-hidden="true"
+                  className="w-full h-[9px] px-1 rounded-[3px] mat-iron bg-[#3A3539] border-2 border-[#181517] shadow-[inset_0_1px_0_#6B646A,0_2px_0_#140702] flex items-center justify-between"
+                >
+                  <span className="w-1 h-1 rounded-full bg-[#C88D32]" />
+                  <span className="w-1 h-1 rounded-full bg-[#C88D32]" />
+                </div>
+
+                {/* Resto de estaciones en cuadrícula 2x2 */}
+                <div className="grid grid-cols-2 gap-1.5">
+                  {mainCategories.slice(1).map((cat) => {
+                    const catItems = craftItems.filter((it) => it.category === cat.id);
+                    const readyCount = catItems.filter((it) => getItemForgeStatus(it).canForge).length;
+                    const isTutorialTarget = tutorialCategoryTarget === cat.id;
+                    const isTutorialLocked =
+                      Boolean(tutorialCategoryTarget) && !isTutorialTarget;
+
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => {
+                          sound.playSFX('click');
+                          if (isTutorialLocked) return;
+                          if (tutorialCategoryTarget) {
+                            handleTutorialCategoryPick(cat.id);
+                            return;
+                          }
+                          setTier1Category(cat.id);
+                          setTier2Subcategory(null);
+                          setElementFilters([]);
+                        }}
+                        className={`group relative w-full min-h-[72px] px-2 py-1.5 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 ${
+                          isTutorialTarget ? 'border-[#FACC15] ring-2 ring-[#FACC15]' : 'border-[#2A1407]'
+                        } shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] flex flex-col items-center justify-center gap-1 transition-transform duration-150 cursor-pointer ${
+                          isTutorialLocked
+                            ? 'opacity-35 grayscale cursor-not-allowed'
+                            : 'hover:-translate-y-0.5 active:translate-y-0.5'
+                        }`}
+                      >
+                        {isTutorialTarget && (
+                          <span className="absolute -top-2 right-1.5 z-30 px-1.5 py-[1px] rounded-[4px] mat-terracotta bg-[#D46224] border-2 border-[#2A1004] text-white font-serif font-black text-[8px] uppercase tracking-wide shadow-[0_2px_0_#160702]">
+                            Toca aquí
+                          </span>
+                        )}
+
+                        <div className="w-[34px] h-[34px] rounded-[7px] mat-iron bg-[#3A3539] border-2 border-[#2A1407] flex items-center justify-center shrink-0">
+                          <NormalizedItemIcon
+                            src={cat.showcaseIcon}
+                            alt={cat.name}
+                            boxClassName="w-[24px] h-[24px]"
+                            imgClassName="group-hover:scale-105 transition-transform"
+                          />
+                        </div>
+
+                        <div className="text-center leading-none space-y-0.5">
+                          <div className="font-serif font-black text-[10px] text-[#281004]">
+                            {cat.name}
+                          </div>
+                          <div className="text-[7.5px] font-bold text-[#6E3E1B] tabular-nums whitespace-nowrap">
+                            {catItems.length} planos
+                            {readyCount > 0 && (
+                              <span className="text-[#166534] font-black">
+                                {' '}· {readyCount} {readyCount === 1 ? 'listo' : 'listos'}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </ForgeMaskedSlider>
+        )}
+
+        {/* VISTA 2: ARMERÍA DE ARMAS (tier1Category === 'Armas' && !tier2Subcategory) — 6 PLACAS EN 2 COLUMNAS */}
+        {tier1Category === 'Armas' && !tier2Subcategory && (
+          <ForgeMaskedSlider hideScrollbar className="flex-1 min-h-0" contentClassName="pb-1 pt-0.5">
+            <div className="grid grid-cols-2 gap-1.5">
+              {weaponSubcategories.map((sub) => {
+                const subItems = craftItems.filter(
+                  (it) => it.category === 'Armas' && it.subCategory === sub.id
+                );
+                const readyCount = subItems.filter((it) => getItemForgeStatus(it).canForge).length;
+                const isTutorialTarget = tutorialSubcategoryTarget === sub.id;
+                const isTutorialLocked =
+                  Boolean(tutorialSubcategoryTarget) && !isTutorialTarget;
+
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => {
+                      sound.playSFX('click');
+                      if (isTutorialLocked) return;
+                      if (tutorialSubcategoryTarget) {
+                        handleTutorialSubcategoryPick(sub.id);
+                        return;
+                      }
+                      setTier2Subcategory(sub.id);
+                    }}
+                    className={`group relative w-full min-h-[76px] px-2 py-1.5 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 ${
+                      isTutorialTarget ? 'border-[#FACC15] ring-2 ring-[#FACC15]' : 'border-[#2A1407]'
+                    } shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] flex flex-col items-center justify-center gap-1 transition-transform duration-150 cursor-pointer ${
+                      isTutorialLocked
+                        ? 'opacity-35 grayscale cursor-not-allowed'
+                        : 'hover:-translate-y-0.5 active:translate-y-0.5'
+                    }`}
+                  >
+                    {isTutorialTarget && (
+                      <span className="absolute -top-2 right-1.5 z-30 px-1.5 py-[1px] rounded-[4px] mat-terracotta bg-[#D46224] border-2 border-[#2A1004] text-white font-serif font-black text-[8px] uppercase tracking-wide shadow-[0_2px_0_#160702]">
+                        Toca aquí
+                      </span>
+                    )}
+
+                    <div className="w-[34px] h-[34px] rounded-[7px] mat-iron bg-[#3A3539] border-2 border-[#2A1407] flex items-center justify-center shrink-0">
+                      <NormalizedItemIcon
+                        src={sub.showcaseIcon}
+                        alt={sub.name}
+                        boxClassName="w-[24px] h-[24px]"
+                        imgClassName="group-hover:scale-105 transition-transform"
+                      />
+                    </div>
+
+                    <div className="text-center leading-none space-y-0.5">
+                      <div className="font-serif font-black text-[10px] text-[#281004]">
+                        {sub.name}
+                      </div>
+                      <div className="text-[7.5px] font-bold text-[#6E3E1B] tabular-nums whitespace-nowrap">
+                        {subItems.length} modelos
+                        {readyCount > 0 && (
+                          <span className="text-[#166534] font-black">
+                            {' '}· {readyCount} {readyCount === 1 ? 'listo' : 'listos'}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </ForgeMaskedSlider>
+        )}
+
+        {/* VISTA 3: CATÁLOGO DE PLANOS FORJABLES EN TARJETAS DE PERGAMINO CARTOONY */}
+        {tier1Category && (tier1Category !== 'Armas' || tier2Subcategory) && (
+          <ForgeMaskedSlider hideScrollbar className="flex-1 min-h-0" contentClassName="space-y-1.5 pb-1.5 pt-0.5">
+              {currentCategoryItems.length === 0 ? (
+                <div className="text-center py-7 px-3 rounded-[10px] border-2 border-[#2A1407] mat-parchment bg-[#F4E1C1] shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] space-y-2">
+                  <p className="text-[11px] font-serif font-black text-[#4A2511]">
+                    No hay planos con este filtro elemental en {tier2Subcategory || tier1Category}.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playSFX('click');
+                      setElementFilters([]);
+                    }}
+                    className="px-3 py-1 rounded-[5px] border-2 border-[#2A1407] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] shadow-[inset_0_1px_0_#FDE68A,0_2px_0_#241005] font-serif font-black text-[10px] text-[#240F04] cursor-pointer"
+                  >
+                    Mostrar todos
+                  </button>
+                </div>
+              ) : (
+                currentCategoryItems.map((item) => {
+                  const status = getItemForgeStatus(item);
+                  const isTutorialItemTarget = tutorialItemTarget === item.id;
+                  const isTutorialItemLocked =
+                    Boolean(tutorialItemTarget) && !isTutorialItemTarget;
+
+                  const matEntries = [
+                    {
+                      key: 'ingot',
+                      icon: item.ingredients.ingotIcon,
+                      have: status.ingotHave,
+                      need: item.ingredients.ingotNeed,
+                      ok: status.hasIngot,
+                    },
+                    {
+                      key: 'hilt',
+                      icon:
+                        item.ingredients.hiltIcon ||
+                        '/assets/aistudio/mango_de_espada_ITEM_80f48554.webp',
+                      have: status.hiltHave,
+                      need: item.ingredients.hiltNeed,
+                      ok: status.hasHilt,
+                    },
+                    {
+                      key: 'kit',
+                      icon: item.ingredients.kitIcon,
+                      have: status.kitHave,
+                      need: item.ingredients.kitNeed,
+                      ok: status.hasKit,
+                    },
+                  ];
+
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        sound.playSFX('click');
+                        handleItemPick(item);
+                      }}
+                      className={`group relative w-full min-h-[66px] px-2.5 py-1.5 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 ${
+                        isTutorialItemTarget ? 'border-[#FACC15] ring-2 ring-[#FACC15]' : 'border-[#2A1407]'
+                      } shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] text-left flex items-center gap-2 transition-transform duration-150 cursor-pointer ${
+                        isTutorialItemLocked
+                          ? 'opacity-30 grayscale cursor-not-allowed'
+                          : 'hover:-translate-y-0.5 active:translate-y-0.5'
+                      }`}
+                      title={`${item.name} · Pulsa para abrir el plano de forja`}
+                    >
+                      {isTutorialItemTarget && (
+                        <span className="absolute -top-2 right-2 z-30 px-2 py-[1px] rounded-[4px] mat-terracotta bg-[#D46224] border-2 border-[#2A1004] text-white font-serif font-black text-[8px] uppercase tracking-wide shadow-[0_2px_0_#160702]">
+                          Toca aquí
+                        </span>
+                      )}
+
+                      {/* Casquillo de hierro forjado */}
+                      <div className="relative z-10 w-[46px] h-[46px] rounded-[8px] border-2 border-[#2A1407] mat-iron bg-[#3A3539] shadow-[inset_0_2px_0_#1E1B1E] flex items-center justify-center p-1 shrink-0 overflow-hidden">
+                        <NormalizedItemIcon
+                          src={item.icon}
+                          alt={item.name}
+                          boxClassName="w-[30px] h-[30px]"
+                          imgClassName=""
+                        />
+                        <span className="absolute top-0.5 left-1 z-20 font-mono tabular-nums font-black text-[7.5px] text-[#FEF3C7] [text-shadow:0_1px_0_#160702] leading-none">
+                          Nv.{item.level}
+                        </span>
+                        {item.elementOrb && (
+                          <img
+                            src={item.elementOrb}
+                            alt={item.element || ''}
+                            referrerPolicy="no-referrer"
+                            className="absolute top-0.5 right-0.5 z-20 w-2.5 h-2.5 object-contain"
+                          />
+                        )}
+                        <div className="absolute bottom-0.5 inset-x-0 z-20">
+                          <ForgeStarRow stars={item.stars} sizeClass="w-[7px] h-[7px]" />
+                        </div>
+                      </div>
+
+                      {/* Datos del plano y materiales */}
+                      <div className="relative z-10 min-w-0 flex-1 space-y-0.5">
+                        <div className="font-serif font-black text-[10px] text-[#281004] leading-tight truncate">
+                          {item.name}
+                        </div>
+
+                        <div className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 text-[8px] font-mono tabular-nums font-extrabold text-[#4C240C] leading-none">
+                          {item.minAtk !== undefined && (
+                            <span className="inline-flex items-center gap-0.5">
+                              <Swords className="w-2.5 h-2.5 text-[#9A530B]" />
+                              {item.minAtk === item.maxAtk
+                                ? `ATQ +${item.minAtk}`
+                                : `ATQ ${item.minAtk}-${item.maxAtk}`}
+                            </span>
+                          )}
+                          {item.defense !== undefined && (
+                            <span className="inline-flex items-center gap-0.5">
+                              <Shield className="w-2.5 h-2.5 text-[#1D4ED8]" />
+                              DEF +{item.defense}
+                            </span>
+                          )}
+                          {item.hp !== undefined && (
+                            <span className="inline-flex items-center gap-0.5">
+                              <Heart className="w-2.5 h-2.5 text-[#B93829]" />
+                              VIDA +{item.hp}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5 pt-0.5">
+                          {matEntries.map((mat) => (
+                            <span
+                              key={mat.key}
+                              className={`inline-flex items-center gap-0.5 text-[8px] font-mono tabular-nums font-black leading-none ${
+                                mat.ok ? 'text-[#166534]' : 'text-[#991B1B]'
+                              }`}
+                            >
+                              <img
+                                src={mat.icon}
+                                alt=""
+                                referrerPolicy="no-referrer"
+                                className="w-2.5 h-2.5 object-contain shrink-0"
+                              />
+                              <span>
+                                {mat.have}/{mat.need}
+                              </span>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Coste de oro + acción */}
+                      <div className="relative z-10 flex flex-col items-end justify-center gap-1 shrink-0 pl-0.5">
+                        <div className="flex items-center gap-0.5 font-mono tabular-nums font-black text-[9px]">
+                          <img
+                            src="/assets/items/moneda_de_moonhaven.webp"
+                            alt="Oro"
+                            referrerPolicy="no-referrer"
+                            className="w-2.5 h-2.5 object-contain"
+                          />
+                          <span className={status.hasGold ? 'text-[#2B1003]' : 'text-[#991B1B]'}>
+                            {item.costGold.toLocaleString('en-US')}
+                          </span>
+                        </div>
+
+                        <span
+                          className={`px-2 py-0.5 rounded-[5px] border-2 font-serif font-black text-[8.5px] whitespace-nowrap ${
+                            status.canForge
+                              ? 'border-[#103824] mat-emerald bg-[#1D8A5A] text-white shadow-[0_2px_0_#103824]'
+                              : 'border-[#2A1407] mat-brass bg-[#E5A93B] text-[#240F04] shadow-[0_2px_0_#241005]'
+                          }`}
+                        >
+                          {status.canForge ? 'Forjar' : 'Ver'}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </ForgeMaskedSlider>
+        )}
+      </div>
+
+      {/* BOTÓN CIRCULAR FLOTANTE DE HITOS (ESQUINA SUPERIOR IZQUIERDA) */}
       <button
         type="button"
         onClick={() => {
           sound.playSFX('click');
           setShowMilestonesModal(true);
         }}
-        className="absolute top-[18px] right-[22px] z-30 w-11 h-11 sm:w-12 sm:h-12 cursor-pointer transition-all duration-150 transform hover:scale-110 active:scale-95 drop-shadow-[0_4px_10px_rgba(0,0,0,0.9)] hover:drop-shadow-[0_0_12px_rgba(245,158,11,0.65)] focus:outline-none"
-        title={isPotionShop ? 'Hitos de la Botica (Gana Cristales)' : 'Hitos de la Forja (Gana Cristales)'}
+        title={isPotionShop ? 'Hitos de la Botica' : 'Hitos de la Forja'}
         aria-label={isPotionShop ? 'Hitos de la Botica' : 'Hitos de la Forja'}
+        className="group absolute top-[2.5%] left-[3.2%] z-30 w-[50px] h-[50px] rounded-full mat-iron bg-[#3A3539] hover:bg-[#494348] border-2 border-[#E5A93B] shadow-[inset_0_2px_0_#6B646A,0_3px_0_#160702] flex items-center justify-center cursor-pointer active:translate-y-0.5 transition-transform"
       >
-        <img
-          src="/assets/forge/boton_logros_forja.webp"
-          alt="Hitos"
-          className="w-full h-full object-contain pointer-events-none select-none drop-shadow"
-        />
+        <Hammer className="w-5 h-5 text-[#FDE68A]" />
         {unclaimedMilestonesCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-4 w-4 sm:h-5 sm:w-5 items-center justify-center rounded-full bg-red-600 border border-amber-300 text-[10px] font-bold text-white shadow-lg animate-bounce">
+          <span className="absolute -top-1 -right-1 min-w-[20px] h-[20px] px-1 rounded-full mat-crimson bg-[#B93829] border-2 border-[#2A0B07] text-white font-mono tabular-nums font-black text-[10px] leading-none flex items-center justify-center shadow-[0_2px_0_#160702]">
             {unclaimedMilestonesCount}
           </span>
         )}
       </button>
 
-      {/* 
-        TOP FORGE NAVIGATION BAR (Volver, Atributos y Nombre de Sección):
-        Positioned at the upper horizontal wood beam strip (above the furnace scene), exactly matching reference image_3a691b49.png!
-      */}
-      {/* 
-        TOP FORGE ATTRIBUTE FILTER ORBS:
-        Centered above the furnace scene when inside Armas, Pociones, Encantamientos or Aceites.
-      */}
-      {(tier1Category === 'Armas' || tier1Category === 'Pociones' || tier1Category === 'Encantamientos' || tier1Category === 'Aceites para Armas') && (
-        <div className="absolute top-[12px] left-0 right-0 z-30 flex items-center justify-center pointer-events-auto">
-          {/* Center: Attribute / Element Filter Orbs */}
-          <div className="flex items-center gap-2 px-3 py-1 bg-[#120502]/95 border-2 border-[#854d0e]/90 rounded-full shadow-[inset_0_1px_4px_rgba(0,0,0,0.9),0_2px_6px_rgba(0,0,0,0.8)]">
-            <button
-              onClick={() => {
-                sound.playSFX('click');
-                setElementFilter(elementFilter === 'Divino' ? null : 'Divino');
-              }}
-              className={`w-6 h-6 rounded-full cursor-pointer transition-all ${
-                elementFilter === 'Divino'
-                  ? 'scale-115 ring-2 ring-amber-300 drop-shadow-[0_0_8px_#f59e0b]'
-                  : 'opacity-80 hover:opacity-100 hover:scale-105'
-              }`}
-              title="Elemento Divino (Sol)"
-            >
-              <img src="/assets/items/atributo_fe.webp" alt="Divino" className="w-full h-full object-contain filter drop-shadow" />
-            </button>
+      {/* ========================================================================= */}
+      {/* 3. PERGAMINO DE FORJA Y YUNQUE (MODAL DE FABRICACIÓN)                     */}
+      {/* ========================================================================= */}
+      {craftModalItem &&
+        portalTarget &&
+        createPortal(
+          (() => {
+            const modalStatus = getItemForgeStatus(craftModalItem);
+            const materialSlots = [
+              {
+                key: 'ingot',
+                icon: craftModalItem.ingredients.ingotIcon,
+                have: modalStatus.ingotHave,
+                need: craftModalItem.ingredients.ingotNeed,
+                ok: modalStatus.hasIngot,
+              },
+              {
+                key: 'hilt',
+                icon:
+                  craftModalItem.ingredients.hiltIcon ||
+                  '/assets/aistudio/mango_de_espada_ITEM_80f48554.webp',
+                have: modalStatus.hiltHave,
+                need: craftModalItem.ingredients.hiltNeed,
+                ok: modalStatus.hasHilt,
+              },
+              {
+                key: 'kit',
+                icon: craftModalItem.ingredients.kitIcon,
+                have: modalStatus.kitHave,
+                need: craftModalItem.ingredients.kitNeed,
+                ok: modalStatus.hasKit,
+              },
+            ];
 
-            <button
-              onClick={() => {
-                sound.playSFX('click');
-                setElementFilter(elementFilter === 'Natural' ? null : 'Natural');
-              }}
-              className={`w-6 h-6 rounded-full cursor-pointer transition-all ${
-                elementFilter === 'Natural'
-                  ? 'scale-115 ring-2 ring-emerald-300 drop-shadow-[0_0_8px_#10b981]'
-                  : 'opacity-80 hover:opacity-100 hover:scale-105'
-              }`}
-              title="Elemento Natural (Hoja)"
-            >
-              <img src="/assets/items/atributo_natural.webp" alt="Natural" className="w-full h-full object-contain filter drop-shadow" />
-            </button>
-
-            <button
-              onClick={() => {
-                sound.playSFX('click');
-                setElementFilter(elementFilter === 'Arcano' ? null : 'Arcano');
-              }}
-              className={`w-6 h-6 rounded-full cursor-pointer transition-all ${
-                elementFilter === 'Arcano'
-                  ? 'scale-115 ring-2 ring-sky-300 drop-shadow-[0_0_8px_#38bdf8]'
-                  : 'opacity-80 hover:opacity-100 hover:scale-105'
-              }`}
-              title="Elemento Arcano (Estrella)"
-            >
-              <img src="/assets/items/atributo_arcano.webp" alt="Arcano" className="w-full h-full object-contain filter drop-shadow" />
-            </button>
-
-            <button
-              onClick={() => {
-                sound.playSFX('click');
-                setElementFilter(elementFilter === 'Profano' ? null : 'Profano');
-              }}
-              className={`w-6 h-6 rounded-full cursor-pointer transition-all ${
-                elementFilter === 'Profano'
-                  ? 'scale-115 ring-2 ring-purple-300 drop-shadow-[0_0_8px_#a855f7]'
-                  : 'opacity-80 hover:opacity-100 hover:scale-105'
-              }`}
-              title="Elemento Profano (Calavera)"
-            >
-              <img src="/assets/items/atributo_oscuro.webp" alt="Profano" className="w-full h-full object-contain filter drop-shadow" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* 
-        LOWER CHAMBER MASK CONTAINER:
-        Strictly positioned below the horizontal wooden divider beam (top: 168px)
-        and above the bottom wooden frame border (bottom: 15px), within the left and right wooden borders (16px each).
-        All buttons from all forge sections are masked and scroll inside this container!
-      */}
-      <div
-        className={`absolute ${
-          isPotionShop ? 'top-[132px]' : 'top-[168px]'
-        } bottom-[15px] left-[16px] right-[16px] z-10 flex flex-col overflow-hidden`}
-      >
-        {/* VIEW 1: MAIN CATEGORIES (tier1Category === null) */}
-        {!tier1Category && (
-          <ForgeMaskedSlider
-            contentClassName={`py-3 flex flex-col items-center min-h-full ${
-              isPotionShop
-                ? 'space-y-4 sm:space-y-5 justify-start pt-3'
-                : 'space-y-1.5 justify-between'
-            }`}
-          >
-            {mainCategories.map((cat) => {
-              const isTutorialTarget = tutorialCategoryTarget === cat.id;
-              const isTutorialLocked = Boolean(tutorialCategoryTarget) && !isTutorialTarget;
-              return (
-              <button
-                key={cat.id}
-                onClick={() => {
-                  sound.playSFX('click');
-                  if (isTutorialLocked) return;
-                  if (tutorialCategoryTarget) {
-                    handleTutorialCategoryPick(cat.id);
-                    return;
-                  }
-                  setTier1Category(cat.id);
-                  setTier2Subcategory(null);
-                }}
-                className={`group relative w-full max-w-[355px] flex items-center justify-center cursor-pointer transition-all duration-150 transform hover:scale-[1.02] active:scale-[0.98] drop-shadow-[0_4px_10px_rgba(0,0,0,0.85)] hover:drop-shadow-[0_6px_14px_rgba(217,119,6,0.65)] focus:outline-none ${
-                  isPotionShop ? 'aspect-[2084/630]' : 'aspect-[978/291]'
-                } ${isTutorialLocked ? 'opacity-25 grayscale cursor-not-allowed' : ''} ${
-                  isTutorialTarget ? 'animate-pulse' : ''
-                }`}
-                title={cat.name}
-              >
-                {isTutorialTarget && (
-                  <span className="absolute -top-3 z-30 px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 text-[9px] font-black uppercase tracking-wide shadow-[0_0_15px_rgba(251,191,36,0.8)] whitespace-nowrap animate-bounce">
-                    Toca aquí
-                  </span>
-                )}
-                <img
-                  src={cat.imageSrc}
-                  alt={cat.name}
-                  className={`w-full h-full object-contain pointer-events-none select-none ${
-                    isTutorialTarget ? 'drop-shadow-[0_0_18px_rgba(251,191,36,0.95)]' : ''
-                  }`}
-                />
-              </button>
-              );
-            })}
-          </ForgeMaskedSlider>
-        )}
-
-        {/* VIEW 2: WEAPON SUBCATEGORIES (tier1Category === 'Armas' && !tier2Subcategory) */}
-        {tier1Category === 'Armas' && !tier2Subcategory && (
-          <div className="relative w-full h-full flex flex-col min-h-0 overflow-hidden">
-            <ForgeMaskedSlider contentClassName="space-y-2 py-1 flex flex-col items-center">
-              {weaponSubcategories.map((sub) => {
-                const isTutorialTarget = tutorialSubcategoryTarget === sub.id;
-                const isTutorialLocked = Boolean(tutorialSubcategoryTarget) && !isTutorialTarget;
-                return (
-                <button
-                  key={sub.id}
-                  onClick={() => {
+            return (
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label={`Forjar ${craftModalItem.name}`}
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) {
                     sound.playSFX('click');
-                    if (isTutorialLocked) return;
-                    if (tutorialSubcategoryTarget) {
-                      handleTutorialSubcategoryPick(sub.id);
-                      return;
-                    }
-                    setTier2Subcategory(sub.id);
-                  }}
-                  className={`group relative w-full aspect-[870/261] max-w-[355px] flex items-center justify-center cursor-pointer transition-all duration-150 transform hover:scale-[1.015] active:scale-[0.98] drop-shadow-[0_4px_8px_rgba(0,0,0,0.85)] hover:drop-shadow-[0_6px_14px_rgba(217,119,6,0.55)] focus:outline-none ${
-                    isTutorialLocked ? 'opacity-25 grayscale cursor-not-allowed' : ''
-                  } ${isTutorialTarget ? 'animate-pulse' : ''}`}
-                  title={sub.name}
+                    setCraftModalItem(null);
+                  }
+                }}
+                className={`${
+                  isBodyPortal ? 'fixed' : 'absolute'
+                } inset-0 z-[110] flex items-center justify-center bg-black/70 px-3 py-4 select-none`}
+              >
+                <div
+                  className="relative w-full max-w-[366px] h-[min(84%,545px)] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]"
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  {isTutorialTarget && (
-                    <span className="absolute -top-3 z-30 px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 text-[9px] font-black uppercase tracking-wide shadow-[0_0_15px_rgba(251,191,36,0.8)] whitespace-nowrap animate-bounce">
-                      Toca aquí
-                    </span>
-                  )}
                   <img
-                    src={sub.imageSrc}
-                    alt={sub.name}
-                    className={`w-full h-full object-contain pointer-events-none select-none ${
-                      isTutorialTarget ? 'drop-shadow-[0_0_18px_rgba(251,191,36,0.95)]' : ''
-                    }`}
+                    src="/assets/ui/rates_parchment_scroll.webp"
+                    alt=""
+                    aria-hidden="true"
+                    referrerPolicy="no-referrer"
+                    draggable={false}
+                    className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
                   />
-                </button>
-                );
-              })}
-            </ForgeMaskedSlider>
-          </div>
-        )}
 
-        {/* VIEW 3: CRAFTABLE ITEMS LIST (Weapons, Armors, Rings, Helmets, Amulets) */}
-        {tier1Category && (tier1Category !== 'Armas' || tier2Subcategory) && (
-          <div className="relative w-full h-full flex flex-col min-h-0 overflow-hidden">
-            {/* Scrollable list of items */}
-            <div className="relative flex-1 min-h-0 w-full overflow-hidden">
-              <ForgeMaskedSlider contentClassName="space-y-1.5 py-1 flex flex-col items-center">
-                {currentCategoryItems.map((item) => {
-                  const isTutorialItemTarget = tutorialItemTarget === item.id;
-                  const isTutorialItemLocked = Boolean(tutorialItemTarget) && !isTutorialItemTarget;
-                  const isSwordOrWeapon =
-                    item.subCategory === 'Espadas' ||
-                    item.category === 'Armas' ||
-                    item.category === 'Pociones' ||
-                    item.category === 'Encantamientos' ||
-                    item.category === 'Aceites para Armas';
+                  {/* Sello de lacre rojo X en esquina superior derecha */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playSFX('click');
+                      setCraftModalItem(null);
+                    }}
+                    title="Cerrar plano"
+                    aria-label="Cerrar plano de forja"
+                    className="absolute top-[11.6%] right-[7.8%] z-30 w-8 h-8 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
+                  >
+                    <img
+                      src="/assets/ui/sello_cerrar.webp"
+                      alt="Cerrar"
+                      referrerPolicy="no-referrer"
+                      draggable={false}
+                      className="w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.55)]"
+                    />
+                  </button>
 
-                  if (isSwordOrWeapon) {
-                    const cardBg =
-                      item.subCategory === 'Lanzas' ||
-                      item.name.toLowerCase().includes('lanza') ||
-                      item.name.toLowerCase().includes('tridente')
-                        ? '/assets/forge/btn_card_lanza.webp'
-                        : item.subCategory === 'Hachas' ||
-                          item.subCategory === 'Martillos' ||
-                          item.name.toLowerCase().includes('hacha') ||
-                          item.name.toLowerCase().includes('martillo')
-                        ? '/assets/forge/btn_card_berserker.webp'
-                        : '/assets/items/boton_espada_clean.webp';
+                  {/* Contenido interior contenido dentro del pergamino */}
+                  <div className="absolute inset-x-[9.8%] top-[12.8%] bottom-[13.2%] flex flex-col items-center justify-between gap-1.5 py-1 overflow-y-auto no-scrollbar">
+                    {/* Título */}
+                    <div className="flex flex-col items-center shrink-0 pt-0.5">
+                      <h3 className="font-serif font-black text-[16px] tracking-tight text-[#4C240C] leading-none">
+                        Yunque de Forja
+                      </h3>
+                      <svg
+                        viewBox="0 0 110 10"
+                        aria-hidden="true"
+                        className="mt-1 w-24 h-2.5 text-[#8A6133]/80"
+                        fill="currentColor"
+                      >
+                        <path d="M6 5h36l4-3 4 3h10l4-3 4 3h36v1H68l-4 3-4-3H50l-4 3-4-3H6V5z" />
+                        <circle cx="55" cy="5" r="2" />
+                      </svg>
+                    </div>
 
-                    return (
+                    {/* Pieza + nivel + estrellas + atributos */}
+                    <div className="flex flex-col items-center text-center shrink-0 px-2">
+                      <div className="relative w-[72px] h-[72px] rounded-[10px] border-2 border-[#2A1407] mat-iron bg-[#3A3539] shadow-[inset_0_2px_0_#1E1B1E,0_3px_0_#160702] flex items-center justify-center p-2 overflow-hidden">
+                        <NormalizedItemIcon
+                          src={craftModalItem.icon}
+                          alt={craftModalItem.name}
+                          boxClassName="w-[44px] h-[44px]"
+                          imgClassName=""
+                        />
+                        <span className="absolute top-1 left-1.5 font-mono tabular-nums font-black text-[9.5px] text-[#FEF3C7] [text-shadow:0_1px_0_#160702] leading-none">
+                          Nv.{craftModalItem.level}
+                        </span>
+                        {craftModalItem.elementOrb && (
+                          <img
+                            src={craftModalItem.elementOrb}
+                            alt={craftModalItem.element || ''}
+                            referrerPolicy="no-referrer"
+                            className="absolute top-1 right-1 w-3.5 h-3.5 object-contain"
+                          />
+                        )}
+                        <div className="absolute bottom-1 inset-x-0">
+                          <ForgeStarRow stars={craftModalItem.stars} sizeClass="w-2.5 h-2.5" />
+                        </div>
+                      </div>
+
+                      <h4 className="mt-1.5 font-serif font-black text-[15px] text-[#281004] leading-tight">
+                        {craftModalItem.name}
+                      </h4>
+                      <p className="mt-0.5 text-[10.5px] font-bold text-[#6E3E1B] leading-none">
+                        {craftModalItem.subCategory || craftModalItem.category}
+                        {craftModalItem.element ? ` · ${craftModalItem.element}` : ''}
+                      </p>
+                    </div>
+
+                    {/* Franja central con estadísticas */}
+                    <div className="w-full px-3 py-1.5 rounded-[8px] mat-parchment-inset bg-[#E8CE9F]/90 border-2 border-[#8E6232] flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-[10.5px] font-mono tabular-nums font-extrabold text-[#281004] shrink-0">
+                      {craftModalItem.minAtk !== undefined && (
+                        <span className="inline-flex items-center gap-1">
+                          <Swords className="w-3 h-3 text-[#9A530B]" />
+                          {craftModalItem.minAtk === craftModalItem.maxAtk
+                            ? `ATQ +${craftModalItem.minAtk}`
+                            : `ATQ ${craftModalItem.minAtk}-${craftModalItem.maxAtk}`}
+                        </span>
+                      )}
+                      {craftModalItem.defense !== undefined && (
+                        <span className="inline-flex items-center gap-1">
+                          <Shield className="w-3 h-3 text-[#1D4ED8]" />
+                          DEF +{craftModalItem.defense}
+                        </span>
+                      )}
+                      {craftModalItem.hp !== undefined && (
+                        <span className="inline-flex items-center gap-1">
+                          <Heart className="w-3 h-3 text-[#B93829]" />
+                          VIDA +{craftModalItem.hp}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* 3 Materiales requeridos (pulsables para ver dónde conseguir) */}
+                    <div className="w-full shrink-0 px-1">
+                      <div className="grid grid-cols-3 gap-2">
+                        {materialSlots.map((slot) => {
+                          const matName = getMaterialDisplayName(slot.icon);
+                          return (
+                            <button
+                              key={slot.key}
+                              type="button"
+                              onClick={() => {
+                                if (forgeTutorialStep >= 0) return;
+                                openItemSource({
+                                  name: matName,
+                                  icon: slot.icon,
+                                  categoryHint: 'materials',
+                                  ownedCountOverride: slot.have,
+                                  onNavigate: () => setCraftModalItem(null),
+                                });
+                              }}
+                              title={`${matName} (${slot.have}/${slot.need}) · Pulsa para ver dónde conseguirlo`}
+                              aria-label={`Dónde conseguir ${matName}`}
+                              className="group flex flex-col items-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A93B] rounded"
+                            >
+                              <div
+                                className={`relative w-[54px] h-[54px] rounded-[9px] border-2 mat-iron bg-[#3A3539] shadow-[inset_0_2px_0_#1E1B1E,0_2px_0_#160702] flex items-center justify-center p-1.5 transition-transform group-hover:-translate-y-0.5 active:translate-y-0.5 ${
+                                  slot.ok ? 'border-[#2A1407]' : 'border-[#B93829]'
+                                }`}
+                              >
+                                <NormalizedItemIcon
+                                  src={slot.icon}
+                                  alt={matName}
+                                  boxClassName="w-[34px] h-[34px]"
+                                  imgClassName=""
+                                />
+                                {forgeTutorialStep < 0 && (
+                                  <span
+                                    aria-hidden="true"
+                                    className="absolute -bottom-1 -right-1 z-20 w-4 h-4 rounded-full mat-emerald bg-[#1D8A5A] border border-[#103824] text-white flex items-center justify-center"
+                                  >
+                                    <Compass className="w-2.5 h-2.5" />
+                                  </span>
+                                )}
+                              </div>
+                              <span className="text-[8.5px] font-bold text-[#4C240C] leading-tight truncate max-w-[74px]">
+                                {matName}
+                              </span>
+                              <span
+                                className={`text-[10px] font-mono tabular-nums font-black leading-none ${
+                                  slot.ok ? 'text-[#166534]' : 'text-[#991B1B]'
+                                }`}
+                              >
+                                {slot.have}/{slot.need}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Coste en oro (pulsable) */}
+                    <div className="flex flex-col items-center justify-center shrink-0">
                       <button
-                        key={item.id}
                         type="button"
                         onClick={() => {
-                          sound.playSFX('click');
-                          handleItemPick(item);
+                          if (forgeTutorialStep >= 0) return;
+                          openItemSource({
+                            id: 'currency_gold',
+                            name: 'Monedas de Oro',
+                            categoryHint: 'currency',
+                            onNavigate: () => setCraftModalItem(null),
+                          });
                         }}
-                        className={`group relative w-full aspect-[1843/649] max-w-[355px] flex items-center cursor-pointer transition-all duration-150 transform hover:scale-[1.012] active:scale-[0.98] drop-shadow-[0_4px_8px_rgba(0,0,0,0.85)] hover:drop-shadow-[0_6px_14px_rgba(217,119,6,0.45)] focus:outline-none ${
-                          isTutorialItemLocked ? 'opacity-25 grayscale cursor-not-allowed' : ''
-                        } ${isTutorialItemTarget ? 'animate-pulse' : ''}`}
-                        title={`${item.name} (Click para forjar)`}
+                        title="Pulsa para ver dónde conseguir más Oro"
+                        className="flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-[6px] mat-parchment-inset bg-[#E8CE9F]/90 border-2 border-[#8E6232] hover:border-[#2A1407] active:scale-95 transition-transform cursor-pointer"
                       >
-                        {isTutorialItemTarget && (
-                          <span className="absolute -top-2 left-1/2 -translate-x-1/2 z-40 px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 text-[9px] font-black uppercase tracking-wide shadow-[0_0_15px_rgba(251,191,36,0.8)] whitespace-nowrap animate-bounce">
-                            Toca aquí
-                          </span>
-                        )}
-                        {/* 1. Authentic Card Background: Lance for Lanzas, Berserker for Hachas/Martillos, Sword for Espadas */}
                         <img
-                          src={cardBg}
-                          alt=""
-                          className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none"
+                          src="/assets/items/moneda_de_moonhaven.webp"
+                          alt="Oro"
+                          referrerPolicy="no-referrer"
+                          draggable={false}
+                          className="w-4 h-4 object-contain"
                         />
-
-                        {/* 2. Left Portrait Square - MOVED TO THE RIGHT INSIDE BUTTON & 10% LARGER (h-[53%]) */}
-                        <div className="absolute left-[7.5%] top-1/2 -translate-y-1/2 h-[53%] aspect-square rounded-[4px] overflow-hidden flex items-center justify-center shadow-md select-none">
-                          {/* Warm Gold Background Asset (image_a17d132a.png in original color) */}
-                          <img
-                            src="/assets/forge/portrait_bg.webp"
-                            alt=""
-                            className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none z-0"
-                          />
-
-                          {/* Wood Carved Frame (image_ca711c21.png) - UNDER the sword, level, attribute, and stars */}
-                          <img
-                            src="/assets/forge/portrait_frame.webp"
-                            alt=""
-                            className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-10"
-                          />
-
-                          {/* Loose Transparent Weapon Art (fills the box naturally, on top of frame) */}
-                          <div className="absolute inset-[3%] flex items-center justify-center pointer-events-none select-none z-20">
-                            <img
-                              src={item.icon}
-                              alt={item.name}
-                              className="w-full h-full object-contain pointer-events-none select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]"
-                            />
-                          </div>
-
-                          {/* Level Badge - Top Left (on top of frame) */}
-                          <div className="absolute top-0.5 left-1 z-30 text-[9px] sm:text-[10px] font-serif font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,1)] leading-none select-none pointer-events-none">
-                            Lv.{item.level}
-                          </div>
-
-                          {/* Element / Attribute Orb - Top Right (on top of frame) */}
-                          {item.elementOrb && (
-                            <img
-                              src={item.elementOrb}
-                              alt=""
-                              className="absolute top-0.5 right-0.5 sm:right-1 z-30 w-3 h-3 sm:w-3.5 sm:h-3.5 object-contain filter drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] select-none pointer-events-none"
-                            />
-                          )}
-
-                          {/* 5-Star Row - Bottom (on top of frame) */}
-                          <div className="absolute bottom-0.5 inset-x-0 z-30 flex items-center justify-center gap-[1px] select-none pointer-events-none">
-                            {Array.from({ length: 5 }).map((_, i) => (
-                              <img
-                                key={i}
-                                src="/assets/forge/star_gold.webp"
-                                alt=""
-                                className={`w-2 h-2 sm:w-2.5 sm:h-2.5 object-contain ${
-                                  i < item.stars
-                                    ? 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]'
-                                    : 'brightness-[0.28] sepia-[0.8] hue-rotate-[-40deg] opacity-80'
-                                }`}
-                              />
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* 3. Center Content: Weapon Name flanked by sword icons & Damage Box (NEVER CUT OFF) */}
-                        <div className="absolute left-[28%] right-[27%] top-0 bottom-0 flex flex-col items-center justify-center gap-1.5 pointer-events-none select-none">
-                          {/* Title Flanked by Daggers - Guaranteed no truncation */}
-                          <div className="flex items-center justify-center gap-1 sm:gap-1.5 w-full max-w-full">
-                            <img
-                              src="/assets/items/weapons.webp"
-                              alt=""
-                              className="w-2.5 h-3 sm:w-3 sm:h-3.5 object-contain brightness-110 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] select-none shrink-0"
-                            />
-                            <span
-                              className={`text-white font-serif font-bold tracking-tight whitespace-nowrap drop-shadow-[0_1px_3px_rgba(0,0,0,1)] text-center ${
-                                item.name.length > 22
-                                  ? 'text-[9px] xs:text-[9.5px] sm:text-[10.5px]'
-                                  : 'text-[10.5px] xs:text-[11.5px] sm:text-[12.5px]'
-                              }`}
-                            >
-                              {item.name}
-                            </span>
-                            <img
-                              src="/assets/items/weapons.webp"
-                              alt=""
-                              className="w-2.5 h-3 sm:w-3 sm:h-3.5 object-contain brightness-110 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] select-none shrink-0"
-                            />
-                          </div>
-
-                          {/* Damage Box */}
-                          {item.minAtk !== undefined && (
-                            <div className="relative inline-flex items-center justify-center gap-1.5 px-3 py-0.5 bg-[#051a24]/95 border border-[#144455] rounded shadow-[inset_0_1px_3px_rgba(0,0,0,0.8)]">
-                              <img
-                                src="/assets/items/weapons.webp"
-                                alt=""
-                                className="w-2.5 h-3 sm:w-3 sm:h-3.5 object-contain brightness-110 select-none shrink-0"
-                              />
-                              <span className="text-white text-[10px] sm:text-[11px] font-mono font-bold tracking-wider">
-                                {item.minAtk}-{item.maxAtk}
-                              </span>
-                            </div>
-                          )}
-                        </div>
+                        <span
+                          className={`font-mono tabular-nums font-black text-[15.5px] leading-none ${
+                            modalStatus.hasGold ? 'text-[#281004]' : 'text-[#991B1B]'
+                          }`}
+                        >
+                          {craftModalItem.costGold.toLocaleString('en-US')}
+                        </span>
                       </button>
-                    );
-                  }
-
-                  // Non-weapon categories fallback
-                  return (
-                    <div
-                      key={item.id}
-                      onClick={() => {
-                        sound.playSFX('click');
-                        handleItemPick(item);
-                      }}
-                      className="group relative w-full max-w-[355px] h-20 rounded-xl overflow-hidden border-2 border-[#b45309] p-2 flex items-center justify-between shadow-xl cursor-pointer active:scale-98 transition-all bg-[#071922]/95 hover:border-amber-400 hover:bg-[#0b2432]/95"
-                    >
-                      {/* Left Item Square Container - 40% smaller */}
-                      <div className="relative w-11 h-11 rounded-md overflow-hidden flex items-center justify-center shrink-0 shadow-md">
-                        <img
-                          src="/assets/forge/portrait_bg.webp"
-                          alt=""
-                          className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none z-0"
-                        />
-
-                        {/* Frame sits underneath */}
-                        <img
-                          src="/assets/forge/portrait_frame.webp"
-                          alt=""
-                          className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-10"
-                        />
-
-                        {/* Weapon / Item icon on top of frame */}
-                        <div className="absolute inset-0 flex items-center justify-center z-20">
-                          <img
-                            src={item.icon}
-                            alt={item.name}
-                            className="w-[85%] h-[85%] object-contain group-hover:scale-105 transition-transform drop-shadow"
-                          />
-                        </div>
-
-                        <span className="absolute top-0.5 left-1 text-[9px] font-bold text-white z-30 drop-shadow-[0_1px_2px_rgba(0,0,0,1)]">
-                          Lv.{item.level}
+                      {!modalStatus.hasGold && (
+                        <span className="mt-1 text-[9px] font-extrabold text-[#991B1B] leading-none">
+                          Oro insuficiente (tienes {gold.toLocaleString('en-US')})
                         </span>
+                      )}
+                    </div>
 
-                        {item.elementOrb && (
-                          <img
-                            src={item.elementOrb}
-                            alt=""
-                            className="absolute top-0.5 right-1 w-3 h-3 object-contain filter drop-shadow z-30"
-                          />
-                        )}
-
-                        <div className="absolute bottom-0.5 inset-x-0 flex justify-center gap-[1px] z-30">
-                          {Array.from({ length: 5 }).map((_, i) => (
-                            <img
-                              key={i}
-                              src="/assets/forge/star_gold.webp"
-                              alt=""
-                              className={`w-1.5 h-1.5 object-contain ${
-                                i < item.stars
-                                  ? 'drop-shadow'
-                                  : 'brightness-[0.3] sepia opacity-70'
-                              }`}
-                            />
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Center Info */}
-                      <div className="flex-1 px-2.5 space-y-1">
-                        <div className="font-serif font-black text-amber-100 text-xs sm:text-sm tracking-wide truncate max-w-[160px]">
-                          {item.name}
-                        </div>
-
-                        {/* Stat Pill */}
-                        <div className="flex items-center gap-1.5">
-                          {item.defense !== undefined && (
-                            <div className="relative inline-flex items-center justify-center px-1.5 py-0.5 min-w-[45px] h-5 bg-blue-950/80 border border-blue-600/60 rounded">
-                              <span className="text-[10px] font-mono font-bold text-blue-200 flex items-center gap-1">
-                                <Shield className="w-2.5 h-2.5 text-blue-300" /> {item.defense}
-                              </span>
-                            </div>
-                          )}
-                          {item.hp !== undefined && (
-                            <div className="relative inline-flex items-center justify-center px-1.5 py-0.5 min-w-[45px] h-5 bg-emerald-950/80 border border-emerald-600/60 rounded">
-                              <span className="text-[10px] font-mono font-bold text-emerald-200 flex items-center gap-1">
-                                <Heart className="w-2.5 h-2.5 text-emerald-300 fill-emerald-400" /> +{item.hp}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Right Cost Button Badge */}
-                      <div className="flex flex-col items-end justify-center pr-1 shrink-0">
-                        <span className="text-[10px] text-amber-300 font-bold group-hover:text-amber-200">Forjar</span>
-                        <span className="text-xs font-mono font-black text-amber-400 flex items-center gap-0.5">
-                          {item.costGold} <Coins className="w-2.5 h-2.5 text-amber-400" />
+                    {/* Botón principal de confirmación ("Forjar") */}
+                    <div className="w-full px-3 pt-0.5 shrink-0 flex justify-center">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (forgeTutorialStep >= 0 && !isForgeCraftStep) {
+                            setToastMessage(workshopTutorialHint);
+                            setTimeout(() => setToastMessage(null), 2200);
+                            return;
+                          }
+                          handleFabricate(craftModalItem);
+                        }}
+                        className={`w-full h-[40px] rounded-[8px] border-2 border-[#103824] mat-emerald bg-[#1D8A5A] hover:bg-[#239D68] shadow-[inset_0_2px_0_#6EE7B7/35,0_3px_0_#103824] flex items-center justify-center gap-2 transition-transform cursor-pointer ${
+                          modalStatus.canForge
+                            ? 'active:translate-y-0.5'
+                            : 'opacity-75 hover:opacity-95'
+                        } ${isForgeCraftStep ? 'ring-2 ring-[#FACC15]' : ''}`}
+                      >
+                        <Hammer className="w-4 h-4 text-[#FEF08A]" />
+                        <span className="font-serif font-black text-[14px] tracking-wide text-white [text-shadow:0_1.5px_0_#103824]">
+                          Forjar
                         </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </ForgeMaskedSlider>
-            </div>
-          </div>
-        )}
-      </div>
-
-
-      {/* ========================================================================= */}
-      {/* 4. FABRICAR MODAL                                                         */}
-      {/* ========================================================================= */}
-      {craftModalItem && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-3"
-          onClick={() => setCraftModalItem(null)}
-        >
-          {/* Main Arched Blacksmith Popup Container - 20% menos alto (396px) */}
-          <div
-            className="relative w-[298px] sm:w-[314px] h-[396px] sm:h-[412px] max-h-[92vh] flex flex-col items-center select-none animate-fade-in"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Background Frame: POPUP .webp */}
-            <img
-              src="/assets/forge/popup_forge.webp"
-              alt=""
-              className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-0 filter drop-shadow-[0_14px_35px_rgba(0,0,0,0.95)]"
-            />
-
-            {/* Close Button: x.webp positioned at top right */}
-            <button
-              onClick={() => {
-                sound.playSFX('click');
-                setCraftModalItem(null);
-              }}
-              className="absolute top-[4%] right-[5%] w-8 h-8 sm:w-9 sm:h-9 cursor-pointer hover:scale-110 active:scale-95 transition-transform z-30"
-              title="Cerrar Forja"
-            >
-              <img
-                src="/assets/forge/btn_close_x.webp"
-                alt="Cerrar"
-                className="w-full h-full object-contain filter drop-shadow-lg"
-              />
-            </button>
-
-            {/* Item Showcase: portrait box bajada un 7% (de top 20% a top 27%) */}
-            <div className="absolute top-[27%] left-1/2 -translate-x-1/2 w-[76px] h-[76px] sm:w-[80px] sm:h-[80px] rounded-lg overflow-hidden flex items-center justify-center select-none z-20">
-              {/* Portrait background */}
-              <img
-                src="/assets/forge/portrait_bg.webp"
-                alt=""
-                className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none z-0"
-              />
-
-              {/* Frame underneath */}
-              <img
-                src="/assets/forge/portrait_frame.webp"
-                alt=""
-                className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-10"
-              />
-
-              {/* Weapon Art */}
-              <div className="absolute inset-[6%] flex items-center justify-center pointer-events-none select-none z-20">
-                <img
-                  src={craftModalItem.icon}
-                  alt={craftModalItem.name}
-                  className="w-full h-full object-contain pointer-events-none select-none drop-shadow-[0_4px_8px_rgba(0,0,0,0.8)]"
-                />
-              </div>
-
-              {/* Lv label */}
-              <span className="absolute top-1 left-1.5 text-[10px] font-serif font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,1)] z-30">
-                Lv.{craftModalItem.level}
-              </span>
-
-              {/* Element orb if present */}
-              {craftModalItem.elementOrb && (
-                <img
-                  src={craftModalItem.elementOrb}
-                  alt=""
-                  className="absolute top-1 right-1 w-3.5 h-3.5 object-contain filter drop-shadow z-30"
-                />
-              )}
-
-              {/* 5 stars at bottom (gold stars + bronze stars) */}
-              <div className="absolute bottom-1 inset-x-0 flex items-center justify-center gap-0.5 z-30">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <img
-                    key={i}
-                    src="/assets/forge/star_gold.webp"
-                    alt=""
-                    className={`w-2.5 h-2.5 object-contain ${
-                      i < craftModalItem.stars
-                        ? 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]'
-                        : 'brightness-[0.28] sepia-[0.8] hue-rotate-[-40deg] opacity-80'
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-
-            {/* 3 Material Requirements Row with marco items.png - Dynamically read from inventory */}
-            {(() => {
-              const ingotHave = getMaterialCount(craftModalItem.ingredients.ingotIcon);
-              const hiltHave = getMaterialCount(craftModalItem.ingredients.hiltIcon);
-              const kitHave = getMaterialCount(craftModalItem.ingredients.kitIcon);
-
-              return (
-                <div className="absolute top-[51%] left-1/2 -translate-x-1/2 flex items-center justify-center gap-1.5 sm:gap-2 z-20">
-                  {/* Slot 1: Ingot / Primary Material */}
-                  <div className="relative w-[70px] sm:w-[74px] h-[76px] sm:h-[80px] flex items-center justify-center select-none">
-                    <img
-                      src="/assets/forge/marco_items.webp"
-                      alt=""
-                      className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-0"
-                    />
-                    {/* Centered Item Icon */}
-                    <div className="absolute top-[8%] inset-x-0 h-[60%] flex items-center justify-center z-10 pointer-events-none">
-                      <img
-                        src={craftModalItem.ingredients.ingotIcon}
-                        alt=""
-                        className="w-7 h-7 sm:w-8 sm:h-8 object-contain drop-shadow"
-                      />
-                    </div>
-                    {/* Quantity in bottom carved plate */}
-                    <div className="absolute bottom-[8%] inset-x-0 h-[22%] flex items-center justify-center z-10 pointer-events-none">
-                      <span
-                        className={`text-[10px] sm:text-[11px] font-mono font-bold tracking-tight drop-shadow-[0_1px_2px_rgba(0,0,0,1)] ${
-                          ingotHave >= craftModalItem.ingredients.ingotNeed
-                            ? 'text-white'
-                            : 'text-red-500'
-                        }`}
-                      >
-                        {ingotHave}/{craftModalItem.ingredients.ingotNeed}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Slot 2: Sword Hilt / Secondary Material */}
-                  <div className="relative w-[70px] sm:w-[74px] h-[76px] sm:h-[80px] flex items-center justify-center select-none">
-                    <img
-                      src="/assets/forge/marco_items.webp"
-                      alt=""
-                      className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-0"
-                    />
-                    {/* Centered Item Icon */}
-                    <div className="absolute top-[8%] inset-x-0 h-[60%] flex items-center justify-center z-10 pointer-events-none">
-                      <img
-                        src={craftModalItem.ingredients.hiltIcon || '/assets/aistudio/mango_de_espada_ITEM_80f48554.webp'}
-                        alt=""
-                        className="w-7 h-7 sm:w-8 sm:h-8 object-contain drop-shadow"
-                      />
-                    </div>
-                    {/* Quantity in bottom carved plate */}
-                    <div className="absolute bottom-[8%] inset-x-0 h-[22%] flex items-center justify-center z-10 pointer-events-none">
-                      <span
-                        className={`text-[10px] sm:text-[11px] font-mono font-bold tracking-tight drop-shadow-[0_1px_2px_rgba(0,0,0,1)] ${
-                          hiltHave >= craftModalItem.ingredients.hiltNeed
-                            ? 'text-white'
-                            : 'text-red-500'
-                        }`}
-                      >
-                        {hiltHave}/{craftModalItem.ingredients.hiltNeed}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Slot 3: Blacksmith Kit / Tool */}
-                  <div className="relative w-[70px] sm:w-[74px] h-[76px] sm:h-[80px] flex items-center justify-center select-none">
-                    <img
-                      src="/assets/forge/marco_items.webp"
-                      alt=""
-                      className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-0"
-                    />
-                    {/* Centered Item Icon */}
-                    <div className="absolute top-[8%] inset-x-0 h-[60%] flex items-center justify-center z-10 pointer-events-none">
-                      <img
-                        src={craftModalItem.ingredients.kitIcon}
-                        alt=""
-                        className="w-7 h-7 sm:w-8 sm:h-8 object-contain drop-shadow"
-                      />
-                    </div>
-                    {/* Quantity in bottom carved plate */}
-                    <div className="absolute bottom-[8%] inset-x-0 h-[22%] flex items-center justify-center z-10 pointer-events-none">
-                      <span
-                        className={`text-[10px] sm:text-[11px] font-mono font-bold tracking-tight drop-shadow-[0_1px_2px_rgba(0,0,0,1)] ${
-                          kitHave >= craftModalItem.ingredients.kitNeed
-                            ? 'text-white'
-                            : 'text-red-500'
-                        }`}
-                      >
-                        {kitHave}/{craftModalItem.ingredients.kitNeed}
-                      </span>
+                      </button>
                     </div>
                   </div>
                 </div>
-              );
-            })()}
+              </div>
+            );
+          })(),
+          portalTarget
+        )}
 
-            {/* FABRICAR Button: x2 más ancho (w-[276px] sm:w-[286px]) using clean trimmed asset */}
-            <div className="absolute bottom-[6.5%] left-1/2 -translate-x-1/2 w-[276px] sm:w-[286px] h-[48px] sm:h-[52px] z-20">
-              <button
-                onClick={() => {
-                  if (forgeTutorialStep >= 0 && !isForgeCraftStep) {
-                    setToastMessage(workshopTutorialHint);
-                    setTimeout(() => setToastMessage(null), 2200);
-                    return;
-                  }
-                  handleFabricate(craftModalItem);
-                }}
-                className={`relative w-full h-full flex items-center justify-center cursor-pointer active:scale-95 transition-transform group ${
-                  isForgeCraftStep ? 'animate-pulse drop-shadow-[0_0_16px_rgba(251,191,36,0.85)]' : ''
-                }`}
-              >
-                <img
-                  src="/assets/forge/btn_fabricar_clean.webp"
-                  alt="FABRICAR"
-                  className="absolute inset-0 w-full h-full object-fill rounded-md filter drop-shadow-md"
-                />
-                <span className="relative z-10 text-white font-sans font-black text-base sm:text-lg tracking-widest uppercase drop-shadow-[0_2px_3px_rgba(0,0,0,0.95)]">
-                  FABRICAR
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 5. FORGE MILESTONES MODAL */}
+      {/* 4. MODAL DE HITOS DE LA FORJA */}
       <ForgeMilestonesModal
         isOpen={showMilestonesModal}
         onClose={() => setShowMilestonesModal(false)}
@@ -3393,6 +4275,9 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
         onClaim={handleClaimMilestone}
         onClaimAll={handleClaimAllMilestones}
       />
+
+      {/* 5. SUBMENÚ OCULTO DE MEJORA DE EQUIPO (ACCESIBLE DESDE FUERA DE LA FORJA) */}
+      {!isPotionShop && isForgeUpgradeOpen && renderForgeUpgradeSubmenu()}
     </div>
   );
 };

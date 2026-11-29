@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Sparkles, BookOpen, Shield, Swords, Zap, Flame, Skull, Heart } from 'lucide-react';
 import {
   DndDamageType,
@@ -7,7 +8,7 @@ import {
   DndDamageTypeMeta,
 } from '../types/dndCombatDamage';
 import { sound } from '../services/soundService';
-import { VectorFxIcon, DND_DAMAGE_VECTOR_MAP } from './VectorFx';
+import { DND_DAMAGE_ICONS } from '../data/dndDamageIcons';
 
 export interface DndDamageCodexModalProps {
   isOpen?: boolean;
@@ -43,28 +44,39 @@ export const DndDamageCodexModal: React.FC<DndDamageCodexModalProps> = ({
   const activeMeta: DndDamageTypeMeta =
     DND_DAMAGE_TYPES_REGISTRY[selectedType] || DND_DAMAGE_TYPES_REGISTRY.force;
 
-  return (
+  const targetContainer =
+    typeof document !== 'undefined'
+      ? document.getElementById('game-canvas') || document.body
+      : null;
+
+  if (!targetContainer) return null;
+
+  const isBodyPortal = typeof document !== 'undefined' && targetContainer === document.body;
+
+  return createPortal(
     <div
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xs p-2 sm:p-4 select-none animate-in fade-in zoom-in-95"
+      className={`${
+        isBodyPortal ? 'fixed' : 'absolute'
+      } inset-0 z-[115] flex items-center justify-center bg-[#140A05]/80 p-2 sm:p-4 select-none animate-in fade-in zoom-in-95`}
     >
       <div
-        className="relative w-full max-w-[390px] h-[92vh] max-h-[720px] flex flex-col rounded-2xl border-2 border-amber-600 bg-[#160603] text-stone-200 shadow-[0_0_40px_rgba(245,158,11,0.5)] overflow-hidden"
+        className="relative w-full max-w-[390px] h-[92vh] max-h-[720px] flex flex-col rounded-2xl border-2 border-[#E5A93B] bg-[#1B0A04] text-stone-200 shadow-[0_14px_24px_rgba(0,0,0,0.85)] overflow-hidden"
       >
         {/* Header with Title and Close Button */}
-        <div className="relative px-3 py-2.5 bg-gradient-to-r from-[#2a0e05] via-[#3a1508] to-[#2a0e05] border-b border-amber-800/80 flex items-center justify-between shrink-0">
+        <div className="relative px-3 py-2.5 mat-wood-oak border-b-2 border-[#2A1407] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
             <span className="text-xl">📜</span>
             <div className="flex flex-col text-left">
-              <h3 className="text-xs sm:text-sm font-serif font-black text-amber-200 uppercase tracking-wider flex items-center gap-1.5">
+              <h3 className="text-xs sm:text-sm font-serif font-black text-[#FDE68A] uppercase tracking-wider flex items-center gap-1.5">
                 <span>Compendio de Daños D&D</span>
-                <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-900/80 border border-amber-500/50 text-amber-300 font-mono">
+                <span className="text-[9px] px-1.5 py-0.5 rounded-md mat-brass border border-[#2A1407] text-[#2B1204] font-mono">
                   13 TIPOS
                 </span>
               </h3>
-              <p className="text-[9.5px] text-stone-400 font-mono">
+              <p className="text-[9.5px] text-[#F4E1C1]/85 font-mono">
                 Mecánicas tácticas de Dungeons & Dragons en formato Gacha RPG
               </p>
             </div>
@@ -74,19 +86,19 @@ export const DndDamageCodexModal: React.FC<DndDamageCodexModalProps> = ({
               sound.playSFX('click');
               onClose();
             }}
-            className="w-7 h-7 rounded-full bg-stone-900/80 hover:bg-stone-800 border border-amber-700/60 text-stone-300 hover:text-white flex items-center justify-center cursor-pointer transition-colors"
+            className="w-7 h-7 rounded-lg mat-crimson border border-[#2A0B07] text-white flex items-center justify-center cursor-pointer shadow-[0_2px_0_#2A0B07] active:translate-y-0.5"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Category Tabs */}
-        <div className="px-2 pt-2 pb-1 bg-stone-950/70 border-b border-amber-950 flex items-center gap-1 shrink-0 overflow-x-auto no-scrollbar">
+        <div className="px-2 pt-2 pb-1.5 bg-[#120703] border-b border-[#2A1407] flex items-center gap-1 shrink-0 overflow-x-auto no-scrollbar">
           {[
-            { id: 'all', label: 'Todos (13)', icon: '✦' },
-            { id: 'physical', label: 'Físicos (3)', icon: '⚔️' },
-            { id: 'elemental', label: 'Elementales (6)', icon: '🔥' },
-            { id: 'mystic', label: 'Místicos (4)', icon: '🔮' },
+            { id: 'all', label: 'Todos (13)', iconImg: null },
+            { id: 'physical', label: 'Físicos (3)', iconImg: DND_DAMAGE_ICONS.slashing },
+            { id: 'elemental', label: 'Elementales (6)', iconImg: DND_DAMAGE_ICONS.fire },
+            { id: 'mystic', label: 'Místicos (4)', iconImg: DND_DAMAGE_ICONS.force },
           ].map((cat) => (
             <button
               key={cat.id}
@@ -94,24 +106,35 @@ export const DndDamageCodexModal: React.FC<DndDamageCodexModalProps> = ({
                 sound.playSFX('click');
                 setCategoryFilter(cat.id as any);
               }}
-              className={`px-2 py-1 rounded-md text-[10px] font-black uppercase tracking-wider cursor-pointer whitespace-nowrap transition-all flex items-center gap-1 ${
+              className={`px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider cursor-pointer whitespace-nowrap transition-transform flex items-center gap-1.5 border-2 ${
                 categoryFilter === cat.id
-                  ? 'bg-amber-600 text-stone-950 border border-amber-300 shadow-[0_0_8px_rgba(245,158,11,0.6)]'
-                  : 'bg-stone-900/90 text-stone-400 border border-amber-950 hover:text-stone-200'
+                  ? 'mat-brass text-[#2B1204] border-[#2A1407] shadow-[0_2px_0_#2A1407]'
+                  : 'mat-wood-dark text-[#F4E1C1] border-[#2A1407] shadow-[0_2px_0_#160702]'
               }`}
             >
-              <span>{cat.icon}</span>
+              {cat.iconImg ? (
+                <span className="w-3.5 h-3.5 rounded-full overflow-hidden shrink-0 inline-flex items-center justify-center">
+                  <img
+                    src={cat.iconImg}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    draggable={false}
+                    className="w-full h-full object-cover scale-[1.06]"
+                  />
+                </span>
+              ) : (
+                <Sparkles className="w-3 h-3 shrink-0" />
+              )}
               <span>{cat.label}</span>
             </button>
           ))}
         </div>
 
-        {/* 13 Icons Quick Select Row with Vector SVGs */}
+        {/* 13 Icons Quick Select Row */}
         <div className="px-2 py-1.5 bg-[#1f0904] border-b border-amber-950 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
           {filteredList.map((t) => {
             const meta = DND_DAMAGE_TYPES_REGISTRY[t];
             const isSelected = selectedType === t;
-            const vectorMeta = DND_DAMAGE_VECTOR_MAP[t];
             return (
               <button
                 key={t}
@@ -120,27 +143,22 @@ export const DndDamageCodexModal: React.FC<DndDamageCodexModalProps> = ({
                   setSelectedType(t);
                 }}
                 style={{
-                  borderColor: isSelected ? meta.colorHex : 'rgba(120, 53, 15, 0.4)',
-                  boxShadow: isSelected ? `0 0 12px ${meta.colorHex}` : undefined,
+                  borderColor: isSelected ? meta.colorHex : '#2A1407',
                 }}
-                className={`relative w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-transform cursor-pointer border p-1 ${
+                className={`relative w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-transform cursor-pointer border-2 overflow-hidden ${
                   isSelected
-                    ? 'scale-110 bg-black/90 brightness-125'
-                    : 'bg-stone-900/60 opacity-75 hover:opacity-100 hover:scale-105'
+                    ? 'scale-105 mat-wood-oak ring-2 ring-[#F5C542]'
+                    : 'mat-wood-dark opacity-80 hover:opacity-100 hover:scale-105'
                 }`}
                 title={meta.nameEs}
               >
-                {vectorMeta ? (
-                  <VectorFxIcon
-                    src={vectorMeta.svg}
-                    gradient={vectorMeta.gradient}
-                    glow={isSelected ? meta.colorHex : undefined}
-                    glowSize={8}
-                    className="w-5 h-5"
-                  />
-                ) : (
-                  <span>{meta.icon}</span>
-                )}
+                <img
+                  src={DND_DAMAGE_ICONS[t]}
+                  alt={meta.nameEs}
+                  referrerPolicy="no-referrer"
+                  draggable={false}
+                  className="w-full h-full object-cover scale-[1.06]"
+                />
               </button>
             );
           })}
@@ -152,27 +170,21 @@ export const DndDamageCodexModal: React.FC<DndDamageCodexModalProps> = ({
           <div
             style={{
               borderColor: activeMeta.colorHex,
-              background: `linear-gradient(135deg, ${activeMeta.colorHex}22, rgba(20, 8, 4, 0.95))`,
-              boxShadow: `0 0 20px ${activeMeta.colorHex}40`,
             }}
-            className="p-3 rounded-xl border-2 flex items-center justify-between"
+            className="p-3 rounded-xl border-2 mat-wood-dark flex items-center justify-between shadow-[0_3px_0_#160702]"
           >
             <div className="flex items-center gap-2.5">
               <div
-                style={{ backgroundColor: `${activeMeta.colorHex}33`, borderColor: activeMeta.colorHex }}
-                className="w-12 h-12 rounded-xl border flex items-center justify-center shadow-inner relative overflow-hidden"
+                style={{ backgroundColor: '#120703', borderColor: activeMeta.colorHex }}
+                className="w-12 h-12 rounded-full border-2 flex items-center justify-center relative overflow-hidden shrink-0"
               >
-                {DND_DAMAGE_VECTOR_MAP[selectedType] ? (
-                  <VectorFxIcon
-                    src={DND_DAMAGE_VECTOR_MAP[selectedType].svg}
-                    gradient={DND_DAMAGE_VECTOR_MAP[selectedType].gradient}
-                    glow={activeMeta.colorHex}
-                    glowSize={14}
-                    className="w-8 h-8"
-                  />
-                ) : (
-                  <span className="text-2xl">{activeMeta.icon}</span>
-                )}
+                <img
+                  src={DND_DAMAGE_ICONS[selectedType]}
+                  alt={activeMeta.nameEs}
+                  referrerPolicy="no-referrer"
+                  draggable={false}
+                  className="w-full h-full object-cover scale-[1.06]"
+                />
               </div>
               <div className="flex flex-col">
                 <span className="text-[10px] font-mono uppercase tracking-widest text-stone-400">
@@ -180,7 +192,7 @@ export const DndDamageCodexModal: React.FC<DndDamageCodexModalProps> = ({
                 </span>
                 <h4
                   style={{ color: activeMeta.colorHex }}
-                  className="text-base sm:text-lg font-serif font-black tracking-wide uppercase drop-shadow"
+                  className="text-base sm:text-lg font-serif font-black tracking-wide uppercase drop-shadow-[0_1px_0_#160702]"
                 >
                   {activeMeta.nameEs}
                 </h4>
@@ -190,10 +202,10 @@ export const DndDamageCodexModal: React.FC<DndDamageCodexModalProps> = ({
             <div
               style={{
                 borderColor: activeMeta.colorHex,
-                backgroundColor: 'rgba(0,0,0,0.7)',
+                backgroundColor: '#120703',
                 color: activeMeta.colorHex,
               }}
-              className="px-2 py-1 rounded-full border text-[9px] font-black uppercase tracking-wider font-mono shadow-sm"
+              className="px-2 py-1 rounded-md border-2 text-[9px] font-black uppercase tracking-wider font-mono"
             >
               {activeMeta.procBannerText.split(':')[0]}
             </div>
@@ -271,7 +283,15 @@ export const DndDamageCodexModal: React.FC<DndDamageCodexModalProps> = ({
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <span className="text-base">{m.icon}</span>
+                      <span className="w-6 h-6 rounded-full overflow-hidden shrink-0 inline-flex items-center justify-center">
+                        <img
+                          src={DND_DAMAGE_ICONS[typeKey]}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          draggable={false}
+                          className="w-full h-full object-cover scale-[1.06]"
+                        />
+                      </span>
                       <div className="flex flex-col">
                         <span
                           style={{ color: isCur ? m.colorHex : '#e7e5e4' }}
@@ -295,18 +315,19 @@ export const DndDamageCodexModal: React.FC<DndDamageCodexModalProps> = ({
         </div>
 
         {/* Bottom Close Button */}
-        <div className="p-2.5 bg-[#1e0803] border-t border-amber-950 shrink-0">
+        <div className="p-2.5 bg-[#120703] border-t border-[#2A1407] shrink-0">
           <button
             onClick={() => {
               sound.playSFX('click');
               onClose();
             }}
-            className="w-full py-2 bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-600 hover:from-amber-500 hover:to-yellow-500 text-stone-950 font-black text-xs uppercase tracking-wider rounded-xl cursor-pointer shadow-md transition-transform active:scale-95"
+            className="w-full py-2 mat-brass border-2 border-[#2A1407] text-[#2B1204] font-serif font-black text-xs uppercase tracking-wider rounded-xl cursor-pointer shadow-[0_3px_0_#2A1407] transition-transform active:translate-y-0.5"
           >
             Entendido • Volver al Bastión
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    targetContainer
   );
 };

@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
-import { Compass, X } from 'lucide-react';
+import { Compass } from 'lucide-react';
 
 type PlaneCategoryTab = 'carta' | 'interiores' | 'elementales' | 'exteriores';
 type PlayablePlaneId = 'plano_material' | 'plano_suenos';
@@ -383,16 +383,16 @@ export const PlanesView: React.FC = () => {
                   e.stopPropagation();
                   handlePlaneAction(plane);
                 }}
-                className="w-[82px] sm:w-[88px] py-1.5 px-2 rounded-lg border border-amber-300/70 bg-gradient-to-b from-[#166534] via-[#15803d] to-[#14532d] shadow-[0_2px_8px_rgba(20,83,45,0.65)] hover:brightness-110 active:scale-95 transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5"
+                className="w-[82px] sm:w-[88px] py-1.5 px-2 rounded-[8px] border-2 border-[#103824] mat-emerald bg-[#1D8A5A] hover:bg-[#23A36B] shadow-[inset_0_2px_0_#6EE7B7,0_2px_0_#0A2416] active:translate-y-0.5 transition-transform cursor-pointer flex flex-col items-center justify-center gap-0.5"
                 title={`Volver al mapa de ${plane.name}`}
               >
                 <img
                   src="/assets/items/estrella_mejora.webp"
                   alt=""
                   referrerPolicy="no-referrer"
-                  className="w-3.5 h-3.5 object-contain drop-shadow"
+                  className="w-3.5 h-3.5 object-contain"
                 />
-                <span className="text-[9.5px] font-black uppercase tracking-wider text-amber-100 drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)] leading-tight whitespace-nowrap">
+                <span className="text-[9.5px] font-serif font-black uppercase tracking-wider text-white leading-tight whitespace-nowrap">
                   ACTIVO
                 </span>
               </button>
@@ -403,11 +403,11 @@ export const PlanesView: React.FC = () => {
                   e.stopPropagation();
                   handlePlaneAction(plane);
                 }}
-                className="w-[82px] sm:w-[88px] py-2 px-2 rounded-lg border border-[#fed7aa]/50 bg-gradient-to-b from-[#f97316] via-[#ea580c] to-[#c2410c] shadow-[0_2px_8px_rgba(234,88,12,0.6)] hover:brightness-110 active:scale-95 transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5"
+                className="w-[82px] sm:w-[88px] py-2 px-2 rounded-[8px] border-2 border-[#2A1407] mat-terracotta bg-[#D46224] hover:bg-[#E57233] shadow-[inset_0_2px_0_#FDBA74,0_2px_0_#160702] active:translate-y-0.5 transition-transform cursor-pointer flex flex-col items-center justify-center gap-0.5"
                 title={`Viajar a ${plane.name}`}
               >
-                <Compass className="w-3.5 h-3.5 text-amber-100 drop-shadow" />
-                <span className="text-[10px] font-black uppercase tracking-wider text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)] leading-tight whitespace-nowrap">
+                <Compass className="w-3.5 h-3.5 text-[#FEF3C7]" />
+                <span className="text-[10px] font-serif font-black uppercase tracking-wider text-white leading-tight whitespace-nowrap">
                   VIAJAR
                 </span>
               </button>
@@ -421,9 +421,9 @@ export const PlanesView: React.FC = () => {
       <div
         key={plane.id}
         onClick={() => handlePlaneAction(plane)}
-        className="relative w-full h-[94px] sm:h-[98px] rounded-xl overflow-hidden flex items-center px-3 sm:px-3.5 py-2 bg-[#180a04]/90 border border-[#4a1c0b] shadow-inner shrink-0 cursor-pointer hover:brightness-110 active:scale-[0.99] transition-all"
+        className="relative w-full h-[94px] sm:h-[98px] rounded-[11px] overflow-hidden flex items-center px-3 sm:px-3.5 py-2 mat-wood-dark bg-[#36190A] border-2 border-[#2A1407] shadow-[0_3px_0_#160702] shrink-0 cursor-pointer hover:brightness-110 active:translate-y-0.5 transition-transform"
       >
-        <div className="relative w-[64px] h-[64px] rounded-xl overflow-hidden bg-[#0c0402] border-2 border-[#381406] shrink-0 shadow-inner flex items-center justify-center">
+        <div className="relative w-[64px] h-[64px] rounded-[9px] overflow-hidden bg-[#1B0A03] border-2 border-[#2A1407] shrink-0 flex items-center justify-center">
           <img
             src={plane.portrait}
             alt={plane.name}
@@ -434,17 +434,17 @@ export const PlanesView: React.FC = () => {
             src="/assets/items/CANDADO.webp"
             alt="Sellado"
             referrerPolicy="no-referrer"
-            className="absolute w-5 h-5.5 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] pointer-events-none"
+            className="absolute w-5 h-5.5 object-contain pointer-events-none"
           />
         </div>
         <div className="relative flex-1 min-w-0 pl-3 pr-2 flex flex-col justify-center space-y-0.5">
-          <h4 className="font-serif font-black text-xs sm:text-[13px] text-amber-100/90 truncate">
+          <h4 className="font-serif font-black text-xs sm:text-[13px] text-[#FDE68A] truncate">
             {plane.name}
           </h4>
-          <p className="text-[8.5px] font-bold uppercase tracking-wide text-amber-400/80 truncate">
+          <p className="text-[8.5px] font-bold uppercase tracking-wide text-[#E5A93B] truncate">
             {plane.category}
           </p>
-          <p className="text-[9.5px] text-stone-300/85 leading-snug line-clamp-2">
+          <p className="text-[9.5px] text-[#E8CE9F]/90 leading-snug line-clamp-2">
             {plane.description}
           </p>
         </div>
@@ -453,9 +453,9 @@ export const PlanesView: React.FC = () => {
             src="/assets/items/CANDADO.webp"
             alt="Sellado"
             referrerPolicy="no-referrer"
-            className="w-4 h-4.5 object-contain drop-shadow opacity-90"
+            className="w-4 h-4.5 object-contain opacity-90"
           />
-          <span className="text-[9.5px] font-black uppercase tracking-wider text-stone-300 drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)] whitespace-nowrap">
+          <span className="text-[9.5px] font-serif font-black uppercase tracking-wider text-[#E8CE9F] whitespace-nowrap">
             SELLADO
           </span>
         </div>
@@ -494,8 +494,8 @@ export const PlanesView: React.FC = () => {
                     onClick={() => handleSelectTab(tab.id)}
                     className={`relative flex-1 h-full max-h-[42px] rounded-md flex flex-col items-center justify-center cursor-pointer transition-all px-1 ${
                       isActive
-                        ? 'brightness-115 scale-[1.03] drop-shadow-[0_0_10px_rgba(192,132,252,0.95)]'
-                        : 'brightness-90 hover:brightness-110 drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)]'
+                        ? 'brightness-115 scale-[1.03] ring-2 ring-[#F5C542] drop-shadow-[0_2px_0_#160702]'
+                        : 'brightness-90 hover:brightness-110 drop-shadow-[0_2px_0_#160702]'
                     }`}
                   >
                     <img
@@ -533,16 +533,16 @@ export const PlanesView: React.FC = () => {
       {/* 4. Main Content Area on Carved Wooden Planks */}
       <div className="relative z-10 w-full flex-1 flex flex-col px-[4.5%] pb-2 overflow-hidden min-h-0">
         {/* Dark Wood Summary Bar */}
-        <div className="relative w-full rounded-2xl p-2 sm:p-2.5 bg-[#170803]/90 border-2 border-[#4a1c0b] shadow-[inset_0_2px_6px_rgba(0,0,0,0.7),0_3px_8px_rgba(0,0,0,0.7)] flex items-center justify-between gap-2.5 shrink-0 my-1">
+        <div className="relative w-full rounded-[12px] p-2 sm:p-2.5 mat-wood-oak bg-[#4A2511] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#7C4623,0_3px_0_#160702] flex items-center justify-between gap-2.5 shrink-0 my-1">
           <div className="flex-1 min-w-0 space-y-0.5">
-            <div className="flex items-center justify-between text-[10px] font-black text-[#d6c2a5] tracking-wide uppercase">
+            <div className="flex items-center justify-between text-[10px] font-serif font-black text-[#F5DEB3] tracking-wide uppercase">
               <span className="truncate">ROSA DE LOS VIENTOS</span>
-              <span className="font-mono tabular-nums text-amber-300 shrink-0 ml-2">
+              <span className="font-mono tabular-nums text-[#FDE68A] shrink-0 ml-2">
                 {unlockedCount}/{COSMOLOGICAL_PLANES.length}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-serif font-black text-amber-100 truncate">
+              <p className="text-xs font-serif font-black text-white truncate">
                 {effectivePlane === 'plano_suenos'
                   ? 'Plano de los Sueños'
                   : 'Plano Material · Icespear'}
@@ -553,7 +553,7 @@ export const PlanesView: React.FC = () => {
                   sound.playSFX('click');
                   navigateTo('world');
                 }}
-                className="px-2.5 py-1 rounded-md border border-amber-500/60 bg-[#2b1007] hover:bg-[#3d180c] text-amber-200 hover:text-white text-[9px] font-black uppercase tracking-wider shrink-0 cursor-pointer active:scale-95 transition-all whitespace-nowrap"
+                className="px-2.5 py-1 rounded-[7px] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] border-2 border-[#2A1407] text-[#240F04] text-[9px] font-serif font-black uppercase tracking-wider shrink-0 shadow-[inset_0_1px_0_#FDE68A,0_2px_0_#160702] cursor-pointer active:translate-y-0.5 transition-transform whitespace-nowrap"
               >
                 VER MAPA
               </button>
@@ -566,14 +566,14 @@ export const PlanesView: React.FC = () => {
               sound.playSFX('click');
               navigateTo('world');
             }}
-            className="relative w-11 h-11 rounded-xl bg-[#120502] border-2 border-[#4a1c0b] flex items-center justify-center shrink-0 shadow-md cursor-pointer hover:scale-105 active:scale-95 transition-transform"
+            className="relative w-11 h-11 rounded-[10px] mat-wood-dark bg-[#36190A] border-2 border-[#2A1407] flex items-center justify-center shrink-0 shadow-[0_2px_0_#160702] cursor-pointer hover:scale-105 active:scale-95 transition-transform"
             title="Volver al Mapa del Mundo"
           >
             <img
               src="/assets/items/rosa_vientos_icon.webp"
               alt="Volver al Mapa"
               referrerPolicy="no-referrer"
-              className="w-9 h-9 object-contain drop-shadow-[0_0_6px_rgba(192,132,252,0.65)]"
+              className="w-9 h-9 object-contain"
             />
           </button>
         </div>
@@ -628,12 +628,12 @@ export const PlanesView: React.FC = () => {
                       }}
                       className={`absolute -translate-x-1/2 -translate-y-1/2 ${sizeClasses} rounded-full cursor-pointer transition-transform focus:outline-none flex items-center justify-center ${
                         isSelected
-                          ? 'ring-2 ring-amber-300 bg-amber-300/20 scale-115 shadow-[0_0_14px_rgba(251,191,36,0.95)] z-20'
+                          ? 'ring-2 ring-[#F5C542] bg-[#FEF08A]/25 scale-115 z-20'
                           : isActiveHere
-                          ? 'ring-2 ring-emerald-300/90 bg-emerald-400/15 hover:scale-110 z-10'
+                          ? 'ring-2 ring-[#34D399] bg-[#34D399]/15 hover:scale-110 z-10'
                           : unlocked
-                          ? 'ring-1 ring-purple-200/75 bg-purple-400/10 hover:scale-110 hover:ring-amber-200 z-10'
-                          : 'hover:ring-2 hover:ring-amber-200/80 hover:bg-black/25 hover:scale-110 z-10'
+                          ? 'ring-1 ring-[#D8B4FE]/80 bg-[#A855F7]/15 hover:scale-110 hover:ring-[#F5C542] z-10'
+                          : 'hover:ring-2 hover:ring-[#F5C542]/85 hover:bg-black/25 hover:scale-110 z-10'
                       }`}
                       title={plane.name}
                       aria-label={plane.name}
@@ -660,7 +660,7 @@ export const PlanesView: React.FC = () => {
                       }}
                       className={`relative flex-1 h-7 rounded-md flex items-center justify-center px-1 cursor-pointer transition-all overflow-hidden ${
                         isSelected
-                          ? 'brightness-120 ring-1 ring-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.75)]'
+                          ? 'brightness-120 ring-2 ring-[#F5C542] shadow-[0_2px_0_#160702]'
                           : 'brightness-85 hover:brightness-110'
                       }`}
                       title={plane.name}
@@ -691,66 +691,93 @@ export const PlanesView: React.FC = () => {
         </div>
       </div>
 
-      {/* 5. Sealed Realm Notice Modal (Matching QuestView wooden chest modal style) */}
+      {/* 5. Sealed Realm Notice Modal */}
       {lockedNoticePlane && (
         <div
+          role="dialog"
+          aria-modal="true"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setLockedNoticePlane(null);
+            if (e.target === e.currentTarget) {
+              sound.playSFX('click');
+              setLockedNoticePlane(null);
+            }
           }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 select-none"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#140A05]/80 p-4 select-none animate-fade-in"
         >
-          <div className="relative w-full max-w-xs bg-[#240c03] border-4 border-[#78350f] rounded-2xl p-4 text-center text-stone-200 shadow-2xl space-y-3">
-            <button
-              type="button"
-              onClick={() => setLockedNoticePlane(null)}
-              className="absolute top-2.5 right-2.5 text-stone-400 hover:text-white cursor-pointer"
-              aria-label="Cerrar aviso"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div className="relative w-20 h-20 mx-auto rounded-xl overflow-hidden border-2 border-[#9e521e] bg-[#100703] flex items-center justify-center">
-              <img
-                src={lockedNoticePlane.portrait}
-                alt={lockedNoticePlane.name}
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover opacity-55"
-              />
-              <img
-                src="/assets/items/CANDADO.webp"
-                alt="Sellado"
-                referrerPolicy="no-referrer"
-                className="absolute w-7 h-8 object-contain drop-shadow-lg"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <h3 className="font-serif font-black text-base text-amber-300 drop-shadow">
-                {lockedNoticePlane.name}
-              </h3>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300">
-                {lockedNoticePlane.category}
-              </p>
-            </div>
-
-            <p className="text-xs text-stone-300 leading-relaxed">
-              {lockedNoticePlane.description}
-            </p>
-
-            <div className="py-2 px-3 rounded-lg bg-black/50 border border-[#521c08] text-[11px] text-amber-200/95 font-medium">
-              {lockedNoticePlane.unlockHint}
-            </div>
-
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-[356px] h-[min(80%,465px)] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]"
+          >
+            <img
+              src="/assets/ui/rates_parchment_scroll.webp"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+            />
             <button
               type="button"
               onClick={() => {
                 sound.playSFX('click');
                 setLockedNoticePlane(null);
               }}
-              className="w-full py-2 bg-gradient-to-r from-amber-600 to-amber-700 hover:brightness-110 text-white font-black rounded-lg text-xs uppercase tracking-wider cursor-pointer shadow-lg active:scale-95 transition-transform"
+              className="absolute top-[11.6%] right-[7.8%] z-30 w-8 h-8 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
+              aria-label="Cerrar aviso"
             >
-              Entendido
+              <img
+                src="/assets/ui/sello_cerrar.webp"
+                alt="Cerrar"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.55)]"
+              />
             </button>
+
+            <div className="absolute inset-x-[9.8%] top-[13%] bottom-[13.2%] flex flex-col justify-between gap-2 py-1 text-center overflow-y-auto no-scrollbar">
+              <div className="relative w-20 h-20 mx-auto rounded-[10px] overflow-hidden border-2 border-[#2A1407] mat-wood-dark bg-[#36190A] flex items-center justify-center shrink-0">
+                <img
+                  src={lockedNoticePlane.portrait}
+                  alt={lockedNoticePlane.name}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover opacity-55"
+                />
+                <img
+                  src="/assets/items/CANDADO.webp"
+                  alt="Sellado"
+                  referrerPolicy="no-referrer"
+                  className="absolute w-7 h-8 object-contain"
+                />
+              </div>
+
+              <div className="space-y-0.5 shrink-0">
+                <h3 className="font-serif font-black text-[15px] text-[#281004] leading-tight">
+                  {lockedNoticePlane.name}
+                </h3>
+                <p className="text-[9.5px] font-serif font-black uppercase tracking-wider text-[#6E3E1B]">
+                  {lockedNoticePlane.category}
+                </p>
+              </div>
+
+              <p className="text-[11px] font-semibold text-[#281004] leading-relaxed">
+                {lockedNoticePlane.description}
+              </p>
+
+              <div className="py-2 px-3 rounded-[8px] mat-parchment-inset bg-[#E8CE9F] border-2 border-[#8E6232] text-[10.5px] text-[#281004] font-bold shrink-0">
+                {lockedNoticePlane.unlockHint}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playSFX('click');
+                  setLockedNoticePlane(null);
+                }}
+                className="w-full py-2.5 rounded-[8px] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] border-2 border-[#2A1407] text-[#240F04] font-serif font-black text-xs uppercase tracking-wider shadow-[inset_0_2px_0_#FDE68A,0_3px_0_#241005] cursor-pointer active:translate-y-0.5 transition-transform shrink-0"
+              >
+                Entendido
+              </button>
+            </div>
           </div>
         </div>
       )}

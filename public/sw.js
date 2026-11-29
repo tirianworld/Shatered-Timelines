@@ -1,6 +1,8 @@
-// CDD Gacha 2 Service Worker - Stale-While-Revalidate para imagenes y Network-First para el resto
-const ASSETS_CACHE = 'cdd-gacha-assets-v3';
-const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|svg|avif)(\?.*)?$/i;
+// CDD Gacha 2 Service Worker - Cachea assets del juego con fallback automatico a GitHub (Shatered-Timelines)
+const ASSETS_CACHE = 'cdd-gacha-assets-v5';
+const MEDIA_EXT_RE = /\.(png|jpe?g|webp|gif|svg|avif|webm|mp4|mp3|wav|ogg)(\?.*)?$/i;
+const GITHUB_RAW_MAIN = 'https://raw.githubusercontent.com/tirianworld/Shatered-Timelines/main/';
+const GITHUB_RAW_MAIN_NUEVO = 'https://raw.githubusercontent.com/tirianworld/Shatered-Timelines/main-nuevo/';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -16,37 +18,100 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+function buildGitHubCandidates(pathname) {
+  let decoded = pathname;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    // mantener pathname original
+  }
+  const trimmed = decoded.replace(/^\/+/, '');
+  const encodePath = (p) => p.split('/').map((seg) => encodeURIComponent(seg)).join('/');
+  const repoPaths = [];
+  if (trimmed.startsWith('src/assets/')) {
+    repoPaths.push(trimmed);
+  } else if (trimmed.startsWith('items/')) {
+    repoPaths.push('public/' + trimmed);
+    repoPaths.push('public/assets/' + trimmed);
+  } else {
+    repoPaths.push('public/' + trimmed);
+  }
+
+  const urls = [];
+  for (const rp of repoPaths) {
+    urls.push(GITHUB_RAW_MAIN + encodePath(rp));
+    const slash = rp.lastIndexOf('/');
+    const lowerFile = slash >= 0 ? rp.slice(0, slash + 1) + rp.slice(slash + 1).toLowerCase() : rp.toLowerCase();
+    if (lowerFile !== rp) {
+      urls.push(GITHUB_RAW_MAIN + encodePath(lowerFile));
+    }
+    if (/\.(png|jpe?g)$/i.test(rp)) {
+      urls.push(GITHUB_RAW_MAIN + encodePath(rp.replace(/\.(png|jpe?g)$/i, '.webp')));
+    } else if (/\.webp$/i.test(rp)) {
+      urls.push(GITHUB_RAW_MAIN + encodePath(rp.replace(/\.webp$/i, '.png')));
+      urls.push(GITHUB_RAW_MAIN_NUEVO + encodePath(rp.replace(/\.webp$/i, '.png')));
+    }
+    urls.push(GITHUB_RAW_MAIN_NUEVO + encodePath(rp));
+  }
+  return urls;
+}
+
+async function fetchFromGitHub(pathname) {
+  const candidates = buildGitHubCandidates(pathname);
+  for (const url of candidates) {
+    try {
+      const res = await fetch(url, { mode: 'cors' });
+      if (res.ok) {
+        return res;
+      }
+    } catch {
+      // probar siguiente candidato
+    }
+  }
+  return null;
+}
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  if (event.request.mode === 'navigate') return;
 
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  const isGameImage =
-    (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/items/')) &&
-    IMAGE_EXT_RE.test(url.pathname);
+  const isGameAsset =
+    (url.pathname.startsWith('/assets/') ||
+      url.pathname.startsWith('/src/assets/') ||
+      url.pathname.startsWith('/items/')) &&
+    MEDIA_EXT_RE.test(url.pathname);
 
-  if (isGameImage) {
-    event.respondWith(
-      caches.open(ASSETS_CACHE).then(async (cache) => {
-        const cached = await cache.match(event.request);
-        const networkPromise = fetch(event.request)
-          .then((res) => {
-            const ct = res.headers.get('content-type') || '';
-            if (res.ok && res.type === 'basic' && ct.startsWith('image/')) {
-              cache.put(event.request, res.clone()).catch(() => {});
-            }
-            return res;
-          })
-          .catch(() => cached);
-
-        return cached || networkPromise;
-      })
-    );
-    return;
-  }
+  if (!isGameAsset) return;
 
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
+    caches.open(ASSETS_CACHE).then(async (cache) => {
+      const cached = await cache.match(event.request);
+      if (cached && cached.ok) {
+        return cached;
+      }
+
+      try {
+        const localRes = await fetch(event.request);
+        const ct = localRes.headers.get('content-type') || '';
+        const isHtmlFallback = ct.includes('text/html');
+        if (localRes.ok && !isHtmlFallback) {
+          cache.put(event.request, localRes.clone()).catch(() => {});
+          return localRes;
+        }
+      } catch {
+        // continuar al fallback de GitHub
+      }
+
+      const ghRes = await fetchFromGitHub(url.pathname);
+      if (ghRes && ghRes.ok) {
+        cache.put(event.request, ghRes.clone()).catch(() => {});
+        return ghRes;
+      }
+
+      return cached || Response.error();
+    })
   );
 });

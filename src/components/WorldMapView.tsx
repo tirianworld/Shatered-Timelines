@@ -5,7 +5,6 @@ import { sound } from '../services/soundService';
 type WorldPlaneId = 'plano_material' | 'plano_suenos';
 import {
   Swords,
-  X,
   Shield,
   FlaskConical,
   Beer,
@@ -179,9 +178,9 @@ export const WorldMapView: React.FC = () => {
       name: 'Aldea de Icespear',
       subtitle: 'Santuario Principal & Campamento',
       typeBadge: 'Zona Segura • Refugio, Forja & Taberna',
-      badgeStyle: 'bg-emerald-950/90 border-emerald-500/80 text-emerald-200',
+      badgeStyle: 'mat-emerald bg-[#1D8A5A] border-[#103824] text-white',
       description:
-        'El corazón del asentamiento helado bajo la sombra del castillo. Aquí se ubican el Gran Santuario, la Forja rúnica del enano, la Taberna de Arlem y la Botica de Pociones de Raxxar.',
+        'El corazón del asentamiento helado bajo la sombra del castillo. Aquí se ubican el Gran Santuario, la Forja rúnica del enano, la Taberna de Arlem y la Botica de Pociones de Icespear.',
       top: '58.0%',
       left: '59.2%',
       widthPercent: 12,
@@ -215,9 +214,9 @@ export const WorldMapView: React.FC = () => {
       name: 'Asalto Orco • Paso Helado',
       subtitle: '¡Emergencia! Familia Tiefling Acorralada',
       typeBadge: 'Misión Aleatoria • Banda Caníbal',
-      badgeStyle: 'bg-red-950/90 border-red-500/80 text-red-200',
+      badgeStyle: 'mat-crimson bg-[#B93829] border-[#2A0B07] text-white',
       description:
-        '¡Una horda de orcos voraces liderada por el Caudillo Gorrak ha acorralado a una madre tiefling y a su pequeña hija! Claman que nunca han probado la carne de tiefling y pretenden devorarlas vivas. ¡Caldo de Dragón debe intervenir de inmediato!',
+        '¡Una horda de orcos voraces liderada por el Caudillo Gorrak ha acorralado a una madre tiefling y a su pequeña hija! Claman que nunca han probado la carne de tiefling y pretenden devorarlas vivas. Botín garantizado: Fragmentos Óseos, Colmillos Desgastados y Talismán de Jefe Orco.',
       top: '38.0%',
       left: '36.0%',
       widthPercent: 13,
@@ -242,9 +241,9 @@ export const WorldMapView: React.FC = () => {
       name: 'Vado de los Riscos',
       subtitle: 'Emboscada de Forajidos',
       typeBadge: 'Misión de Mapa • Ladrones de Camino',
-      badgeStyle: 'bg-amber-950/90 border-amber-500/80 text-amber-200',
+      badgeStyle: 'mat-terracotta bg-[#D46224] border-[#2A1407] text-white',
       description:
-        'Un paso estrecho flanqueado por peñascos donde bandidos y salteadores acechan a las caravanas con virotes y dagas envenenadas.',
+        'Un paso estrecho flanqueado por peñascos donde bandidos y salteadores acechan a las caravanas con virotes y dagas envenenadas. Botín garantizado: Montón de Arapos y Libro Sagrado.',
       top: '68.0%',
       left: '38.0%',
       widthPercent: 13,
@@ -272,7 +271,7 @@ export const WorldMapView: React.FC = () => {
       name: 'El Coliseo de los Sueños',
       subtitle: 'Torneo de Varianthel • 3 Rondas',
       typeBadge: 'Evento de Torneo • Arena de Varianthel',
-      badgeStyle: 'bg-purple-950/90 border-purple-400/80 text-purple-200',
+      badgeStyle: 'mat-wood-oak bg-[#4A2511] border-[#2A1407] text-[#FDE68A]',
       description:
         'La gran arena suspendida en el corazón del Plano de los Sueños. El Príncipe Varianthel observa desde su palco dorado: vence a sus Gladiadores Oníricos en tres rondas para liberar a Chispo Deez.',
       top: '51.5%',
@@ -431,117 +430,126 @@ export const WorldMapView: React.FC = () => {
       {/* Location Details Fantasy Popover Modal */}
       {selectedLocation && (
         <div
+          role="dialog"
+          aria-modal="true"
           onClick={() => setSelectedLocation(null)}
           onPointerDown={(e) => e.stopPropagation()}
-          className="absolute inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xs p-4 pointer-events-auto select-none"
+          className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 p-3 pointer-events-auto select-none animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`wood-frame max-w-xs w-full p-4 sm:p-5 rounded-2xl space-y-3 text-center border-2 shadow-[0_0_40px_rgba(0,0,0,0.95)] animate-in fade-in zoom-in-95 duration-150 ${
-              effectivePlane === 'plano_suenos' ? 'border-purple-400/80' : 'border-amber-600/80'
-            }`}
+            className="relative w-full max-w-[366px] h-[min(86%,550px)] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]"
           >
-            {/* Modal Header */}
-            <div className="flex items-center justify-between pb-2 border-b border-amber-900/60">
-              <div className="flex flex-col text-left">
-                <span className="text-amber-200 font-serif font-black text-sm">
+            <img
+              src="/assets/ui/rates_parchment_scroll.webp"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                sound.playSFX('click');
+                setSelectedLocation(null);
+              }}
+              aria-label="Cerrar detalles"
+              className="absolute top-[11.4%] right-[7.6%] z-30 w-8 h-8 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
+            >
+              <img
+                src="/assets/ui/sello_cerrar.webp"
+                alt="Cerrar"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.55)]"
+              />
+            </button>
+
+            <div className="absolute inset-x-[9.6%] top-[12.8%] bottom-[13%] flex flex-col justify-between gap-2 py-1 text-center overflow-y-auto no-scrollbar">
+              {/* Modal Header */}
+              <div className="flex flex-col text-left pb-1.5 border-b-2 border-[#8E6232]/50 pr-8 shrink-0">
+                <span className="text-[#281004] font-serif font-black text-[14px] leading-tight">
                   {selectedLocation.name}
                 </span>
-                <span className="text-[10px] text-stone-400 font-mono">
+                <span className="text-[10px] text-[#6E3E1B] font-mono font-bold">
                   {selectedLocation.subtitle}
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedLocation(null)}
-                className="text-stone-400 hover:text-white p-1 rounded hover:bg-stone-800/60 cursor-pointer"
-                aria-label="Cerrar detalles"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
 
-            {/* Location Illustration Preview */}
-            <div className="relative w-full h-28 bg-[#160703] rounded-xl border border-amber-800/60 flex items-center justify-center overflow-hidden p-2">
-              <div className="absolute inset-0 bg-radial from-amber-500/15 to-transparent pointer-events-none" />
-              <img
-                src={selectedLocation.imageSrc}
-                alt={selectedLocation.name}
-                referrerPolicy="no-referrer"
-                className="max-h-full max-w-full object-contain filter drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]"
-              />
-            </div>
+              {/* Location Illustration Preview */}
+              <div className="relative w-full h-24 mat-wood-dark bg-[#36190A] rounded-[9px] border-2 border-[#2A1407] shadow-[inset_0_2px_0_rgba(0,0,0,0.4)] flex items-center justify-center overflow-hidden p-2 shrink-0">
+                <img
+                  src={selectedLocation.imageSrc}
+                  alt={selectedLocation.name}
+                  referrerPolicy="no-referrer"
+                  className="max-h-full max-w-full object-contain"
+                />
+              </div>
 
-            {/* Type & Threat Badge */}
-            <div className="flex justify-center">
-              <span
-                className={`text-[10px] font-bold px-2.5 py-0.5 rounded-md border flex items-center gap-1 shadow-sm ${selectedLocation.badgeStyle}`}
-              >
-                <Shield className="w-3 h-3" />
-                {selectedLocation.typeBadge}
-              </span>
-            </div>
+              {/* Type & Threat Badge */}
+              <div className="flex justify-center shrink-0">
+                <span
+                  className={`text-[10px] font-serif font-black px-2.5 py-1 rounded-[7px] border-2 flex items-center gap-1 shadow-[0_2px_0_#160702] ${selectedLocation.badgeStyle}`}
+                >
+                  <Shield className="w-3 h-3" />
+                  {selectedLocation.typeBadge}
+                </span>
+              </div>
 
-            {/* Atmospheric Lore Description */}
-            <p className="text-xs text-stone-300 leading-relaxed text-left bg-black/40 p-2.5 rounded-lg border border-amber-950/40">
-              {selectedLocation.description}
-            </p>
+              {/* Atmospheric Lore Description */}
+              <p className="text-[11px] font-semibold text-[#281004] leading-relaxed text-left mat-parchment-inset bg-[#E8CE9F] p-2.5 rounded-[8px] border-2 border-[#8E6232]">
+                {selectedLocation.description}
+              </p>
 
-            {/* Action Buttons */}
-            <div className="flex flex-col gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  sound.playSFX('click');
-                  const act = selectedLocation.action;
-                  setSelectedLocation(null);
-                  act();
-                }}
-                className="w-full py-2.5 bg-gradient-to-r from-amber-600 via-amber-500 to-amber-600 hover:from-amber-500 hover:to-amber-400 text-stone-950 font-black text-xs rounded-xl shadow-lg cursor-pointer flex items-center justify-center gap-1.5 transition-transform active:scale-95"
-              >
-                {selectedLocation.actionIcon === 'skull' ? (
-                  <Skull className="w-4 h-4 text-stone-950" />
-                ) : selectedLocation.actionIcon === 'mapPin' ? (
-                  <MapPin className="w-4 h-4 text-stone-950" />
-                ) : (
-                  <Swords className="w-4 h-4 text-stone-950" />
+              {/* Action Buttons */}
+              <div className="flex flex-col gap-1.5 pt-0.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playSFX('click');
+                    const act = selectedLocation.action;
+                    setSelectedLocation(null);
+                    act();
+                  }}
+                  className="w-full py-2.5 rounded-[8px] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] border-2 border-[#2A1407] text-[#240F04] font-serif font-black text-xs shadow-[inset_0_2px_0_#FDE68A,0_3px_0_#241005] cursor-pointer flex items-center justify-center gap-1.5 active:translate-y-0.5 transition-transform"
+                >
+                  {selectedLocation.actionIcon === 'skull' ? (
+                    <Skull className="w-4 h-4 text-[#240F04]" />
+                  ) : selectedLocation.actionIcon === 'mapPin' ? (
+                    <MapPin className="w-4 h-4 text-[#240F04]" />
+                  ) : (
+                    <Swords className="w-4 h-4 text-[#240F04]" />
+                  )}
+                  <span>{selectedLocation.actionLabel}</span>
+                </button>
+
+                {/* Quick Links for Locations */}
+                {selectedLocation.quickLinks && selectedLocation.quickLinks.length > 0 && (
+                  <div className="grid grid-cols-1 gap-1.5">
+                    {selectedLocation.quickLinks.map((ql, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => {
+                          sound.playSFX('click');
+                          setSelectedLocation(null);
+                          ql.action();
+                        }}
+                        className="w-full py-1.5 px-3 rounded-[7px] mat-wood-oak bg-[#4A2511] hover:bg-[#5E3219] border-2 border-[#2A1407] text-[#FDE68A] font-serif font-black text-[11px] shadow-[inset_0_1px_0_#7C4623,0_2px_0_#160702] cursor-pointer flex items-center justify-center gap-1.5 active:translate-y-0.5 transition-transform"
+                      >
+                        {ql.icon === 'potions' && <FlaskConical className="w-3.5 h-3.5 text-[#6EE7B7]" />}
+                        {ql.icon === 'tavern' && <Beer className="w-3.5 h-3.5 text-[#FDE68A]" />}
+                        {ql.icon === 'forge' && <Anvil className="w-3.5 h-3.5 text-[#FDBA74]" />}
+                        {ql.icon === 'santuario' && <Sparkles className="w-3.5 h-3.5 text-[#FEF08A]" />}
+                        {ql.icon === 'quest' && <Swords className="w-3.5 h-3.5 text-[#FDE68A]" />}
+                        {ql.icon === 'plane' && <Compass className="w-3.5 h-3.5 text-[#DDD6FE]" />}
+                        <span>{ql.label}</span>
+                      </button>
+                    ))}
+                  </div>
                 )}
-                <span>{selectedLocation.actionLabel}</span>
-              </button>
-
-              {/* Quick Links for Locations */}
-              {selectedLocation.quickLinks && selectedLocation.quickLinks.length > 0 && (
-                <div className="grid grid-cols-1 gap-1.5 pt-1">
-                  {selectedLocation.quickLinks.map((ql, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => {
-                        sound.playSFX('click');
-                        setSelectedLocation(null);
-                        ql.action();
-                      }}
-                      className="w-full py-1.5 px-3 bg-[#241108] hover:bg-[#32170b] border border-amber-800/60 hover:border-amber-600/80 text-amber-200 font-serif font-bold text-[11px] rounded-lg shadow-sm cursor-pointer flex items-center justify-center gap-1.5 transition-colors active:scale-95"
-                    >
-                      {ql.icon === 'potions' && <FlaskConical className="w-3.5 h-3.5 text-emerald-400" />}
-                      {ql.icon === 'tavern' && <Beer className="w-3.5 h-3.5 text-amber-400" />}
-                      {ql.icon === 'forge' && <Anvil className="w-3.5 h-3.5 text-orange-400" />}
-                      {ql.icon === 'santuario' && <Sparkles className="w-3.5 h-3.5 text-yellow-400" />}
-                      {ql.icon === 'quest' && <Swords className="w-3.5 h-3.5 text-amber-400" />}
-                      {ql.icon === 'plane' && <Compass className="w-3.5 h-3.5 text-purple-300" />}
-                      <span>{ql.label}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setSelectedLocation(null)}
-                className="py-1.5 px-3 bg-stone-800/90 hover:bg-stone-700 text-stone-300 font-bold text-xs rounded-xl cursor-pointer transition-colors mt-0.5"
-              >
-                Cerrar
-              </button>
+              </div>
             </div>
           </div>
         </div>

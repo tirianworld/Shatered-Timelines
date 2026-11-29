@@ -240,26 +240,26 @@ export const GitHubDataManagerModal: React.FC<Props> = ({ isOpen, onClose }) => 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xs p-2 sm:p-4 select-none animate-fade-in font-sans">
-      <div className="wood-frame max-w-xl w-full max-h-[92vh] flex flex-col p-4 sm:p-5 rounded-2xl border-2 border-amber-600 shadow-2xl bg-[#140703] text-stone-200 overflow-hidden">
+    <div className="fixed inset-0 z-[130] flex items-center justify-center bg-[#140A05]/80 p-2 sm:p-4 select-none animate-fade-in font-sans">
+      <div className="mat-wood-oak max-w-xl w-full max-h-[92vh] flex flex-col p-4 sm:p-5 rounded-xl border-2 border-[#E5A93B] shadow-[0_6px_0_#160702] text-stone-100 overflow-hidden">
         
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-amber-800/60 shrink-0">
+        <div className="flex items-center justify-between pb-3 border-b-2 border-[#2A1407] shrink-0">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-amber-900/60 border border-amber-600 flex items-center justify-center text-amber-300">
+            <div className="w-8 h-8 rounded-lg mat-wood-dark border-2 border-[#E5A93B] flex items-center justify-center text-amber-300">
               <Database className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-serif font-black text-amber-200 text-sm sm:text-base tracking-wide">
+                <span className="font-serif font-black text-[#FDE68A] text-sm sm:text-base tracking-wide">
                   Gestor de Datos y Assets
                 </span>
-                <span className="text-[10px] bg-emerald-950 text-emerald-400 border border-emerald-700/80 px-1.5 py-0.5 rounded-full font-mono flex items-center gap-1">
+                <span className="text-[10px] mat-emerald text-white border border-[#103824] px-1.5 py-0.5 rounded-[4px] font-mono flex items-center gap-1">
                   <GitBranch className="w-2.5 h-2.5" />
                   main
                 </span>
               </div>
-              <p className="text-[10px] text-amber-400/80 font-mono truncate max-w-[280px]">
+              <p className="text-[10px] text-amber-300 font-mono truncate max-w-[280px]">
                 {GITHUB_CONFIG.owner}/{GITHUB_CONFIG.repo}
               </p>
             </div>
@@ -270,23 +270,23 @@ export const GitHubDataManagerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               sound.playSFX('click');
               onClose();
             }}
-            className="text-stone-400 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors"
+            className="w-8 h-8 rounded-lg mat-crimson border-2 border-[#2A0B07] text-white flex items-center justify-center shadow-[0_2px_0_#2A0B07] cursor-pointer active:translate-y-0.5"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex gap-1 py-2 border-b border-amber-900/40 text-xs shrink-0 overflow-x-auto">
+        <div className="flex gap-1.5 py-2 border-b-2 border-[#2A1407] text-xs shrink-0 overflow-x-auto">
           <button
             onClick={() => {
               sound.playSFX('click');
               setActiveTab('status');
             }}
-            className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-md font-black flex items-center gap-1.5 transition-transform cursor-pointer whitespace-nowrap border-2 ${
               activeTab === 'status'
-                ? 'bg-amber-700/90 text-amber-100 shadow border border-amber-500/80'
-                : 'text-stone-400 hover:text-stone-200 hover:bg-stone-800/50'
+                ? 'mat-brass border-[#2A1407] text-[#240F04] shadow-[0_2px_0_#2A1407]'
+                : 'mat-wood-dark border-[#2A1407] text-stone-300 hover:text-white'
             }`}
           >
             <GitBranch className="w-3.5 h-3.5" />
@@ -298,10 +298,10 @@ export const GitHubDataManagerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               sound.playSFX('click');
               setActiveTab('heroes');
             }}
-            className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-md font-black flex items-center gap-1.5 transition-transform cursor-pointer whitespace-nowrap border-2 ${
               activeTab === 'heroes'
-                ? 'bg-amber-700/90 text-amber-100 shadow border border-amber-500/80'
-                : 'text-stone-400 hover:text-stone-200 hover:bg-stone-800/50'
+                ? 'mat-brass border-[#2A1407] text-[#240F04] shadow-[0_2px_0_#2A1407]'
+                : 'mat-wood-dark border-[#2A1407] text-stone-300 hover:text-white'
             }`}
           >
             <Shield className="w-3.5 h-3.5" />
@@ -313,10 +313,10 @@ export const GitHubDataManagerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               sound.playSFX('click');
               setActiveTab('banners');
             }}
-            className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-md font-black flex items-center gap-1.5 transition-transform cursor-pointer whitespace-nowrap border-2 ${
               activeTab === 'banners'
-                ? 'bg-amber-700/90 text-amber-100 shadow border border-amber-500/80'
-                : 'text-stone-400 hover:text-stone-200 hover:bg-stone-800/50'
+                ? 'mat-brass border-[#2A1407] text-[#240F04] shadow-[0_2px_0_#2A1407]'
+                : 'mat-wood-dark border-[#2A1407] text-stone-300 hover:text-white'
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
@@ -328,10 +328,10 @@ export const GitHubDataManagerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               sound.playSFX('click');
               setActiveTab('upload');
             }}
-            className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-md font-black flex items-center gap-1.5 transition-transform cursor-pointer whitespace-nowrap border-2 ${
               activeTab === 'upload'
-                ? 'bg-amber-700/90 text-amber-100 shadow border border-amber-500/80'
-                : 'text-stone-400 hover:text-stone-200 hover:bg-stone-800/50'
+                ? 'mat-brass border-[#2A1407] text-[#240F04] shadow-[0_2px_0_#2A1407]'
+                : 'mat-wood-dark border-[#2A1407] text-stone-300 hover:text-white'
             }`}
           >
             <Upload className="w-3.5 h-3.5" />
@@ -405,7 +405,7 @@ export const GitHubDataManagerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 <button
                   onClick={handleSyncFromGitHub}
                   disabled={loading}
-                  className="px-3 py-2 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white font-bold rounded-lg flex items-center gap-1.5 shadow active:scale-95 disabled:opacity-50 cursor-pointer"
+                  className="px-3 py-2 mat-brass border-2 border-[#2A1407] text-[#240F04] font-black rounded-lg flex items-center gap-1.5 shadow-[0_2px_0_#2A1407] active:translate-y-0.5 disabled:opacity-50 cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
                   Sincronizar
@@ -443,10 +443,10 @@ export const GitHubDataManagerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 </p>
                 <div className="space-y-1 font-mono text-[9px]">
                   <div className="bg-black/50 p-1.5 rounded border border-stone-800 text-amber-200/90 truncate">
-                    raw.githubusercontent.com/theworldoftirian/Cdd-Gacha-Datos/main/data/heroes.json
+                    raw.githubusercontent.com/tirianworld/CddGachaDatos/main/data/heroes.json
                   </div>
                   <div className="bg-black/50 p-1.5 rounded border border-stone-800 text-amber-200/90 truncate">
-                    raw.githubusercontent.com/theworldoftirian/Cdd-Gacha-Datos/main/assets/portraits/...
+                    raw.githubusercontent.com/tirianworld/CddGachaDatos/main/assets/portraits/...
                   </div>
                 </div>
               </div>
@@ -579,7 +579,7 @@ export const GitHubDataManagerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 <button
                   onClick={handleSaveHero}
                   disabled={loading}
-                  className="w-full py-2 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white font-bold rounded-lg flex items-center justify-center gap-1.5 shadow active:scale-95 disabled:opacity-50 cursor-pointer"
+                  className="w-full py-2 mat-brass border-2 border-[#2A1407] text-[#240F04] font-black rounded-lg flex items-center justify-center gap-1.5 shadow-[0_3px_0_#2A1407] active:translate-y-0.5 disabled:opacity-50 cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   Guardar Héroe en GitHub y Actualizar Juego
@@ -722,7 +722,7 @@ export const GitHubDataManagerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 <button
                   onClick={handleSaveBanner}
                   disabled={loading}
-                  className="w-full py-2 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white font-bold rounded-lg flex items-center justify-center gap-1.5 shadow active:scale-95 disabled:opacity-50 cursor-pointer"
+                  className="w-full py-2 mat-brass border-2 border-[#2A1407] text-[#240F04] font-black rounded-lg flex items-center justify-center gap-1.5 shadow-[0_3px_0_#2A1407] active:translate-y-0.5 disabled:opacity-50 cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   Guardar Banners en GitHub
@@ -805,7 +805,7 @@ export const GitHubDataManagerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 <button
                   onClick={handleUploadAsset}
                   disabled={loading || !uploadBase64 || !uploadFilename}
-                  className="w-full py-2 bg-gradient-to-r from-emerald-700 to-emerald-800 hover:from-emerald-600 hover:to-emerald-700 text-white font-bold rounded-lg flex items-center justify-center gap-1.5 shadow active:scale-95 disabled:opacity-50 cursor-pointer"
+                  className="w-full py-2 mat-emerald border-2 border-[#103824] text-white font-black rounded-lg flex items-center justify-center gap-1.5 shadow-[0_3px_0_#103824] active:translate-y-0.5 disabled:opacity-50 cursor-pointer"
                 >
                   <Upload className="w-4 h-4" />
                   Subir a GitHub y Guardar en el Juego
@@ -817,13 +817,13 @@ export const GitHubDataManagerModal: React.FC<Props> = ({ isOpen, onClose }) => 
         </div>
 
         {/* Footer */}
-        <div className="pt-2 border-t border-amber-900/40 flex items-center justify-between text-[11px] text-stone-400 shrink-0">
+        <div className="pt-2 border-t-2 border-[#2A1407] flex items-center justify-between text-[11px] text-stone-300 shrink-0">
           <span className="font-mono text-[10px]">
-            theworldoftirian / Cdd-Gacha-Datos
+            tirianworld / CddGachaDatos
           </span>
           <button
             onClick={onClose}
-            className="px-3 py-1 bg-stone-800 hover:bg-stone-700 text-stone-200 rounded font-bold cursor-pointer"
+            className="px-3 py-1 mat-iron border-2 border-[#201D20] text-stone-100 rounded-md font-bold shadow-[0_2px_0_#160702] cursor-pointer active:translate-y-0.5"
           >
             Cerrar
           </button>

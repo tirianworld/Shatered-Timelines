@@ -11,21 +11,86 @@ export const GACHA_WEAPONS: { id: string; name: string; icon: string; rarity: 'R
   { id: 'arma_dagas_electrum', name: 'Dagas de Electrum', icon: '/assets/items/dagas_electrum.webp', rarity: 'SSR' },
   { id: 'arma_espada_loux', name: 'Espada de Loux', icon: '/assets/items/ESPADA LOUX.webp', rarity: 'SSR' },
 ];
+/** Tiquet estilo 7DS Grand Cross para el banner de Tieflings. */
+export const TIEFLING_TICKET_ICON = '/src/assets/images/tiefling_summon_ticket_1795453128043.jpg';
+
+/** Héroes actualmente disponibles en el banner de Latentes. */
+export const LATENTES_BANNER_HERO_IDS = new Set<string>([
+  'prometeo',
+  'perseo',
+  'mongraal',
+  'raxxar',
+  'ragnavaldr',
+  'kairon',
+  'barled',
+  'smurph_draco',
+  'alma_fellas',
+  'roxanne',
+]);
+
+/** Héroes Tieflings disponibles en el banner especial por tiquets. */
+export const TIEFLINGS_BANNER_HERO_IDS = new Set<string>([
+  'mongraal',
+  'kairon',
+  'prometeo',
+  'perseo',
+  'stariax',
+  'raxxar',
+]);
+
+/** Probabilidad base de obtener un arma en tiradas estándar de Latentes (muy superior a los héroes). */
+export const LATENTES_WEAPON_SHARE = 0.65;
+
 export const BANNERS: SummonBanner[] = [
   {
     id: 'banner_latentes',
     name: 'Latentes',
     subtitle: 'Los que aún no han despertado',
-    description: 'Kairon, Prometeo, Ragnavaldr, Raxxar, Barled y Smurph Draco laten con probabilidad aumentada. Las tiradas x10 rellenan con armas raras y cierran siempre con un héroe asegurado.',
-    featuredHeroIds: ['kairon', 'prometeo', 'ragnavaldr', 'raxxar', 'barled', 'smurph_draco'],
+    description: 'Mongraal, Prometeo, Perseo, Raxxar, Ragnavaldr, Kairon, Barled, Smurph Draco, Alma Fellas y Roxanne disponibles en Latentes. Las tiradas x10 rellenan con armas raras y cierran siempre con un héroe asegurado.',
+    featuredHeroIds: ['mongraal', 'kairon', 'prometeo', 'perseo', 'ragnavaldr', 'raxxar', 'barled', 'smurph_draco'],
     costSingle: 100,
     costMulti: 900,
+    currencyType: 'diamonds',
     bannerImage: '/assets/aistudio/image_f5ae7a90.png',
     dropRates: {
+      UR: 0.02,
+      SSR: 0.08,
+      SR: 0.26,
+      R: 0.64,
+    },
+  },
+  {
+    id: 'banner_avalon',
+    name: 'Héroes de Ávalon',
+    subtitle: 'Guardianes bajo el Árbol Áureo',
+    description: 'Estandarte de Héroes de Ávalon. Invoca campeones de grado R a UR bajo la luz del Árbol Áureo, con héroe asegurado en cada tirada x10.',
+    featuredHeroIds: ['el_baron', 'arthorius', 'aeliana', 'magordito', 'widow', 'gromock', 'stariax'],
+    costSingle: 100,
+    costMulti: 900,
+    currencyType: 'diamonds',
+    bannerImage: '/assets/aistudio/image_8cb9934b.png',
+    dropRates: {
+      UR: 0.03,
+      SSR: 0.12,
+      SR: 0.35,
+      R: 0.5,
+    },
+  },
+  {
+    id: 'banner_tieflings',
+    name: 'Sangre Infernal: Tieflings',
+    subtitle: 'Herederos de la llama y el abismo',
+    description: 'Invoca exclusivamente a los campeones Tiefling (Mongraal, Kairon, Prometeo, Perseo, Stariax y Raxxar) utilizando Tiquets Tiefling. Cada tirada x10 garantiza un héroe destacado.',
+    featuredHeroIds: ['mongraal', 'kairon', 'prometeo', 'perseo', 'stariax', 'raxxar'],
+    costSingle: 1,
+    costMulti: 10,
+    currencyType: 'tickets',
+    bannerImage: '/assets/aistudio/image_96e0cc78.png',
+    dropRates: {
       UR: 0,
-      SSR: 0.15,
-      SR: 0.65,
-      R: 0.2,
+      SSR: 0.25,
+      SR: 0.75,
+      R: 0,
     },
   },
 ];

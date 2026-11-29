@@ -4,12 +4,14 @@ interface ForgeMaskedSliderProps {
   children: React.ReactNode;
   className?: string;
   contentClassName?: string;
+  hideScrollbar?: boolean;
 }
 
 export const ForgeMaskedSlider: React.FC<ForgeMaskedSliderProps> = ({
   children,
   className = '',
   contentClassName = '',
+  hideScrollbar = false,
 }) => {
   const contentRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -138,7 +140,9 @@ export const ForgeMaskedSlider: React.FC<ForgeMaskedSliderProps> = ({
       <div
         ref={contentRef}
         onScroll={handleScroll}
-        className={`w-full h-full overflow-y-auto no-scrollbar scroll-smooth pr-3 ${contentClassName}`}
+        className={`w-full h-full overflow-y-auto no-scrollbar scroll-smooth ${
+          hideScrollbar ? '' : 'pr-3'
+        } ${contentClassName}`}
         style={{
           scrollbarWidth: 'none',
           msOverflowStyle: 'none',
@@ -153,16 +157,17 @@ export const ForgeMaskedSlider: React.FC<ForgeMaskedSliderProps> = ({
         Shown only when content overflows the lower chamber.
         Discreet, authentic fantasy track and draggable bronze/gold pill.
       */}
-      <div
-        ref={trackRef}
-        onPointerDown={handleTrackPointerDown}
-        className={`absolute right-0.5 top-1 bottom-1 w-2.5 bg-[#0b0301]/85 border border-[#78350f]/80 rounded-full shadow-[inset_0_2px_4px_rgba(0,0,0,0.95)] cursor-pointer z-30 flex justify-center touch-none transition-opacity duration-200 ${
-          canScroll ? 'opacity-100' : 'opacity-0 pointer-events-none'
-        }`}
-        title="Deslizar"
-      >
+      {!hideScrollbar && (
+        <div
+          ref={trackRef}
+          onPointerDown={handleTrackPointerDown}
+          className={`absolute right-0.5 top-1 bottom-1 w-2.5 mat-wood-dark border border-[#2A1407] rounded-md cursor-pointer z-30 flex justify-center touch-none transition-opacity duration-200 ${
+            canScroll ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          }`}
+          title="Deslizar"
+        >
         {/* Center groove line */}
-        <div className="w-[1px] h-full bg-[#b45309]/30" />
+        <div className="w-[1px] h-full bg-[#8A5A2B]/40" />
 
         {/* Draggable Slider Thumb / Handle */}
         <div
@@ -174,16 +179,17 @@ export const ForgeMaskedSlider: React.FC<ForgeMaskedSliderProps> = ({
             top: `${thumbTop}px`,
             height: `${thumbHeight}px`,
           }}
-          className={`absolute w-3.5 -left-[2px] rounded-full bg-gradient-to-b from-[#fcd34d] via-[#d97706] to-[#78350f] border border-[#fef08a] shadow-[0_2px_5px_rgba(0,0,0,0.9),_inset_0_1px_1px_rgba(255,255,255,0.7)] cursor-grab active:cursor-grabbing transition-transform flex items-center justify-center touch-none ${
+          className={`absolute w-3.5 -left-[3px] rounded-md mat-brass border-2 border-[#2A1407] shadow-[0_2px_0_#160702] cursor-grab active:cursor-grabbing transition-transform flex items-center justify-center touch-none ${
             isDragging
-              ? 'brightness-125 shadow-[0_0_10px_rgba(251,191,36,0.95)] scale-110'
-              : 'hover:brightness-110'
+              ? 'brightness-110 scale-105'
+              : 'hover:brightness-105'
           }`}
         >
           {/* Center grip bead */}
-          <div className="w-1.5 h-1 rounded-full bg-[#451a03] pointer-events-none" />
+          <div className="w-1.5 h-1 rounded-xs bg-[#2A1407] pointer-events-none" />
         </div>
-      </div>
+        </div>
+      )}
     </div>
   );
 };

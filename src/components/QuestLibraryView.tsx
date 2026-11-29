@@ -131,7 +131,7 @@ export const QuestLibraryView: React.FC<QuestLibraryViewProps> = ({ onSelectTome
       />
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-b from-[#160702]/32 via-[#1a0903]/20 to-[#0e0401]/72 pointer-events-none z-0"
+        className="absolute inset-0 bg-[#140804]/30 pointer-events-none z-0"
       />
 
       {/* Scrollable Bookshelf Baldas nestled between the runic columns */}
@@ -222,13 +222,11 @@ export const QuestLibraryView: React.FC<QuestLibraryViewProps> = ({ onSelectTome
                                     {completedCount}/{totalCount} ({pct}%)
                                   </span>
                                 </div>
-                                <div className="w-full h-2.5 rounded-full bg-[#240d04] border-[1.5px] border-[#1a0903] p-[1.5px] overflow-hidden shadow-inner">
+                                <div className="w-full h-2.5 rounded-full bg-[#2A1407] border-2 border-[#160702] p-[1px] overflow-hidden">
                                   <div
-                                    className="relative h-full rounded-full bg-gradient-to-r from-[#9a3412] via-[#c26114] to-[#d69e2e] transition-all duration-300 overflow-hidden"
+                                    className="relative h-full rounded-full bg-[#D46224] border-t border-[#F49A5D]/60 transition-all duration-300 overflow-hidden"
                                     style={{ width: `${pct}%` }}
-                                  >
-                                    <div className="h-[2px] w-full bg-white/25 rounded-full mt-[1px]" />
-                                  </div>
+                                  />
                                 </div>
                               </div>
                             ) : (

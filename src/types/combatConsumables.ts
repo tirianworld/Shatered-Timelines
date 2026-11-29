@@ -1,3 +1,8 @@
+import {
+  buildModularCombatConsumable,
+  parseCookedDishIngredientIds,
+} from '../data/cookingModularBuffs';
+
 export type CombatConsumableBuffType =
   | 'atk_boost'
   | 'def_shield'
@@ -60,6 +65,11 @@ export function getCombatConsumableDefinition(
   itemId: string,
   itemName: string
 ): CombatConsumableDefinition {
+  const modularIngredientIds = parseCookedDishIngredientIds(itemId);
+  if (modularIngredientIds) {
+    return buildModularCombatConsumable(itemId, itemName, modularIngredientIds);
+  }
+
   const norm = `${itemId} ${itemName}`.toLowerCase();
 
   // Steak & Chips (7DS - Evasión & +25% ATK)
@@ -425,18 +435,133 @@ export function getCombatConsumableDefinition(
     };
   }
 
-  // Poción de Vida
-  if (norm.includes('pocion') || norm.includes('poción') || norm.includes('elixir') || norm.includes('potion')) {
-    const isMayor = norm.includes('mayor') || norm.includes('large');
+  // Venenos, Toxinas y Ponzoñas de la Botica
+  if (
+    norm.includes('veneno') ||
+    norm.includes('toxina') ||
+    norm.includes('ponzoña') ||
+    norm.includes('ponzona') ||
+    norm.includes('licor sombr') ||
+    norm.includes('ácido') ||
+    norm.includes('acido')
+  ) {
+    return {
+      id: itemId,
+      name: itemName || 'Veneno Alquímico',
+      foodEffectTitle: '☠️ Ponzoña Corrosiva (+28% ATK · +25% CRIT · Perforación)',
+      foodEffectBadge: 'ATK +28% · CRIT +25%',
+      foodBuffType: 'crit_boost',
+      atkMultiplier: 1.28,
+      critRateBonus: 0.25,
+      pierceDefense: true,
+      detailedEffect:
+        'Alquimia de la Botica: Impregna tus ataques con toxinas corrosivas (+28% ATK, +25% Tasa Crítica y perforación de armadura).',
+    };
+  }
+
+  // Aceites para Armas, Ungüentos, Bálsamos y Barnices de la Botica
+  if (
+    norm.includes('aceite') ||
+    norm.includes('unguento') ||
+    norm.includes('ungüento') ||
+    norm.includes('balsamo') ||
+    norm.includes('bálsamo') ||
+    norm.includes('barniz') ||
+    norm.includes('frote')
+  ) {
+    return {
+      id: itemId,
+      name: itemName || 'Aceite de Armas',
+      foodEffectTitle: '⚔️ Filo Alquímico (+30% ATK · +35% Daño Crítico)',
+      foodEffectBadge: 'Filo +30% ATK · CRIT',
+      foodBuffType: 'atk_boost',
+      atkMultiplier: 1.3,
+      critDamageBonus: 0.35,
+      pierceDefense: true,
+      detailedEffect:
+        'Alquimia de la Botica: Afila y potencia el arma con +30% de ataque, +35% de daño crítico y perforación parcial.',
+    };
+  }
+
+  // Encantamientos, Runas, Sellos, Glifos y Talismanes de la Botica
+  if (
+    norm.includes('encantamiento') ||
+    norm.includes('runa') ||
+    norm.includes('sello') ||
+    norm.includes('glifo') ||
+    norm.includes('talism') ||
+    norm.includes('conjuro')
+  ) {
+    return {
+      id: itemId,
+      name: itemName || 'Runa Arcana',
+      foodEffectTitle: '🔮 Égida Rúnica (+28% DEF · Escudo 45 PV · +1 Ulti)',
+      foodEffectBadge: 'DEF +28% · Escudo 45',
+      foodBuffType: 'def_shield',
+      defMultiplier: 0.72,
+      shieldHp: 45,
+      ultGaugeBonus: 1,
+      detailedEffect:
+        'Alquimia de la Botica: Activa una runa protectora que reduce un 28% el daño, otorga escudo de 45 PV y +1 Carga Definitiva.',
+    };
+  }
+
+  // Elixires, Quintaesencias, Filtros y Néctares de la Botica
+  if (
+    norm.includes('elixir') ||
+    norm.includes('quintaesencia') ||
+    norm.includes('filtro') ||
+    norm.includes('destilado') ||
+    norm.includes('nectar') ||
+    norm.includes('néctar') ||
+    norm.includes('lagrima_fenix') ||
+    norm.includes('lágrima') ||
+    norm.includes('lagrima')
+  ) {
+    return {
+      id: itemId,
+      name: itemName || 'Elixir Restaurador',
+      foodEffectTitle: '✨ Elixir Supremo (+50 PV · Regen +12 · Purifica)',
+      foodEffectBadge: '+50 PV · Regen +12',
+      foodBuffType: 'hp_regen',
+      immediateHeal: 50,
+      regenPerTurn: 12,
+      purifyDebuffs: true,
+      detailedEffect:
+        'Alquimia de la Botica: Restaura 50 PV al instante, regenera +12 PV por turno y purifica alteraciones de estado.',
+    };
+  }
+
+  // Tónicos, Brebajes, Infusiones, Esencias, Tinturas, Pócimas y Pociones de la Botica
+  if (
+    norm.includes('pocion') ||
+    norm.includes('poción') ||
+    norm.includes('pócima') ||
+    norm.includes('pocima') ||
+    norm.includes('tonico') ||
+    norm.includes('tónico') ||
+    norm.includes('brebaje') ||
+    norm.includes('infusion') ||
+    norm.includes('infusión') ||
+    norm.includes('esencia') ||
+    norm.includes('tintura') ||
+    norm.includes('potion') ||
+    norm.includes('frasco_eter') ||
+    norm.includes('crafted_combo_') ||
+    norm.includes('crafted_pair_') ||
+    norm.includes('crafted_single_')
+  ) {
+    const isMayor = norm.includes('mayor') || norm.includes('large') || norm.includes('suprem');
     const healAmount = isMayor ? 60 : 40;
     return {
       id: itemId,
-      name: itemName || 'Poción de Vida',
-      foodEffectTitle: `🧪 Poción Revitalizante (+${healAmount} PV)`,
-      foodEffectBadge: `+${healAmount} PV`,
+      name: itemName || 'Poción de la Botica',
+      foodEffectTitle: `🧪 Destilado Vital (+${healAmount} PV · +15% ATK)`,
+      foodEffectBadge: `+${healAmount} PV · +15% ATK`,
       foodBuffType: 'instant_heal',
       immediateHeal: healAmount,
-      detailedEffect: `Alquimia de Combate: Restaura ${healAmount} PV de vitalidad a Magordito de inmediato.`,
+      atkMultiplier: 1.15,
+      detailedEffect: `Alquimia de la Botica: Restaura ${healAmount} PV de vitalidad de inmediato e impulsa el ataque un +15%.`,
     };
   }
 

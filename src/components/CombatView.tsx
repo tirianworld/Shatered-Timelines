@@ -18,9 +18,40 @@ import {
 } from '../data/goldRun';
 import { StageAmbientFx, AMBIENT_BY_BACKGROUND } from './StageAmbientFx';
 import { FrostFreezeOverlay } from './FrostFreezeOverlay';
+import {
+  SevenDsDamageOverlay,
+  SevenDsNextWaveText,
+  type SevenDsDamageVariant,
+  type SevenDsFloatingItem,
+  type SevenDsTotalDamageState,
+} from './SevenDsDamageOverlay';
+import {
+  FgoNoblePhantasmOverlay,
+  type FgoCinematicPhase,
+} from './FgoNoblePhantasmOverlay';
+import {
+  getFgoHeroUltimateArt,
+  getFgoNoblePhantasmConfig,
+  splitDamageIntoHits,
+} from '../data/fgoNoblePhantasms';
+import { ROSTER_BESPOKE_HERO_IDS } from '../data/heroBespokeCinematics';
+import {
+  NordicChargeRunes,
+  NORDIC_RUNE_META,
+  mapEffectOrDamageToNordicRune,
+  type NordicRuneChargeType,
+} from './NordicChargeRunes';
 import { EnemyDossierHold } from './EnemyDossierHold';
 import { buildEnemyDossier } from '../data/enemyDossier';
 import { launchConfetti } from '../utils/confetti';
+import { getCombatSlotSupportBonus } from '../utils/partySupport';
+import {
+  ALL_ARLEM_SKIN_COMBAT_URLS,
+  ALL_EDACORN_SKIN_COMBAT_URLS,
+  getArlemCombatSprite,
+  getEdacornCombatSprite,
+  getHeroEffectivePortrait,
+} from '../data/heroSkins';
 import {
   Trophy,
   Sparkles,
@@ -60,12 +91,20 @@ import { RoxanneSkillVfxOverlay } from './RoxanneSkillVfxOverlay';
 import { SmurphSkillVfxOverlay } from './SmurphSkillVfxOverlay';
 import { MIDAS_ANIMATED_PARTS } from '../data/midasAnimatedParts';
 import { MidasNinaSkillVfxOverlay } from './MidasNinaSkillVfxOverlay';
+import { StariaxSkillVfxOverlay } from './StariaxSkillVfxOverlay';
+import { PerseoSkillVfxOverlay } from './PerseoSkillVfxOverlay';
+import { MongraalSkillVfxOverlay } from './MongraalSkillVfxOverlay';
+import {
+  MONGRAAL_CARD_IMAGES,
+  MONGRAAL_PORTRAIT_URL,
+} from '../data/mongraalCardArt';
 import {
   EnemyAttackVfxOverlay,
   type ActiveEnemyAttackVfxState,
 } from './EnemyAttackVfxOverlay';
 import { AshDisintegrationEffect } from './AshDisintegrationEffect';
 import { CombatInventoryModal } from './CombatInventoryModal';
+import { DishIcon } from './DishIcon';
 import {
   ActiveCombatFoodBuff,
   CombatConsumableDefinition,
@@ -154,6 +193,28 @@ export interface SkillDefinition {
     3: CardTierInfo;
   };
 }
+
+// Habilidades cuerpo a cuerpo que desplazan al héroe hacia el enemigo al atacar.
+// Los ataques a distancia (escupitajo, disparos, proyectiles, hechizos) y buffs se quedan en su sitio.
+const MELEE_STEP_SKILLS = new Set<string>([
+  'stariax_dagas_dobles',
+  'stariax_pirueta',
+  'midas_espada_aurea',
+  'midas_toque_dorado',
+  'roxanne_estocada',
+  'raxxar_espada',
+  'ragnavaldr_doble_lanza',
+  'kairon_espadazo_largo',
+  'chispo_martillo',
+  'chispo_dagas',
+  'prometeo_espada_verde',
+  'perseo_espada_hielo',
+  'ataque_furtivo',
+  'pepe_ataque',
+  'pepe_remo',
+  'arlem_fuego',
+  'fortalecer_marioneta',
+]);
 
 // Magordito's Combat Deck: Authentic Gacha RPG Skills with Electric Cyan VFX & Tactical Buffs/Debuffs
 export const SKILL_DEFINITIONS: Record<string, SkillDefinition> = {
@@ -1299,6 +1360,158 @@ export const SKILL_DEFINITIONS: Record<string, SkillDefinition> = {
       },
     },
   },
+  // --- PERSEO'S COMBAT DECK (CAZADOR DE SANGRE GLACIAL - CARGAS DE HIELO Y CONGELACIÓN) ---
+  perseo_proyectil_hielo: {
+    id: 'perseo_proyectil_hielo',
+    name: 'Proyectiles de Hielo',
+    type: 'attack',
+    sfx: 'frost',
+    dndDamageType: 'cold',
+    tiers: {
+      1: {
+        tier: 1,
+        frameName: 'Bronce',
+        image: '/assets/skills/perseo_proyectil_hielo_tier_1.webp',
+        damagePercent: 138,
+        title: 'Proyectiles de Hielo',
+        description: '❄️ [+1 CARGA DE HIELO]: Dispara proyectiles de hielo (138% ATQ), mete +1 Carga de Hielo (explotan a las 5 por 260% ATQ), aplica Escarcha y congela 1 orbe de definitiva enemigo.',
+        gachaEffectBadge: '❄️ +1 Carga Hielo • 138% ATQ + Congela 1 Orbe Ulti',
+        gachaEffectsApplied: [
+          { type: 'chilled', duration: 2, stacks: 1, target: 'enemy' },
+        ],
+        dndDamageType: 'cold',
+      },
+      2: {
+        tier: 2,
+        frameName: 'Plata',
+        image: '/assets/skills/perseo_proyectil_hielo_tier_2.webp',
+        damagePercent: 191,
+        title: 'Proyectiles de Hielo II - Lluvia Glacial',
+        description: '❄️ [+2 CARGAS DE HIELO]: Lluvia de 3 proyectiles gélidos (191% ATQ), mete +2 Cargas de Hielo (explotan a las 5 por 260% ATQ), congela 1 orbe de ulti y rompe defensa.',
+        gachaEffectBadge: '❄️ +2 Cargas Hielo • 191% ATQ + Congela 1 Orbe Ulti',
+        gachaEffectsApplied: [
+          { type: 'chilled', duration: 2, stacks: 2, target: 'enemy' },
+          { type: 'def_break', duration: 2, stacks: 1, target: 'enemy' },
+        ],
+        dndDamageType: 'cold',
+      },
+      3: {
+        tier: 3,
+        frameName: 'Oro',
+        image: '/assets/skills/perseo_proyectil_hielo_tier_3.webp',
+        damagePercent: 272,
+        title: 'Proyectiles de Hielo III - Salva del Cero Absoluto',
+        description: '❄️ [+3 CARGAS DE HIELO]: Andanada de 5 lanzas heladas (272% ATQ), mete +3 Cargas de Hielo (explotan a las 5 por 260% ATQ) y congela 2 orbes de definitiva enemigos (3T).',
+        gachaEffectBadge: '❄️ +3 Cargas Hielo • 272% ATQ + Congela 2 Orbes (3T)',
+        gachaEffectsApplied: [
+          { type: 'chilled', duration: 3, stacks: 3, target: 'enemy' },
+          { type: 'def_break', duration: 3, stacks: 2, target: 'enemy' },
+        ],
+        dndDamageType: 'cold',
+      },
+    },
+  },
+  perseo_espada_hielo: {
+    id: 'perseo_espada_hielo',
+    name: 'Espada de Hielo',
+    type: 'attack',
+    sfx: 'attack',
+    dndDamageType: 'cold',
+    tiers: {
+      1: {
+        tier: 1,
+        frameName: 'Bronce',
+        image: '/assets/skills/perseo_espada_hielo_tier_1.webp',
+        damagePercent: 147,
+        title: 'Espada de Hielo',
+        description: '🗡️ [+1 CARGA DE HIELO]: Crea una espada de hielo y taja al objetivo (147% ATQ), mete +1 Carga de Hielo (explotan a las 5 por 260% ATQ), Hemorragia y Escarcha.',
+        gachaEffectBadge: '🗡️ +1 Carga Hielo • 147% ATQ + 🩸 Hemorragia',
+        gachaEffectsApplied: [
+          { type: 'bleed', duration: 2, stacks: 1, target: 'enemy' },
+          { type: 'chilled', duration: 2, stacks: 1, target: 'enemy' },
+        ],
+        dndDamageType: 'cold',
+      },
+      2: {
+        tier: 2,
+        frameName: 'Plata',
+        image: '/assets/skills/perseo_espada_hielo_tier_2.webp',
+        damagePercent: 205,
+        title: 'Espada de Hielo II - Tajo Criogénico',
+        description: '🗡️ [+2 CARGAS DE HIELO]: Tajo implacable con gran hoja cristalina (205% ATQ), mete +2 Cargas de Hielo (explotan a las 5 por 260% ATQ) y hemorragia doble.',
+        gachaEffectBadge: '🗡️ +2 Cargas Hielo • 205% ATQ + 🩸 Hemorragia x2',
+        gachaEffectsApplied: [
+          { type: 'bleed', duration: 3, stacks: 2, target: 'enemy' },
+          { type: 'chilled', duration: 2, stacks: 2, target: 'enemy' },
+        ],
+        dndDamageType: 'cold',
+      },
+      3: {
+        tier: 3,
+        frameName: 'Oro',
+        image: '/assets/skills/perseo_espada_hielo_tier_3.webp',
+        damagePercent: 296,
+        title: 'Espada de Hielo III - Mandoble del Glaciar Eterno',
+        description: '🗡️ [+2 CARGAS DE HIELO]: Ejecuta 6 tajos glaciales (296% ATQ), mete +2 Cargas de Hielo (explotan a las 5 por 260% ATQ), hemorragia crítica y Escarcha.',
+        gachaEffectBadge: '🗡️ +2 Cargas Hielo • 296% ATQ + 🩸 Desangrado x3',
+        gachaEffectsApplied: [
+          { type: 'bleed', duration: 4, stacks: 3, target: 'enemy' },
+          { type: 'chilled', duration: 3, stacks: 3, target: 'enemy' },
+        ],
+        dndDamageType: 'cold',
+      },
+    },
+  },
+  perseo_bola_hielo: {
+    id: 'perseo_bola_hielo',
+    name: 'Bola de Hielo',
+    type: 'attack',
+    sfx: 'frost',
+    dndDamageType: 'cold',
+    tiers: {
+      1: {
+        tier: 1,
+        frameName: 'Bronce',
+        image: '/assets/skills/perseo_bola_hielo_tier_1.webp',
+        damagePercent: 157,
+        title: 'Bola de Hielo',
+        description: '🧊 [+2 CARGAS DE HIELO]: Bola de hielo (157% ATQ) que mete +2 Cargas de Hielo (explotan a las 5 por 260% ATQ), congela 1 orbe de ulti rival y congela a Perseo para recibir 0 DAÑO en el próximo turno enemigo.',
+        gachaEffectBadge: '🧊 +2 Cargas Hielo • 0 DAÑO Próximo Turno + 1 Orbe',
+        gachaEffectsApplied: [
+          { type: 'chilled', duration: 2, stacks: 1, target: 'enemy' },
+        ],
+        dndDamageType: 'cold',
+      },
+      2: {
+        tier: 2,
+        frameName: 'Plata',
+        image: '/assets/skills/perseo_bola_hielo_tier_2.webp',
+        damagePercent: 224,
+        title: 'Bola de Hielo II - Núcleo Permafrost',
+        description: '🧊 [+2 CARGAS DE HIELO]: Detonación criogénica (224% ATQ) que mete +2 Cargas de Hielo (explotan a las 5 por 260% ATQ), congela 2 orbes de ulti y blinda a Perseo con 0 DAÑO en el próximo turno enemigo.',
+        gachaEffectBadge: '🧊 +2 Cargas Hielo • 0 DAÑO Próximo Turno + 2 Orbes',
+        gachaEffectsApplied: [
+          { type: 'chilled', duration: 3, stacks: 2, target: 'enemy' },
+          { type: 'atk_down', duration: 2, stacks: 1, target: 'enemy' },
+        ],
+        dndDamageType: 'cold',
+      },
+      3: {
+        tier: 3,
+        frameName: 'Oro',
+        image: '/assets/skills/perseo_bola_hielo_tier_3.webp',
+        damagePercent: 315,
+        title: 'Bola de Hielo III - Nova de Hielo Absoluto',
+        description: '🧊 [+3 CARGAS DE HIELO]: Impacto glacial (315% ATQ) que mete +3 Cargas de Hielo (explotan a las 5 por 260% ATQ), congela 2 orbes de ulti (3T) y vuelve a Perseo inmune al daño el próximo turno enemigo.',
+        gachaEffectBadge: '🧊 +3 Cargas Hielo • 0 DAÑO Próximo Turno + 2 Orbes (3T)',
+        gachaEffectsApplied: [
+          { type: 'chilled', duration: 4, stacks: 3, target: 'enemy' },
+          { type: 'atk_down', duration: 2, stacks: 2, target: 'enemy' },
+        ],
+        dndDamageType: 'cold',
+      },
+    },
+  },
   // --- KAIRON'S COMBAT DECK (GUNSLINGER / PISTOLERO DUAL & ESPADA LARGA) ---
   kairon_tiro_doble: {
     id: 'kairon_tiro_doble',
@@ -1452,6 +1665,106 @@ export const SKILL_DEFINITIONS: Record<string, SkillDefinition> = {
           { type: 'stun', duration: 1, stacks: 1, target: 'enemy' },
         ],
         dndDamageType: 'slashing',
+      },
+    },
+  },
+  mongraal_tiro_normal: {
+    id: 'mongraal_tiro_normal',
+    name: 'Tiro Normal',
+    type: 'attack',
+    sfx: 'attack',
+    dndDamageType: 'piercing',
+    tiers: {
+      1: {
+        tier: 1,
+        frameName: 'Bronce',
+        image: MONGRAAL_CARD_IMAGES.tiro_normal_t1,
+        damagePercent: 148,
+        title: 'Tiro Normal',
+        description: '🔫 [TIRO NORMAL]: Dispara un proyectil de gran calibre con su pistola pesada (148% ATQ perforante).',
+        gachaEffectBadge: '🔫 Tiro Normal (148% ATQ)',
+        gachaEffectsApplied: [],
+        dndDamageType: 'piercing',
+      },
+      2: {
+        tier: 2,
+        frameName: 'Plata',
+        image: MONGRAAL_CARD_IMAGES.tiro_normal_t2,
+        damagePercent: 212,
+        title: 'Tiro Normal II - Plomo Caliente',
+        description: '🔫 [DOBLE DETONACIÓN]: Disparo perforante de alta presión (212% ATQ) que abrasa al objetivo con pólvora ardiente.',
+        gachaEffectBadge: '🔫 Plomo Caliente • 212% ATQ + 🔥 Quemadura',
+        gachaEffectsApplied: [
+          { type: 'burn', duration: 2, stacks: 1, target: 'enemy' },
+        ],
+        dndDamageType: 'piercing',
+      },
+      3: {
+        tier: 3,
+        frameName: 'Oro',
+        image: MONGRAAL_CARD_IMAGES.tiro_normal_t3,
+        damagePercent: 305,
+        title: 'Tiro Normal III - Bala Blindada',
+        description: '🔫 [CALIBRE PERFORADOR]: Proyectil macizo a máxima velocidad (305% ATQ) que atraviesa armaduras y quema.',
+        gachaEffectBadge: '🔫 Bala Blindada • 305% ATQ + Ruptura DEF + 🔥 Quemadura',
+        gachaEffectsApplied: [
+          { type: 'def_break', duration: 2, stacks: 1, target: 'enemy' },
+          { type: 'burn', duration: 3, stacks: 2, target: 'enemy' },
+        ],
+        dndDamageType: 'piercing',
+      },
+    },
+  },
+  mongraal_cargar_y_disparar: {
+    id: 'mongraal_cargar_y_disparar',
+    name: 'Cargar y Disparar',
+    type: 'attack',
+    sfx: 'critical',
+    dndDamageType: 'piercing',
+    tiers: {
+      1: {
+        tier: 1,
+        frameName: 'Bronce',
+        image: MONGRAAL_CARD_IMAGES.cargar_y_disparar_t1,
+        damagePercent: 176,
+        title: 'Cargar y Disparar',
+        description: '⚙️💥 [RECARGA TÁCTICA]: Recarga el tambor pesado (+ATQ) y descarga un cañonazo que rompe la defensa rival (176% ATQ).',
+        gachaEffectBadge: '⚙️💥 Cargar y Disparar • 176% ATQ + +ATQ + Ruptura DEF',
+        gachaEffectsApplied: [
+          { type: 'atk_buff', duration: 2, stacks: 1, target: 'hero' },
+          { type: 'def_break', duration: 2, stacks: 1, target: 'enemy' },
+        ],
+        dndDamageType: 'piercing',
+      },
+      2: {
+        tier: 2,
+        frameName: 'Plata',
+        image: MONGRAAL_CARD_IMAGES.cargar_y_disparar_t2,
+        damagePercent: 248,
+        title: 'Cargar y Disparar II - Tambor Reforzado',
+        description: '⚙️💥 [MUNICIÓN PESADA]: Carga balas reforzadas (++ATQ) y dispara un impacto devastador (248% ATQ) con Ruptura DEF.',
+        gachaEffectBadge: '⚙️💥 Tambor Reforzado • 248% ATQ + ++ATQ + Ruptura DEF x2',
+        gachaEffectsApplied: [
+          { type: 'atk_buff', duration: 3, stacks: 2, target: 'hero' },
+          { type: 'def_break', duration: 2, stacks: 2, target: 'enemy' },
+          { type: 'burn', duration: 2, stacks: 1, target: 'enemy' },
+        ],
+        dndDamageType: 'piercing',
+      },
+      3: {
+        tier: 3,
+        frameName: 'Oro',
+        image: MONGRAAL_CARD_IMAGES.cargar_y_disparar_t3,
+        damagePercent: 342,
+        title: 'Cargar y Disparar III - Cañonazo Infernal',
+        description: '⚙️💥 [CALIBRE DEMOLEDOR]: Recarga extrema (+++ATQ) y disparo brutal (342% ATQ) que quiebra la defensa y aturde.',
+        gachaEffectBadge: '⚙️💥 Cañonazo Infernal • 342% ATQ + +++ATQ + Ruptura DEF + Aturdimiento',
+        gachaEffectsApplied: [
+          { type: 'atk_buff', duration: 3, stacks: 3, target: 'hero' },
+          { type: 'def_break', duration: 3, stacks: 2, target: 'enemy' },
+          { type: 'stun', duration: 1, stacks: 1, target: 'enemy' },
+        ],
+        dndDamageType: 'piercing',
       },
     },
   },
@@ -2326,6 +2639,143 @@ export const SKILL_DEFINITIONS: Record<string, SkillDefinition> = {
       },
     },
   },
+  // --- STARIAX'S COMBAT DECK (FILO DEL ABISMO — DAGAS GEMELAS) ---
+  stariax_dagas_dobles: {
+    id: 'stariax_dagas_dobles',
+    name: 'Dagas Dobles',
+    type: 'attack',
+    sfx: 'dagger',
+    dndDamageType: 'slashing',
+    tiers: {
+      1: {
+        tier: 1,
+        frameName: 'Bronce',
+        image: '/assets/skills/stariax_dagas_dobles_tier_1.webp',
+        damagePercent: 145,
+        title: 'Dagas Dobles I',
+        description: '🗡️ [DAGAS GEMELAS I]: Doble corte agresivo con sus dagas (145% ATQ). Tiene un 50% de probabilidad de romper la defensa enemiga (2T).',
+        gachaEffectBadge: '🗡️ Dagas Dobles • 145% ATQ + 50% Prob. Ruptura DEF (2T)',
+        gachaEffectsApplied: [],
+        dndDamageType: 'slashing',
+      },
+      2: {
+        tier: 2,
+        frameName: 'Plata',
+        image: '/assets/skills/stariax_dagas_dobles_tier_2.webp',
+        damagePercent: 205,
+        title: 'Dagas Dobles II - Tajo Cruzado',
+        description: '🗡️ [DAGAS GEMELAS II]: Ráfaga cruzada letal (205% ATQ) con un 70% de probabilidad de romper gravemente la defensa (2T).',
+        gachaEffectBadge: '🗡️ Tajo Cruzado • 205% ATQ + 70% Prob. Ruptura DEF II',
+        gachaEffectsApplied: [],
+        dndDamageType: 'slashing',
+      },
+      3: {
+        tier: 3,
+        frameName: 'Oro',
+        image: '/assets/skills/stariax_dagas_dobles_tier_3.webp',
+        damagePercent: 295,
+        title: 'Dagas Dobles III - Frenesí Carmesí',
+        description: '🗡️ [DAGAS GEMELAS III]: Asalto brutal de dagas gemelas (295% ATQ) que rompe la defensa enemiga (90% / garantizado en crítico, 3T).',
+        gachaEffectBadge: '🗡️ Frenesí Carmesí • 295% ATQ + Ruptura DEF II (3T)',
+        gachaEffectsApplied: [],
+        dndDamageType: 'slashing',
+      },
+    },
+  },
+  stariax_pirueta: {
+    id: 'stariax_pirueta',
+    name: 'Pirueta Perforante',
+    type: 'attack',
+    sfx: 'airslash',
+    dndDamageType: 'piercing',
+    tiers: {
+      1: {
+        tier: 1,
+        frameName: 'Bronce',
+        image: '/assets/skills/stariax_pirueta_tier_1.webp',
+        damagePercent: 155,
+        title: 'Pirueta Perforante I',
+        description: '🌀 [IGNORA DEFENSA]: Stariax ejecuta una pirueta acrobática y ataca con ambas dagas (155% ATQ), ignorando la defensa enemiga.',
+        gachaEffectBadge: '🌀 Pirueta • 155% ATQ (Ignora Defensa)',
+        gachaEffectsApplied: [],
+        dndDamageType: 'piercing',
+      },
+      2: {
+        tier: 2,
+        frameName: 'Plata',
+        image: '/assets/skills/stariax_pirueta_tier_2.webp',
+        damagePercent: 220,
+        title: 'Pirueta Perforante II - Espiral Letal',
+        description: '🌀 [IGNORA DEFENSA II]: Pirueta veloz en el aire con estocada perforante (220% ATQ + Sangrado) que ignora por completo la defensa rival.',
+        gachaEffectBadge: '🌀 Espiral Letal • 220% ATQ (Ignora Defensa + Sangrado)',
+        gachaEffectsApplied: [
+          { type: 'bleed', duration: 2, stacks: 1, target: 'enemy' },
+        ],
+        dndDamageType: 'piercing',
+      },
+      3: {
+        tier: 3,
+        frameName: 'Oro',
+        image: '/assets/skills/stariax_pirueta_tier_3.webp',
+        damagePercent: 315,
+        title: 'Pirueta Perforante III - Ciclón del Abismo',
+        description: '🌀 [IGNORA DEFENSA III]: Pirueta fulminante imparable (315% ATQ + Sangrado II) que atraviesa e ignora toda defensa y blindaje.',
+        gachaEffectBadge: '🌀 Ciclón del Abismo • 315% ATQ (Ignora Defensa Total)',
+        gachaEffectsApplied: [
+          { type: 'bleed', duration: 3, stacks: 2, target: 'enemy' },
+        ],
+        dndDamageType: 'piercing',
+      },
+    },
+  },
+  stariax_escupitajo: {
+    id: 'stariax_escupitajo',
+    name: 'Escupitajo',
+    type: 'attack',
+    sfx: 'slime',
+    dndDamageType: 'bludgeoning',
+    tiers: {
+      1: {
+        tier: 1,
+        frameName: 'Bronce',
+        image: '/assets/skills/stariax_escupitajo_tier_1.webp',
+        damagePercent: 65,
+        title: 'Escupitajo I',
+        description: '💧 [ESCUPITAJO I]: Escupe saliva normal directamente al enemigo (65% ATQ), desconcentrándolo y bajando su defensa durante 1 turno.',
+        gachaEffectBadge: '💧 Escupitajo • Baja Defensa (1 Turno)',
+        gachaEffectsApplied: [
+          { type: 'def_break', duration: 1, stacks: 1, target: 'enemy' },
+        ],
+        dndDamageType: 'bludgeoning',
+      },
+      2: {
+        tier: 2,
+        frameName: 'Plata',
+        image: '/assets/skills/stariax_escupitajo_tier_2.webp',
+        damagePercent: 95,
+        title: 'Escupitajo II - Escupitajo Certero',
+        description: '💧 [ESCUPITAJO II]: Escupitajo directo al rostro (95% ATQ) que desmoraliza al rival y baja su defensa durante 3 turnos.',
+        gachaEffectBadge: '💧 Escupitajo Certero • Baja Defensa II (3 Turnos)',
+        gachaEffectsApplied: [
+          { type: 'def_break', duration: 3, stacks: 2, target: 'enemy' },
+        ],
+        dndDamageType: 'bludgeoning',
+      },
+      3: {
+        tier: 3,
+        frameName: 'Oro',
+        image: '/assets/skills/stariax_escupitajo_tier_3.webp',
+        damagePercent: 130,
+        title: 'Escupitajo III - Ráfaga Desafiante',
+        description: '💧 [ESCUPITAJO III]: Escupitajo fulminante de pura insolencia (130% ATQ) que rompe la concentración y baja la defensa enemiga durante 4 turnos.',
+        gachaEffectBadge: '💧 Ráfaga Desafiante • Baja Defensa III (4 Turnos)',
+        gachaEffectsApplied: [
+          { type: 'def_break', duration: 4, stacks: 3, target: 'enemy' },
+        ],
+        dndDamageType: 'bludgeoning',
+      },
+    },
+  },
 };
 
 export interface ActiveCombatCard {
@@ -2334,18 +2784,7 @@ export interface ActiveCombatCard {
   tier: 1 | 2 | 3;
 }
 
-interface FloatingText {
-  id: number;
-  text: string;
-  isEnemy: boolean;
-  isHeal?: boolean;
-  tier?: 1 | 2 | 3;
-  isCrit?: boolean;
-  slotIndex?: number;
-  dndType?: DndDamageType;
-  badgeText?: string;
-  badgeColor?: string;
-}
+type FloatingText = SevenDsFloatingItem;
 
 interface MergeAnimation {
   targetSlot: number;
@@ -2409,7 +2848,15 @@ export type CombatVfxType =
   | 'raxxar_lanza'
   | 'midas_toque_dorado'
   | 'midas_polvo_dorado'
-  | 'midas_espada_aurea';
+  | 'midas_espada_aurea'
+  | 'stariax_dagas_dobles'
+  | 'stariax_pirueta'
+  | 'stariax_escupitajo'
+  | 'perseo_proyectil_hielo'
+  | 'perseo_espada_hielo'
+  | 'perseo_bola_hielo'
+  | 'mongraal_tiro_normal'
+  | 'mongraal_cargar_y_disparar';
 
 export interface CombatVfxState {
   type: CombatVfxType;
@@ -6490,7 +6937,7 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
           rarity: 'SSR',
           count: 1,
           icon: '/assets/items/ing_carne_aurea.webp',
-          description: 'Núcleo dorado con filamentos alquímicos extraído de los Gólems de Midas. Útil en cocina, botica y tienda.',
+          description: 'Núcleo dorado con filamentos alquímicos extraído de los Gólems de Midas. Útil en botica y tienda.',
         },
       },
     },
@@ -6554,7 +7001,7 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
           rarity: 'SSR',
           count: 1,
           icon: '/assets/items/ing_carne_aurea.webp',
-          description: 'Núcleo dorado con filamentos alquímicos del Centinela Gólem. Útil en cocina, botica y tienda.',
+          description: 'Núcleo dorado con filamentos alquímicos del Centinela Gólem. Útil en botica y tienda.',
         },
       },
     },
@@ -6618,7 +7065,7 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
           rarity: 'SSR',
           count: 1,
           icon: '/assets/items/ing_carne_aurea.webp',
-          description: 'Núcleo dorado extraído de un Escudero Gólem de Turba. Útil en cocina y tienda.',
+          description: 'Núcleo dorado extraído de un Escudero Gólem de Turba. Útil en botica y tienda.',
         },
       },
     },
@@ -8695,7 +9142,7 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
           rarity: 'SSR',
           count: 1,
           icon: '/assets/items/ing_carne_aurea.webp',
-          description: 'Núcleo dorado de la guardia gólem de Midas. Útil en cocina y venta en tienda.',
+          description: 'Núcleo dorado de la guardia gólem de Midas. Útil en botica y venta en tienda.',
         },
       },
     },
@@ -8759,7 +9206,7 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
           rarity: 'SSR',
           count: 1,
           icon: '/assets/items/ing_carne_aurea.webp',
-          description: 'Núcleo dorado de la guardia gólem de Midas. Útil en cocina y venta en tienda.',
+          description: 'Núcleo dorado de la guardia gólem de Midas. Útil en botica y venta en tienda.',
         },
       },
     },
@@ -9121,6 +9568,9 @@ export interface ChamberEnemyState {
   stolenSkillTier?: 1 | 2 | 3;
   stolenSkillHeroId?: string;
   stolenSkillTurnsRemaining?: number;
+  frozenUltOrbs?: number;
+  frozenUltTurns?: number;
+  perseoIceCharges?: number;
 }
 
 export interface AccumulatedLoot {
@@ -9972,9 +10422,9 @@ export interface PvpCombatBridge {
 export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) => {
   const {
     navigateTo,
-    addGold,
+    addGold: rawAddGold,
     addCrystals,
-    summonCrystals,
+    astralShards,
     addShelfItem,
     addInventoryItem,
     inventory,
@@ -9982,14 +10432,28 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     setSelectedCombatMissionId,
     selectedCombatDifficulty,
     questProgress,
+    isMissionCompleted,
     completeQuestMission,
     restoreQuestChapterCheckpoint,
     setActiveQuestChapter,
     activeQuestChapter,
     team,
+    teamSupports,
     heroes,
     unlockHero,
+    equippedSkins,
   } = useGame();
+  const arlemSkinId = equippedSkins.arlem_diaz ?? 'clasico';
+  const edacornSkinId = equippedSkins.edacorn ?? 'clasico';
+
+  const activeFoodBuffRef = useRef<ActiveCombatFoodBuff | null>(null);
+  const addGold = useCallback(
+    (amount: number) => {
+      const mult = activeFoodBuffRef.current?.goldXpMultiplier;
+      rawAddGold(mult && mult > 1 ? Math.round(amount * mult) : amount);
+    },
+    [rawAddGold]
+  );
 
   // Escalado de PV basado en el ATQ medio del equipo seleccionado.
   // Así los enemigos mantienen una duración parecida aunque los héroes suban de nivel.
@@ -10004,8 +10468,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       : rawIds.slice(0, 4);
     const fallbackIds = assignedIds.length > 0 ? assignedIds : heroes.slice(0, 4).map((hero) => hero.id);
     const attacks = fallbackIds
-      .map((id) => heroes.find((hero) => hero.id === id) ?? getHeroById(id))
-      .map((hero) => hero?.stats?.attack ?? 0)
+      .map((id) => {
+        const hero = heroes.find((h) => h.id === id) ?? getHeroById(id);
+        const supAtk = getCombatSlotSupportBonus(id, team, teamSupports, heroes)?.attackBonus ?? 0;
+        return (hero?.stats?.attack ?? 0) + supAtk;
+      })
       .filter((attack) => attack > 0);
     const averageAttack = attacks.length > 0
       ? attacks.reduce((sum, attack) => sum + attack, 0) / attacks.length
@@ -10089,6 +10556,22 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     crystals: number;
     nextFloor: number;
   } | null>(null);
+  const waveTransitionTimerRef = useRef<number | null>(null);
+  const waveEnterAnimTimerRef = useRef<number | null>(null);
+  const isWaveTransitioningRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    return () => {
+      if (waveTransitionTimerRef.current !== null) {
+        window.clearTimeout(waveTransitionTimerRef.current);
+        waveTransitionTimerRef.current = null;
+      }
+      if (waveEnterAnimTimerRef.current !== null) {
+        window.clearTimeout(waveEnterAnimTimerRef.current);
+        waveEnterAnimTimerRef.current = null;
+      }
+    };
+  }, []);
 
   // Active enemies in the chamber (1 to 3 enemies)
   const [activeEnemies, setActiveEnemies] = useState<ChamberEnemyState[]>(() =>
@@ -10230,7 +10713,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const targetEnemy: ChamberEnemyState =
     activeEnemies[selectedEnemyIdx]?.hp > 0 && !activeEnemies[selectedEnemyIdx]?.isAshDissolving
       ? activeEnemies[selectedEnemyIdx]
-      : aliveEnemies[0] || activeEnemies[0] || {
+      : aliveEnemies[0] || activeEnemies[selectedEnemyIdx] || activeEnemies[0] || {
           uid: 'dummy',
           configId: 'araknoide_rojo',
           name: 'Araknoide',
@@ -10256,9 +10739,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           isSemiboss: false,
         };
 
-  // No mostrar el enemigo de reserva (araknoide) cuando la oleada ya ha terminado.
-  // La transición especial del Devorador y de Midas Poseída conserva su escena para la fase 2.
-  const shouldHideDefeatedEnemy =
+  // Solo ocultamos el marcador de reserva cuando ya no hay enemigos montados (fin de misión).
+  // Entre oleadas la arena permanece visible para mostrar la disolución del enemigo, el botín y el aviso de siguiente oleada.
+  const isDummyPlaceholderEnemy = targetEnemy.uid === 'dummy';
+  const isWaveClearedVisualState =
     aliveEnemies.length === 0 &&
     !activeEnemies.some(
       (enemy) =>
@@ -10476,6 +10960,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const airPrisonHeroRef = useRef<{ heroId: string; turnsRemaining: number } | null>(null);
   airPrisonHeroRef.current = airPrisonHero;
 
+  const [mongraalKillStacks, setMongraalKillStacks] = useState<number>(0);
+  const mongraalKillStacksRef = useRef<number>(0);
+
   const normalizeCombatHeroId = (heroId: string): string => {
     if (heroId === 'smurph') return 'smurph_draco';
     if (heroId === 'arlem') return 'arlem_diaz';
@@ -10484,24 +10971,76 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     return heroId;
   };
 
-  // ATQ efectivo del héroe activo; el daño de cada habilidad es un porcentaje suyo.
-  const getActiveHeroAttack = (): number => {
-    const heroId = normalizeCombatHeroId(activeCombatHeroIdRef.current);
+  const triggerMongraalKillPassive = useCallback((kills = 1) => {
+    if (normalizeCombatHeroId(activeCombatHeroIdRef.current) !== 'mongraal' || kills <= 0) return;
+    const nextStacks = mongraalKillStacksRef.current + kills;
+    mongraalKillStacksRef.current = nextStacks;
+    setMongraalKillStacks(nextStacks);
+    const atkBonusPct = nextStacks * 18;
+    const defDrPct = Math.min(60, nextStacks * 12);
+    sound.playSFX('powerup');
+    spawnFloating(
+      `💀 MUERTO ${nextStacks}...`,
+      false,
+      true,
+      2,
+      false,
+      undefined,
+      'piercing',
+      `+${atkBonusPct}% ATQ / +${defDrPct}% DEF`,
+      '#f97316'
+    );
+    setDndProcBanner({
+      text: `💀 ¡MUERTO UNO, MUERTO DOS...! (x${nextStacks}) · +${atkBonusPct}% DAÑO y +${defDrPct}% DEFENSA`,
+      color: '#f97316',
+      icon: '🔫',
+    });
+    window.setTimeout(() => setDndProcBanner(null), 2600);
+    queueStatusNotification({
+      icon: '💀',
+      title: `Muerto uno, muerto dos... (x${nextStacks})`,
+      detail: `Mongraal remata al enemigo y acumula +${atkBonusPct}% de Daño y +${defDrPct}% de Defensa durante la batalla.`,
+      target: 'hero',
+      isBuff: true,
+    });
+  }, []);
+
+  // ATQ efectivo del héroe activo (o de un héroe concreto, p. ej. Raxxar al contraatacar).
+  const getActiveHeroAttack = (targetHeroId?: string): number => {
+    const heroId = normalizeCombatHeroId(targetHeroId ?? activeCombatHeroIdRef.current);
     const currentHero = heroes.find((hero) => normalizeCombatHeroId(hero.id) === heroId);
-    const baseAttack = Math.max(0, currentHero?.stats?.attack ?? getHeroById(heroId)?.stats?.attack ?? 0);
+    const supportBonus = getCombatSlotSupportBonus(heroId, team, teamSupports, heroes);
+    let baseAttack =
+      Math.max(0, currentHero?.stats?.attack ?? getHeroById(heroId)?.stats?.attack ?? 0) +
+      (supportBonus?.attackBonus ?? 0);
+    if (heroId === 'mongraal' && mongraalKillStacksRef.current > 0) {
+      baseAttack = Math.round(baseAttack * (1 + mongraalKillStacksRef.current * 0.18));
+    }
     if (!selectedCombatMissionId || !isGoldRunMission(selectedCombatMissionId)) return baseAttack;
     // Power-ups de la expedición de la Mazmorra de Midas.
     return Math.round(baseAttack * goldRunAtkMultiplier(loadGoldRun().boons));
   };
 
+  const getActiveHeroDefense = (targetHeroId?: string): number => {
+    const heroId = normalizeCombatHeroId(targetHeroId ?? activeCombatHeroIdRef.current);
+    const currentHero = heroes.find((hero) => normalizeCombatHeroId(hero.id) === heroId);
+    const supportBonus = getCombatSlotSupportBonus(heroId, team, teamSupports, heroes);
+    let baseDefense =
+      Math.max(0, currentHero?.stats?.defense ?? getHeroById(heroId)?.stats?.defense ?? 150) +
+      (supportBonus?.defenseBonus ?? 0);
+    if (heroId === 'mongraal' && mongraalKillStacksRef.current > 0) {
+      baseDefense = Math.round(
+        baseDefense * (1 + Math.min(0.6, mongraalKillStacksRef.current * 0.12))
+      );
+    }
+    return baseDefense;
+  };
+
   const isTome2Combat = Boolean(selectedCombatMissionId?.startsWith('t2_'));
 
-  // Vida compartida del grupo: la barra es una sola para todos, pero su máximo sale de sumar
-  // el 75 % de la vida máxima de cada héroe del equipo (h1×0.75 + h2×0.75 + h3×0.75 + h4×0.75).
-  const MAX_HERO_HP = useMemo(() => {
-    if (pvp) return Math.max(1, pvp.heroMaxHp);
+  const assignedCombatHeroIds = useMemo(() => {
     const rawIds = Array.from(new Set(team.filter((id): id is string => Boolean(id))));
-    const assignedIds = isTome2Combat
+    return isTome2Combat
       ? (() => {
           const t2Ids = rawIds.filter((id) =>
             (ALBA_DORADA_HERO_IDS as readonly string[]).includes(id)
@@ -10509,9 +11048,16 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           return (t2Ids.length > 0 ? t2Ids : DEFAULT_ALBA_DORADA_PARTY).slice(0, 4);
         })()
       : rawIds.slice(0, 4);
-    const total = assignedIds.reduce((sum, heroId) => {
+  }, [team, isTome2Combat]);
+
+  // Vida compartida del grupo: la barra es una sola para todos, pero su máximo sale de sumar
+  // el 75 % de la vida máxima de cada héroe del equipo (h1×0.75 + h2×0.75 + h3×0.75 + h4×0.75).
+  const MAX_HERO_HP = useMemo(() => {
+    if (pvp) return Math.max(1, pvp.heroMaxHp);
+    const total = assignedCombatHeroIds.reduce((sum, heroId) => {
       const hero = heroes.find((h) => h.id === heroId) ?? getHeroById(heroId);
-      return sum + (hero?.stats?.maxHp ?? 0);
+      const supportHp = getCombatSlotSupportBonus(heroId, team, teamSupports, heroes)?.hpBonus ?? 0;
+      return sum + (hero?.stats?.maxHp ?? 0) + supportHp;
     }, 0);
     // Sin equipo asignado se mantiene la base de siempre para no dejar la partida con 1 HP.
     if (total <= 0) return 100;
@@ -10520,10 +11066,34 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         ? goldRunMaxHpMultiplier(loadGoldRun().boons)
         : 1;
     return Math.max(1, Math.round(total * 0.75 * goldRunHpScale));
-  }, [team, heroes, isTome2Combat, pvp?.heroMaxHp, selectedCombatMissionId]);
+  }, [assignedCombatHeroIds, team, teamSupports, heroes, pvp?.heroMaxHp, selectedCombatMissionId]);
   const [heroHp, setHeroHp] = useState<number>(MAX_HERO_HP);
   const heroHpRef = useRef<number>(MAX_HERO_HP);
   const heroMaxHp = MAX_HERO_HP;
+
+  // Defensa compartida del equipo para el escudo de Midas: suma el 25 % de la Defensa
+  // de todos los héroes del equipo (d1×0.25 + d2×0.25 + d3×0.25 + d4×0.25).
+  const getTeamHeroDefense = (fallbackHeroId?: string): number => {
+    const totalDef = assignedCombatHeroIds.reduce((sum, rawHeroId) => {
+      const heroId = normalizeCombatHeroId(rawHeroId);
+      const hero =
+        heroes.find((h) => h.id === rawHeroId || normalizeCombatHeroId(h.id) === heroId) ??
+        getHeroById(heroId) ??
+        getHeroById(rawHeroId);
+      const supportBonus =
+        getCombatSlotSupportBonus(rawHeroId, team, teamSupports, heroes) ??
+        getCombatSlotSupportBonus(heroId, team, teamSupports, heroes);
+      let heroDef = Math.max(0, hero?.stats?.defense ?? 0) + (supportBonus?.defenseBonus ?? 0);
+      if (heroId === 'mongraal' && mongraalKillStacksRef.current > 0) {
+        heroDef = Math.round(
+          heroDef * (1 + Math.min(0.6, mongraalKillStacksRef.current * 0.12))
+        );
+      }
+      return sum + heroDef;
+    }, 0);
+    if (totalDef <= 0) return Math.max(1, Math.round(getActiveHeroDefense(fallbackHeroId) * 0.25));
+    return Math.max(1, Math.round(totalDef * 0.25));
+  };
 
   // Estrellas de la misión (se calculan al terminarla):
   //   1 ★  terminar sin morir ninguna vez.
@@ -10622,6 +11192,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       '/assets/combat/prometeo_hurt.webp',
       '/assets/combat/prometeo_attack.webp',
       '/assets/combat/prometeo_cast.webp',
+      '/assets/combat/perseo_idle.webp',
+      '/assets/combat/perseo_hurt.webp',
+      '/assets/combat/perseo_attack.webp',
+      '/assets/combat/perseo_cast.webp',
       '/assets/combat/kairon_idle.webp',
       '/assets/combat/kairon_hurt.webp',
       '/assets/combat/kairon_attack.webp',
@@ -10695,6 +11269,40 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       '/assets/skills/midas_nina_espada_tier_3.webp',
       '/assets/skills/midas_nina_ultimate.webp',
       '/assets/portraits/midas_nina_icono.webp',
+      '/assets/portraits/stariax_icono.webp',
+      '/assets/combat/stariax_idle.webp',
+      '/assets/combat/stariax_attack.webp',
+      '/assets/combat/stariax_cast_pirueta.webp',
+      '/assets/combat/stariax_cast_escupitajo.webp',
+      '/assets/combat/stariax_hurt.webp',
+      '/assets/combat/stariax_vfx_slash.webp',
+      '/assets/combat/stariax_vfx_pirueta.webp',
+      '/assets/combat/stariax_vfx_saliva.webp',
+      '/assets/portraits/mongraal_icono.webp',
+      '/assets/combat/mongraal_idle.webp',
+      '/assets/combat/mongraal_attack.webp',
+      '/assets/combat/mongraal_cast.webp',
+      '/assets/combat/mongraal_hurt.webp',
+      '/assets/combat/mongraal_vfx_muzzle.webp',
+      '/assets/combat/mongraal_vfx_bullet.webp',
+      '/assets/combat/mongraal_vfx_bang.webp',
+      '/assets/skills/mongraal_tiro_normal_tier_1.webp',
+      '/assets/skills/mongraal_tiro_normal_tier_2.webp',
+      '/assets/skills/mongraal_tiro_normal_tier_3.webp',
+      '/assets/skills/mongraal_cargar_y_disparar_tier_1.webp',
+      '/assets/skills/mongraal_cargar_y_disparar_tier_2.webp',
+      '/assets/skills/mongraal_cargar_y_disparar_tier_3.webp',
+      '/assets/skills/mongraal_ultimate.webp',
+      '/assets/skills/stariax_dagas_dobles_tier_1.webp',
+      '/assets/skills/stariax_dagas_dobles_tier_2.webp',
+      '/assets/skills/stariax_dagas_dobles_tier_3.webp',
+      '/assets/skills/stariax_pirueta_tier_1.webp',
+      '/assets/skills/stariax_pirueta_tier_2.webp',
+      '/assets/skills/stariax_pirueta_tier_3.webp',
+      '/assets/skills/stariax_escupitajo_tier_1.webp',
+      '/assets/skills/stariax_escupitajo_tier_2.webp',
+      '/assets/skills/stariax_escupitajo_tier_3.webp',
+      '/assets/skills/stariax_ultimate.webp',
       '/assets/combat/midas_poseida_boss_idle.webp',
       '/assets/combat/midas_poseida_boss_attack.webp',
       '/assets/combat/midas_poseida_boss_skill.webp',
@@ -10915,7 +11523,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     if (unique.length >= 2) {
       return unique;
     }
-    return ['smurph_draco', 'roxanne', 'magordito', 'kairon', 'ragnavaldr', 'chispo_deez', 'giovani', 'prometeo', 'edacorn', 'pepe_loux', 'arlem_diaz'];
+    return ['smurph_draco', 'roxanne', 'magordito', 'kairon', 'ragnavaldr', 'chispo_deez', 'giovani', 'prometeo', 'perseo', 'edacorn', 'pepe_loux', 'arlem_diaz'];
   }, [team, isTome2Combat]);
 
   const [activeCombatHeroId, setActiveCombatHeroId] = useState<string>(defaultHeroId);
@@ -10981,12 +11589,19 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const isChispoCombat = activeCombatHeroId === 'chispo_deez' || activeCombatHeroId === 'chispo';
   const isGiovaniCombat = activeCombatHeroId === 'giovani' || activeCombatHeroId === 'giovani_vazquez';
   const isPrometeoCombat = activeCombatHeroId === 'prometeo';
+  const isPerseoCombat = activeCombatHeroId === 'perseo';
+  const [isPerseoSelfFrozen, setIsPerseoSelfFrozen] = useState<boolean>(false);
+  const isPerseoSelfFrozenRef = useRef<boolean>(false);
+  isPerseoSelfFrozenRef.current = isPerseoSelfFrozen;
+  const [perseoDetonationKey, setPerseoDetonationKey] = useState<number>(0);
   const isKaironCombat = activeCombatHeroId === 'kairon';
   const isRagnavaldrCombat = activeCombatHeroId === 'ragnavaldr';
 
   const isBarledCombat = activeCombatHeroId === 'barled';
   const isRaxxarCombat = activeCombatHeroId === 'raxxar';
   const isMidasNinaCombat = activeCombatHeroId === 'midas_nina';
+  const isStariaxCombat = activeCombatHeroId === 'stariax';
+  const isMongraalCombat = activeCombatHeroId === 'mongraal';
   const isMagorditoCombat =
     activeCombatHeroId === 'magordito' ||
     (!isSmurphCombat &&
@@ -10994,12 +11609,15 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       !isBarledCombat &&
       !isRaxxarCombat &&
       !isMidasNinaCombat &&
+      !isStariaxCombat &&
+      !isMongraalCombat &&
       !isEdacornCombat &&
       !isPepeCombat &&
       !isArlemCombat &&
       !isChispoCombat &&
       !isGiovaniCombat &&
       !isPrometeoCombat &&
+      !isPerseoCombat &&
       !isKaironCombat &&
       !isRagnavaldrCombat);
 
@@ -11009,6 +11627,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const [edacornStrikePose, setEdacornStrikePose] = useState<boolean>(false);
 
   const getHeroName = (): string => {
+    if (isMongraalCombat) return 'Mongraal';
+    if (isPerseoCombat) return 'Perseo';
+    if (isStariaxCombat) return 'Stariax';
     if (isMidasNinaCombat) return 'Midas Niña';
     if (isSmurphCombat) return 'Smurph Draco';
     if (isRoxanneCombat) return 'Roxanne';
@@ -11026,6 +11647,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   };
 
   const getHeroSplashartUrl = (): string => {
+    if (isMongraalCombat) return MONGRAAL_PORTRAIT_URL;
+    if (isPerseoCombat) return '/assets/portraits/perseo_icono.webp';
+    if (isStariaxCombat) return '/assets/portraits/stariax_icono.webp';
     if (isMidasNinaCombat) return '/assets/portraits/midas_nina_icono.webp';
     if (isSmurphCombat) return '/assets/portraits/smurph_draco.webp';
     if (isRoxanneCombat) return '/assets/portraits/roxanne.webp';
@@ -11036,14 +11660,22 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     if (isPrometeoCombat) return '/assets/portraits/prometeo.webp';
     if (isChispoCombat) return '/assets/portraits/chispo_deez_icono.webp';
     if (isGiovaniCombat) return '/assets/portraits/giovani_vazquez_icono.webp';
-    if (isEdacornCombat) return '/assets/portraits/edacorn_icono.webp';
+    if (isEdacornCombat) {
+      return getHeroEffectivePortrait('edacorn', '/assets/portraits/edacorn_icono.webp', equippedSkins);
+    }
     if (isPepeCombat) return '/assets/portraits/pepe_loux.webp';
-    if (isArlemCombat) return '/assets/portraits/arlem_diaz_icono.webp';
+    if (isArlemCombat) {
+      return getHeroEffectivePortrait('arlem_diaz', '/assets/portraits/arlem_diaz_icono.webp', equippedSkins);
+    }
     return '/assets/aistudio/splashart_magordito_c1637d56.webp';
   };
 
   const getHeroUltimateCardImage = (heroId: string): string => {
     switch (heroId) {
+      case 'mongraal':
+        return MONGRAAL_CARD_IMAGES.ultimate;
+      case 'stariax':
+        return '/assets/skills/stariax_ultimate.webp';
       case 'midas_nina':
         return '/assets/skills/midas_nina_ultimate.webp';
       case 'smurph_draco':
@@ -11067,6 +11699,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         return '/assets/skills/giovani_ultimate.webp';
       case 'prometeo':
         return '/assets/skills/prometeo_ultimate.webp';
+      case 'perseo':
+        return '/assets/skills/perseo_ultimate.webp';
       case 'edacorn':
         return '/assets/skills/edacorn_ultimate.webp';
       case 'pepe_loux':
@@ -11081,6 +11715,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   };
 
   const getHeroCardPool = useCallback((heroId: string): string[] => {
+    if (heroId === 'mongraal') {
+      return ['mongraal_tiro_normal', 'mongraal_cargar_y_disparar'];
+    }
+    if (heroId === 'stariax') {
+      return ['stariax_dagas_dobles', 'stariax_pirueta', 'stariax_escupitajo'];
+    }
     if (heroId === 'midas_nina') {
       return ['midas_toque_dorado', 'midas_polvo_dorado', 'midas_espada_aurea'];
     }
@@ -11104,6 +11744,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     }
     if (heroId === 'prometeo') {
       return ['prometeo_fire_bolt', 'prometeo_espada_verde', 'prometeo_bola_fuego'];
+    }
+    if (heroId === 'perseo') {
+      return ['perseo_proyectil_hielo', 'perseo_espada_hielo', 'perseo_bola_hielo'];
     }
     if (heroId === 'chispo_deez' || heroId === 'chispo') {
       return ['chispo_martillo', 'chispo_luz_divina', 'chispo_castigo_divino'];
@@ -11129,17 +11772,26 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
   const createInitialHandForHero = useCallback((heroId: string): ActiveCombatCard[] => {
     const pool = getHeroCardPool(heroId);
-    // Cada misión comienza con una distribución aleatoria de las habilidades
-    // propias del héroe. Se incluyen las tres habilidades y se repite una
-    // cuarta al azar para completar los cuatro espacios de la mano.
-    const shuffled = [...pool];
-    for (let i = shuffled.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    const slots = [...shuffled];
-    if (pool.length > 0) {
-      slots.push(pool[Math.floor(Math.random() * pool.length)]);
+    let slots: string[];
+    if (pool.length === 2) {
+      slots = [pool[0], pool[1], pool[0], pool[1]];
+      for (let i = slots.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [slots[i], slots[j]] = [slots[j], slots[i]];
+      }
+    } else {
+      // Cada misión comienza con una distribución aleatoria de las habilidades
+      // propias del héroe. Se incluyen las tres habilidades y se repite una
+      // cuarta al azar para completar los cuatro espacios de la mano.
+      const shuffled = [...pool];
+      for (let i = shuffled.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      slots = [...shuffled];
+      if (pool.length > 0) {
+        slots.push(pool[Math.floor(Math.random() * pool.length)]);
+      }
     }
     const createdAt = Date.now();
     return Array.from({ length: 4 }, (_, index) => ({
@@ -11210,6 +11862,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         ? 'Giovani Vázquez'
         : newHeroId === 'prometeo'
         ? 'Prometeo'
+        : newHeroId === 'perseo'
+        ? 'Perseo'
         : newHeroId === 'pepe_loux'
         ? 'Pepe Loux'
         : newHeroId === 'arlem' || newHeroId === 'arlem_diaz'
@@ -11218,6 +11872,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         ? 'Edacorn'
         : newHeroId === 'midas_nina'
         ? 'Midas Niña'
+        : newHeroId === 'stariax'
+        ? 'Stariax'
+        : newHeroId === 'mongraal'
+        ? 'Mongraal'
+        : newHeroId === 'raxxar'
+        ? 'Raxxar'
         : 'Magordito';
     queueStatusNotification({
       icon: '🛡️',
@@ -11229,6 +11889,48 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   };
 
   const getHeroSpriteUrl = (): string => {
+    if (isMongraalCombat) {
+      if (heroAnimation === 'hit' || isHeroHitShaking) {
+        return '/assets/combat/mongraal_hurt.webp';
+      }
+      if (heroCastSkill) {
+        switch (heroCastSkill) {
+          case 'mongraal_cargar_y_disparar':
+            return '/assets/combat/mongraal_cast.webp';
+          case 'mongraal_tiro_normal':
+          default:
+            return '/assets/combat/mongraal_attack.webp';
+        }
+      }
+      if (heroAnimation === 'lunge' || tier3Cinematic || isUltimateCinematicActive) {
+        return '/assets/combat/mongraal_attack.webp';
+      }
+      return '/assets/combat/mongraal_idle.webp';
+    }
+
+    // 0. Stariax: Filo del Abismo (dagas gemelas)
+    if (isStariaxCombat) {
+      if (heroAnimation === 'hit' || isHeroHitShaking) {
+        return '/assets/combat/stariax_hurt.webp';
+      }
+      if (heroCastSkill) {
+        switch (heroCastSkill) {
+          case 'stariax_dagas_dobles':
+            return '/assets/combat/stariax_attack.webp';
+          case 'stariax_pirueta':
+            return '/assets/combat/stariax_cast_pirueta.webp';
+          case 'stariax_escupitajo':
+            return '/assets/combat/stariax_cast_escupitajo.webp';
+          default:
+            return '/assets/combat/stariax_attack.webp';
+        }
+      }
+      if (heroAnimation === 'lunge' || tier3Cinematic || isUltimateCinematicActive) {
+        return '/assets/combat/stariax_attack.webp';
+      }
+      return '/assets/combat/stariax_idle.webp';
+    }
+
     // 0. Midas Niña: Alma Áurea Renacida
     if (isMidasNinaCombat) {
       if (heroAnimation === 'hit' || isHeroHitShaking) {
@@ -11469,36 +12171,58 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       return '/assets/combat/prometeo_idle.webp';
     }
 
-    // 3. Edacorn: Idle, Hurt & Per-Skill transparent combat sprites (without spectral wings)
+    // 3b. Perseo: Cazador de Sangre Glacial (Hielo & Congelación)
+    if (isPerseoCombat) {
+      if (heroAnimation === 'hit' || isHeroHitShaking) {
+        return '/assets/combat/perseo_hurt.webp';
+      }
+      if (heroCastSkill) {
+        switch (heroCastSkill) {
+          case 'perseo_espada_hielo':
+            return '/assets/combat/perseo_attack.webp';
+          case 'perseo_bola_hielo':
+          case 'perseo_proyectil_hielo':
+            return '/assets/combat/perseo_cast.webp';
+          default:
+            return '/assets/combat/perseo_attack.webp';
+        }
+      }
+      if (heroAnimation === 'lunge' || tier3Cinematic || isUltimateCinematicActive) {
+        return '/assets/combat/perseo_attack.webp';
+      }
+      return '/assets/combat/perseo_idle.webp';
+    }
+
+    // 3. Edacorn: Idle, Hurt & Per-Skill transparent combat sprites (supports equipped skin)
     if (isEdacornCombat) {
       // Postura de contraataque armada: manda sobre cualquier otra pose (atacar, recibir
       // golpe o castear) hasta que Edacorn responda con la réplica.
       if (edacornCounter?.active) {
-        return '/assets/combat/edacorn_cast_contraataque.webp';
+        return getEdacornCombatSprite('cast_contraataque', edacornSkinId);
       }
       // Golpe de réplica: pose de ataque
       if (edacornStrikePose) {
-        return '/assets/combat/edacorn_attack.webp';
+        return getEdacornCombatSprite('attack', edacornSkinId);
       }
       if (heroAnimation === 'hit' || isHeroHitShaking) {
-        return '/assets/combat/edacorn_hurt.webp';
+        return getEdacornCombatSprite('hurt', edacornSkinId);
       }
       if (heroCastSkill) {
         switch (heroCastSkill) {
           case 'ataque_furtivo':
-            return '/assets/combat/edacorn_cast_furtivo.webp';
+            return getEdacornCombatSprite('cast_furtivo', edacornSkinId);
           case 'contraataque':
-            return '/assets/combat/edacorn_cast_contraataque.webp';
+            return getEdacornCombatSprite('cast_contraataque', edacornSkinId);
           case 'sigilo':
-            return '/assets/combat/edacorn_cast_sigilo.webp';
+            return getEdacornCombatSprite('cast_sigilo', edacornSkinId);
           default:
-            return '/assets/combat/edacorn_attack.webp';
+            return getEdacornCombatSprite('attack', edacornSkinId);
         }
       }
       if (heroAnimation === 'lunge' || tier3Cinematic || isUltimateCinematicActive) {
-        return '/assets/combat/edacorn_cast_furtivo.webp';
+        return getEdacornCombatSprite('cast_furtivo', edacornSkinId);
       }
-      return '/assets/combat/edacorn_idle.webp';
+      return getEdacornCombatSprite('idle', edacornSkinId);
     }
 
     // 4. Pepe Loux: Guerrero enano con hacha de combate (sin espada, sin magia)
@@ -11527,24 +12251,24 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     // 5. Arlem Díaz: Bardo con laúd y rapier, Idle, Hurt & Per-Skill transparent combat sprites
     if (isArlemCombat) {
       if (heroAnimation === 'hit' || isHeroHitShaking) {
-        return '/assets/combat/arlem_hurt.webp';
+        return getArlemCombatSprite('hurt', arlemSkinId);
       }
       if (heroCastSkill) {
         switch (heroCastSkill) {
           case 'arlem_rankup':
-            return '/assets/combat/arlem_cast_inspiracion.webp';
+            return getArlemCombatSprite('cast_inspiracion', arlemSkinId);
           case 'arlem_curacion':
-            return '/assets/combat/arlem_cast_balada.webp';
+            return getArlemCombatSprite('cast_balada', arlemSkinId);
           case 'arlem_fuego':
-            return '/assets/combat/arlem_cast_estocada.webp';
+            return getArlemCombatSprite('cast_estocada', arlemSkinId);
           default:
-            return '/assets/combat/arlem_attack.webp';
+            return getArlemCombatSprite('attack', arlemSkinId);
         }
       }
       if (heroAnimation === 'lunge' || tier3Cinematic || isUltimateCinematicActive) {
-        return '/assets/combat/arlem_cast_estocada.webp';
+        return getArlemCombatSprite('cast_estocada', arlemSkinId);
       }
-      return '/assets/combat/arlem_idle.webp';
+      return getArlemCombatSprite('idle', arlemSkinId);
     }
 
     // 6. Default / Magordito
@@ -11867,8 +12591,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     if (isBarledCombat) return 0.94875 * bossScaleMul; // Barled: ~26,5% más grande que el resto de humanos (0.8625 + un 10%)
     if (isArlemCombat) return 0.825 * bossScaleMul; // Arlem: un 10% más grande que el resto de humanos
     if (isEdacornCombat) return 0.825 * bossScaleMul; // Edacorn: un 10% más grande que el resto de humanos
-    if (isPrometeoCombat) return 0.8625 * bossScaleMul; // Prometeo: un 15% más grande que el resto de humanos
-    if (isKaironCombat || isRoxanneCombat || isGiovaniCombat) {
+    if (isPrometeoCombat || isPerseoCombat || isMongraalCombat) return 0.8625 * bossScaleMul; // Tieflings (Prometeo, Perseo, Mongraal)
+    if (isKaironCombat || isRoxanneCombat || isGiovaniCombat || isStariaxCombat) {
       return 0.75 * bossScaleMul; // héroes humanos o de talla humana: 25% más pequeños
     }
     return 1 * bossScaleMul;
@@ -12189,6 +12913,16 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
   // Reset combat run cleanly when selectedCombatMissionId changes
   useEffect(() => {
+    if (waveTransitionTimerRef.current !== null) {
+      window.clearTimeout(waveTransitionTimerRef.current);
+      waveTransitionTimerRef.current = null;
+    }
+    if (waveEnterAnimTimerRef.current !== null) {
+      window.clearTimeout(waveEnterAnimTimerRef.current);
+      waveEnterAnimTimerRef.current = null;
+    }
+    isWaveTransitioningRef.current = false;
+
     if (!selectedCombatMissionId && previousCombatMissionIdRef.current) {
       setIsMissionVictory(true);
       previousCombatMissionIdRef.current = null;
@@ -12254,6 +12988,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       : MAX_HERO_HP;
     heroHpRef.current = startHp;
     setHeroHp(startHp);
+    goldenShieldHpRef.current = 0;
+    goldenShieldMaxHpRef.current = 0;
+    setGoldenShieldHp(0);
+    setGoldenShieldMaxHp(0);
+    raxxarInfernalCounterRef.current = null;
+    pendingRaxxarCounterRef.current = null;
+    setRaxxarInfernalCounter(null);
     if (runAtStart) {
       setUltimateOrbs(
         Math.min(MAX_ULTIMATE_ORBS, runAtStart.orbs + goldRunStartOrbs(runAtStart.boons))
@@ -12652,12 +13393,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       '/assets/skills/rayo_necrotico_spritesheet.webp',
       '/assets/skills/rayo_necrotico_impacto.webp',
       // Hero Combat Sprites (Edacorn, Pepe Loux, Arlem, Magordito)
-      '/assets/combat/edacorn_idle.webp',
-      '/assets/combat/edacorn_hurt.webp',
-      '/assets/combat/edacorn_attack.webp',
-      '/assets/combat/edacorn_cast_furtivo.webp',
-      '/assets/combat/edacorn_cast_contraataque.webp',
-      '/assets/combat/edacorn_cast_sigilo.webp',
+      ...ALL_EDACORN_SKIN_COMBAT_URLS,
       '/assets/skills/golpe_hacha.webp',
       '/assets/combat/pepe_loux_idle.webp',
       '/assets/combat/pepe_loux_hurt.webp',
@@ -12666,12 +13402,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       '/assets/combat/pepe_loux_cast_mandoble.webp',
       '/assets/combat/pepe_loux_cast_remo.webp',
       '/assets/combat/pepe_loux_cast_escudo.webp',
-      '/assets/combat/arlem_idle.webp',
-      '/assets/combat/arlem_hurt.webp',
-      '/assets/combat/arlem_attack.webp',
-      '/assets/combat/arlem_cast_inspiracion.webp',
-      '/assets/combat/arlem_cast_balada.webp',
-      '/assets/combat/arlem_cast_estocada.webp',
+      ...ALL_ARLEM_SKIN_COMBAT_URLS,
       '/assets/combat/magordito_idle.webp',
       '/assets/combat/magordito_hurt.webp',
       '/assets/combat/magordito_cast_dios.webp',
@@ -12682,6 +13413,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       '/assets/combat/prometeo_hurt.webp',
       '/assets/combat/prometeo_attack.webp',
       '/assets/combat/prometeo_cast.webp',
+      '/assets/combat/perseo_idle.webp',
+      '/assets/combat/perseo_hurt.webp',
+      '/assets/combat/perseo_attack.webp',
+      '/assets/combat/perseo_cast.webp',
       '/assets/combat/chispo_idle.webp',
       '/assets/combat/chispo_hurt.webp',
       '/assets/combat/chispo_attack.webp',
@@ -12730,10 +13465,16 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       '/assets/skills/magordito_ultimate.webp',
       '/assets/skills/pepe_loux_ultimate.webp',
       '/assets/skills/prometeo_ultimate.webp',
+      '/assets/skills/perseo_ultimate.webp',
       '/assets/skills/ragnavaldr_ultimate.webp',
       '/assets/skills/raxxar_ultimate.webp',
       '/assets/skills/roxanne_ultimate.webp',
       '/assets/skills/smurph_ultimate.webp',
+      '/assets/skills/mongraal_ultimate.webp',
+      '/assets/combat/mongraal_idle.webp',
+      '/assets/combat/mongraal_hurt.webp',
+      '/assets/combat/mongraal_attack.webp',
+      '/assets/combat/mongraal_cast.webp',
       // Cryovain Capítulo VI (Sangre y Hielo)
       '/assets/combat/cryovain_patas_idle.webp',
       '/assets/combat/cryovain_patas_garra.webp',
@@ -12987,6 +13728,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       ? Math.min(3, Math.max(1, activeVfx.tier || 1))
       : 0;
 
+  const mongraalGunShaderTier =
+    isMongraalCombat &&
+    (heroCastSkill === 'mongraal_tiro_normal' || heroCastSkill === 'mongraal_cargar_y_disparar')
+      ? Math.min(3, Math.max(1, activeVfx.tier || 1))
+      : 0;
+
 
   // Contador que reinicia los overlays cuando se repite la misma habilidad.
   const vfxSequenceRef = useRef(0);
@@ -13003,9 +13750,77 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   // In-combat inventory modal & Active Food Buff
   const [showInventoryModal, setShowInventoryModal] = useState<boolean>(false);
   const [activeFoodBuff, setActiveFoodBuff] = useState<ActiveCombatFoodBuff | null>(null);
+  activeFoodBuffRef.current = activeFoodBuff;
   const [foodShieldHp, setFoodShieldHp] = useState<number>(0);
   const foodShieldHpRef = useRef<number>(0);
   foodShieldHpRef.current = foodShieldHp;
+  const [goldenShieldHp, setGoldenShieldHp] = useState<number>(0);
+  const goldenShieldHpRef = useRef<number>(0);
+  goldenShieldHpRef.current = goldenShieldHp;
+  const [goldenShieldMaxHp, setGoldenShieldMaxHp] = useState<number>(0);
+  const goldenShieldMaxHpRef = useRef<number>(0);
+  goldenShieldMaxHpRef.current = goldenShieldMaxHp;
+  const [raxxarInfernalCounter, setRaxxarInfernalCounter] = useState<{
+    active: boolean;
+    ultimateLevel: number;
+  } | null>(null);
+  const raxxarInfernalCounterRef = useRef<{
+    active: boolean;
+    ultimateLevel: number;
+  } | null>(null);
+  raxxarInfernalCounterRef.current = raxxarInfernalCounter;
+  const pendingRaxxarCounterRef = useRef<{
+    attackerUid: string;
+    ultimateLevel: number;
+  } | null>(null);
+
+  const queueRaxxarCounterOnEnemyAttack = (attackerUid: string) => {
+    const armed = raxxarInfernalCounterRef.current;
+    if (!armed?.active || heroHpRef.current <= 0) return;
+    raxxarInfernalCounterRef.current = null;
+    setRaxxarInfernalCounter(null);
+    pendingRaxxarCounterRef.current = {
+      attackerUid,
+      ultimateLevel: armed.ultimateLevel,
+    };
+  };
+
+  const absorbHeroShieldDamage = (rawDamage: number): number => {
+    let remaining = Math.max(0, Math.round(rawDamage));
+    if (remaining <= 0) return 0;
+
+    if (goldenShieldHpRef.current > 0) {
+      const currentGold = goldenShieldHpRef.current;
+      if (currentGold >= remaining) {
+        const nextGold = Math.max(0, currentGold - remaining);
+        goldenShieldHpRef.current = nextGold;
+        setGoldenShieldHp(nextGold);
+        return 0;
+      } else {
+        remaining -= currentGold;
+        goldenShieldHpRef.current = 0;
+        goldenShieldMaxHpRef.current = 0;
+        setGoldenShieldHp(0);
+        setGoldenShieldMaxHp(0);
+      }
+    }
+
+    if (foodShieldHpRef.current > 0) {
+      const currentFood = foodShieldHpRef.current;
+      if (currentFood >= remaining) {
+        const nextFood = Math.max(0, currentFood - remaining);
+        foodShieldHpRef.current = nextFood;
+        setFoodShieldHp(nextFood);
+        return 0;
+      } else {
+        remaining -= currentFood;
+        foodShieldHpRef.current = 0;
+        setFoodShieldHp(0);
+      }
+    }
+
+    return remaining;
+  };
 
   // D&D 5e Damage Compendium & Tactical Procs State
   const [dndProcBanner, setDndProcBanner] = useState<{
@@ -13352,6 +14167,113 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       setThunderStacksByHero({});
     }
   }, []);
+  // Sistema unificado de 5 Runas Nórdicas por héroe (sobre la barra de vida, extremo derecho).
+  // Solo muestra un tipo de carga activo a la vez: aplicar una carga de otro tipo reemplaza al anterior.
+  const [heroRuneChargeByHero, setHeroRuneChargeByHero] = useState<
+    Record<string, { type: NordicRuneChargeType; count: number } | null>
+  >({});
+  const heroRuneChargeByHeroRef = useRef<
+    Record<string, { type: NordicRuneChargeType; count: number } | null>
+  >({});
+  heroRuneChargeByHeroRef.current = heroRuneChargeByHero;
+  const activeHeroRuneCharge =
+    heroRuneChargeByHero[normalizeCombatHeroId(activeCombatHeroId)] ?? null;
+
+  const clearConflictingHeroCharges = useCallback(
+    (rawHeroId: string, normKey: string, keepType: NordicRuneChargeType) => {
+      if (keepType !== 'cold') {
+        const nextFrost = { ...frostStacksByHeroRef.current, [rawHeroId]: 0, [normKey]: 0 };
+        frostStacksByHeroRef.current = nextFrost;
+        setFrostStacksByHero(nextFrost);
+      }
+      if (keepType !== 'fire') {
+        const nextFire = { ...fireStacksByHeroRef.current, [normKey]: 0 };
+        fireStacksByHeroRef.current = nextFire;
+        setFireStacksByHero(nextFire);
+      }
+      if (keepType !== 'lightning') {
+        const nextThunder = { ...thunderStacksByHeroRef.current, [normKey]: 0 };
+        thunderStacksByHeroRef.current = nextThunder;
+        setThunderStacksByHero(nextThunder);
+      }
+      if (keepType !== 'acid') {
+        const nextCorrosion = { ...corrosionStacksByHeroRef.current, [rawHeroId]: 0, [normKey]: 0 };
+        corrosionStacksByHeroRef.current = nextCorrosion;
+        setCorrosionStacksByHero(nextCorrosion);
+      }
+      if (keepType !== 'poison') {
+        const nextVenom = { ...insectVenomStacksByHeroRef.current, [normKey]: 0 };
+        insectVenomStacksByHeroRef.current = nextVenom;
+        setInsectVenomStacksByHero(nextVenom);
+      }
+      if (
+        keepType !== 'wind' &&
+        airPrisonHeroRef.current &&
+        airPrisonHeroRef.current.heroId === normKey
+      ) {
+        airPrisonHeroRef.current = null;
+        setAirPrisonHero(null);
+      }
+      setHeroConditions((prev) =>
+        prev.filter((c) => c.isBuff || mapEffectOrDamageToNordicRune(c.type) === keepType)
+      );
+    },
+    []
+  );
+
+  const applyHeroRuneCharge = useCallback(
+    (
+      rawType: string | NordicRuneChargeType,
+      amount: number = 1,
+      rawHeroId?: string,
+      mode: 'add' | 'set' = 'add'
+    ) => {
+      const targetHeroRaw = rawHeroId || activeCombatHeroIdRef.current;
+      const normKey = normalizeCombatHeroId(targetHeroRaw);
+      const targetType: NordicRuneChargeType =
+        typeof rawType === 'string' && rawType in NORDIC_RUNE_META
+          ? (rawType as NordicRuneChargeType)
+          : mapEffectOrDamageToNordicRune(rawType);
+      const prevEntry = heroRuneChargeByHeroRef.current[normKey] ?? null;
+      const isDifferentType = Boolean(prevEntry && prevEntry.type !== targetType);
+      if (isDifferentType) {
+        clearConflictingHeroCharges(targetHeroRaw, normKey, targetType);
+      }
+      const nextCount =
+        mode === 'set'
+          ? Math.max(0, Math.min(5, amount))
+          : Math.max(1, Math.min(5, (isDifferentType ? 0 : prevEntry?.count ?? 0) + amount));
+      const nextMap: Record<string, { type: NordicRuneChargeType; count: number } | null> = {
+        ...heroRuneChargeByHeroRef.current,
+        [normKey]: nextCount > 0 ? { type: targetType, count: nextCount } : null,
+      };
+      heroRuneChargeByHeroRef.current = nextMap;
+      setHeroRuneChargeByHero(nextMap);
+    },
+    [clearConflictingHeroCharges]
+  );
+
+  const clearHeroRuneCharge = useCallback(
+    (rawHeroId?: string, onlyIfType?: NordicRuneChargeType) => {
+      if (!rawHeroId) {
+        heroRuneChargeByHeroRef.current = {};
+        setHeroRuneChargeByHero({});
+        return;
+      }
+      const normKey = normalizeCombatHeroId(rawHeroId);
+      const current = heroRuneChargeByHeroRef.current[normKey];
+      if (!current) return;
+      if (onlyIfType && current.type !== onlyIfType) return;
+      const nextMap: Record<string, { type: NordicRuneChargeType; count: number } | null> = {
+        ...heroRuneChargeByHeroRef.current,
+        [normKey]: null,
+      };
+      heroRuneChargeByHeroRef.current = nextMap;
+      setHeroRuneChargeByHero(nextMap);
+    },
+    []
+  );
+
   const heroConditionsRef = useRef<ActiveGachaEffect[]>([]);
   heroConditionsRef.current = heroConditions;
 
@@ -13462,9 +14384,22 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const [heroTwitching, setHeroTwitching] = useState<boolean>(false);
   const [enemyTwitching, setEnemyTwitching] = useState<boolean>(false);
 
-  // Floating damage/heal texts
+  // Floating damage/heal texts (7DS: Grand Cross style + Total Damage accumulator)
   const [floatingTexts, setFloatingTexts] = useState<FloatingText[]>([]);
   const floatingIdRef = useRef<number>(0);
+  const [totalDamageHud, setTotalDamageHud] = useState<SevenDsTotalDamageState | null>(null);
+  const totalDamageTimerRef = useRef<number | null>(null);
+  const floatingTimersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      if (totalDamageTimerRef.current !== null) {
+        window.clearTimeout(totalDamageTimerRef.current);
+      }
+      floatingTimersRef.current.forEach((t) => window.clearTimeout(t));
+      floatingTimersRef.current = [];
+    };
+  }, []);
 
   // Combination (Merge) Animation State
   const [mergeAnim, setMergeAnim] = useState<MergeAnimation | null>(null);
@@ -13584,6 +14519,27 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const [dragTilt, setDragTilt] = useState<number>(0);
   const [dragCardSize, setDragCardSize] = useState<{ width: number; height: number }>({ width: 84, height: 120 });
 
+  const pushTotalDamageHit = useCallback(
+    (amount: number, isCritHit: boolean, isAdvHit: boolean) => {
+      if (amount <= 0) return;
+      setTotalDamageHud((prev) => ({
+        total: (prev?.total ?? 0) + amount,
+        hits: (prev?.hits ?? 0) + 1,
+        hasCrit: Boolean(prev?.hasCrit || isCritHit),
+        hasAdvantage: Boolean(prev?.hasAdvantage || isAdvHit),
+        pulseKey: (prev?.pulseKey ?? 0) + 1,
+      }));
+      if (totalDamageTimerRef.current !== null) {
+        window.clearTimeout(totalDamageTimerRef.current);
+      }
+      totalDamageTimerRef.current = window.setTimeout(() => {
+        setTotalDamageHud(null);
+        totalDamageTimerRef.current = null;
+      }, 1500);
+    },
+    []
+  );
+
   const spawnFloating = useCallback(
     (
       text: string,
@@ -13596,17 +14552,294 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       badgeText?: string,
       badgeColor?: string
     ) => {
-      const id = ++floatingIdRef.current;
-      if (isHeal && /\d/.test(text)) sound.playSFX('heal');
-      setFloatingTexts((prev) => [
-        ...prev,
-        { id, text, isEnemy, isHeal, tier, isCrit: isCrit || tier === 3, slotIndex, dndType, badgeText, badgeColor },
-      ]);
-      setTimeout(() => {
-        setFloatingTexts((prev) => prev.filter((item) => item.id !== id));
-      }, tier === 3 || isCrit ? 1500 : 1200);
+      const trimmed = text.trim();
+      if (isHeal && /\d/.test(trimmed)) sound.playSFX('heal');
+
+      const scheduleTimer = (fn: () => void, ms: number) => {
+        const tid = window.setTimeout(() => {
+          floatingTimersRef.current = floatingTimersRef.current.filter((x) => x !== tid);
+          fn();
+        }, ms);
+        floatingTimersRef.current.push(tid);
+      };
+
+      const upperBadge = (badgeText ?? '').toUpperCase();
+      const upperText = trimmed.toUpperCase();
+
+      // Detect orb drain callouts like "🔮 -1" so they display cleanly as status rather than 1 HP damage
+      const isOrbDrainCallout = trimmed.includes('🔮') && !upperText.includes('VENENO');
+
+      // Strip leading emojis/symbols to inspect whether this is a pure numeric damage/heal value
+      const cleanedNoEmoji = trimmed
+        .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '')
+        .trim();
+      const hasPreformattedCommas = /\d,\d{3}/.test(cleanedNoEmoji);
+      const numericMatch = isOrbDrainCallout ? null : cleanedNoEmoji.match(/^([+-]?)\s*(\d[\d,.]*)$/);
+      const parsedAmount = numericMatch
+        ? Math.round(Number(numericMatch[2].replace(/[,.]/g, '')))
+        : null;
+
+      // Detect Patience / 0 Damage / Immune / Miss callouts
+      const isZeroOrBlocked =
+        upperText.includes('0 DAÑO') ||
+        upperText.includes('BLOQUE') ||
+        upperText.includes('PATIENCE') ||
+        parsedAmount === 0;
+      const isMissOrImmune =
+        upperText.includes('FALLO') ||
+        upperText.includes('INMUNE') ||
+        upperText.includes('ESQUIV');
+
+      const isDotTick =
+        upperBadge.includes('QUEMADURA') ||
+        upperBadge.includes('SANGRADO') ||
+        upperBadge.includes('VENENO') ||
+        upperBadge.includes('AUTOLESIÓN');
+
+      const isResistedHit =
+        upperBadge.includes('BLINDAJE') ||
+        upperBadge.includes('RESIST') ||
+        upperBadge.includes('ESCUDO');
+
+      const isAdvantageHit =
+        upperBadge.includes('X2') ||
+        upperBadge.includes('IGNORA DEFENSA') ||
+        upperBadge.includes('CARGAS') ||
+        upperBadge.includes('NOQUEADO') ||
+        upperBadge.includes('ENCANTADO');
+
+      const formatCleanBadge = (raw?: string): string | undefined => {
+        if (!raw) return undefined;
+        const clean = raw
+          .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '')
+          .replace(/[¡!·]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .toUpperCase();
+        if (!clean || clean.length > 22) return undefined;
+        return clean;
+      };
+
+      const pushSingleItem = (
+        displayText: string,
+        variant: SevenDsDamageVariant,
+        subLabel: string | undefined,
+        offsetX: number,
+        offsetY: number,
+        driftX: number,
+        tiltDeg: number,
+        scaleBoost?: number,
+        lifetimeMs = 1180
+      ) => {
+        const id = ++floatingIdRef.current;
+        setFloatingTexts((prev) => [
+          ...prev.slice(-18),
+          {
+            id,
+            text: displayText,
+            isEnemy,
+            isHeal,
+            tier,
+            isCrit: variant === 'crit',
+            slotIndex,
+            dndType,
+            badgeText,
+            badgeColor,
+            variant,
+            subLabel,
+            offsetX,
+            offsetY,
+            driftX,
+            tiltDeg,
+            scaleBoost,
+          },
+        ]);
+        scheduleTimer(() => {
+          setFloatingTexts((prev) => prev.filter((item) => item.id !== id));
+        }, lifetimeMs);
+      };
+
+      // 1. Patience / Miss / Immune / Non-numeric status popups
+      if (isZeroOrBlocked || isMissOrImmune || parsedAmount === null) {
+        const isPatienceStyle = isZeroOrBlocked || isMissOrImmune;
+        const displayWord = isZeroOrBlocked
+          ? 'PATIENCE'
+          : isOrbDrainCallout && /^-?\d+$/.test(cleanedNoEmoji)
+          ? `${cleanedNoEmoji} ORBE`
+          : cleanedNoEmoji || trimmed;
+        const sub = isZeroOrBlocked
+          ? formatCleanBadge(badgeText)
+          : isMissOrImmune
+          ? formatCleanBadge(badgeText)
+          : formatCleanBadge(badgeText);
+        pushSingleItem(
+          displayWord,
+          isPatienceStyle ? 'patience' : isHeal ? 'heal' : 'status',
+          sub,
+          Math.round((Math.random() - 0.5) * 18),
+          -6,
+          Math.round((Math.random() - 0.5) * 14),
+          isPatienceStyle ? -3 : 0,
+          1,
+          1180
+        );
+        return;
+      }
+
+      // 2. Healing popups (+HP emerald 7DS gradient)
+      if (isHeal) {
+        const healText = `+${parsedAmount.toLocaleString('es-ES')}`;
+        pushSingleItem(
+          healText,
+          'heal',
+          formatCleanBadge(badgeText),
+          Math.round((Math.random() - 0.5) * 20),
+          -4,
+          Math.round((Math.random() - 0.5) * 10),
+          0,
+          1,
+          1200
+        );
+        return;
+      }
+
+      // 3. Incoming enemy damage on Player Hero (scarlet-crimson 7DS gradient)
+      if (!isEnemy) {
+        const heroHitCount = tier >= 3 && parsedAmount >= 24 ? 3 : tier === 2 && parsedAmount >= 16 ? 2 : 1;
+        const parts: number[] = [];
+        if (heroHitCount === 1) {
+          parts.push(parsedAmount);
+        } else {
+          let rem = parsedAmount;
+          for (let i = 0; i < heroHitCount; i++) {
+            if (i === heroHitCount - 1) {
+              parts.push(Math.max(1, rem));
+            } else {
+              const avg = rem / (heroHitCount - i);
+              const val = Math.max(1, Math.round(avg * (0.86 + Math.random() * 0.2)));
+              parts.push(val);
+              rem -= val;
+            }
+          }
+        }
+        const heroScatter = [
+          { ox: -16, oy: 6, dx: -14, rot: -4 },
+          { ox: 18, oy: -12, dx: 16, rot: 3 },
+          { ox: 2, oy: -28, dx: 4, rot: -2 },
+        ];
+        parts.forEach((hitVal, idx) => {
+          const sc = heroScatter[idx % heroScatter.length];
+          const isLast = idx === parts.length - 1;
+          scheduleTimer(() => {
+            const variant: SevenDsDamageVariant = isCrit && isLast ? 'crit' : 'enemyHit';
+            pushSingleItem(
+              hitVal.toLocaleString('es-ES'),
+              variant,
+              isLast ? (isCrit ? 'CRITICAL!' : formatCleanBadge(badgeText)) : undefined,
+              sc.ox,
+              sc.oy,
+              sc.dx,
+              sc.rot,
+              isLast && parts.length > 1 ? 1.12 : 1,
+              variant === 'crit' ? 1320 : 1120
+            );
+          }, idx * 90);
+        });
+        return;
+      }
+
+      // 4. Hero Attack Damage on Enemy — Authentic 7DS: Grand Cross Multi-Hit Cascade + TOTAL DAMAGE HUD
+      const shouldSplitMultiHit = !isDotTick && !hasPreformattedCommas;
+      let hitCount = 1;
+      if (shouldSplitMultiHit) {
+        if (tier === 3 && parsedAmount >= 16) hitCount = 4;
+        else if (tier === 2 && parsedAmount >= 12) hitCount = 3;
+        else if (tier === 1 && parsedAmount >= 10) hitCount = 2;
+      }
+
+      // Split total damage into N realistic hits with ±10% variance and punchier finisher (exact sum === parsedAmount)
+      const hitValues: number[] = [];
+      if (hitCount === 1) {
+        hitValues.push(parsedAmount);
+      } else {
+        const weights = Array.from({ length: hitCount }, (_, idx) => {
+          const baseW = idx === hitCount - 1 ? 1.24 : 0.92;
+          return baseW * (0.9 + Math.random() * 0.2);
+        });
+        const wSum = weights.reduce((a, b) => a + b, 0);
+        let allocated = 0;
+        for (let i = 0; i < hitCount; i++) {
+          if (i === hitCount - 1) {
+            hitValues.push(Math.max(1, parsedAmount - allocated));
+          } else {
+            const v = Math.max(1, Math.round((parsedAmount * weights[i]) / wSum));
+            const maxAllowed = Math.max(1, parsedAmount - allocated - (hitCount - 1 - i));
+            const clamped = Math.min(v, maxAllowed);
+            hitValues.push(clamped);
+            allocated += clamped;
+          }
+        }
+      }
+
+      // Diagonal staggered 7DS cluster offsets so rapid hits cascade cleanly upward-outward
+      const cascadeCoords = [
+        { ox: -24, oy: 18, dx: -16, rot: -5 },
+        { ox: 26, oy: -2, dx: 18, rot: 4 },
+        { ox: -14, oy: -22, dx: -12, rot: -4 },
+        { ox: 14, oy: -40, dx: 14, rot: -6 },
+      ];
+
+      hitValues.forEach((hitVal, idx) => {
+        const isFinal = idx === hitValues.length - 1;
+        const coord =
+          hitValues.length === 1
+            ? {
+                ox: Math.round((Math.random() - 0.5) * 26),
+                oy: Math.round((Math.random() - 0.5) * 16),
+                dx: Math.round((Math.random() - 0.5) * 24),
+                rot: isCrit ? -5 : Math.round((Math.random() - 0.5) * 6),
+              }
+            : cascadeCoords[idx % cascadeCoords.length];
+
+        // In 7DSGC, crits make key hits & finisher explode in gold-red; Tier 3 / Advantage pop fiery orange-gold
+        const hitIsCrit = Boolean(
+          isCrit && (hitValues.length === 1 || isFinal || idx % 2 === 1)
+        );
+        const variant: SevenDsDamageVariant = hitIsCrit
+          ? 'crit'
+          : isResistedHit
+          ? 'resist'
+          : isAdvantageHit || tier === 3
+          ? 'advantage'
+          : 'normal';
+
+        let subLabel: string | undefined;
+        if (hitIsCrit && (isFinal || hitValues.length <= 2)) {
+          subLabel = 'CRITICAL!';
+        } else if (isFinal) {
+          if (isResistedHit) subLabel = 'RESIST';
+          else if (isAdvantageHit) subLabel = formatCleanBadge(badgeText) ?? 'VENTAJA!';
+          else if (isDotTick) subLabel = formatCleanBadge(badgeText);
+        }
+
+        const delayMs = idx * 88;
+        scheduleTimer(() => {
+          pushTotalDamageHit(hitVal, hitIsCrit, variant === 'advantage');
+          pushSingleItem(
+            hitVal.toLocaleString('es-ES'),
+            variant,
+            subLabel,
+            coord.ox,
+            coord.oy,
+            coord.dx,
+            coord.rot,
+            isFinal && hitValues.length > 1 ? 1.14 : hitValues.length > 1 ? 0.94 : 1.04,
+            variant === 'crit' ? 1320 : 1080
+          );
+        }, delayMs);
+      });
     },
-    []
+    [pushTotalDamageHit]
   );
 
   // Fase 3 de Midas (Valquiria Áurea): versiones del Semiplano por cada Capítulo (I–VI)
@@ -13852,12 +15085,22 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       frostSummonTurnRef.current = turnCounter;
       setBossPose('/assets/combat/caballero_escarcha_boss_burst.webp');
       const burstDmg = Math.round(ENEMY_DAMAGE_SCALE * 0.55 * (1 + heroFrost * 0.7));
-      heroHpRef.current = Math.max(1, heroHpRef.current - burstDmg);
+      const burstAfterShield = absorbHeroShieldDamage(burstDmg);
+      heroHpRef.current = Math.max(1, heroHpRef.current - burstAfterShield);
       setHeroHp(heroHpRef.current);
-      spawnFloating(`-${burstDmg}`, false, false, 1, false, undefined, 'cold');
+      spawnFloating(
+        burstAfterShield > 0 ? `-${burstAfterShield}` : '🛡️ ABSORBIDO',
+        false,
+        false,
+        1,
+        false,
+        undefined,
+        'cold'
+      );
       const clearedStacks = { ...frostStacksByHeroRef.current, [activeCombatHeroId]: 0 };
       frostStacksByHeroRef.current = clearedStacks;
       setFrostStacksByHero(clearedStacks);
+      clearHeroRuneCharge(activeCombatHeroId, 'cold');
       setScreenFlash('cyan');
       window.setTimeout(() => setScreenFlash(null), 340);
       setScreenShake('heavy');
@@ -13994,7 +15237,15 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
   useEffect(() => {
     if (!pvp) return;
-    setHeroConditions(pvpStatusToEffects(pvp.myStatuses));
+    const syncedEffects = pvpStatusToEffects(pvp.myStatuses);
+    setHeroConditions(syncedEffects);
+    const debuffs = syncedEffects.filter((e) => !e.isBuff);
+    if (debuffs.length > 0) {
+      const latest = debuffs[debuffs.length - 1];
+      applyHeroRuneCharge(latest.type, Math.max(1, latest.stacks), pvp.activeHeroId, 'set');
+    } else {
+      clearHeroRuneCharge(pvp.activeHeroId);
+    }
   }, [pvpMyStatusKey]);
 
   useEffect(() => {
@@ -14103,12 +15354,34 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const [newlyGainedOrbIdx, setNewlyGainedOrbIdx] = useState<number | null>(null);
   const [newlyGainedEnemyOrbIdx, setNewlyGainedEnemyOrbIdx] = useState<number | null>(null);
   const [isUltimateCinematicActive, setIsUltimateCinematicActive] = useState<boolean>(false);
-  const [ultimateCinematicPhase, setUltimateCinematicPhase] = useState<'cutin' | 'impact' | 'finish'>('cutin');
+  const isUltimateCinematicActiveRef = useRef<boolean>(false);
+  const ultimateCinematicTimersRef = useRef<number[]>([]);
+  const clearUltimateCinematicTimers = useCallback(() => {
+    ultimateCinematicTimersRef.current.forEach((id) => window.clearTimeout(id));
+    ultimateCinematicTimersRef.current = [];
+  }, []);
+  useEffect(() => {
+    return () => {
+      ultimateCinematicTimersRef.current.forEach((id) => window.clearTimeout(id));
+      ultimateCinematicTimersRef.current = [];
+    };
+  }, []);
   const [isEnemyUltimateCinematic, setIsEnemyUltimateCinematic] = useState<boolean>(false);
   // Fate/Grand Order (FGO) Noble Phantasm Animated States
-  const [fgoPhase, setFgoPhase] = useState<'none' | 'chant' | 'charge' | 'barrage' | 'impact' | 'total'>('none');
+  const [fgoPhase, setFgoPhase] = useState<FgoCinematicPhase>('none');
   const [fgoHitCount, setFgoHitCount] = useState<number>(0);
+  const [fgoTotalHits, setFgoTotalHits] = useState<number>(5);
   const [fgoDamageTally, setFgoDamageTally] = useState<number>(0);
+  const [fgoFinalTotalDamage, setFgoFinalTotalDamage] = useState<number>(0);
+  const [fgoLastHitDamage, setFgoLastHitDamage] = useState<number>(0);
+  const [fgoIsOverkill, setFgoIsOverkill] = useState<boolean>(false);
+  const [fgoIsSupportUlt, setFgoIsSupportUlt] = useState<boolean>(false);
+  const [fgoShieldAmount, setFgoShieldAmount] = useState<number>(0);
+  const [fgoCleansedDebuffs, setFgoCleansedDebuffs] = useState<number>(0);
+  const [fgoActiveHeroId, setFgoActiveHeroId] = useState<string>('magordito');
+  const [fgoUltimateLevel, setFgoUltimateLevel] = useState<number>(1);
+  const [fgoTargetSpriteUrl, setFgoTargetSpriteUrl] = useState<string | undefined>(undefined);
+  const [fgoTargetName, setFgoTargetName] = useState<string | undefined>(undefined);
   const [isFgoEnemy, setIsFgoEnemy] = useState<boolean>(false);
 
   // Pokemon-style Tag-Team Switching & Enemy Unique Attacks
@@ -14542,8 +15815,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
       // 4. Purify CC Debuffs (Tortilla / Sushi)
       if (def.purifyDebuffs) {
-        setHeroConditions((prev) =>
-          prev.filter(
+        setHeroConditions((prev) => {
+          const filtered = prev.filter(
             (c) =>
               c.type !== 'paralyze' &&
               c.type !== 'paralyzed' &&
@@ -14553,8 +15826,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               c.type !== 'blinded' &&
               c.type !== 'poison' &&
               c.type !== 'decay'
-          )
-        );
+          );
+          if (filtered.every((c) => c.isBuff)) {
+            clearHeroRuneCharge(activeCombatHeroIdRef.current);
+          }
+          return filtered;
+        });
         queueStatusNotification({
           icon: '✨',
           title: 'Purificación de Banquete',
@@ -14644,6 +15921,16 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   // Start or transition to a specific dungeon chamber (Endless Wave flow)
   // `presetEnemies` sirve para retomar una sala tal y como estaba (reintento pagado).
   const startChamber = (floorNumber: number, presetEnemies?: ChamberEnemyState[]) => {
+    if (waveTransitionTimerRef.current !== null) {
+      window.clearTimeout(waveTransitionTimerRef.current);
+      waveTransitionTimerRef.current = null;
+    }
+    if (waveEnterAnimTimerRef.current !== null) {
+      window.clearTimeout(waveEnterAnimTimerRef.current);
+      waveEnterAnimTimerRef.current = null;
+    }
+    isWaveTransitioningRef.current = false;
+
     sound.playSFX('powerup');
     setCurrentFloor(floorNumber);
     // El veneno drenante no sobrevive al cambio de sala.
@@ -14679,14 +15966,27 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     activeEnemiesRef.current = newEnemies;
     setActiveEnemies(newEnemies);
     setSelectedEnemyIdx(Math.max(0, newEnemies.findIndex((enemy) => enemy.hp > 0)));
+    if (floorNumber > 1 && !presetEnemies) {
+      setEnemySwitchState('enter');
+      waveEnterAnimTimerRef.current = window.setTimeout(() => {
+        setEnemySwitchState('none');
+        waveEnterAnimTimerRef.current = null;
+      }, 440);
+    } else {
+      setEnemySwitchState('none');
+    }
 
     // Cleanse negative conditions on hero between chambers
     clearStatusShowcases();
     setHeroConditions((prev) => prev.filter((c) => c.isBuff));
+    clearHeroRuneCharge();
 
     setTurnCounter(1);
     frozenUltOrbsRef.current = 0;
     setFrozenUltOrbs(0);
+    isPerseoSelfFrozenRef.current = false;
+    setIsPerseoSelfFrozen(false);
+    setPerseoDetonationKey(0);
     setItemsFrozenUntilTurn(0);
     setFleeFrozenUntilTurn(0);
     deerAliveCountRef.current = -1;
@@ -14717,6 +16017,36 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     refillHandToFull();
   };
 
+  // Pre-carga los sprites de la siguiente oleada durante el aviso de transición y lanza el cambio sin pausas en blanco.
+  const scheduleNextWaveChamber = (nextFloor: number, delayMs = 1150) => {
+    if (waveTransitionTimerRef.current !== null) {
+      window.clearTimeout(waveTransitionTimerRef.current);
+      waveTransitionTimerRef.current = null;
+    }
+    isWaveTransitioningRef.current = true;
+    try {
+      const previewEnemies = createChamberEnemies(
+        nextFloor,
+        selectedCombatMissionId,
+        selectedCombatDifficulty,
+        partyAttackHpScale
+      );
+      const urlsToPreload = new Set<string>();
+      previewEnemies.forEach((enemy) => {
+        if (enemy.spriteUrl) urlsToPreload.add(enemy.spriteUrl);
+        if (enemy.thumbUrl) urlsToPreload.add(enemy.thumbUrl);
+      });
+      urlsToPreload.forEach((url) => {
+        const img = new Image();
+        img.src = url;
+      });
+    } catch {}
+    waveTransitionTimerRef.current = window.setTimeout(() => {
+      waveTransitionTimerRef.current = null;
+      startChamber(nextFloor);
+    }, delayMs);
+  };
+
   // Reset or restart run from Sala 1 (banks accumulated rewards first)
   const restartRun = () => {
     if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
@@ -14736,7 +16066,17 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     setAccumulatedLoot({ gold: 0, crystals: 0, items: [] });
     heroHpRef.current = MAX_HERO_HP;
     setHeroHp(MAX_HERO_HP);
+    goldenShieldHpRef.current = 0;
+    goldenShieldMaxHpRef.current = 0;
+    setGoldenShieldHp(0);
+    setGoldenShieldMaxHp(0);
+    raxxarInfernalCounterRef.current = null;
+    pendingRaxxarCounterRef.current = null;
+    setRaxxarInfernalCounter(null);
     setHeroConditions([]);
+    mongraalKillStacksRef.current = 0;
+    setMongraalKillStacks(0);
+    clearHeroRuneCharge();
     setAirPrisonHero(null);
     airPrisonHeroRef.current = null;
     setUltimateOrbs(0);
@@ -14758,7 +16098,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   // Coste del reintento: 100 cristales el primero, 200 el segundo, 300 el tercero…
   const RETRY_BASE_COST = 100;
   const retryCost = RETRY_BASE_COST * (retryCount + 1);
-  const canAffordRetry = summonCrystals >= retryCost;
+  const canAffordRetry = astralShards >= retryCost;
 
   /**
    * Reintento pagado: retoma la expedición en la misma sala, oleada y ronda donde cayó el héroe,
@@ -14776,7 +16116,15 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
     heroHpRef.current = MAX_HERO_HP;
     setHeroHp(MAX_HERO_HP);
+    goldenShieldHpRef.current = 0;
+    goldenShieldMaxHpRef.current = 0;
+    setGoldenShieldHp(0);
+    setGoldenShieldMaxHp(0);
+    raxxarInfernalCounterRef.current = null;
+    pendingRaxxarCounterRef.current = null;
+    setRaxxarInfernalCounter(null);
     setHeroConditions([]);
+    clearHeroRuneCharge();
     resetInsectVenomState();
     resetSavanaCombatState(true);
     setAirPrisonHero(null);
@@ -14793,7 +16141,17 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     sound.playSFX('click');
     heroHpRef.current = MAX_HERO_HP;
     setHeroHp(MAX_HERO_HP);
+    goldenShieldHpRef.current = 0;
+    goldenShieldMaxHpRef.current = 0;
+    setGoldenShieldHp(0);
+    setGoldenShieldMaxHp(0);
+    raxxarInfernalCounterRef.current = null;
+    pendingRaxxarCounterRef.current = null;
+    setRaxxarInfernalCounter(null);
     setHeroConditions([]);
+    mongraalKillStacksRef.current = 0;
+    setMongraalKillStacks(0);
+    clearHeroRuneCharge();
     setAirPrisonHero(null);
     airPrisonHeroRef.current = null;
     setHand([]);
@@ -14823,6 +16181,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   // Cada expedición nueva vuelve a empezar en 100 cristales.
   useEffect(() => {
     setRetryCount(0);
+    mongraalKillStacksRef.current = 0;
+    setMongraalKillStacks(0);
   }, [selectedCombatMissionId]);
 
   // Retreat from dungeon and bank all accumulated rewards safely
@@ -14956,6 +16316,23 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       return;
     }
 
+    if (pendingRaxxarCounterRef.current && heroHpRef.current > 0) {
+      const pendingCounter = pendingRaxxarCounterRef.current;
+      pendingRaxxarCounterRef.current = null;
+      const aliveForCounter = activeEnemiesRef.current.filter(
+        (e) => e.hp > 0 && !e.isAshDissolving
+      );
+      const counterTarget =
+        aliveForCounter.find((e) => e.uid === pendingCounter.attackerUid) || aliveForCounter[0];
+      if (counterTarget) {
+        triggerRaxxarInfernalCounterCinematic(
+          counterTarget.uid,
+          pendingCounter.ultimateLevel
+        );
+        return;
+      }
+    }
+
     setTimeout(() => {
       setActiveVfx({ type: 'none', tier: 1 });
       setHeroCastSkill(null);
@@ -15037,6 +16414,17 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             isBuff: exp.isBuff,
           });
         });
+        const nextFrozenUltTurns = Math.max(0, (e.frozenUltTurns ?? 0) - 1);
+        const nextFrozenUltOrbs = nextFrozenUltTurns > 0 ? (e.frozenUltOrbs ?? 0) : 0;
+        if ((e.frozenUltOrbs ?? 0) > 0 && nextFrozenUltOrbs === 0) {
+          queueStatusNotification({
+            icon: '💧',
+            title: 'Orbes Descongelados',
+            detail: `El hielo sobre los orbes de definitiva de ${e.name} se ha derretido.`,
+            target: 'enemy',
+            isBuff: true,
+          });
+        }
         return {
           ...e,
           hp: updatedHp,
@@ -15047,6 +16435,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           thumbUrl: hobThumbUrl,
           title: hobTitle,
           conditions: remainingEffects,
+          frozenUltOrbs: nextFrozenUltOrbs,
+          frozenUltTurns: nextFrozenUltTurns,
           isAshDissolving:
             updatedHp <= 0 &&
             !(
@@ -15057,6 +16447,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             ),
         };
       });
+
+      const prevEnemiesForKillCheck = activeEnemiesRef.current;
+      const dotKillCount = updatedEnemyList.filter(
+        (e, i) => prevEnemiesForKillCheck[i]?.hp > 0 && e.hp <= 0 && e.isAshDissolving
+      ).length;
+      if (dotKillCount > 0) {
+        triggerMongraalKillPassive(dotKillCount);
+      }
 
       activeEnemiesRef.current = updatedEnemyList;
       setActiveEnemies(updatedEnemyList);
@@ -15090,15 +16488,16 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         // Poison DoT on Hero
         const poison = prev.find((c) => c.type === 'poison' || c.type === 'poisoned');
         if (poison) {
-          const pDmg = Math.round(5 * poison.stacks * ENEMY_DAMAGE_SCALE);
+          const rawPDmg = Math.round(5 * poison.stacks * ENEMY_DAMAGE_SCALE);
+          const pDmg = absorbHeroShieldDamage(rawPDmg);
           heroHpRef.current = Math.max(0, heroHpRef.current - pDmg);
           const currentHp = heroHpRef.current;
           setHeroHp(currentHp);
-          spawnFloating(`-${pDmg}`, false, false);
+          spawnFloating(pDmg > 0 ? `-${pDmg}` : `🛡️ -${rawPDmg}`, false, false);
           queueStatusNotification({
             icon: '☣️',
             title: 'Veneno DoT',
-            detail: `-${pDmg} PV en Magordito`,
+            detail: pDmg > 0 ? `-${pDmg} PV en Magordito` : `Escudo absorbe ${rawPDmg} de veneno`,
             target: 'hero',
             isBuff: false,
           });
@@ -15129,6 +16528,22 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           });
         });
 
+        const normKey = normalizeCombatHeroId(activeCombatHeroIdRef.current);
+        const hasAnySpecialStack =
+          (frostStacksByHeroRef.current[activeCombatHeroIdRef.current] ?? 0) > 0 ||
+          (fireStacksByHeroRef.current[normKey] ?? 0) > 0 ||
+          (thunderStacksByHeroRef.current[normKey] ?? 0) > 0 ||
+          (corrosionStacksByHeroRef.current[activeCombatHeroIdRef.current] ?? 0) > 0 ||
+          (insectVenomStacksByHeroRef.current[normKey] ?? 0) > 0 ||
+          Boolean(airPrisonHeroRef.current && airPrisonHeroRef.current.turnsRemaining > 0 && airPrisonHeroRef.current.heroId === normKey);
+        if (
+          expiredEffects.some((e) => !e.isBuff) &&
+          remainingEffects.every((e) => e.isBuff) &&
+          !hasAnySpecialStack
+        ) {
+          clearHeroRuneCharge(activeCombatHeroIdRef.current);
+        }
+
         // Check if Hero is incapacitated (Frozen, Paralyze or Stun)
         const hardCC = remainingEffects.find(
           (c) =>
@@ -15156,12 +16571,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       // Sangrado Arterial acumulable en el héroe al inicio de su turno (ignora armadura)
       const heroBleed = heroStartConditions.find((c) => c.type === 'bleed');
       if (heroBleed && heroHpRef.current > 0) {
-        const bDmg = Math.max(1, Math.round(4 * heroBleed.stacks * ENEMY_DAMAGE_SCALE));
+        const rawBDmg = Math.max(1, Math.round(4 * heroBleed.stacks * ENEMY_DAMAGE_SCALE));
+        const bDmg = absorbHeroShieldDamage(rawBDmg);
         heroHpRef.current = Math.max(0, heroHpRef.current - bDmg);
         const afterBleedHp = heroHpRef.current;
         setHeroHp(afterBleedHp);
         spawnFloating(
-          `🩸 -${bDmg}`,
+          bDmg > 0 ? `🩸 -${bDmg}` : `🛡️ -${rawBDmg}`,
           false,
           false,
           1,
@@ -15224,12 +16640,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           e.hp / Math.max(1, e.maxHp) <= 0.25
       );
       if (burningArana && heroHpRef.current > 0) {
-        const webFireDmg = Math.max(1, Math.round(5 * ENEMY_DAMAGE_SCALE));
+        const rawWebFireDmg = Math.max(1, Math.round(5 * ENEMY_DAMAGE_SCALE));
+        const webFireDmg = absorbHeroShieldDamage(rawWebFireDmg);
         heroHpRef.current = Math.max(0, heroHpRef.current - webFireDmg);
         const afterFireHp = heroHpRef.current;
         setHeroHp(afterFireHp);
         spawnFloating(
-          `🔥 -${webFireDmg}`,
+          webFireDmg > 0 ? `🔥 -${webFireDmg}` : `🛡️ -${rawWebFireDmg}`,
           false,
           false,
           1,
@@ -15269,12 +16686,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         0
       );
       if (totalVenomTicks > 0 && heroHpRef.current > 0) {
-        const insectVenomDmg = Math.max(1, Math.round(5.5 * totalVenomTicks * ENEMY_DAMAGE_SCALE));
+        const rawInsectVenomDmg = Math.max(1, Math.round(5.5 * totalVenomTicks * ENEMY_DAMAGE_SCALE));
+        const insectVenomDmg = absorbHeroShieldDamage(rawInsectVenomDmg);
         heroHpRef.current = Math.max(0, heroHpRef.current - insectVenomDmg);
         const afterVenomHp = heroHpRef.current;
         setHeroHp(afterVenomHp);
         spawnFloating(
-          `☣️ -${insectVenomDmg}`,
+          insectVenomDmg > 0 ? `☣️ -${insectVenomDmg}` : `🛡️ -${rawInsectVenomDmg}`,
           false,
           false,
           1,
@@ -15348,6 +16766,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             };
             frostStacksByHeroRef.current = nextFrostStacks;
             setFrostStacksByHero(nextFrostStacks);
+            clearHeroRuneCharge(activeCombatHeroId, 'cold');
           }
           queueStatusNotification({
             icon: skipReason === 'Congelación' ? '❄️' : '⚡',
@@ -15362,6 +16781,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             executeEnemyTurn();
           }, 500);
           return;
+        }
+
+        // Descongelar el escudo glacial de auto-congelación de Perseo al finalizar el turno enemigo
+        if (isPerseoSelfFrozenRef.current) {
+          isPerseoSelfFrozenRef.current = false;
+          setIsPerseoSelfFrozen(false);
         }
 
         // Normal player turn: refill hand to 4 and idle
@@ -15691,6 +17116,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       return;
     }
 
+    if (isWaveTransitioningRef.current) return;
+    isWaveTransitioningRef.current = true;
+
     // Check if Devorador Quitinoso (Fase 2) is defeated -> Complete m4_puertas_selladas and immediately launch epilogue!
     const hasDevoradorP2Defeated = activeEnemiesRef.current.some(
       (e) => e.configId === 'devorador_quitinoso_p2'
@@ -15700,10 +17128,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       sound.playSFX('victory');
       launchConfetti();
 
+      const alreadyCleared = isMissionCompleted('m4_puertas_selladas');
       completeQuestMission('m4_puertas_selladas', computeMissionStars());
       setActiveQuestChapter(2);
-      addGold(8000);
-      addCrystals(300);
+      const rewardGold = alreadyCleared ? 0 : 8000;
+      const rewardCrystals = alreadyCleared ? 0 : 300;
+      if (rewardGold > 0) addGold(rewardGold);
+      if (rewardCrystals > 0) addCrystals(rewardCrystals);
       const corazaTitanItem = {
         id: 'coraza_quitinosa_titan',
         name: 'Coraza del Devorador Quitinoso',
@@ -15738,8 +17169,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       }
 
       // Bank accumulated loot safely
-      if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-      if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+      if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+      if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
       accumulatedLoot.items.forEach((it) =>
         addShelfItem({
           id: `${it.id}_${Date.now()}`,
@@ -15755,8 +17186,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
       setWaveClearBanner({
         floor: 1,
-        gold: 8000,
-        crystals: 300,
+        gold: rewardGold,
+        crystals: rewardCrystals,
         nextFloor: 1,
       });
 
@@ -15769,11 +17200,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       sound.playSFX('victory');
       launchConfetti();
 
+      const alreadyCleared = isMissionCompleted('m5_cuevas_zancudo');
       completeQuestMission('m5_cuevas_zancudo', computeMissionStars());
-      addGold(10000);
-      addCrystals(350);
-      if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-      if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+      const rewardGold = alreadyCleared ? 0 : 10000;
+      const rewardCrystals = alreadyCleared ? 0 : 350;
+      if (rewardGold > 0) addGold(rewardGold);
+      if (rewardCrystals > 0) addCrystals(rewardCrystals);
+      if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+      if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
       accumulatedLoot.items.forEach((it) =>
         addShelfItem({
           id: `${it.id}_${Date.now()}`,
@@ -15799,8 +17233,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
       setWaveClearBanner({
         floor: 1,
-        gold: 10000,
-        crystals: 350,
+        gold: rewardGold,
+        crystals: rewardCrystals,
         nextFloor: 1,
       });
 
@@ -15817,11 +17251,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       sound.playSFX('victory');
       launchConfetti();
 
+      const alreadyCleared = isMissionCompleted('m4_cuevas_azul');
       completeQuestMission('m4_cuevas_azul', computeMissionStars());
-      addGold(8000);
-      addCrystals(250);
-      if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-      if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+      const rewardGold = alreadyCleared ? 0 : 8000;
+      const rewardCrystals = alreadyCleared ? 0 : 250;
+      if (rewardGold > 0) addGold(rewardGold);
+      if (rewardCrystals > 0) addCrystals(rewardCrystals);
+      if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+      if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
       accumulatedLoot.items.forEach((it) =>
         addShelfItem({
           id: `${it.id}_${Date.now()}`,
@@ -15847,8 +17284,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
       setWaveClearBanner({
         floor: 1,
-        gold: 8000,
-        crystals: 250,
+        gold: rewardGold,
+        crystals: rewardCrystals,
         nextFloor: 1,
       });
 
@@ -15865,11 +17302,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       sound.playSFX('victory');
       launchConfetti();
 
+      const alreadyCleared = isMissionCompleted('m3_cuevas_rojo');
       completeQuestMission('m3_cuevas_rojo', computeMissionStars());
-      addGold(7000);
-      addCrystals(250);
-      if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-      if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+      const rewardGold = alreadyCleared ? 0 : 7000;
+      const rewardCrystals = alreadyCleared ? 0 : 250;
+      if (rewardGold > 0) addGold(rewardGold);
+      if (rewardCrystals > 0) addCrystals(rewardCrystals);
+      if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+      if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
       accumulatedLoot.items.forEach((it) =>
         addShelfItem({
           id: `${it.id}_${Date.now()}`,
@@ -15924,8 +17364,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
       setWaveClearBanner({
         floor: 1,
-        gold: 7000,
-        crystals: 250,
+        gold: rewardGold,
+        crystals: rewardCrystals,
         nextFloor: 1,
       });
 
@@ -15944,6 +17384,36 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
       addGold(5000);
       addCrystals(200);
+      addShelfItem({
+        id: 'mat_fragmentos_oseos',
+        name: 'Fragmentos Óseos',
+        category: 'materials',
+        count: 3,
+        icon: '/assets/heropage/skinmat_huesos.webp',
+        rarity: 'R',
+        priceGold: 100,
+        description: 'Restos de hueso para remaches y hebillas.',
+      });
+      addShelfItem({
+        id: 'mat_colmillos',
+        name: 'Colmillos Desgastados',
+        category: 'materials',
+        count: 2,
+        icon: '/assets/heropage/skinmat_colmillo.webp',
+        rarity: 'SR',
+        priceGold: 200,
+        description: 'Colmillos huecos que se usan como adornos de piel.',
+      });
+      addShelfItem({
+        id: 'mat_talisman_orco',
+        name: 'Talismán de Jefe Orco',
+        category: 'materials',
+        count: 1,
+        icon: '/assets/heropage/skinmat_talisman.webp',
+        rarity: 'SSR',
+        priceGold: 800,
+        description: 'Tótem de guerra orco, imprescindible para imitar su aspecto.',
+      });
       if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
       if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
       accumulatedLoot.items.forEach((it) =>
@@ -16049,9 +17519,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         nextFloor: currentFloor + 1,
       });
 
-      setTimeout(() => {
-        startChamber(currentFloor + 1);
-      }, 1800);
+      scheduleNextWaveChamber(currentFloor + 1);
       return;
     }
 
@@ -16062,6 +17530,26 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
       addGold(4000);
       addCrystals(150);
+      addShelfItem({
+        id: 'mat_arapos',
+        name: 'Montón de Arapos',
+        category: 'materials',
+        count: 3,
+        icon: '/assets/heropage/skinmat_arapos.webp',
+        rarity: 'R',
+        priceGold: 80,
+        description: 'Jirones de tela gastada que sirven para coser atuendos.',
+      });
+      addShelfItem({
+        id: 'mat_libro_sagrado',
+        name: 'Libro Sagrado',
+        category: 'materials',
+        count: 1,
+        icon: '/assets/heropage/skinmat_libro.webp',
+        rarity: 'SR',
+        priceGold: 300,
+        description: 'Tomo encuadernado en cuero que sirve de patrón para prendas rituales.',
+      });
       if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
       if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
       accumulatedLoot.items.forEach((it) =>
@@ -16140,9 +17628,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       });
 
       setTimeout(() => {
+        activeEnemiesRef.current = [medusaEnemy];
         setActiveEnemies([medusaEnemy]);
         setSelectedEnemyIdx(0);
         setBossTransitioning(false);
+        isWaveTransitioningRef.current = false;
         refillHandToFull();
         setBattleState('idle');
       }, 2000);
@@ -16154,9 +17644,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       sound.playSFX('victory');
       launchConfetti();
 
+      const alreadyCleared = isMissionCompleted('m10_hobgoblin_boss');
       completeQuestMission('m10_hobgoblin_boss', computeMissionStars());
-      addGold(25000);
-      addCrystals(600);
+      const rewardGold = alreadyCleared ? 0 : 25000;
+      const rewardCrystals = alreadyCleared ? 0 : 600;
+      if (rewardGold > 0) addGold(rewardGold);
+      if (rewardCrystals > 0) addCrystals(rewardCrystals);
       const trabucoItem = {
         id: 'trabuco_ebano_oro_ferton',
         name: 'Trabuco de Fuego de Ébano y Oro',
@@ -16180,9 +17673,46 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         description: 'Emblema dorado con el sello de Ferton que permite libre acceso comercial a los puertos del Mercado Negro subterráneo.',
       };
       addShelfItem(salvoconductoItem);
+      addShelfItem({
+        id: `ing_orejas_goblin_${Date.now()}`,
+        name: 'Orejas de Goblin',
+        category: 'materials',
+        count: 5,
+        icon: '/src/assets/images/ing_orejas_goblin.webp',
+        rarity: 'SR',
+        priceGold: 150,
+        description: 'Orejas puntiagudas incautadas al Capataz y su banda para recetas del Fogón.',
+      });
+      try {
+        const stock = loadTavernCookingStock();
+        stock['ing_orejas_goblin'] = (stock['ing_orejas_goblin'] || 0) + 5;
+        saveTavernCookingStock(stock);
+      } catch (e) {
+        console.error('Failed to update tavern cooking stock:', e);
+      }
+      addShelfItem({
+        id: 'mat_paquetes_sospechosos',
+        name: 'Paquetes Sospechosos',
+        category: 'materials',
+        count: 2,
+        icon: '/assets/heropage/skinmat_paquetes.webp',
+        rarity: 'R',
+        priceGold: 120,
+        description: 'Bultos de contrabando con los avíos que no se encuentran en la sastrería.',
+      });
+      addShelfItem({
+        id: 'mat_polvo_hadas',
+        name: 'Polvo de Hadas',
+        category: 'materials',
+        count: 2,
+        icon: '/assets/heropage/skinmat_polvo_hadas.webp',
+        rarity: 'SR',
+        priceGold: 250,
+        description: 'Polvo irisado que da brillo y color a los tejidos encantados.',
+      });
 
-      if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-      if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+      if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+      if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
       accumulatedLoot.items.forEach((it) =>
         addShelfItem({
           id: `${it.id}_${Date.now()}`,
@@ -16198,8 +17728,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
       setWaveClearBanner({
         floor: 1,
-        gold: 25000,
-        crystals: 600,
+        gold: rewardGold,
+        crystals: rewardCrystals,
         nextFloor: 1,
       });
 
@@ -16216,9 +17746,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       sound.playSFX('victory');
       launchConfetti();
 
+      const alreadyCleared = isMissionCompleted('m18_primera_camara_gorgon');
       completeQuestMission('m18_primera_camara_gorgon', computeMissionStars());
-      addGold(85000);
-      addCrystals(3200);
+      const rewardGold = alreadyCleared ? 0 : 85000;
+      const rewardCrystals = alreadyCleared ? 0 : 3200;
+      if (rewardGold > 0) addGold(rewardGold);
+      if (rewardCrystals > 0) addCrystals(rewardCrystals);
       addShelfItem({
         id: `cuerno_hierro_gorgon_${Date.now()}`,
         name: 'Cuerno de Hierro del Gorgon',
@@ -16230,8 +17763,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         description: 'Cuerno metálico forjado con placas rúnicas arrancado al Gorgon guardián de la Primera Cámara tras la puerta rosada.',
       });
 
-      if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-      if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+      if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+      if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
       accumulatedLoot.items.forEach((it) =>
         addShelfItem({
           id: `${it.id}_${Date.now()}`,
@@ -16247,8 +17780,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
       setWaveClearBanner({
         floor: 1,
-        gold: 85000,
-        crystals: 3200,
+        gold: rewardGold,
+        crystals: rewardCrystals,
         nextFloor: 1,
       });
 
@@ -16266,9 +17799,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       setAirPrisonHero(null);
       airPrisonHeroRef.current = null;
 
+      const alreadyCleared = isMissionCompleted('m19_segunda_camara_aire');
       completeQuestMission('m19_segunda_camara_aire', computeMissionStars());
-      addGold(95000);
-      addCrystals(3600);
+      const rewardGold = alreadyCleared ? 0 : 95000;
+      const rewardCrystals = alreadyCleared ? 0 : 3600;
+      if (rewardGold > 0) addGold(rewardGold);
+      if (rewardCrystals > 0) addCrystals(rewardCrystals);
       addShelfItem({
         id: `nucleo_ciclonico_aire_${Date.now()}`,
         name: 'Núcleo Ciclónico del Elemental de Aire',
@@ -16280,8 +17816,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         description: 'Esfera de corrientes en espiral recogida tras disipar al Elemental de Aire en la Segunda Cámara de la mazmorra.',
       });
 
-      if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-      if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+      if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+      if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
       accumulatedLoot.items.forEach((it) =>
         addShelfItem({
           id: `${it.id}_${Date.now()}`,
@@ -16297,8 +17833,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
       setWaveClearBanner({
         floor: 1,
-        gold: 95000,
-        crystals: 3600,
+        gold: rewardGold,
+        crystals: rewardCrystals,
         nextFloor: 1,
       });
 
@@ -16314,9 +17850,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       sound.playSFX('victory');
       launchConfetti();
 
+      const alreadyCleared = isMissionCompleted('m20_tercera_camara_bulezau');
       completeQuestMission('m20_tercera_camara_bulezau', computeMissionStars());
-      addGold(105000);
-      addCrystals(4000);
+      const rewardGold = alreadyCleared ? 0 : 105000;
+      const rewardCrystals = alreadyCleared ? 0 : 4000;
+      if (rewardGold > 0) addGold(rewardGold);
+      if (rewardCrystals > 0) addCrystals(rewardCrystals);
       addShelfItem({
         id: `glandula_putrefaccion_bulezau_${Date.now()}`,
         name: 'Glándula de Putrefacción del Bulezau',
@@ -16328,8 +17867,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         description: 'Glándula corrupta que aún exuda vapor verdoso y zumbidos abisales, recogida tras abatir al Bulezau de la Tercera Cámara.',
       });
 
-      if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-      if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+      if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+      if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
       accumulatedLoot.items.forEach((it) =>
         addShelfItem({
           id: `${it.id}_${Date.now()}`,
@@ -16345,8 +17884,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
       setWaveClearBanner({
         floor: 1,
-        gold: 105000,
-        crystals: 4000,
+        gold: rewardGold,
+        crystals: rewardCrystals,
         nextFloor: 1,
       });
 
@@ -16362,9 +17901,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       sound.playSFX('victory');
       launchConfetti();
 
+      const alreadyCleared = isMissionCompleted('m13_escaleras_durnik');
       completeQuestMission('m13_escaleras_durnik', computeMissionStars());
-      addGold(40000);
-      addCrystals(1400);
+      const rewardGold = alreadyCleared ? 0 : 40000;
+      const rewardCrystals = alreadyCleared ? 0 : 1400;
+      if (rewardGold > 0) addGold(rewardGold);
+      if (rewardCrystals > 0) addCrystals(rewardCrystals);
       addShelfItem({
         id: `martillo_enano_durnik_${Date.now()}`,
         name: 'Martillo de Guerra de Durnik',
@@ -16375,9 +17917,29 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         priceGold: 65000,
         description: 'Pesado martillo enano de acero negro y oro requisado tras noquear y atar a Durnik en las escaleras de Ferton.',
       });
+      addShelfItem({
+        id: 'mat_paquetes_sospechosos',
+        name: 'Paquetes Sospechosos',
+        category: 'materials',
+        count: 2,
+        icon: '/assets/heropage/skinmat_paquetes.webp',
+        rarity: 'R',
+        priceGold: 120,
+        description: 'Bultos de contrabando con los avíos que no se encuentran en la sastrería.',
+      });
+      addShelfItem({
+        id: 'mat_polvo_hadas',
+        name: 'Polvo de Hadas',
+        category: 'materials',
+        count: 2,
+        icon: '/assets/heropage/skinmat_polvo_hadas.webp',
+        rarity: 'SR',
+        priceGold: 250,
+        description: 'Polvo irisado que da brillo y color a los tejidos encantados.',
+      });
 
-      if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-      if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+      if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+      if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
       accumulatedLoot.items.forEach((it) =>
         addShelfItem({
           id: `${it.id}_${Date.now()}`,
@@ -16393,8 +17955,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
       setWaveClearBanner({
         floor: 1,
-        gold: 40000,
-        crystals: 1400,
+        gold: rewardGold,
+        crystals: rewardCrystals,
         nextFloor: 1,
       });
 
@@ -16410,8 +17972,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       sound.playSFX('victory');
       launchConfetti();
 
-      const waveGold = 7000 + currentFloor * 2500;
-      const waveCrystals = 260 + currentFloor * 95;
+      const alreadyCleared = isMissionCompleted('m14_planta_intermedia_ferton');
+      const waveGold = alreadyCleared ? 0 : 7000 + currentFloor * 2500;
+      const waveCrystals = alreadyCleared ? 0 : 260 + currentFloor * 95;
 
       const firstEnemyCfg =
         DUNGEON_ENEMIES[activeEnemiesRef.current[0]?.configId] || DUNGEON_ENEMIES['guarda_aurea_borracho_espada'];
@@ -16432,8 +17995,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
       if (currentFloor >= 4) {
         completeQuestMission('m14_planta_intermedia_ferton', computeMissionStars());
-        addGold(35000);
-        addCrystals(1200);
+        const clearGold = alreadyCleared ? 0 : 35000;
+        const clearCrystals = alreadyCleared ? 0 : 1200;
+        if (clearGold > 0) addGold(clearGold);
+        if (clearCrystals > 0) addCrystals(clearCrystals);
         addShelfItem({
           id: `destilado_etilico_planta_intermedia_${Date.now()}`,
           name: 'Destilado Etílico de la Mansión',
@@ -16444,9 +18009,29 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           priceGold: 80000,
           description: 'Trofeo de la planta intermedia tras tumbar a 4 oleadas borrachas de Guardia Áurea y hoggoblins con el alcohol en gas de Ultrak.',
         });
+        addShelfItem({
+          id: 'mat_paquetes_sospechosos',
+          name: 'Paquetes Sospechosos',
+          category: 'materials',
+          count: 3,
+          icon: '/assets/heropage/skinmat_paquetes.webp',
+          rarity: 'R',
+          priceGold: 120,
+          description: 'Bultos de contrabando con los avíos que no se encuentran en la sastrería.',
+        });
+        addShelfItem({
+          id: 'mat_polvo_hadas',
+          name: 'Polvo de Hadas',
+          category: 'materials',
+          count: 3,
+          icon: '/assets/heropage/skinmat_polvo_hadas.webp',
+          rarity: 'SR',
+          priceGold: 250,
+          description: 'Polvo irisado que da brillo y color a los tejidos encantados.',
+        });
 
-        if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-        if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+        if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+        if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
         accumulatedLoot.items.forEach((it) =>
           addShelfItem({
             id: `${it.id}_${Date.now()}`,
@@ -16462,8 +18047,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
         setWaveClearBanner({
           floor: 4,
-          gold: 35000,
-          crystals: 1200,
+          gold: clearGold,
+          crystals: clearCrystals,
           nextFloor: 4,
         });
 
@@ -16481,9 +18066,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         nextFloor: currentFloor + 1,
       });
 
-      setTimeout(() => {
-        startChamber(currentFloor + 1);
-      }, 1800);
+      scheduleNextWaveChamber(currentFloor + 1);
       return;
     }
 
@@ -16492,8 +18075,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       sound.playSFX('victory');
       launchConfetti();
 
-      const waveGold = 6000 + currentFloor * 2000;
-      const waveCrystals = 220 + currentFloor * 90;
+      const alreadyCleared = isMissionCompleted('m12_recibidor_mansion_ferton');
+      const waveGold = alreadyCleared ? 0 : 6000 + currentFloor * 2000;
+      const waveCrystals = alreadyCleared ? 0 : 220 + currentFloor * 90;
 
       const firstEnemyCfg =
         DUNGEON_ENEMIES[activeEnemiesRef.current[0]?.configId] || DUNGEON_ENEMIES['bugbear_criado'];
@@ -16514,8 +18098,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
       if (currentFloor >= 2) {
         completeQuestMission('m12_recibidor_mansion_ferton', computeMissionStars());
-        addGold(25000);
-        addCrystals(800);
+        const clearGold = alreadyCleared ? 0 : 25000;
+        const clearCrystals = alreadyCleared ? 0 : 800;
+        if (clearGold > 0) addGold(clearGold);
+        if (clearCrystals > 0) addCrystals(clearCrystals);
         addShelfItem({
           id: 'librea_criado_negra_oro_recibidor',
           name: 'Librea Negra y Dorada de la Servidumbre',
@@ -16526,9 +18112,29 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           priceGold: 42000,
           description: 'Uniforme negro con detalles dorados requisado en el recibidor de la Mansión Ferton.',
         });
+        addShelfItem({
+          id: 'mat_paquetes_sospechosos',
+          name: 'Paquetes Sospechosos',
+          category: 'materials',
+          count: 2,
+          icon: '/assets/heropage/skinmat_paquetes.webp',
+          rarity: 'R',
+          priceGold: 120,
+          description: 'Bultos de contrabando con los avíos que no se encuentran en la sastrería.',
+        });
+        addShelfItem({
+          id: 'mat_polvo_hadas',
+          name: 'Polvo de Hadas',
+          category: 'materials',
+          count: 2,
+          icon: '/assets/heropage/skinmat_polvo_hadas.webp',
+          rarity: 'SR',
+          priceGold: 250,
+          description: 'Polvo irisado que da brillo y color a los tejidos encantados.',
+        });
 
-        if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-        if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+        if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+        if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
         accumulatedLoot.items.forEach((it) =>
           addShelfItem({
             id: `${it.id}_${Date.now()}`,
@@ -16544,8 +18150,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
         setWaveClearBanner({
           floor: 2,
-          gold: 25000,
-          crystals: 800,
+          gold: clearGold,
+          crystals: clearCrystals,
           nextFloor: 2,
         });
 
@@ -16563,9 +18169,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         nextFloor: currentFloor + 1,
       });
 
-      setTimeout(() => {
-        startChamber(currentFloor + 1);
-      }, 1800);
+      scheduleNextWaveChamber(currentFloor + 1);
       return;
     }
 
@@ -16574,8 +18178,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       sound.playSFX('victory');
       launchConfetti();
 
-      const waveGold = 4500 + currentFloor * 1500;
-      const waveCrystals = 180 + currentFloor * 70;
+      const alreadyCleared = isMissionCompleted('m10c_callejon_hoggoblins');
+      const waveGold = alreadyCleared ? 0 : 4500 + currentFloor * 1500;
+      const waveCrystals = alreadyCleared ? 0 : 180 + currentFloor * 70;
 
       const firstEnemyCfg =
         DUNGEON_ENEMIES[activeEnemiesRef.current[0]?.configId] || DUNGEON_ENEMIES['hoggoblin_encapuchado_daga'];
@@ -16596,8 +18201,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
       if (currentFloor >= 2) {
         completeQuestMission('m10c_callejon_hoggoblins', computeMissionStars());
-        addGold(20000);
-        addCrystals(600);
+        const clearGold = alreadyCleared ? 0 : 20000;
+        const clearCrystals = alreadyCleared ? 0 : 600;
+        if (clearGold > 0) addGold(clearGold);
+        if (clearCrystals > 0) addCrystals(clearCrystals);
         addShelfItem({
           id: 'emblema_sicarios_ferton_callejon',
           name: 'Emblema Negro y Dorado de Ferton',
@@ -16608,9 +18215,46 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           priceGold: 32000,
           description: 'Broche dorado incautado a los hoggoblins encapuchados que tendieron la emboscada tras la taberna.',
         });
+        addShelfItem({
+          id: `ing_orejas_goblin_${Date.now()}`,
+          name: 'Orejas de Goblin',
+          category: 'materials',
+          count: 4,
+          icon: '/src/assets/images/ing_orejas_goblin.webp',
+          rarity: 'SR',
+          priceGold: 150,
+          description: 'Orejas puntiagudas incautadas a los hoggoblins del callejón para recetas del Fogón.',
+        });
+        try {
+          const stock = loadTavernCookingStock();
+          stock['ing_orejas_goblin'] = (stock['ing_orejas_goblin'] || 0) + 4;
+          saveTavernCookingStock(stock);
+        } catch (e) {
+          console.error('Failed to update tavern cooking stock:', e);
+        }
+        addShelfItem({
+          id: 'mat_paquetes_sospechosos',
+          name: 'Paquetes Sospechosos',
+          category: 'materials',
+          count: 2,
+          icon: '/assets/heropage/skinmat_paquetes.webp',
+          rarity: 'R',
+          priceGold: 120,
+          description: 'Bultos de contrabando con los avíos que no se encuentran en la sastrería.',
+        });
+        addShelfItem({
+          id: 'mat_polvo_hadas',
+          name: 'Polvo de Hadas',
+          category: 'materials',
+          count: 2,
+          icon: '/assets/heropage/skinmat_polvo_hadas.webp',
+          rarity: 'SR',
+          priceGold: 250,
+          description: 'Polvo irisado que da brillo y color a los tejidos encantados.',
+        });
 
-        if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-        if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+        if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+        if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
         accumulatedLoot.items.forEach((it) =>
           addShelfItem({
             id: `${it.id}_${Date.now()}`,
@@ -16626,8 +18270,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
         setWaveClearBanner({
           floor: 2,
-          gold: 20000,
-          crystals: 600,
+          gold: clearGold,
+          crystals: clearCrystals,
           nextFloor: 2,
         });
 
@@ -16645,9 +18289,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         nextFloor: currentFloor + 1,
       });
 
-      setTimeout(() => {
-        startChamber(currentFloor + 1);
-      }, 1800);
+      scheduleNextWaveChamber(currentFloor + 1);
       return;
     }
 
@@ -16656,8 +18298,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       sound.playSFX('victory');
       launchConfetti();
 
-      const waveGold = 2500 + currentFloor * 1200;
-      const waveCrystals = 100 + currentFloor * 50;
+      const alreadyCleared = isMissionCompleted('m9_emboscada_ferton');
+      const waveGold = alreadyCleared ? 0 : 2500 + currentFloor * 1200;
+      const waveCrystals = alreadyCleared ? 0 : 100 + currentFloor * 50;
 
       const firstEnemyCfg =
         DUNGEON_ENEMIES[activeEnemiesRef.current[0]?.configId] || DUNGEON_ENEMIES['guarda_negro_espada'];
@@ -16679,8 +18322,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       // Check if all 3 waves of Ferton's elite guard are completed
       if (currentFloor >= 3) {
         completeQuestMission('m9_emboscada_ferton', computeMissionStars());
-        addGold(15000);
-        addCrystals(500);
+        const clearGold = alreadyCleared ? 0 : 15000;
+        const clearCrystals = alreadyCleared ? 0 : 500;
+        if (clearGold > 0) addGold(clearGold);
+        if (clearCrystals > 0) addCrystals(clearCrystals);
         const cofreItem = {
           id: 'cofre_contrabando_ferton',
           name: 'Cofre Blindado de Contrabando de Ferton',
@@ -16692,9 +18337,29 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           description: 'Cofre de roble reforzado con placas de ébano y runas doradas abandonado por el Capataz Hobgoblin tras ser interceptado por Caldo de Dragón.',
         };
         addShelfItem(cofreItem);
+        addShelfItem({
+          id: 'mat_paquetes_sospechosos',
+          name: 'Paquetes Sospechosos',
+          category: 'materials',
+          count: 2,
+          icon: '/assets/heropage/skinmat_paquetes.webp',
+          rarity: 'R',
+          priceGold: 120,
+          description: 'Bultos de contrabando con los avíos que no se encuentran en la sastrería.',
+        });
+        addShelfItem({
+          id: 'mat_polvo_hadas',
+          name: 'Polvo de Hadas',
+          category: 'materials',
+          count: 2,
+          icon: '/assets/heropage/skinmat_polvo_hadas.webp',
+          rarity: 'SR',
+          priceGold: 250,
+          description: 'Polvo irisado que da brillo y color a los tejidos encantados.',
+        });
 
-        if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-        if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+        if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+        if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
         accumulatedLoot.items.forEach((it) =>
           addShelfItem({
             id: `${it.id}_${Date.now()}`,
@@ -16710,8 +18375,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
         setWaveClearBanner({
           floor: 3,
-          gold: 15000,
-          crystals: 500,
+          gold: clearGold,
+          crystals: clearCrystals,
           nextFloor: 3,
         });
 
@@ -16730,9 +18395,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         nextFloor: currentFloor + 1,
       });
 
-      setTimeout(() => {
-        startChamber(currentFloor + 1);
-      }, 1800);
+      scheduleNextWaveChamber(currentFloor + 1);
       return;
     }
 
@@ -16741,8 +18404,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       sound.playSFX('victory');
       launchConfetti();
 
-      const waveGold = 1200 + currentFloor * 400;
-      const waveCrystals = 50 + currentFloor * 20;
+      const alreadyCleared = isMissionCompleted('m2_robo');
+      const waveGold = alreadyCleared ? 0 : 1200 + currentFloor * 400;
+      const waveCrystals = alreadyCleared ? 0 : 50 + currentFloor * 20;
 
       const firstEnemyCfg =
         DUNGEON_ENEMIES[activeEnemiesRef.current[0]?.configId] || DUNGEON_ENEMIES['guardia_lanza'];
@@ -16764,8 +18428,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       // Check if all 4 waves of the guard mission are completed
       if (currentFloor >= 4) {
         completeQuestMission('m2_robo', computeMissionStars());
-        addGold(5000);
-        addCrystals(200);
+        const clearGold = alreadyCleared ? 0 : 5000;
+        const clearCrystals = alreadyCleared ? 0 : 200;
+        if (clearGold > 0) addGold(clearGold);
+        if (clearCrystals > 0) addCrystals(clearCrystals);
         const cofreItem = {
           id: 'cofre_mansion_botin',
           name: 'Cofre Sellado de la Mansión',
@@ -16778,8 +18444,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         };
         addShelfItem(cofreItem);
 
-        if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-        if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+        if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+        if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
         accumulatedLoot.items.forEach((it) =>
           addShelfItem({
             id: `${it.id}_${Date.now()}`,
@@ -16795,8 +18461,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
         setWaveClearBanner({
           floor: 4,
-          gold: 5000,
-          crystals: 200,
+          gold: clearGold,
+          crystals: clearCrystals,
           nextFloor: 4,
         });
 
@@ -16811,9 +18477,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         nextFloor: currentFloor + 1,
       });
 
-      setTimeout(() => {
-        startChamber(currentFloor + 1);
-      }, 1800);
+      scheduleNextWaveChamber(currentFloor + 1);
       return;
     }
 
@@ -16822,8 +18486,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       sound.playSFX('victory');
       launchConfetti();
 
-      const waveGold = 1000 + currentFloor * 500;
-      const waveCrystals = 40 + currentFloor * 30;
+      const alreadyCleared = isMissionCompleted('m3_bosque');
+      const waveGold = alreadyCleared ? 0 : 1000 + currentFloor * 500;
+      const waveCrystals = alreadyCleared ? 0 : 40 + currentFloor * 30;
 
       const firstEnemyCfg =
         DUNGEON_ENEMIES[activeEnemiesRef.current[0]?.configId] || DUNGEON_ENEMIES['goblin_daga'];
@@ -16845,8 +18510,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       // Check if both 2 waves of goblins are completed
       if (currentFloor >= 2) {
         completeQuestMission('m3_bosque', computeMissionStars());
-        addGold(4000);
-        addCrystals(150);
+        const clearGold = alreadyCleared ? 0 : 4000;
+        const clearCrystals = alreadyCleared ? 0 : 150;
+        if (clearGold > 0) addGold(clearGold);
+        if (clearCrystals > 0) addCrystals(clearCrystals);
         const mapaItem = {
           id: 'mapa_mina_glimmerstone',
           name: 'Mapa de la Colonia de Plata de Glimmerstone',
@@ -16858,9 +18525,26 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           description: 'Pergamino antiguo recuperado del chamán goblin con runas enanas. Revela la entrada a la histórica colonia minera de Glimmerstone en Icespear, célebre por sus ricas vetas de plata.',
         };
         addShelfItem(mapaItem);
+        addShelfItem({
+          id: `ing_orejas_goblin_${Date.now()}`,
+          name: 'Orejas de Goblin',
+          category: 'materials',
+          count: 3,
+          icon: '/src/assets/images/ing_orejas_goblin.webp',
+          rarity: 'SR',
+          priceGold: 150,
+          description: 'Orejas puntiagudas recolectadas de los goblins del bosque para recetas del Fogón.',
+        });
+        try {
+          const stock = loadTavernCookingStock();
+          stock['ing_orejas_goblin'] = (stock['ing_orejas_goblin'] || 0) + 3;
+          saveTavernCookingStock(stock);
+        } catch (e) {
+          console.error('Failed to update tavern cooking stock:', e);
+        }
 
-        if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-        if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+        if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+        if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
         accumulatedLoot.items.forEach((it) =>
           addShelfItem({
             id: `${it.id}_${Date.now()}`,
@@ -16876,8 +18560,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
         setWaveClearBanner({
           floor: 2,
-          gold: 4000,
-          crystals: 150,
+          gold: clearGold,
+          crystals: clearCrystals,
           nextFloor: 2,
         });
 
@@ -16892,9 +18576,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         nextFloor: currentFloor + 1,
       });
 
-      setTimeout(() => {
-        startChamber(currentFloor + 1);
-      }, 1800);
+      scheduleNextWaveChamber(currentFloor + 1);
       return;
     }
 
@@ -16903,8 +18585,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       sound.playSFX('victory');
       launchConfetti();
 
-      const waveGold = 900 + currentFloor * 350;
-      const waveCrystals = 35 + currentFloor * 15;
+      const alreadyCleared = isMissionCompleted('t2_c1_m1_trincheras_nomuertos');
+      const waveGold = alreadyCleared ? 0 : 900 + currentFloor * 350;
+      const waveCrystals = alreadyCleared ? 0 : 35 + currentFloor * 15;
 
       const firstEnemyCfg =
         DUNGEON_ENEMIES[activeEnemiesRef.current[0]?.configId] || DUNGEON_ENEMIES['no_muerto'];
@@ -16925,8 +18608,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
       if (currentFloor >= 2) {
         completeQuestMission('t2_c1_m1_trincheras_nomuertos', computeMissionStars());
-        addGold(3000);
-        addCrystals(120);
+        const clearGold = alreadyCleared ? 0 : 3000;
+        const clearCrystals = alreadyCleared ? 0 : 120;
+        if (clearGold > 0) addGold(clearGold);
+        if (clearCrystals > 0) addCrystals(clearCrystals);
         addShelfItem({
           id: `hueso_trincheras_barracon_${Date.now()}`,
           name: 'Fémur Agrietado de las Trincheras',
@@ -16938,8 +18623,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           description: 'Restos óseos reanimados recuperados de los no muertos que custodian la entrada al barracón.',
         });
 
-        if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-        if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+        if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+        if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
         accumulatedLoot.items.forEach((it) =>
           addShelfItem({
             id: `${it.id}_${Date.now()}`,
@@ -16955,8 +18640,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
         setWaveClearBanner({
           floor: 2,
-          gold: 3000,
-          crystals: 120,
+          gold: clearGold,
+          crystals: clearCrystals,
           nextFloor: 2,
         });
 
@@ -16972,9 +18657,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         nextFloor: currentFloor + 1,
       });
 
-      setTimeout(() => {
-        startChamber(currentFloor + 1);
-      }, 1800);
+      scheduleNextWaveChamber(currentFloor + 1);
       return;
     }
 
@@ -16983,8 +18666,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       sound.playSFX('victory');
       launchConfetti();
 
-      const waveGold = 1200 + currentFloor * 450;
-      const waveCrystals = 45 + currentFloor * 20;
+      const alreadyCleared = isMissionCompleted('t2_c1_m2_jauria_salas');
+      const waveGold = alreadyCleared ? 0 : 1200 + currentFloor * 450;
+      const waveCrystals = alreadyCleared ? 0 : 45 + currentFloor * 20;
 
       const firstEnemyCfg =
         DUNGEON_ENEMIES[activeEnemiesRef.current[0]?.configId] || DUNGEON_ENEMIES['perro_asalvajado'];
@@ -17005,8 +18689,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
       if (currentFloor >= 2) {
         completeQuestMission('t2_c1_m2_jauria_salas', computeMissionStars());
-        addGold(4500);
-        addCrystals(180);
+        const clearGold = alreadyCleared ? 0 : 4500;
+        const clearCrystals = alreadyCleared ? 0 : 180;
+        if (clearGold > 0) addGold(clearGold);
+        if (clearCrystals > 0) addCrystals(clearCrystals);
         addShelfItem({
           id: `colmillo_perro_asalvajado_${Date.now()}`,
           name: 'Colmillo de Perro Asalvajado',
@@ -17028,8 +18714,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           description: 'Retazo de capa harapienta perteneciente a la antigua guarnición.',
         });
 
-        if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-        if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+        if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+        if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
         accumulatedLoot.items.forEach((it) =>
           addShelfItem({
             id: `${it.id}_${Date.now()}`,
@@ -17045,8 +18731,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
         setWaveClearBanner({
           floor: 2,
-          gold: 4500,
-          crystals: 180,
+          gold: clearGold,
+          crystals: clearCrystals,
           nextFloor: 2,
         });
 
@@ -17062,9 +18748,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         nextFloor: currentFloor + 1,
       });
 
-      setTimeout(() => {
-        startChamber(currentFloor + 1);
-      }, 1800);
+      scheduleNextWaveChamber(currentFloor + 1);
       return;
     }
 
@@ -17073,8 +18757,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       sound.playSFX('victory');
       launchConfetti();
 
-      const waveGold = 1800 + currentFloor * 650;
-      const waveCrystals = 65 + currentFloor * 30;
+      const alreadyCleared = isMissionCompleted('t2_c1_m3_custodios_anillo');
+      const waveGold = alreadyCleared ? 0 : 1800 + currentFloor * 650;
+      const waveCrystals = alreadyCleared ? 0 : 65 + currentFloor * 30;
 
       const firstEnemyCfg =
         DUNGEON_ENEMIES[activeEnemiesRef.current[0]?.configId] || DUNGEON_ENEMIES['soldado_no_muerto'];
@@ -17095,8 +18780,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
       if (currentFloor >= 2) {
         completeQuestMission('t2_c1_m3_custodios_anillo', computeMissionStars());
-        addGold(7500);
-        addCrystals(280);
+        const clearGold = alreadyCleared ? 0 : 7500;
+        const clearCrystals = alreadyCleared ? 0 : 280;
+        if (clearGold > 0) addGold(clearGold);
+        if (clearCrystals > 0) addCrystals(clearCrystals);
         addShelfItem({
           id: `anillo_ladron_barracon_${Date.now()}`,
           name: 'Anillo de Ladrón del Barracón',
@@ -17108,8 +18795,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           description: 'Sortija grabada extraída del cofre hexagonal tras vencer a la Armadura Reanimada.',
         });
 
-        if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-        if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+        if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+        if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
         accumulatedLoot.items.forEach((it) =>
           addShelfItem({
             id: `${it.id}_${Date.now()}`,
@@ -17125,8 +18812,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
         setWaveClearBanner({
           floor: 2,
-          gold: 7500,
-          crystals: 280,
+          gold: clearGold,
+          crystals: clearCrystals,
           nextFloor: 2,
         });
 
@@ -17142,9 +18829,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         nextFloor: currentFloor + 1,
       });
 
-      setTimeout(() => {
-        startChamber(currentFloor + 1);
-      }, 1800);
+      scheduleNextWaveChamber(currentFloor + 1);
       return;
     }
 
@@ -17153,12 +18838,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       sound.playSFX('victory');
       launchConfetti();
 
-      const bossGold = 16000;
-      const bossCrystals = 550;
+      const alreadyCleared = isMissionCompleted('t2_c1_m4_arana_acorazada');
+      const bossGold = alreadyCleared ? 0 : 16000;
+      const bossCrystals = alreadyCleared ? 0 : 550;
 
       completeQuestMission('t2_c1_m4_arana_acorazada', computeMissionStars());
-      addGold(bossGold);
-      addCrystals(bossCrystals);
+      if (bossGold > 0) addGold(bossGold);
+      if (bossCrystals > 0) addCrystals(bossCrystals);
       addShelfItem({
         id: `ojo_arana_acorazada_${Date.now()}`,
         name: 'Ojo de la Araña Acorazada',
@@ -17180,8 +18866,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         description: 'Madeja de seda acerada altamente inflamable obtenida en las ruinas incandescentes.',
       });
 
-      if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-      if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+      if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+      if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
       accumulatedLoot.items.forEach((it) =>
         addShelfItem({
           id: `${it.id}_${Date.now()}`,
@@ -17213,12 +18899,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       sound.playSFX('victory');
       launchConfetti();
 
-      const bossGold = 20000;
-      const bossCrystals = 680;
+      const alreadyCleared = isMissionCompleted('t2_c2_m1_ten_piedad');
+      const bossGold = alreadyCleared ? 0 : 20000;
+      const bossCrystals = alreadyCleared ? 0 : 680;
 
       completeQuestMission('t2_c2_m1_ten_piedad', computeMissionStars());
-      addGold(bossGold);
-      addCrystals(bossCrystals);
+      if (bossGold > 0) addGold(bossGold);
+      if (bossCrystals > 0) addCrystals(bossCrystals);
       addShelfItem({
         id: `clavo_culto_piedad_${Date.now()}`,
         name: 'Clavo Ritual del Culto a la Piedad',
@@ -17240,8 +18927,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         description: 'Raíz espinosa impregnada con la savia oscura que invadió la iglesia destrozada.',
       });
 
-      if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-      if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+      if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+      if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
       accumulatedLoot.items.forEach((it) =>
         addShelfItem({
           id: `${it.id}_${Date.now()}`,
@@ -17272,12 +18959,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       sound.playSFX('victory');
       launchConfetti();
 
-      const bossGold = 135000;
-      const bossCrystals = 4800;
+      const alreadyCleared = isMissionCompleted('m22_cryovain_final');
+      const bossGold = alreadyCleared ? 0 : 135000;
+      const bossCrystals = alreadyCleared ? 0 : 4800;
 
       completeQuestMission('m22_cryovain_final', computeMissionStars());
-      addGold(bossGold);
-      addCrystals(bossCrystals);
+      if (bossGold > 0) addGold(bossGold);
+      if (bossCrystals > 0) addCrystals(bossCrystals);
       addShelfItem({
         id: `corazon_helado_cryovain_${Date.now()}`,
         name: 'Corazón Helado de Cryovain',
@@ -17299,8 +18987,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         description: 'Escamas dracónicas blancas gélidas desprendidas del gran dragón Cryovain.',
       });
 
-      if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-      if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+      if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+      if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
       accumulatedLoot.items.forEach((it) =>
         addShelfItem({
           id: `${it.id}_${Date.now()}`,
@@ -17351,7 +19039,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           crystals: 0,
           nextFloor: currentFloor + 1,
         });
-        setTimeout(() => startChamber(currentFloor + 1), 1500);
+        scheduleNextWaveChamber(currentFloor + 1, 1100);
         return;
       }
 
@@ -17574,15 +19262,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           icon: '/assets/items/ing_carne_aurea.webp',
           rarity: 'SSR',
           priceGold: 260,
-          description: 'Núcleo dorado con filamentos alquímicos obtenido de la guardia gólem de Midas. Útil en cocina, botica y tienda.',
+          description: 'Núcleo dorado con filamentos alquímicos obtenido de la guardia gólem de Midas. Útil en botica y tienda.',
         });
-        try {
-          const stock = loadTavernCookingStock();
-          stock['ing_carne_aurea'] = (stock['ing_carne_aurea'] || 0) + 3;
-          saveTavernCookingStock(stock);
-        } catch (e) {
-          console.error('Failed to update tavern cooking stock:', e);
-        }
       }
       if (selectedCombatMissionId) {
         completeQuestMission(selectedCombatMissionId, computeMissionStars());
@@ -18028,9 +19709,17 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     sound.playSFX('victory');
     launchConfetti();
 
-    // Calculate room rewards (scales higher the deeper you go)
-    const roomGold = Math.round((1200 + currentFloor * 400) * (currentFloor > 10 ? 1.4 : 1));
-    const roomCrystals = Math.round(45 + currentFloor * 18);
+    // Calculate room rewards (story missions grant gold/crystals only on first clear)
+    const isStoryMissionReplay =
+      Boolean(selectedCombatMissionId) &&
+      !selectedCombatMissionId!.startsWith('midas_') &&
+      !selectedCombatMissionId!.startsWith('resource_trial_') &&
+      !selectedCombatMissionId!.startsWith('evento_') &&
+      isMissionCompleted(selectedCombatMissionId!);
+    const roomGold = isStoryMissionReplay
+      ? 0
+      : Math.round((1200 + currentFloor * 400) * (currentFloor > 10 ? 1.4 : 1));
+    const roomCrystals = isStoryMissionReplay ? 0 : Math.round(45 + currentFloor * 18);
 
     const firstEnemyCfg =
       DUNGEON_ENEMIES[activeEnemiesRef.current[0]?.configId] || DUNGEON_ENEMIES['araknoide_rojo'];
@@ -18052,8 +19741,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     // When completing any mission from the Quests menu (m1_tirano, chapter 2 mines, etc.):
     if (selectedCombatMissionId) {
       completeQuestMission(selectedCombatMissionId, computeMissionStars());
-      addGold(roomGold);
-      addCrystals(roomCrystals);
+      if (roomGold > 0) addGold(roomGold);
+      if (roomCrystals > 0) addCrystals(roomCrystals);
       addShelfItem({
         id: `${itemDrop.id}_${Date.now()}`,
         name: itemDrop.name,
@@ -18065,8 +19754,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       });
 
       // Bank all accumulated rewards safely
-      if (accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
-      if (accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+      if (!isStoryMissionReplay && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+      if (!isStoryMissionReplay && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
       accumulatedLoot.items.forEach((it) =>
         addShelfItem({
           id: `${it.id}_${Date.now()}`,
@@ -18107,16 +19796,22 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     });
 
     // DIRECT AUTOMATIC TRANSITION TO NEXT CHAMBER (Endless wave rush flow only for free expedition)
-    setTimeout(() => {
-      startChamber(currentFloor + 1);
-    }, 1800);
+    scheduleNextWaveChamber(currentFloor + 1);
   };
  
   // Safety recovery timeout: Prevents battle from ever getting permanently stuck
   useEffect(() => {
     if (battleState === 'player_acting' || battleState === 'enemy_acting') {
       const timeout = setTimeout(() => {
-        if (isDevoradorTransitioningRef.current) return;
+        if (
+          isDevoradorTransitioningRef.current ||
+          isMidasP2TransitioningRef.current ||
+          isMidasP3TransitioningRef.current ||
+          isWaveTransitioningRef.current ||
+          isUltimateCinematicActiveRef.current
+        ) {
+          return;
+        }
         const alive = activeEnemiesRef.current.filter((e) => e.hp > 0 && !e.isAshDissolving);
         if (alive.length === 0) {
           handleAllEnemiesDefeated();
@@ -18670,6 +20365,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           if (heroDefBuff) {
             atmoDmg = Math.max(1, Math.round(atmoDmg * 0.7));
           }
+          if (isMongraalCombat && mongraalKillStacksRef.current > 0) {
+            const mongraalDr = Math.min(0.6, mongraalKillStacksRef.current * 0.12);
+            atmoDmg = Math.max(1, Math.round(atmoDmg * (1 - mongraalDr)));
+          }
           if (heroConditionsRef.current.some((c) => c.type === 'def_break')) {
             atmoDmg = Math.round(atmoDmg * 1.35);
           }
@@ -18677,21 +20376,16 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             atmoDmg = Math.max(1, Math.round(atmoDmg * activeFoodBuff.defMultiplier));
           }
 
-          if (foodShieldHpRef.current > 0) {
-            if (foodShieldHpRef.current >= atmoDmg) {
-              foodShieldHpRef.current = Math.max(0, foodShieldHpRef.current - atmoDmg);
-              setFoodShieldHp(foodShieldHpRef.current);
-              atmoDmg = 0;
-            } else {
-              atmoDmg -= foodShieldHpRef.current;
-              foodShieldHpRef.current = 0;
-              setFoodShieldHp(0);
-            }
+          if (isPerseoCombat && isPerseoSelfFrozenRef.current) {
+            atmoDmg = 0;
           }
-
+          atmoDmg = absorbHeroShieldDamage(atmoDmg);
           const nextHeroHp = Math.max(0, heroHpRef.current - atmoDmg);
           heroHpRef.current = nextHeroHp;
           setHeroHp(nextHeroHp);
+          if (nextHeroHp > 0) {
+            queueRaxxarCounterOnEnemyAttack(actingEnemy.uid);
+          }
 
           triggerHeroHitReaction(reality.dndType);
           spawnFloating(
@@ -18714,6 +20408,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           });
 
           if (idx === chosenSequence.length - 1 && reality.condType && reality.condTitle && nextHeroHp > 0) {
+            applyHeroRuneCharge(reality.condType!, 1);
             setHeroConditions((prev) =>
               stackGachaEffect(prev, reality.condType!, 2, 1, 1, reality.condTitle!).updatedEffects
             );
@@ -18816,17 +20511,15 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         if (copiedHeroDef) copiedDamage = Math.max(1, Math.round(copiedDamage * 0.7));
         if (heroConditions.some((c) => c.type === 'def_break')) copiedDamage = Math.round(copiedDamage * 1.4);
         if (activeFoodBuff?.defMultiplier) copiedDamage = Math.max(1, Math.round(copiedDamage * activeFoodBuff.defMultiplier));
-        if (foodShieldHp > 0) {
-          if (foodShieldHp >= copiedDamage) {
-            setFoodShieldHp((prev) => Math.max(0, prev - copiedDamage));
-            copiedDamage = 0;
-          } else {
-            copiedDamage -= foodShieldHp;
-            setFoodShieldHp(0);
-          }
+        if (isPerseoCombat && isPerseoSelfFrozenRef.current) {
+          copiedDamage = 0;
         }
+        copiedDamage = absorbHeroShieldDamage(copiedDamage);
         heroHpRef.current = Math.max(0, heroHpRef.current - copiedDamage);
         setHeroHp(heroHpRef.current);
+        if (heroHpRef.current > 0) {
+          queueRaxxarCounterOnEnemyAttack(actingEnemy.uid);
+        }
         setTimeout(() => {
           setHeroAnimation('hit');
           triggerHeroHitReaction(copiedDndType);
@@ -18845,6 +20538,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           );
           (copiedInfo.gachaEffectsApplied || []).forEach((effect) => {
             if (effect.target === 'enemy') {
+              applyHeroRuneCharge(effect.type, effect.stacks || 1);
               setHeroConditions((prev) =>
                 stackGachaEffect(prev, effect.type, effect.duration, effect.stacks, copiedTier, copiedInfo.title || 'Habilidad robada').updatedEffects
               );
@@ -18863,7 +20557,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               ...(turnsLeft === 0
                 ? { stolenSkillId: undefined, stolenSkillTier: undefined, stolenSkillHeroId: undefined }
                 : {}),
-              ultimateOrbs: Math.min(5, e.ultimateOrbs + 1),
+              ultimateOrbs: Math.min(Math.max(0, 5 - (e.frozenUltOrbs ?? 0)), e.ultimateOrbs + 1),
               animation: 'idle',
             };
       activeEnemiesRef.current = activeEnemiesRef.current.map(updatedBandit);
@@ -18893,8 +20587,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     // Enemy Attack or Ultimate
     const enemyCfg = DUNGEON_ENEMIES[actingEnemy.configId] || DUNGEON_ENEMIES['araknoide_rojo'];
     const isMelenudo = actingEnemy.configId === 'semiboss_melenudo';
-    // Titán Melenudo: Carga hasta 6 orbes. A los 6 orbes descarga obligatoria, a los 4 orbes alta probabilidad, a los 2 orbes cada 3 turnos
-    const isUlt = isMelenudo
+    const hasFrozenUltOrbs = (actingEnemy.frozenUltOrbs ?? 0) > 0;
+    // Titán Melenudo: Carga hasta 6 orbes. Si tiene orbes congelados por Perseo, no puede lanzar definitiva
+    const isUlt = hasFrozenUltOrbs
+      ? false
+      : isMelenudo
       ? actingEnemy.ultimateOrbs >= 6 ||
         (actingEnemy.ultimateOrbs >= 4 && (turnCounter % 2 === 0 || Math.random() < 0.65)) ||
         (actingEnemy.ultimateOrbs >= 2 && turnCounter % 3 === 0)
@@ -18980,17 +20677,24 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       }, 520);
 
       window.setTimeout(() => {
-        const nukeDmg = Math.max(
-          110,
-          Math.round(Math.max(heroMaxHp * 0.85, 115 * ENEMY_DAMAGE_SCALE))
-        );
+        const rawNukeDmg =
+          isPerseoCombat && isPerseoSelfFrozenRef.current
+            ? 0
+            : Math.max(
+                110,
+                Math.round(Math.max(heroMaxHp * 0.85, 115 * ENEMY_DAMAGE_SCALE))
+              );
+        const nukeDmg = absorbHeroShieldDamage(rawNukeDmg);
         heroHpRef.current = Math.max(0, heroHpRef.current - nukeDmg);
         const afterNukeHp = heroHpRef.current;
         setHeroHp(afterNukeHp);
+        if (afterNukeHp > 0) {
+          queueRaxxarCounterOnEnemyAttack(actingEnemy.uid);
+        }
         triggerHeroHitReaction('fire');
         sound.playSFX('critical');
         spawnFloating(
-          `💥🔥 -${nukeDmg}`,
+          nukeDmg > 0 ? `💥🔥 -${nukeDmg}` : `🛡️ -${rawNukeDmg}`,
           false,
           false,
           3,
@@ -19201,7 +20905,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       const isTankHero = normHeroId === 'pepe_loux' || normHeroId === 'raxxar' || normHeroId === 'barled';
       const heroHasDefBuff =
         heroConditionsRef.current.some((c) => c.type === 'def_buff') ||
-        foodShieldHp > 0 ||
+        goldenShieldHpRef.current > 0 ||
+        foodShieldHpRef.current > 0 ||
         (activeFoodBuff?.defMultiplier !== undefined && activeFoodBuff.defMultiplier < 1);
       const heroHasDefBreak = heroConditionsRef.current.some((c) => c.type === 'def_break');
       const heroHasHighDef = (heroHasDefBuff || isTankHero) && !heroHasDefBreak && heroCorrosionBeforeTurn < 3;
@@ -19558,6 +21263,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           const reductionPct = heroDefBuff.stacks >= 3 ? 0.90 : heroDefBuff.stacks === 2 ? 0.80 : 0.75;
           dmg = Math.max(1, Math.round(dmg * (1 - reductionPct)));
         }
+        if (isMongraalCombat && mongraalKillStacksRef.current > 0) {
+          const mongraalDr = Math.min(0.6, mongraalKillStacksRef.current * 0.12);
+          dmg = Math.max(1, Math.round(dmg * (1 - mongraalDr)));
+        }
         const heroDefBreak = heroConditions.find((c) => c.type === 'def_break');
         if (heroDefBreak) dmg = Math.round(dmg * 1.4);
         if (activeFoodBuff?.defMultiplier) {
@@ -19575,21 +21284,15 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         floatingLabel?: string,
         floatingColor?: string
       ): boolean => {
-        if ((isSmurphCombat && isSmurphAirborne) || (isEdacornCombat && isEdacornStealthed)) {
+        if ((isSmurphCombat && isSmurphAirborne) || (isEdacornCombat && isEdacornStealthed) || (isPerseoCombat && isPerseoSelfFrozenRef.current)) {
           return false;
         }
-        let dmg = rawDmg;
-        if (foodShieldHp > 0) {
-          if (foodShieldHp >= dmg) {
-            setFoodShieldHp((prev) => prev - dmg);
-            dmg = 0;
-          } else {
-            dmg -= foodShieldHp;
-            setFoodShieldHp(0);
-          }
-        }
+        const dmg = absorbHeroShieldDamage(rawDmg);
         heroHpRef.current = Math.max(0, heroHpRef.current - dmg);
         setHeroHp(heroHpRef.current);
+        if (heroHpRef.current > 0) {
+          queueRaxxarCounterOnEnemyAttack(actingEnemy.uid);
+        }
         triggerHeroHitReaction(hitType);
         sound.playSFX('hurt');
         setScreenShake(hitType === 'fire' ? 'heavy' : 'medium');
@@ -19600,6 +21303,18 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       };
 
       const checkIgnivraxTotalEvasion = (): boolean => {
+        if (isPerseoCombat && isPerseoSelfFrozenRef.current) {
+          queueStatusNotification({
+            icon: '🧊',
+            title: '¡Bloqueo Glacial (0 Daño)!',
+            detail: `Perseo está congelado en hielo cristalino. ¡El ataque de ${actingEnemy.name} rebota sin herirlo!`,
+            target: 'hero',
+            isBuff: true,
+          });
+          spawnFloating('🧊 0 DAÑO', false, false, 2, false, undefined, 'cold', 'AUTO-CONGELADO', '#38bdf8');
+          sound.playSFX('block');
+          return true;
+        }
         if (isSmurphCombat && isSmurphAirborne) {
           queueStatusNotification({
             icon: '🦅',
@@ -19649,7 +21364,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               ? {
                   ...e,
                   animation: 'idle',
-                  ultimateOrbs: consumedUlt ? 0 : Math.min(5, e.ultimateOrbs + 1),
+                  ultimateOrbs: consumedUlt ? 0 : Math.min(Math.max(0, 5 - (e.frozenUltOrbs ?? 0)), e.ultimateOrbs + 1),
                 }
               : e
           )
@@ -19659,7 +21374,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             ? {
                 ...e,
                 animation: 'idle',
-                ultimateOrbs: consumedUlt ? 0 : Math.min(5, e.ultimateOrbs + 1),
+                ultimateOrbs: consumedUlt ? 0 : Math.min(Math.max(0, 5 - (e.frozenUltOrbs ?? 0)), e.ultimateOrbs + 1),
               }
             : e
         );
@@ -19833,6 +21548,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           const fireDmg = computeIgnivraxScaledDamage(26, 36);
           const died = applyIgnivraxHitToHero(fireDmg, 'fire', '🔥 BOLAS DE FUEGO', '#f97316');
           if (!died) {
+            applyHeroRuneCharge('burn', 1);
             setHeroConditions((prev) =>
               stackGachaEffect(prev, 'burn', 2, 1, 2, 'Bolas de Fuego').updatedEffects
             );
@@ -19889,6 +21605,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           const slamDmg = computeIgnivraxScaledDamage(28, 38);
           const died = applyIgnivraxHitToHero(slamDmg, 'bludgeoning', '🌋 ¡CRÁTER SÍSMICO!', '#fbbf24');
           if (!died) {
+            applyHeroRuneCharge('atk_down', 1);
             setHeroConditions((prev) =>
               stackGachaEffect(prev, 'atk_down', 2, 1, 1, 'Onda de Choque').updatedEffects
             );
@@ -19959,6 +21676,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             const tB = window.setTimeout(() => setDndProcBanner(null), 2400);
             ignivraxTimersRef.current.push(tB);
           } else {
+            applyHeroRuneCharge('burn', 2);
             setHeroConditions((prev) =>
               stackGachaEffect(prev, 'burn', 3, 2, 2, 'Infierno Carmesí').updatedEffects
             );
@@ -20008,6 +21726,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         const clawDmg = computeIgnivraxScaledDamage(17, 23);
         const died = applyIgnivraxHitToHero(clawDmg, 'slashing', '⚔️ ZARPAZO ÍGNEO', '#fb923c');
         if (!died) {
+          applyHeroRuneCharge('bleed', 1);
           setHeroConditions((prev) =>
             stackGachaEffect(prev, 'bleed', 2, 1, 1, 'Garra Abrasadora').updatedEffects
           );
@@ -20049,6 +21768,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         const biteDmg = computeIgnivraxScaledDamage(21, 29);
         const died = applyIgnivraxHitToHero(biteDmg, 'piercing', '🦷 MORDISCO ÍGNEO', '#ef4444');
         if (!died) {
+          applyHeroRuneCharge('def_break', 1);
           setHeroConditions((prev) =>
             stackGachaEffect(prev, 'def_break', 2, 1, 1, 'Fauces de Obsidiana').updatedEffects
           );
@@ -20187,6 +21907,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           const reductionPct = heroDefBuff.stacks >= 3 ? 0.90 : heroDefBuff.stacks === 2 ? 0.80 : 0.75;
           dmg = Math.max(1, Math.round(dmg * (1 - reductionPct)));
         }
+        if (isMongraalCombat && mongraalKillStacksRef.current > 0) {
+          const mongraalDr = Math.min(0.6, mongraalKillStacksRef.current * 0.12);
+          dmg = Math.max(1, Math.round(dmg * (1 - mongraalDr)));
+        }
         const heroDefBreak = heroConditions.find((c) => c.type === 'def_break');
         if (heroDefBreak) dmg = Math.round(dmg * 1.4);
         if (activeFoodBuff?.defMultiplier) {
@@ -20204,21 +21928,15 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         floatingLabel?: string,
         floatingColor?: string
       ): boolean => {
-        if ((isSmurphCombat && isSmurphAirborne) || (isEdacornCombat && isEdacornStealthed)) {
+        if ((isSmurphCombat && isSmurphAirborne) || (isEdacornCombat && isEdacornStealthed) || (isPerseoCombat && isPerseoSelfFrozenRef.current)) {
           return false;
         }
-        let dmg = rawDmg;
-        if (foodShieldHp > 0) {
-          if (foodShieldHp >= dmg) {
-            setFoodShieldHp((prev) => prev - dmg);
-            dmg = 0;
-          } else {
-            dmg -= foodShieldHp;
-            setFoodShieldHp(0);
-          }
-        }
+        const dmg = absorbHeroShieldDamage(rawDmg);
         heroHpRef.current = Math.max(0, heroHpRef.current - dmg);
         setHeroHp(heroHpRef.current);
+        if (heroHpRef.current > 0) {
+          queueRaxxarCounterOnEnemyAttack(actingEnemy.uid);
+        }
         triggerHeroHitReaction(hitType);
         sound.playSFX('hurt');
         setScreenShake(hitType === 'fire' ? 'heavy' : 'medium');
@@ -20237,7 +21955,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               ? {
                   ...e,
                   animation: 'idle',
-                  ultimateOrbs: consumedUlt ? 0 : Math.min(5, e.ultimateOrbs + 1),
+                  ultimateOrbs: consumedUlt ? 0 : Math.min(Math.max(0, 5 - (e.frozenUltOrbs ?? 0)), e.ultimateOrbs + 1),
                 }
               : e
           )
@@ -20247,7 +21965,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             ? {
                 ...e,
                 animation: 'idle',
-                ultimateOrbs: consumedUlt ? 0 : Math.min(5, e.ultimateOrbs + 1),
+                ultimateOrbs: consumedUlt ? 0 : Math.min(Math.max(0, 5 - (e.frozenUltOrbs ?? 0)), e.ultimateOrbs + 1),
               }
             : e
         );
@@ -20280,8 +21998,20 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         aranaTimersRef.current.push(tFinalize);
       };
 
-      // Evasiones totales antes de impactar (Vuelo Dracónico / Sigilo / Tortilla)
+      // Evasiones totales antes de impactar (Vuelo Dracónico / Sigilo / Auto-Congelación / Tortilla)
       const checkTotalEvasion = (): boolean => {
+        if (isPerseoCombat && isPerseoSelfFrozenRef.current) {
+          queueStatusNotification({
+            icon: '🧊',
+            title: '¡Bloqueo Glacial (0 Daño)!',
+            detail: `Perseo está congelado en hielo cristalino. ¡El ataque de ${actingEnemy.name} rebota sin herirlo!`,
+            target: 'hero',
+            isBuff: true,
+          });
+          spawnFloating('🧊 0 DAÑO', false, false, 2, false, undefined, 'cold', 'AUTO-CONGELADO', '#38bdf8');
+          sound.playSFX('block');
+          return true;
+        }
         if (isSmurphCombat && isSmurphAirborne) {
           queueStatusNotification({
             icon: '🦅',
@@ -20392,10 +22122,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             aranaTimersRef.current.push(tB);
           } else {
             // Quien falla al esquivar sufre quemadura continua
+            const aranaCondType = aranaBossStatus(workingEnemy.configId);
+            applyHeroRuneCharge(aranaCondType, 1);
             setHeroConditions((prev) =>
               stackGachaEffect(
                 prev,
-                aranaBossStatus(workingEnemy.configId),
+                aranaCondType,
                 2,
                 1,
                 2,
@@ -20484,6 +22216,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         const dmg2 = computeAranaScaledDamage(13, 19);
         const died = applyAranaHitToHero(dmg2, 'slashing', '⚔️ BARRIDO 2/2', '#fb923c');
         if (!died) {
+          applyHeroRuneCharge('atk_down', 1);
           setHeroConditions((prev) =>
             stackGachaEffect(prev, 'atk_down', 2, 1, 1, 'Barrido Aplastante').updatedEffects
           );
@@ -20528,6 +22261,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           const webDmg = computeAranaScaledDamage(14, 22);
           const died = applyAranaHitToHero(webDmg, 'piercing', '🕸️ TELARAÑA', '#e7e5e4');
           if (!died) {
+            applyHeroRuneCharge('def_break', 1);
             setHeroConditions((prev) =>
               stackGachaEffect(prev, 'def_break', 2, 1, 1, 'Enredado en Telaraña').updatedEffects
             );
@@ -20541,10 +22275,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             isAranaJoyaConfig(workingEnemy.configId) ? '☣️ ESCUPITAJO DE BILIS' : '🔥 BOLA DE FUEGO',
             isAranaJoyaConfig(workingEnemy.configId) ? '#84cc16' : '#f97316'
           );
+          const aranaCondType = aranaBossStatus(workingEnemy.configId);
+          applyHeroRuneCharge(aranaCondType, 1);
           setHeroConditions((prev) =>
             stackGachaEffect(
               prev,
-              aranaBossStatus(workingEnemy.configId),
+              aranaCondType,
               2,
               1,
               1,
@@ -20617,6 +22353,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           const red = heroDefBuff.stacks >= 3 ? 0.9 : heroDefBuff.stacks === 2 ? 0.8 : 0.75;
           dmg = Math.max(1, Math.round(dmg * (1 - red)));
         }
+        if (isMongraalCombat && mongraalKillStacksRef.current > 0) {
+          const mongraalDr = Math.min(0.6, mongraalKillStacksRef.current * 0.12);
+          dmg = Math.max(1, Math.round(dmg * (1 - mongraalDr)));
+        }
         const heroDefBreak = heroConditions.find((c) => c.type === 'def_break');
         if (heroDefBreak) dmg = Math.round(dmg * 1.4);
         if (activeFoodBuff?.defMultiplier) {
@@ -20631,21 +22371,15 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         floatingLabel?: string,
         floatingColor?: string
       ): boolean => {
-        if ((isSmurphCombat && isSmurphAirborne) || (isEdacornCombat && isEdacornStealthed)) {
+        if ((isSmurphCombat && isSmurphAirborne) || (isEdacornCombat && isEdacornStealthed) || (isPerseoCombat && isPerseoSelfFrozenRef.current)) {
           return false;
         }
-        let dmg = rawDmg;
-        if (foodShieldHp > 0) {
-          if (foodShieldHp >= dmg) {
-            setFoodShieldHp((prev) => prev - dmg);
-            dmg = 0;
-          } else {
-            dmg -= foodShieldHp;
-            setFoodShieldHp(0);
-          }
-        }
+        const dmg = absorbHeroShieldDamage(rawDmg);
         heroHpRef.current = Math.max(0, heroHpRef.current - dmg);
         setHeroHp(heroHpRef.current);
+        if (heroHpRef.current > 0) {
+          queueRaxxarCounterOnEnemyAttack(actingEnemy.uid);
+        }
         triggerHeroHitReaction(hitType);
         sound.playSFX('hurt');
         setScreenShake(hitType === 'slashing' ? 'heavy' : 'medium');
@@ -20656,6 +22390,18 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       };
 
       const checkHeroPassiveEvasion = (): boolean => {
+        if (isPerseoCombat && isPerseoSelfFrozenRef.current) {
+          queueStatusNotification({
+            icon: '🧊',
+            title: '¡Bloqueo Glacial (0 Daño)!',
+            detail: 'Perseo está congelado en hielo sólido y recibe 0 daño.',
+            target: 'hero',
+            isBuff: true,
+          });
+          spawnFloating('🧊 0 DAÑO', false, false, 2, false, undefined, 'cold', 'AUTO-CONGELADO', '#38bdf8');
+          sound.playSFX('block');
+          return true;
+        }
         if (isSmurphCombat && isSmurphAirborne) {
           queueStatusNotification({
             icon: '🦅',
@@ -20699,13 +22445,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         setActiveEnemies((prev) =>
           prev.map((e) =>
             e.uid === actingEnemy.uid
-              ? { ...e, animation: 'idle', ultimateOrbs: Math.min(5, e.ultimateOrbs + 1) }
+              ? { ...e, animation: 'idle', ultimateOrbs: Math.min(Math.max(0, 5 - (e.frozenUltOrbs ?? 0)), e.ultimateOrbs + 1) }
               : e
           )
         );
         activeEnemiesRef.current = activeEnemiesRef.current.map((e) =>
           e.uid === actingEnemy.uid
-            ? { ...e, animation: 'idle', ultimateOrbs: Math.min(5, e.ultimateOrbs + 1) }
+            ? { ...e, animation: 'idle', ultimateOrbs: Math.min(Math.max(0, 5 - (e.frozenUltOrbs ?? 0)), e.ultimateOrbs + 1) }
             : e
         );
 
@@ -20752,6 +22498,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               const dmg = computeTenPiedadDamage(34, 44);
               const died = applyTenPiedadHit(dmg, 'slashing', '💥 BARRIDO COLOSAL', '#ef4444');
               if (!died) {
+                applyHeroRuneCharge('atk_down', 1);
                 setHeroConditions((prev) =>
                   stackGachaEffect(prev, 'atk_down', 2, 1, 2, 'Barrido Aplastante').updatedEffects
                 );
@@ -20796,6 +22543,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               const dmg = computeTenPiedadDamage(18 + brambleDensity * 2, 24 + brambleDensity * 3);
               const died = applyTenPiedadHit(dmg, 'piercing', `🌿 ${brambleDensity}× ZARZAS`, '#84cc16');
               if (!died) {
+                applyHeroRuneCharge('bleed', 1);
                 setHeroConditions((prev) =>
                   stackGachaEffect(prev, 'bleed', 2, 1, 1, 'Espinas del Santuario').updatedEffects
                 );
@@ -20841,8 +22589,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             const dmg = computeTenPiedadDamage(22 + brambleDensity * 3, 28 + brambleDensity * 4);
             const died = applyTenPiedadHit(dmg, 'piercing', `🦶 PISOTÓN (${brambleDensity}× ZARZAS)`, '#a3e635');
             if (!died) {
+              const bleedAmt = lowHpEnraged ? 2 : 1;
+              applyHeroRuneCharge('bleed', bleedAmt);
               setHeroConditions((prev) =>
-                stackGachaEffect(prev, 'bleed', 2, lowHpEnraged ? 2 : 1, 2, 'Raíces Desgarradoras').updatedEffects
+                stackGachaEffect(prev, 'bleed', 2, bleedAmt, 2, 'Raíces Desgarradoras').updatedEffects
               );
               setHeroStatusTrigger((prev) => prev + 1);
             }
@@ -20884,6 +22634,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           const dmg = computeTenPiedadDamage(lowHpEnraged ? 30 : 24, lowHpEnraged ? 40 : 32);
           const died = applyTenPiedadHit(dmg, 'piercing', '🌿 ESCUPIR ZARZAS', '#a3e635');
           if (!died) {
+            applyHeroRuneCharge('bleed', 1);
             setHeroConditions((prev) =>
               stackGachaEffect(prev, 'bleed', 2, 1, 1, 'Espinas del Santuario').updatedEffects
             );
@@ -21726,6 +23477,22 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         prev.map((e) => (e.uid === actingEnemy.uid ? { ...e, animation: 'idle' } : e))
       );
 
+      // Guaranteed Evasion from Perseo Self-Freeze (Auto-Congelación Glacial)
+      if (isPerseoCombat && isPerseoSelfFrozenRef.current) {
+        queueStatusNotification({
+          icon: '🧊',
+          title: '¡Bloqueo Glacial (0 Daño)!',
+          detail: `Perseo está congelado en hielo cristalino. ¡El ataque de ${actingEnemy.name} rebota y causa 0 daño!`,
+          target: 'hero',
+          isBuff: true,
+        });
+        spawnFloating('🧊 0 DAÑO', false, false, 2, false, undefined, 'cold', 'AUTO-CONGELADO', '#38bdf8');
+        sound.playSFX('block');
+        setActiveEnemyAttackVisual(null);
+        completeEnemyStrikeStep(450);
+        return;
+      }
+
       // Guaranteed Evasion from Smurph Draco Airborne Flight (Vuelo Dracónico e Inalcanzable)
       if (isSmurphCombat && isSmurphAirborne) {
         queueStatusNotification({
@@ -21819,6 +23586,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
       const heroDefBuff = heroConditions.find((c) => c.type === 'def_buff');
       if (heroDefBuff) dmg = Math.max(1, Math.round(dmg * 0.7));
+      if (isMongraalCombat && mongraalKillStacksRef.current > 0) {
+        const mongraalDr = Math.min(0.6, mongraalKillStacksRef.current * 0.12);
+        dmg = Math.max(1, Math.round(dmg * (1 - mongraalDr)));
+      }
 
       const heroDefBreak = heroConditions.find((c) => c.type === 'def_break');
       if (heroDefBreak) dmg = Math.round(dmg * 1.4);
@@ -21913,20 +23684,24 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         dmg > 0
       ) {
         if (actingEnemy.configId === 'lobo_tundra') addFrostCharge('lobo');
+        const frostNormKey = normalizeCombatHeroId(activeCombatHeroId);
+        const isSameFrostRune = heroRuneChargeByHeroRef.current[frostNormKey]?.type === 'cold';
+        const prevFrost = isSameFrostRune ? (frostStacksByHeroRef.current[activeCombatHeroId] ?? 0) : 0;
+        const nextFrostVal = Math.min(3, prevFrost + 1);
         const nextFrostStacks = {
           ...frostStacksByHeroRef.current,
-          [activeCombatHeroId]: Math.min(
-            3,
-            (frostStacksByHeroRef.current[activeCombatHeroId] ?? 0) + 1
-          ),
+          [activeCombatHeroId]: nextFrostVal,
         };
         frostStacksByHeroRef.current = nextFrostStacks;
         setFrostStacksByHero(nextFrostStacks);
+        applyHeroRuneCharge('cold', nextFrostVal, activeCombatHeroId, 'set');
       }
 
       // Devorador de Hierro: Mecánica principal de Corrosión (0-5 acumulaciones)
       if (actingEnemy.configId === 'devorador_hierro') {
-        const curStacks = corrosionStacksByHeroRef.current[activeCombatHeroId] ?? 0;
+        const acidNormKey = normalizeCombatHeroId(activeCombatHeroId);
+        const isSameAcidRune = heroRuneChargeByHeroRef.current[acidNormKey]?.type === 'acid';
+        const curStacks = isSameAcidRune ? (corrosionStacksByHeroRef.current[activeCombatHeroId] ?? 0) : 0;
         if (devoradorAction === 'corrosion_profunda') {
           const nextCorrosion = {
             ...corrosionStacksByHeroRef.current,
@@ -21934,6 +23709,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           };
           corrosionStacksByHeroRef.current = nextCorrosion;
           setCorrosionStacksByHero(nextCorrosion);
+          clearHeroRuneCharge(activeCombatHeroId, 'acid');
           setDndProcBanner({
             text: '🦀 ¡CORROSIÓN PROFUNDA! — ÓXIDO CONSUMIDO Y DEFENSA REDUCIDA',
             color: '#f59e0b',
@@ -21956,6 +23732,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           };
           corrosionStacksByHeroRef.current = nextCorrosion;
           setCorrosionStacksByHero(nextCorrosion);
+          applyHeroRuneCharge('acid', nextStacksVal, activeCombatHeroId, 'set');
           const lossPct = getCorrosionDefLossPct(nextStacksVal);
           queueStatusNotification({
             icon: '🦀',
@@ -21973,18 +23750,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         }
       }
 
-      // Food Protective Barrier / Shield
-      if (foodShieldHp > 0) {
-        if (foodShieldHp >= dmg) {
-          setFoodShieldHp((prev) => prev - dmg);
-
-          dmg = 0;
-        } else {
-          dmg -= foodShieldHp;
-
-          setFoodShieldHp(0);
-        }
-      }
+      // Protective Barrier / Shield (Golden Shield first, then Food Shield)
+      dmg = absorbHeroShieldDamage(dmg);
 
       // Soldados Gólem del Pantano y Caballero de los Pantanos: si conectan un golpe (dmg > 0), inoculan veneno acumulativo permanente
       // que debilita al héroe alcanzado y drena vida al grupo durante todo el combate.
@@ -22001,7 +23768,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           (swampCaballeroMode === 'esporas_perla' || swampCaballeroMode === 'convergencia');
         const isSpecialOrUltHit = isSwampBigVenom || isUlt || turnCounter % 2 === 0;
         const addedVenom = isSpecialOrUltHit ? 2 : 1;
-        const prevVenom = insectVenomStacksByHeroRef.current[heroKey] ?? 0;
+        const isSamePoisonRune = heroRuneChargeByHeroRef.current[heroKey]?.type === 'poison';
+        const prevVenom = isSamePoisonRune ? (insectVenomStacksByHeroRef.current[heroKey] ?? 0) : 0;
         const nextVenom = prevVenom + addedVenom;
         const nextVenomMap = {
           ...insectVenomStacksByHeroRef.current,
@@ -22009,6 +23777,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         };
         insectVenomStacksByHeroRef.current = nextVenomMap;
         setInsectVenomStacksByHero(nextVenomMap);
+        applyHeroRuneCharge('poison', Math.min(5, nextVenom), heroKey, 'set');
         const atkPen = getInsectVenomAtkPenaltyPct(nextVenom);
         const vulnPct = getInsectVenomVulnPct(nextVenom);
         setDndProcBanner({
@@ -22032,6 +23801,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       heroHpRef.current = Math.max(0, heroHpRef.current - dmg);
       let nextHp = heroHpRef.current;
       setHeroHp(nextHp);
+      if (nextHp > 0) {
+        queueRaxxarCounterOnEnemyAttack(actingEnemy.uid);
+      }
 
       // Savana Ardiente: cada ataque, rugido, aliento o embestida mete 1 Carga de Fuego.
       // Al llegar a 5 cargas en un héroe, explota en llamas dañándolo gravemente y reiniciando sus cargas.
@@ -22042,17 +23814,20 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         actingEnemy.configId === 'caballero_savana_boss'
       ) {
         const heroKey = normalizeCombatHeroId(activeCombatHeroIdRef.current);
-        const prevFire = fireStacksByHeroRef.current[heroKey] ?? 0;
+        const isSameFireRune = heroRuneChargeByHeroRef.current[heroKey]?.type === 'fire';
+        const prevFire = isSameFireRune ? (fireStacksByHeroRef.current[heroKey] ?? 0) : 0;
         const nextFire = prevFire + 1;
         if (nextFire >= 5) {
           const clearedFireMap = { ...fireStacksByHeroRef.current, [heroKey]: 0 };
           fireStacksByHeroRef.current = clearedFireMap;
           setFireStacksByHero(clearedFireMap);
+          clearHeroRuneCharge(heroKey, 'fire');
 
-          const explosionDmg = Math.max(
+          const rawExplosionDmg = Math.max(
             26,
             Math.round(Math.max(heroMaxHp * 0.24, 52 * ENEMY_DAMAGE_SCALE))
           );
+          const explosionDmg = absorbHeroShieldDamage(rawExplosionDmg);
           heroHpRef.current = Math.max(0, heroHpRef.current - explosionDmg);
           nextHp = heroHpRef.current;
           setHeroHp(nextHp);
@@ -22098,19 +23873,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           const nextFireMap = { ...fireStacksByHeroRef.current, [heroKey]: nextFire };
           fireStacksByHeroRef.current = nextFireMap;
           setFireStacksByHero(nextFireMap);
-          window.setTimeout(() => {
-            spawnFloating(
-              `🔥 ${nextFire}/5`,
-              false,
-              false,
-              1,
-              false,
-              undefined,
-              'fire',
-              'CARGA DE FUEGO',
-              '#fb923c'
-            );
-          }, 160);
+          applyHeroRuneCharge('fire', nextFire, heroKey, 'set');
           queueStatusNotification({
             icon: '🔥',
             title: `Carga de Fuego (${nextFire}/5)`,
@@ -22131,17 +23894,20 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         actingEnemy.configId === 'caballero_jungla_boss'
       ) {
         const heroKey = normalizeCombatHeroId(activeCombatHeroIdRef.current);
-        const prevThunder = thunderStacksByHeroRef.current[heroKey] ?? 0;
+        const isSameThunderRune = heroRuneChargeByHeroRef.current[heroKey]?.type === 'lightning';
+        const prevThunder = isSameThunderRune ? (thunderStacksByHeroRef.current[heroKey] ?? 0) : 0;
         const nextThunder = prevThunder + 1;
         if (nextThunder >= 4) {
           const clearedThunderMap = { ...thunderStacksByHeroRef.current, [heroKey]: 0 };
           thunderStacksByHeroRef.current = clearedThunderMap;
           setThunderStacksByHero(clearedThunderMap);
+          clearHeroRuneCharge(heroKey, 'lightning');
 
-          const burstDmg = Math.max(
+          const rawBurstDmg = Math.max(
             24,
             Math.round(Math.max(heroMaxHp * 0.22, 48 * ENEMY_DAMAGE_SCALE))
           );
+          const burstDmg = absorbHeroShieldDamage(rawBurstDmg);
           heroHpRef.current = Math.max(0, heroHpRef.current - burstDmg);
           nextHp = heroHpRef.current;
           setHeroHp(nextHp);
@@ -22188,19 +23954,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           const nextThunderMap = { ...thunderStacksByHeroRef.current, [heroKey]: nextThunder };
           thunderStacksByHeroRef.current = nextThunderMap;
           setThunderStacksByHero(nextThunderMap);
-          window.setTimeout(() => {
-            spawnFloating(
-              `⚡ ${nextThunder}/4`,
-              false,
-              false,
-              1,
-              false,
-              undefined,
-              'lightning',
-              'CARGA DE TRUENO',
-              '#38bdf8'
-            );
-          }, 160);
+          applyHeroRuneCharge('lightning', nextThunder, heroKey, 'set');
           queueStatusNotification({
             icon: '⚡',
             title: `Carga de Trueno (${nextThunder}/4)`,
@@ -22382,6 +24136,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       // Centinela Gólem del Pantano: su vaho envenena y hace perder orbes de definitiva cada turno
       if (actingEnemy.configId === 'murcielago_carmesi') {
         const venomStacks = isUlt ? 2 : 1;
+        applyHeroRuneCharge('poison', venomStacks);
         setHeroConditions((prev) => {
           const next = stackGachaEffect(
             prev,
@@ -22504,6 +24259,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         const chargedOrbs = actingEnemy.ultimateOrbs;
         const stunTurns = chargedOrbs >= 6 ? 3 : chargedOrbs >= 4 ? 2 : chargedOrbs >= 2 ? 1 : 0;
         if (stunTurns > 0) {
+          applyHeroRuneCharge('stun', stunTurns);
           setHeroConditions((prev) => {
             const res = stackGachaEffect(
               prev,
@@ -22538,6 +24294,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         const nextPrison = { heroId: trappedId, turnsRemaining: trapDuration };
         airPrisonHeroRef.current = nextPrison;
         setAirPrisonHero(nextPrison);
+        applyHeroRuneCharge('wind', trapDuration, trappedId, 'set');
         setAirPrisonVfxKey((prev) => prev + 1);
         sound.playSFX('debuff');
         // Si solo hay un héroe disponible en la formación, el turno avanza solo con aturdimiento temporal para evitar bloqueo.
@@ -22574,6 +24331,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       } else if (skill.condition || enemyDndType === 'cold') {
         sound.playSFX('debuff');
         const cond = skill.condition;
+        if (cond) {
+          applyHeroRuneCharge(cond.type, cond.stacks || 1);
+        } else if (enemyDndType === 'cold') {
+          applyHeroRuneCharge('cold', 1);
+        }
         setHeroConditions((prev) => {
           let nextEffects = prev;
           if (enemyDndType === 'cold') {
@@ -22598,6 +24360,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           }
           if (actingEnemy.configId === 'caballero_pantano_boss') {
             if (swampCaballeroMode === 'bilis_seda') {
+              applyHeroRuneCharge('poison', 1);
               nextEffects = stackGachaEffect(
                 nextEffects,
                 'poison',
@@ -22607,6 +24370,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 'Icor de la Reina'
               ).updatedEffects;
             } else if (swampCaballeroMode === 'convergencia') {
+              applyHeroRuneCharge('def_break', 1);
               nextEffects = stackGachaEffect(
                 nextEffects,
                 'def_break',
@@ -22645,14 +24409,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         }
       }
 
-      // Update acting enemy orbs (Titán Melenudo scales up to 6 orbs)
+      // Update acting enemy orbs (respecting frozen ult orbs)
       const maxEnemyOrbs = actingEnemy.configId === 'semiboss_melenudo' ? 6 : 5;
       setActiveEnemies((prev) =>
         prev.map((e) =>
           e.uid === actingEnemy.uid
             ? {
                 ...e,
-                ultimateOrbs: isUlt ? 0 : Math.min(maxEnemyOrbs, e.ultimateOrbs + 1),
+                ultimateOrbs: isUlt ? 0 : Math.min(Math.max(0, maxEnemyOrbs - (e.frozenUltOrbs ?? 0)), e.ultimateOrbs + 1),
               }
             : e
         )
@@ -22661,7 +24425,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         e.uid === actingEnemy.uid
           ? {
               ...e,
-              ultimateOrbs: isUlt ? 0 : Math.min(maxEnemyOrbs, e.ultimateOrbs + 1),
+              ultimateOrbs: isUlt ? 0 : Math.min(Math.max(0, maxEnemyOrbs - (e.frozenUltOrbs ?? 0)), e.ultimateOrbs + 1),
             }
           : e
       );
@@ -22714,16 +24478,23 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           });
           sound.playSFX('lightning');
           window.setTimeout(() => {
-            const stormDmg = Math.max(1, Math.round(16 * ENEMY_DAMAGE_SCALE));
+            const rawStormDmg =
+              isPerseoCombat && isPerseoSelfFrozenRef.current
+                ? 0
+                : Math.max(1, Math.round(16 * ENEMY_DAMAGE_SCALE));
+            const stormDmg = absorbHeroShieldDamage(rawStormDmg);
             heroHpRef.current = Math.max(0, heroHpRef.current - stormDmg);
             const afterStormHp = heroHpRef.current;
             setHeroHp(afterStormHp);
+            if (afterStormHp > 0) {
+              queueRaxxarCounterOnEnemyAttack(actingEnemy.uid);
+            }
             triggerHeroHitReaction('lightning');
             sound.playSFX('hurt');
             setScreenFlash('cyan');
             window.setTimeout(() => setScreenFlash(null), 220);
             spawnFloating(
-              `⚡ -${stormDmg}`,
+              stormDmg > 0 ? `⚡ -${stormDmg}` : `🛡️ -${rawStormDmg}`,
               false,
               false,
               1,
@@ -22760,9 +24531,476 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   };
   continueEnemyActionRef.current = continueEnemyAction;
 
-  // Fate/Grand Order (FGO): Execute Player Noble Phantasm (Cataclismo Astral / Stella Judicium)
+  const triggerRaxxarInfernalCounterCinematic = (
+    attackerUid: string,
+    counterUltLevel: number
+  ) => {
+    clearUltimateCinematicTimers();
+    const scheduleCounterTimer = (fn: () => void, ms: number) => {
+      const id = window.setTimeout(fn, ms);
+      ultimateCinematicTimersRef.current.push(id);
+    };
+
+    const npConfig = getFgoNoblePhantasmConfig('raxxar', 'Raxxar');
+    const safeUltLevel = Math.max(1, counterUltLevel);
+    const ultimateLevelMultiplier = 1 + (safeUltLevel - 1) * 0.2;
+    const prevEnemies = activeEnemiesRef.current;
+    const target =
+      prevEnemies.find((e) => e.uid === attackerUid && e.hp > 0 && !e.isAshDissolving) ||
+      prevEnemies.find((e) => e.hp > 0 && !e.isAshDissolving);
+    if (!target) {
+      finalizeEnemyPhase();
+      return;
+    }
+
+    const diffScale =
+      selectedCombatDifficulty === 3 ? 1 / 1.4 : selectedCombatDifficulty === 2 ? 1 / 1.2 : 1;
+    const foodAtkMul = activeFoodBuff?.atkMultiplier ?? 1;
+    const heroAtkBuff = heroConditionsRef.current.find((c) => c.type === 'atk_buff');
+    const heroAtkMul = heroAtkBuff ? 1 + (0.25 + (heroAtkBuff.stacks - 1) * 0.2) : 1;
+
+    let anyAliveAfterCounter = false;
+    let totalRealDamage = 0;
+    let primaryTargetWillDie = false;
+    const raxxarAtk = Math.max(1, getActiveHeroAttack('raxxar'));
+
+    const updatedEnemies = prevEnemies.map((e) => {
+      if (e.hp <= 0 || e.isAshDissolving) return e;
+      if (e.uid !== target.uid) {
+        anyAliveAfterCounter = true;
+        return e;
+      }
+
+      let dmg = Math.round(
+        raxxarAtk * 3.4 * ultimateLevelMultiplier * diffScale * foodAtkMul * heroAtkMul
+      );
+
+      const isPuertasBoss =
+        e.configId === 'devorador_quitinoso' ||
+        e.configId === 'devorador_quitinoso_p2' ||
+        (selectedCombatMissionId === 'm4_puertas_selladas' && e.isBoss);
+      if (isPuertasBoss) {
+        dmg = Math.round(dmg * 0.5);
+      }
+      if (isMimicKnockedOut(e)) {
+        dmg = Math.round(dmg * 2);
+      }
+      const enemyDefBuff = e.conditions.find((c) => c.type === 'def_buff');
+      if (enemyDefBuff) {
+        const resistFactor =
+          enemyDefBuff.stacks >= 3 ? 0.55 : enemyDefBuff.stacks === 2 ? 0.65 : 0.75;
+        dmg = Math.max(1, Math.round(dmg * resistFactor));
+      }
+      dmg = applySavanaImpaleColdAndDr(e, dmg, 'fire').finalDamage;
+
+      const burnedConds = stackGachaEffect(
+        e.conditions,
+        'burn',
+        3,
+        2,
+        3,
+        'Ira de Represión Infernal'
+      ).updatedEffects;
+
+      if (e.configId === 'hobgoblin_capataz') {
+        const currentPhase = (e.hobgoblinPhase || 1) as 1 | 2 | 3;
+        const hobRes = calculateHobgoblinDamage(e.hp, dmg, currentPhase);
+        const appliedHobDmg = Math.max(1, e.hp - hobRes.nextHp);
+        totalRealDamage += appliedHobDmg;
+        const nextHp = hobRes.nextHp;
+        const nextPhase = hobRes.nextPhase;
+        if (nextHp > 0) anyAliveAfterCounter = true;
+        if (nextHp <= 0) primaryTargetWillDie = true;
+        if (hobRes.phaseChanged) {
+          const sp = HOBGOBLIN_SKILLS_BY_PHASE[nextPhase];
+          return {
+            ...e,
+            hp: nextHp,
+            hobgoblinPhase: nextPhase,
+            conditions: nextHp > 0 ? burnedConds : e.conditions,
+            spriteUrl: sp.idleSprite,
+            attackSpriteUrl: sp.attackSprite,
+            hurtSpriteUrl: sp.hurtSprite,
+            thumbUrl: sp.idleSprite,
+            title: sp.title,
+            isAshDissolving: nextHp <= 0,
+          };
+        }
+        return {
+          ...e,
+          hp: nextHp,
+          conditions: nextHp > 0 ? burnedConds : e.conditions,
+          isAshDissolving: nextHp <= 0,
+        };
+      }
+
+      totalRealDamage += dmg;
+      const nextHp = Math.max(0, e.hp - dmg);
+      if (nextHp > 0) anyAliveAfterCounter = true;
+      if (nextHp <= 0) primaryTargetWillDie = true;
+      return {
+        ...e,
+        hp: nextHp,
+        conditions: nextHp > 0 ? burnedConds : e.conditions,
+        isAshDissolving:
+          nextHp <= 0 &&
+          !(
+            (e.configId === 'devorador_quitinoso' ||
+              e.configId === 'midas_poseida_boss' ||
+              e.configId === 'midas_poseida_boss_p2') &&
+            e.hasPhaseTwo
+          ),
+      };
+    });
+
+    const hitParts = splitDamageIntoHits(totalRealDamage, npConfig.hitWeights);
+
+    sound.playSFX('ultimate');
+    sound.playSFX('fire');
+    setBattleState('player_acting');
+
+    isUltimateCinematicActiveRef.current = true;
+    setIsUltimateCinematicActive(true);
+    setIsFgoEnemy(false);
+    setFgoActiveHeroId('raxxar');
+    setFgoUltimateLevel(safeUltLevel);
+    setFgoTargetSpriteUrl(target.hurtSpriteUrl || target.spriteUrl);
+    setFgoTargetName(target.name);
+    setFgoPhase('cutin');
+    setFgoHitCount(0);
+    setFgoTotalHits(hitParts.length);
+    setFgoDamageTally(0);
+    setFgoFinalTotalDamage(totalRealDamage);
+    setFgoLastHitDamage(0);
+    setFgoIsOverkill(primaryTargetWillDie);
+    setFgoIsSupportUlt(false);
+    setFgoShieldAmount(0);
+    setFgoCleansedDebuffs(0);
+    setHeroCastSkill('cataclismo_astral');
+    setHeroAnimation('lunge');
+
+    scheduleCounterTimer(() => {
+      setFgoPhase('truename');
+      sound.playSFX('powerup');
+      setScreenShake('light');
+    }, 820);
+
+    scheduleCounterTimer(() => {
+      setFgoPhase('smashcut');
+      sound.playSFX('fire');
+      setScreenShake('heavy');
+    }, 1920);
+
+    scheduleCounterTimer(() => {
+      setFgoPhase('barrage');
+      const hitSpacingMs = Math.max(145, Math.floor(1000 / Math.max(1, hitParts.length)));
+      let runningTotal = 0;
+
+      hitParts.forEach((partDmg, idx) => {
+        const hitNum = idx + 1;
+        const isFinalHit = idx === hitParts.length - 1;
+        runningTotal += partDmg;
+        const cumulativeAfterHit = runningTotal;
+
+        scheduleCounterTimer(() => {
+          setFgoHitCount(hitNum);
+          setFgoDamageTally(cumulativeAfterHit);
+          setFgoLastHitDamage(partDmg);
+
+          if (isFinalHit) {
+            setFgoPhase('climax');
+            sound.playSFX('fire');
+            sound.playSFX('critical');
+            setScreenShake('heavy');
+          } else {
+            sound.playSFX(hitNum >= 3 ? 'critical' : 'fire');
+            if (hitNum >= 3) setScreenShake('light');
+          }
+
+          triggerEnemyHitReaction('fire');
+          const tIdx = prevEnemies.findIndex((e) => e.uid === target.uid);
+          spawnFloating(
+            partDmg.toLocaleString('es-ES'),
+            true,
+            false,
+            isFinalHit ? 3 : 2,
+            isFinalHit || hitNum >= 3,
+            tIdx >= 0 ? tIdx : undefined,
+            'fire'
+          );
+        }, 40 + idx * hitSpacingMs);
+      });
+
+      scheduleCounterTimer(() => {
+        setFgoPhase('total');
+        sound.playSFX('victory');
+
+        if (target.configId === 'cryovain_boss') cryoTookDamageThisTurnRef.current = true;
+        if (target.configId === 'ignivrax_boss') ignivraxTookDamageThisTurnRef.current = true;
+        if (isAranaBossConfigId(target.configId)) aranaTookDamageThisTurnRef.current = true;
+        if (target.configId === 'caballero_jungla_boss') junglaCaballeroAttackedThisTurnRef.current = true;
+
+        const kills = updatedEnemies.filter(
+          (e, i) => prevEnemies[i]?.hp > 0 && e.hp <= 0 && e.isAshDissolving
+        ).length;
+        if (kills > 0) {
+          triggerMongraalKillPassive(kills);
+        }
+
+        activeEnemiesRef.current = updatedEnemies;
+        setActiveEnemies(updatedEnemies);
+
+        const targetAfter = updatedEnemies.find((e) => e.uid === target.uid);
+        if (targetAfter && targetAfter.hp > 0) {
+          const tIdx = prevEnemies.findIndex((e) => e.uid === target.uid);
+          spawnFloating(
+            '🔥☝️ QUEMADURA x2',
+            true,
+            false,
+            2,
+            false,
+            tIdx >= 0 ? tIdx : undefined,
+            'fire',
+            'IRA DE REPRESIÓN INFERNAL',
+            '#ef4444'
+          );
+        }
+
+        queueStatusNotification({
+          icon: '🔥',
+          title: '¡Contraataque: Ira de Represión Infernal!',
+          detail: `Raxxar responde al ataque señalando a ${target.name} y lo envuelve en llamas rojo intenso causando ${totalRealDamage} de daño de fuego.`,
+          target: 'enemy',
+          isBuff: false,
+        });
+
+        scheduleCounterTimer(() => {
+          isUltimateCinematicActiveRef.current = false;
+          setIsUltimateCinematicActive(false);
+          setFgoPhase('none');
+          setHeroCastSkill(null);
+          setHeroAnimation('idle');
+
+          if (!anyAliveAfterCounter) {
+            handleAllEnemiesDefeated();
+          } else {
+            const stillAlive = activeEnemiesRef.current.filter(
+              (e) => e.hp > 0 && !e.isAshDissolving
+            );
+            if (stillAlive.length > 0 && !stillAlive.some((e) => e.uid === target.uid)) {
+              const nextIdx = activeEnemiesRef.current.findIndex(
+                (e) => e.uid === stillAlive[0].uid
+              );
+              if (nextIdx >= 0) switchTargetAfterLoot(nextIdx, target.uid);
+            }
+            finalizeEnemyPhase();
+          }
+        }, 850);
+      }, 1360);
+    }, 2140);
+  };
+
+  // Fate/Grand Order (FGO): Execute Player Noble Phantasm customized per Hero
   const executeUltimateMove = () => {
     if (battleState !== 'idle' || enemyHp <= 0) return;
+
+    const castHeroId = activeCombatHeroIdRef.current;
+    const activeCombatHeroObj = heroes.find(
+      (h) => normalizeCombatHeroId(h.id) === normalizeCombatHeroId(castHeroId)
+    );
+    const activeUltimateLevel = Math.max(1, activeCombatHeroObj?.ultimateLevel ?? 1);
+
+    // Raxxar — Ira de Represión Infernal:
+    // Al usarla no hace nada inmediato, pero queda armada sin importar si cambias de héroe activo;
+    // cuando un enemigo ataque al equipo, contraatacará ejecutando la definitiva completa.
+    if (normalizeCombatHeroId(castHeroId) === 'raxxar') {
+      sound.playSFX('powerup');
+      setUltimateOrbs(0);
+      setHand((prev) => prev.filter((c) => c.skillId !== 'cataclismo_astral'));
+      const armedState = { active: true, ultimateLevel: activeUltimateLevel };
+      raxxarInfernalCounterRef.current = armedState;
+      setRaxxarInfernalCounter(armedState);
+      spawnFloating(
+        '☝️🔥 REPRESIÓN ARMADA',
+        false,
+        true,
+        2,
+        false,
+        undefined,
+        'fire',
+        'IRA DE REPRESIÓN INFERNAL',
+        '#ef4444'
+      );
+      queueStatusNotification({
+        icon: '☝️',
+        title: 'Ira de Represión Infernal preparada',
+        detail: 'Raxxar no ataca todavía. Aunque cambies de héroe activo, contraatacará con su definitiva en cuanto un enemigo ataque al equipo.',
+        target: 'hero',
+        isBuff: true,
+      });
+      return;
+    }
+
+    clearUltimateCinematicTimers();
+    const scheduleUltTimer = (fn: () => void, ms: number) => {
+      const id = window.setTimeout(fn, ms);
+      ultimateCinematicTimersRef.current.push(id);
+    };
+
+    const isMidasSupportUlt = normalizeCombatHeroId(castHeroId) === 'midas_nina';
+    const npConfig = getFgoNoblePhantasmConfig(castHeroId, getHeroName());
+    const ultimateLevelMultiplier = 1 + (activeUltimateLevel - 1) * 0.2;
+
+    const target = targetEnemy || activeEnemiesRef.current.find((e) => e.hp > 0);
+    const diffScale =
+      selectedCombatDifficulty === 3 ? 1 / 1.4 : selectedCombatDifficulty === 2 ? 1 / 1.2 : 1;
+    const foodAtkMul = activeFoodBuff?.atkMultiplier ?? 1;
+    const heroAtkBuff = heroConditions.find((c) => c.type === 'atk_buff');
+    const heroAtkMul = heroAtkBuff ? 1 + (0.25 + (heroAtkBuff.stacks - 1) * 0.2) : 1;
+
+    const negativeCondsCount = heroConditionsRef.current.filter((c) => !c.isBuff).length;
+    const negativeStacksCount =
+      Object.values(frostStacksByHeroRef.current).filter((v) => (v ?? 0) > 0).length +
+      Object.values(corrosionStacksByHeroRef.current).filter((v) => (v ?? 0) > 0).length +
+      Object.values(fireStacksByHeroRef.current).filter((v) => (v ?? 0) > 0).length +
+      Object.values(thunderStacksByHeroRef.current).filter((v) => (v ?? 0) > 0).length +
+      Object.values(insectVenomStacksByHeroRef.current).filter((v) => (v ?? 0) > 0).length +
+      (airPrisonHeroRef.current && airPrisonHeroRef.current.turnsRemaining > 0 ? 1 : 0) +
+      (orbDrainTurnsRef.current > 0 ? 1 : 0) +
+      (frozenUltOrbs > 0 ? 1 : 0) +
+      (itemsFrozenUntilTurn > turnCounter ? 1 : 0) +
+      (fleeFrozenUntilTurn > turnCounter ? 1 : 0);
+    const cleansedDebuffsCount = isMidasSupportUlt ? negativeCondsCount + negativeStacksCount : 0;
+    const shieldDefMultiplier = 5 + (activeUltimateLevel - 1);
+    const grantedGoldenShield = isMidasSupportUlt
+      ? Math.max(50, Math.round(getTeamHeroDefense(castHeroId) * shieldDefMultiplier))
+      : 0;
+
+    let anyAliveAfterUlt = false;
+    let ultDetonatedIce = false;
+    let ultDetonationSampleDmg = 0;
+    let totalRealDamage = 0;
+    let primaryTargetWillDie = false;
+    const prevEnemiesUlt = activeEnemiesRef.current;
+
+    const updatedEnemies = isMidasSupportUlt
+      ? prevEnemiesUlt
+      : prevEnemiesUlt.map((e) => {
+      if (e.hp <= 0 || e.isAshDissolving) return e;
+      const isTarget = e.uid === target?.uid;
+      let dmg = Math.round(
+        getActiveHeroAttack() *
+          (isTarget ? 3.0 : 1.4) *
+          ultimateLevelMultiplier *
+          diffScale *
+          foodAtkMul *
+          heroAtkMul
+      );
+
+      // Jefe de las puertas selladas: Las ultis le hacen un 50% de daño
+      const isPuertasBoss =
+        e.configId === 'devorador_quitinoso' ||
+        e.configId === 'devorador_quitinoso_p2' ||
+        (selectedCombatMissionId === 'm4_puertas_selladas' && e.isBoss);
+      if (isPuertasBoss) {
+        dmg = Math.round(dmg * 0.5);
+      }
+      if (isMimicKnockedOut(e)) {
+        dmg = Math.round(dmg * 2);
+      }
+
+      const enemyDefBuff = e.conditions.find((c) => c.type === 'def_buff');
+      if (enemyDefBuff) {
+        const resistFactor =
+          enemyDefBuff.stacks >= 3 ? 0.55 : enemyDefBuff.stacks === 2 ? 0.65 : 0.75;
+        dmg = Math.max(1, Math.round(dmg * resistFactor));
+      }
+      dmg = applySavanaImpaleColdAndDr(e, dmg, npConfig.dndDamageType).finalDamage;
+
+      // Perseo: su Definitiva también añade +2 Cargas de Hielo y detona si llega a 5
+      let nextPerseoCharges = e.perseoIceCharges ?? 0;
+      if (isPerseoCombat && e.hp > 0 && !e.isAshDissolving && e.hp - dmg > 0) {
+        const rawCharges = nextPerseoCharges + 2;
+        if (rawCharges >= 5) {
+          nextPerseoCharges = Math.min(4, rawCharges - 5);
+          let burstDmg = Math.round(
+            getActiveHeroAttack() * 2.6 * ultimateLevelMultiplier * diffScale
+          );
+          if (isMimicKnockedOut(e)) burstDmg = Math.round(burstDmg * 2);
+          if (enemyDefBuff) {
+            const resistFactor =
+              enemyDefBuff.stacks >= 3 ? 0.55 : enemyDefBuff.stacks === 2 ? 0.65 : 0.75;
+            burstDmg = Math.max(1, Math.round(burstDmg * resistFactor));
+          }
+          burstDmg = applySavanaImpaleColdAndDr(e, burstDmg, 'cold').finalDamage;
+          dmg += burstDmg;
+          ultDetonatedIce = true;
+          ultDetonationSampleDmg = Math.max(ultDetonationSampleDmg, burstDmg);
+        } else {
+          nextPerseoCharges = rawCharges;
+        }
+      }
+
+      if (e.configId === 'hobgoblin_capataz') {
+        const currentPhase = (e.hobgoblinPhase || 1) as 1 | 2 | 3;
+        const hobRes = calculateHobgoblinDamage(e.hp, dmg, currentPhase);
+        const appliedHobDmg = Math.max(1, e.hp - hobRes.nextHp);
+        totalRealDamage += appliedHobDmg;
+        const nextHp = hobRes.nextHp;
+        const nextPhase = hobRes.nextPhase;
+        if (nextHp > 0) anyAliveAfterUlt = true;
+        if (isTarget && nextHp <= 0) primaryTargetWillDie = true;
+
+        if (hobRes.phaseChanged) {
+          const sp = HOBGOBLIN_SKILLS_BY_PHASE[nextPhase];
+          return {
+            ...e,
+            hp: nextHp,
+            hobgoblinPhase: nextPhase,
+            perseoIceCharges: nextHp <= 0 ? 0 : nextPerseoCharges,
+            spriteUrl: sp.idleSprite,
+            attackSpriteUrl: sp.attackSprite,
+            hurtSpriteUrl: sp.hurtSprite,
+            thumbUrl: sp.idleSprite,
+            title: sp.title,
+            isAshDissolving: nextHp <= 0,
+          };
+        }
+
+        return {
+          ...e,
+          hp: nextHp,
+          perseoIceCharges: nextHp <= 0 ? 0 : nextPerseoCharges,
+          isAshDissolving: nextHp <= 0,
+        };
+      }
+
+      totalRealDamage += dmg;
+      const nextHp = Math.max(0, e.hp - dmg);
+      if (nextHp > 0) anyAliveAfterUlt = true;
+      if (isTarget && nextHp <= 0) primaryTargetWillDie = true;
+      return {
+        ...e,
+        hp: nextHp,
+        perseoIceCharges: nextHp <= 0 ? 0 : nextPerseoCharges,
+        isAshDissolving:
+          nextHp <= 0 &&
+          !(
+            (e.configId === 'devorador_quitinoso' ||
+              e.configId === 'midas_poseida_boss' ||
+              e.configId === 'midas_poseida_boss_p2') &&
+            e.hasPhaseTwo
+          ),
+      };
+    });
+
+    if (isMidasSupportUlt) {
+      anyAliveAfterUlt = prevEnemiesUlt.some((e) => e.hp > 0 && !e.isAshDissolving);
+    }
+
+    const hitParts = isMidasSupportUlt
+      ? [0, 0, 0, 0, 0]
+      : splitDamageIntoHits(totalRealDamage, npConfig.hitWeights);
 
     sound.playBGM();
     sound.playSFX('ultimate');
@@ -22772,191 +25010,229 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     // Eliminar carta de definitivo de la mano
     setHand((prev) => prev.filter((c) => c.skillId !== 'cataclismo_astral'));
 
-    // 1. INICIAR FGO NOBLE PHANTASM - PHASE 1: CHANT (0ms)
+    // BEAT 1 (0ms): DIAGONAL ANIME CUT-IN PANEL
+    isUltimateCinematicActiveRef.current = true;
     setIsUltimateCinematicActive(true);
     setIsFgoEnemy(false);
-    setFgoPhase('chant');
+    setFgoActiveHeroId(castHeroId);
+    setFgoUltimateLevel(activeUltimateLevel);
+    setFgoTargetSpriteUrl(target?.hurtSpriteUrl || target?.spriteUrl);
+    setFgoTargetName(target?.name);
+    setFgoPhase('cutin');
     setFgoHitCount(0);
+    setFgoTotalHits(hitParts.length);
     setFgoDamageTally(0);
+    setFgoFinalTotalDamage(totalRealDamage);
+    setFgoLastHitDamage(0);
+    setFgoIsOverkill(primaryTargetWillDie);
+    setFgoIsSupportUlt(isMidasSupportUlt);
+    setFgoShieldAmount(grantedGoldenShield);
+    setFgoCleansedDebuffs(cleansedDebuffsCount);
     setHeroCastSkill('cataclismo_astral');
     setHeroAnimation('lunge');
 
-    // 2. PHASE 2: CHARGE DE MANÁ & ENERGÍA CELESTIAL (1300ms)
-    setTimeout(() => {
-      setFgoPhase('charge');
-      sound.playSFX('dark_god');
+    // BEAT 2 (820ms): TRUE NAME RELEASE (Full Ki-Charge Sprite + Calligraphy)
+    scheduleUltTimer(() => {
+      setFgoPhase('truename');
+      sound.playSFX('powerup');
       setScreenShake('light');
-    }, 1300);
+    }, 820);
 
-    // 3. PHASE 3: MULTI-HIT BARRAGE (2000ms)
-    setTimeout(() => {
+    // BEAT 3 (1920ms): HIGH-CONTRAST ANIME SMASH-CUT IMPACT FREEZE-FRAME
+    scheduleUltTimer(() => {
+      setFgoPhase('smashcut');
+      sound.playSFX(isMidasSupportUlt ? 'ultimate' : 'dark_god');
+      setScreenShake(isMidasSupportUlt ? 'medium' : 'heavy');
+    }, 1920);
+
+    // BEAT 4 (2140ms): SIGNATURE ATTACK CHOREOGRAPHY + REAL MULTI-HIT BARRAGE / SUPPORT RITUAL
+    scheduleUltTimer(() => {
       setFgoPhase('barrage');
 
-      // HIT 1
-      setTimeout(() => {
-        setFgoHitCount(1);
-        setFgoDamageTally(18500);
-        sound.playSFX('attack');
-        triggerEnemyHitReaction('radiant');
-        spawnFloating('18,500', true, false, 2);
-      }, 60);
+      const hitSpacingMs = Math.max(145, Math.floor(1000 / Math.max(1, hitParts.length)));
+      let runningTotal = 0;
 
-      // HIT 2
-      setTimeout(() => {
-        setFgoHitCount(2);
-        setFgoDamageTally(42300);
-        sound.playSFX('attack');
-        triggerEnemyHitReaction('radiant');
-        spawnFloating('23,800', true, false, 2);
-      }, 360);
+      hitParts.forEach((partDmg, idx) => {
+        const hitNum = idx + 1;
+        const isFinalHit = idx === hitParts.length - 1;
+        runningTotal += partDmg;
+        const cumulativeAfterHit = runningTotal;
 
-      // HIT 3
-      setTimeout(() => {
-        setFgoHitCount(3);
-        setFgoDamageTally(71600);
-        sound.playSFX('critical');
-        setScreenShake('light');
-        triggerEnemyHitReaction('radiant');
-        spawnFloating('29,300', true, false, 3, true);
-      }, 660);
+        scheduleUltTimer(() => {
+          setFgoHitCount(hitNum);
+          setFgoDamageTally(cumulativeAfterHit);
+          setFgoLastHitDamage(partDmg);
 
-      // HIT 4
-      setTimeout(() => {
-        setFgoHitCount(4);
-        setFgoDamageTally(96800);
-        sound.playSFX('critical');
-        setScreenShake('heavy');
-        triggerEnemyHitReaction('radiant');
-        spawnFloating('35,200', true, false, 3, true);
-      }, 960);
-
-      // FINAL BURST & APOCALYPTIC IMPACT (Phase 4)
-      setTimeout(() => {
-        setFgoPhase('impact');
-        setFgoHitCount(5);
-        setFgoDamageTally(135400);
-        sound.playSFX('critical');
-        sound.playSFX('powerup');
-        setScreenShake('heavy');
-        setScreenFlash('gold');
-        triggerEnemyHitReaction('force');
-        spawnFloating('135,400', true, false, 3, true);
-
-        // FGO PHASE 5: TOTAL DAMAGE & OVERKILL DISPLAY
-        setTimeout(() => {
-          setFgoPhase('total');
-          sound.playSFX('victory');
-
-          const target = targetEnemy || activeEnemiesRef.current.find((e) => e.hp > 0);
-          
-          let anyAliveAfterUlt = false;
-          const updatedEnemies = activeEnemiesRef.current.map((e) => {
-            const isTarget = e.uid === target?.uid;
-            let dmg = Math.round(getActiveHeroAttack() * (isTarget ? 3.0 : 1.4) * (selectedCombatDifficulty === 3 ? 1 / 1.4 : selectedCombatDifficulty === 2 ? 1 / 1.2 : 1));
-
-            // Jefe de las puertas selladas: Las ultis le hacen un 50% de daño
-            const isPuertasBoss =
-              e.configId === 'devorador_quitinoso' ||
-              e.configId === 'devorador_quitinoso_p2' ||
-              (selectedCombatMissionId === 'm4_puertas_selladas' && e.isBoss);
-            if (isPuertasBoss) {
-              dmg = Math.round(dmg * 0.50);
+          if (isFinalHit) {
+            setFgoPhase('climax');
+            if (isMidasSupportUlt) {
+              sound.playSFX('powerup');
+              sound.playSFX('ultimate');
+              setScreenShake('light');
+            } else {
+              sound.playSFX('critical');
+              sound.playSFX('powerup');
+              setScreenShake('heavy');
             }
-            if (isMimicKnockedOut(e)) {
-              dmg = Math.round(dmg * 2);
+            if (
+              !isMidasSupportUlt &&
+              castHeroId !== 'perseo' &&
+              castHeroId !== 'prometeo' &&
+              castHeroId !== 'magordito' &&
+              castHeroId !== 'kairon' &&
+              castHeroId !== 'arlem_diaz' &&
+              castHeroId !== 'arlem' &&
+              castHeroId !== 'pepe_loux' &&
+              castHeroId !== 'edacorn' &&
+              castHeroId !== 'ragnavaldr' &&
+              !ROSTER_BESPOKE_HERO_IDS.has(castHeroId)
+            ) {
+              setScreenFlash('gold');
+              scheduleUltTimer(() => setScreenFlash(null), 260);
             }
+          } else if (isMidasSupportUlt) {
+            sound.playSFX(hitNum >= 3 ? 'powerup' : 'heal');
+          } else if (hitNum >= Math.ceil(hitParts.length * 0.6)) {
+            sound.playSFX('critical');
+            setScreenShake('light');
+          } else {
+            sound.playSFX('attack');
+          }
 
-            const enemyDefBuff = e.conditions.find((c) => c.type === 'def_buff');
-            if (enemyDefBuff) {
-              const resistFactor = enemyDefBuff.stacks >= 3 ? 0.55 : enemyDefBuff.stacks === 2 ? 0.65 : 0.75;
-              dmg = Math.max(1, Math.round(dmg * resistFactor));
-            }
-            dmg = applySavanaImpaleColdAndDr(e, dmg, 'radiant').finalDamage;
+          if (!isMidasSupportUlt) {
+            triggerEnemyHitReaction(npConfig.dndDamageType);
+            spawnFloating(
+              partDmg.toLocaleString('es-ES'),
+              true,
+              false,
+              isFinalHit ? 3 : 2,
+              isFinalHit || hitNum >= Math.ceil(hitParts.length * 0.6),
+              undefined,
+              npConfig.dndDamageType
+            );
+          }
+        }, 40 + idx * hitSpacingMs);
+      });
 
-            if (e.configId === 'cryovain_boss' && dmg > 0) {
-              cryoTookDamageThisTurnRef.current = true;
-            }
-            if (e.configId === 'ignivrax_boss' && dmg > 0) {
-              ignivraxTookDamageThisTurnRef.current = true;
-            }
-            if (isAranaBossConfigId(e.configId) && dmg > 0) {
-              aranaTookDamageThisTurnRef.current = true;
-            }
-            if (e.configId === 'caballero_jungla_boss' && dmg > 0) {
-              junglaCaballeroAttackedThisTurnRef.current = true;
-            }
+      // BEAT 5 (3520ms total -> +1380ms after barrage start): FINAL TOTAL DAMAGE OR PURIFY + GOLDEN SHIELD
+      scheduleUltTimer(() => {
+        setFgoPhase('total');
+        sound.playSFX('victory');
 
-            if (e.configId === 'hobgoblin_capataz') {
-              const currentPhase = (e.hobgoblinPhase || 1) as 1 | 2 | 3;
-              const hobRes = calculateHobgoblinDamage(e.hp, dmg, currentPhase);
-              const nextHp = hobRes.nextHp;
-              const nextPhase = hobRes.nextPhase;
-              if (nextHp > 0) anyAliveAfterUlt = true;
+        if (isMidasSupportUlt) {
+          // Purificación total de desventajas + cargas negativas + Escudo Áureo
+          setHeroConditions((prev) => prev.filter((c) => c.isBuff));
+          frostStacksByHeroRef.current = {};
+          setFrostStacksByHero({});
+          corrosionStacksByHeroRef.current = {};
+          setCorrosionStacksByHero({});
+          fireStacksByHeroRef.current = {};
+          setFireStacksByHero({});
+          thunderStacksByHeroRef.current = {};
+          setThunderStacksByHero({});
+          insectVenomStacksByHeroRef.current = {};
+          setInsectVenomStacksByHero({});
+          airPrisonHeroRef.current = null;
+          setAirPrisonHero(null);
+          orbDrainTurnsRef.current = 0;
+          setFrozenUltOrbs(0);
+          setItemsFrozenUntilTurn(0);
+          setFleeFrozenUntilTurn(0);
+          clearHeroRuneCharge();
+          setHeroStatusTrigger((prev) => prev + 1);
 
-              if (hobRes.phaseChanged) {
-                const sp = HOBGOBLIN_SKILLS_BY_PHASE[nextPhase];
-                return {
-                  ...e,
-                  hp: nextHp,
-                  hobgoblinPhase: nextPhase,
-                  spriteUrl: sp.idleSprite,
-                  attackSpriteUrl: sp.attackSprite,
-                  hurtSpriteUrl: sp.hurtSprite,
-                  thumbUrl: sp.idleSprite,
-                  title: sp.title,
-                  isAshDissolving: nextHp <= 0,
-                };
-              }
+          const nextGoldenShield = goldenShieldHpRef.current + grantedGoldenShield;
+          goldenShieldHpRef.current = nextGoldenShield;
+          goldenShieldMaxHpRef.current = nextGoldenShield;
+          setGoldenShieldHp(nextGoldenShield);
+          setGoldenShieldMaxHp(nextGoldenShield);
 
-              return {
-                ...e,
-                hp: nextHp,
-                isAshDissolving: nextHp <= 0,
-              };
-            }
-
-            const nextHp = Math.max(0, e.hp - dmg);
-            if (nextHp > 0) anyAliveAfterUlt = true;
-            return {
-              ...e,
-              hp: nextHp,
-              isAshDissolving:
-                nextHp <= 0 &&
-                !(
-                  (e.configId === 'devorador_quitinoso' ||
-                    e.configId === 'midas_poseida_boss' ||
-                    e.configId === 'midas_poseida_boss_p2') &&
-                  e.hasPhaseTwo
-                ),
-            };
+          spawnFloating(
+            `🛡️ +${grantedGoldenShield}`,
+            false,
+            true,
+            3,
+            true,
+            undefined,
+            'radiant',
+            cleansedDebuffsCount > 0 ? '🌹✨ PURIFICADO + ESCUDO ÁUREO' : '🌹🛡️ ESCUDO ÁUREO',
+            '#facc15'
+          );
+          queueStatusNotification({
+            icon: '🌹',
+            title: 'Jardín de Rosas de Oro',
+            detail: `${cleansedDebuffsCount > 0 ? `Elimina ${cleansedDebuffsCount} desventaja${cleansedDebuffsCount === 1 ? '' : 's'} y otorga` : 'Otorga'} un Escudo Áureo de ${grantedGoldenShield} PV (${shieldDefMultiplier}x DEF equipo).`,
+            target: 'hero',
+            isBuff: true,
           });
+        } else {
+          // Mark boss damage flags now that the attack officially connects
+          prevEnemiesUlt.forEach((e) => {
+            if (e.hp <= 0 || e.isAshDissolving) return;
+            if (e.configId === 'cryovain_boss') cryoTookDamageThisTurnRef.current = true;
+            if (e.configId === 'ignivrax_boss') ignivraxTookDamageThisTurnRef.current = true;
+            if (isAranaBossConfigId(e.configId)) aranaTookDamageThisTurnRef.current = true;
+            if (e.configId === 'caballero_jungla_boss') junglaCaballeroAttackedThisTurnRef.current = true;
+          });
+
+          if (ultDetonatedIce) {
+            sound.playSFX('frost');
+            setPerseoDetonationKey((k) => k + 1);
+            spawnFloating(
+              ultDetonationSampleDmg.toString(),
+              true,
+              false,
+              3,
+              true,
+              undefined,
+              'cold',
+              '❄️ ¡5 CARGAS EXPLOTAN!',
+              '#22d3ee'
+            );
+          }
+
+          const ultKills = updatedEnemies.filter(
+            (e, i) => prevEnemiesUlt[i]?.hp > 0 && e.hp <= 0 && e.isAshDissolving
+          ).length;
+          if (ultKills > 0) {
+            triggerMongraalKillPassive(ultKills);
+          }
 
           // Sync ref and state immediately
           activeEnemiesRef.current = updatedEnemies;
           setActiveEnemies(updatedEnemies);
+        }
 
-          setTimeout(() => {
-            setIsUltimateCinematicActive(false);
-            setFgoPhase('none');
-            setHeroCastSkill(null);
-            setHeroAnimation('idle');
+        // BEAT 6 (+720ms): CLEAN RETURN TO ARENA
+        scheduleUltTimer(() => {
+          isUltimateCinematicActiveRef.current = false;
+          setIsUltimateCinematicActive(false);
+          setFgoPhase('none');
+          setFgoIsSupportUlt(false);
+          setFgoShieldAmount(0);
+          setFgoCleansedDebuffs(0);
+          setHeroCastSkill(null);
+          setHeroAnimation('idle');
 
-            if (!anyAliveAfterUlt) {
-              handleAllEnemiesDefeated();
-            } else {
-              const stillAlive = activeEnemiesRef.current.filter((e) => e.hp > 0 && !e.isAshDissolving);
-              if (stillAlive.length > 0 && target && !stillAlive.some((e) => e.uid === target.uid)) {
-                const nextIdx = activeEnemiesRef.current.findIndex((e) => e.uid === stillAlive[0].uid);
-                if (nextIdx >= 0) switchTargetAfterLoot(nextIdx, target.uid);
-              }
-              setTimeout(() => {
-                executeEnemyTurn();
-              }, 450);
+          if (!anyAliveAfterUlt) {
+            handleAllEnemiesDefeated();
+          } else {
+            const stillAlive = activeEnemiesRef.current.filter(
+              (e) => e.hp > 0 && !e.isAshDissolving
+            );
+            if (stillAlive.length > 0 && target && !stillAlive.some((e) => e.uid === target.uid)) {
+              const nextIdx = activeEnemiesRef.current.findIndex(
+                (e) => e.uid === stillAlive[0].uid
+              );
+              if (nextIdx >= 0) switchTargetAfterLoot(nextIdx, target.uid);
             }
-          }, 1200);
-        }, 700);
-      }, 1280);
-    }, 2000);
+            scheduleUltTimer(() => {
+              executeEnemyTurn();
+            }, 420);
+          }
+        }, isMidasSupportUlt || castHeroId === 'perseo' || castHeroId === 'prometeo' || castHeroId === 'magordito' || castHeroId === 'kairon' || castHeroId === 'arlem_diaz' || castHeroId === 'arlem' || castHeroId === 'pepe_loux' || castHeroId === 'edacorn' || castHeroId === 'ragnavaldr' || ROSTER_BESPOKE_HERO_IDS.has(castHeroId) ? 850 : 720);
+      }, 1360);
+    }, 2140);
   };
 
   const triggerCastUltimate = () => {
@@ -23170,7 +25446,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       spawnFloating(`+${healAmount}`, false, true, card.tier, false, undefined, 'radiant', '💚 SANACIÓN PURA', '#10b981');
       if (card.tier >= 2) {
         setHeroConditions((prev) => prev.filter((c) => c.isBuff));
-
+        clearHeroRuneCharge(activeCombatHeroIdRef.current);
       }
       queueStatusNotification({
         icon: '💚',
@@ -23181,6 +25457,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       });
     } else if (card.skillId === 'pepe_remo') {
       // Pepe Golpe de Remo: da un golpe de remo y deja al enemigo paralizado un turno, pero él también se queda así
+      applyHeroRuneCharge('stun', 1);
       setHeroConditions((prev) =>
         stackGachaEffect(prev, 'stun', 1, 1, 1, 'Impacto Remo').updatedEffects
       );
@@ -23226,6 +25503,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         }
         if (card.tier >= 3) {
           updated = updated.filter((c) => c.isBuff);
+          clearHeroRuneCharge(activeCombatHeroIdRef.current);
         }
         return updated;
       });
@@ -23286,6 +25564,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         updated = stackGachaEffect(updated, 'haste', card.tier >= 3 ? 3 : 2, card.tier, 3, 'Celeridad Alada').updatedEffects;
         if (card.tier >= 3) {
           updated = updated.filter((c) => c.isBuff);
+          clearHeroRuneCharge(activeCombatHeroIdRef.current);
         }
         return updated;
       });
@@ -23383,6 +25662,43 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         detail: `Prometeo dispara una saeta penetrante de fuego primordial que quema las defensas rivales.`,
         target: 'enemy',
         isBuff: false,
+      });
+    } else if (card.skillId === 'perseo_proyectil_hielo') {
+      // Perseo Proyectiles de Hielo: congela orbes de definitiva rivales
+      sound.playSFX('frost');
+      if (card.tier >= 2) sound.playSFX('critical');
+      const freezeCount = card.tier === 3 ? 2 : 1;
+      queueStatusNotification({
+        icon: '❄️',
+        title: 'Proyectiles de Hielo',
+        detail: `Perseo lanza proyectiles glaciales que congelan ${freezeCount} orbe(s) de definitiva del objetivo.`,
+        target: 'enemy',
+        isBuff: false,
+      });
+    } else if (card.skillId === 'perseo_espada_hielo') {
+      // Perseo Espada de Hielo: tajo con hoja glacial
+      sound.playSFX('attack');
+      if (card.tier >= 2) sound.playSFX('critical');
+      queueStatusNotification({
+        icon: '🗡️',
+        title: 'Espada de Hielo',
+        detail: `Perseo conjura un gran mandoble de hielo cristalino provocando hemorragia y escarcha.`,
+        target: 'enemy',
+        isBuff: false,
+      });
+    } else if (card.skillId === 'perseo_bola_hielo') {
+      // Perseo Bola de Hielo: congela orbes de ulti enemigos + auto-congelación protectora
+      sound.playSFX('frost');
+      sound.playSFX('block');
+      isPerseoSelfFrozenRef.current = true;
+      setIsPerseoSelfFrozen(true);
+      const freezeCount = card.tier >= 2 ? 2 : 1;
+      queueStatusNotification({
+        icon: '🧊',
+        title: '¡Bola de Hielo y Coraza Glacial!',
+        detail: `Congela ${freezeCount} orbe(s) de ulti del rival y congela a Perseo en cristal: recibirá 0 DAÑO en el próximo turno enemigo.`,
+        target: 'hero',
+        isBuff: true,
       });
     } else if (card.skillId === 'smurph_aterrizaje_heroico') {
       // Smurph Draco: Vuelo Dracónico y Aterrizaje Heroico
@@ -23571,6 +25887,27 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         setAirPrisonHero(null);
       }
 
+      // Sincronizar las 5 Runas Nórdicas tras la purificación de Midas Polvo Dorado
+      const remainingAfterCleanse =
+        (frostStacksByHeroRef.current[heroKey] ?? 0) ||
+        (corrosionStacksByHeroRef.current[heroKey] ?? 0) ||
+        (fireStacksByHeroRef.current[normHeroKey] ?? 0) ||
+        (thunderStacksByHeroRef.current[normHeroKey] ?? 0) ||
+        (insectVenomStacksByHeroRef.current[normHeroKey] ?? 0);
+      if (remainingAfterCleanse > 0) {
+        const curRune = heroRuneChargeByHeroRef.current[normHeroKey];
+        if (curRune) {
+          applyHeroRuneCharge(curRune.type, Math.min(5, remainingAfterCleanse), normHeroKey, 'set');
+        }
+      } else if (nextHeroConds.every((c) => c.isBuff)) {
+        clearHeroRuneCharge(normHeroKey);
+      } else {
+        const firstDebuff = nextHeroConds.find((c) => !c.isBuff);
+        if (firstDebuff) {
+          applyHeroRuneCharge(firstDebuff.type, Math.max(1, firstDebuff.stacks), normHeroKey, 'set');
+        }
+      }
+
       spawnFloating(
         removedCount > 0 ? `✨ -${removedCount} EFECTO${removedCount === 1 ? '' : 'S'}` : '✨ PURIFICADO',
         false,
@@ -23599,6 +25936,59 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         icon: '⚔️',
         title: 'Espada Áurea',
         detail: 'Midas Niña forja una espada dorada y embiste a melé infligiendo daño cortante.',
+        target: 'enemy',
+        isBuff: false,
+      });
+    } else if (card.skillId === 'stariax_dagas_dobles') {
+      sound.playSFX('attack');
+      if (card.tier >= 2) sound.playSFX('critical');
+      queueStatusNotification({
+        icon: '🗡️',
+        title: 'Dagas Dobles',
+        detail: 'Stariax corta con sus dos dagas y puede romper la defensa enemiga.',
+        target: 'enemy',
+        isBuff: false,
+      });
+    } else if (card.skillId === 'stariax_pirueta') {
+      sound.playSFX('attack');
+      sound.playSFX('critical');
+      queueStatusNotification({
+        icon: '🌀',
+        title: 'Pirueta Perforante',
+        detail: '¡Stariax gira en una pirueta acrobática e ignora la defensa del enemigo!',
+        target: 'enemy',
+        isBuff: false,
+      });
+    } else if (card.skillId === 'stariax_escupitajo') {
+      const spitTurns = card.tier === 3 ? 4 : card.tier === 2 ? 3 : 1;
+      sound.playSFX('slime');
+      queueStatusNotification({
+        icon: '💧',
+        title: `Escupitajo (${spitTurns}T)`,
+        detail: `Stariax escupe saliva al enemigo y reduce su defensa durante ${spitTurns} turno${spitTurns === 1 ? '' : 's'}.`,
+        target: 'enemy',
+        isBuff: false,
+      });
+    } else if (card.skillId === 'mongraal_tiro_normal') {
+      sound.playSFX('pop');
+      if (card.tier >= 2) sound.playSFX('critical');
+      queueStatusNotification({
+        icon: '🔫',
+        title: 'Tiro Normal',
+        detail: 'Mongraal dispara su pistola pesada de gran calibre infligiendo daño perforante directo.',
+        target: 'enemy',
+        isBuff: false,
+      });
+    } else if (card.skillId === 'mongraal_cargar_y_disparar') {
+      sound.playSFX('powerup');
+      window.setTimeout(() => {
+        sound.playSFX('boom');
+        if (card.tier >= 2) sound.playSFX('critical');
+      }, 240);
+      queueStatusNotification({
+        icon: '⚙️',
+        title: 'Cargar y Disparar',
+        detail: 'Mongraal recarga el tambor pesado (+ATQ) y descarga un disparo demoledor que rompe la defensa rival.',
         target: 'enemy',
         isBuff: false,
       });
@@ -23679,12 +26069,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         ? 'cyan'
         : card.skillId === 'ragnavaldr_furia'
         ? 'red'
+        : card.skillId === 'smurph_bolas_fuego' || card.skillId === 'stariax_dagas_dobles' || card.skillId === 'mongraal_tiro_normal'
+        ? 'red'
+        : card.skillId === 'smurph_aliento_rayo' || card.skillId === 'smurph_aterrizaje_heroico' || card.skillId === 'stariax_escupitajo' || card.skillId === 'perseo_proyectil_hielo' || card.skillId === 'perseo_espada_hielo' || card.skillId === 'perseo_bola_hielo'
+        ? 'cyan'
+        : card.skillId === 'stariax_pirueta'
+        ? 'purple'
         : card.skillId === 'prometeo_espada_verde'
         ? 'green'
-        : card.skillId === 'smurph_bolas_fuego'
-        ? 'red'
-        : card.skillId === 'smurph_aliento_rayo' || card.skillId === 'smurph_aterrizaje_heroico'
-        ? 'cyan'
         : card.skillId === 'fortalecer_marioneta' ||
           card.skillId === 'chispo_luz_divina' ||
           card.skillId === 'chispo_castigo_divino' ||
@@ -23693,7 +26085,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           card.skillId === 'chispo_truco' ||
           card.skillId === 'midas_toque_dorado' ||
           card.skillId === 'midas_polvo_dorado' ||
-          card.skillId === 'midas_espada_aurea'
+          card.skillId === 'midas_espada_aurea' ||
+          card.skillId === 'mongraal_cargar_y_disparar'
         ? 'gold'
         : 'cyan';
       setScreenFlash(flashColor);
@@ -23730,7 +26123,17 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       }
 
       // --- GACHA DAMAGE FORMULA ---
-      let baseDmg = Math.round(getActiveHeroAttack() * tierInfo.damagePercent / 100 * (selectedCombatDifficulty === 3 ? 1 / 1.4 : selectedCombatDifficulty === 2 ? 1 / 1.2 : 1));
+      const activeCombatHeroObj = heroes.find(
+        (h) => normalizeCombatHeroId(h.id) === normalizeCombatHeroId(activeCombatHeroIdRef.current)
+      );
+      const activeUltimateLevel = Math.max(1, activeCombatHeroObj?.ultimateLevel ?? 1);
+      const ultimateLevelMultiplier = isUltimate ? 1 + (activeUltimateLevel - 1) * 0.2 : 1;
+      let baseDmg = Math.round(
+        getActiveHeroAttack() *
+          (tierInfo.damagePercent / 100) *
+          ultimateLevelMultiplier *
+          (selectedCombatDifficulty === 3 ? 1 / 1.4 : selectedCombatDifficulty === 2 ? 1 / 1.2 : 1)
+      );
       let isCrit = card.tier === 3;
 
       // Active Food Buff: ATK Multiplier (Hamburguesa / Furia / McBites)
@@ -23798,9 +26201,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       }
       const targetSlot = activeEnemies.findIndex((e) => e.uid === target.uid);
 
-      // Enemy DEF Buff (Resistencia): -25% / -35% / -45% damage taken
+      // Stariax Pirueta Perforante: ignora completamente los bonos defensivos del enemigo
+      const isDefenseIgnoringSkill = card.skillId === 'stariax_pirueta';
+
+      // Enemy DEF Buff (Resistencia): -25% / -35% / -45% damage taken (ignorado por Pirueta Perforante)
       const enemyDefBuff = target.conditions.find((c) => c.type === 'def_buff');
-      if (enemyDefBuff) {
+      if (enemyDefBuff && !isDefenseIgnoringSkill) {
         const resistFactor = enemyDefBuff.stacks >= 3 ? 0.55 : enemyDefBuff.stacks === 2 ? 0.65 : 0.75;
         baseDmg = Math.max(1, Math.round(baseDmg * resistFactor));
       }
@@ -23849,6 +26255,23 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         });
       }
 
+      // Perseo Glacial Hunter Passive: bonus de daño si el enemigo está congelado/helado/sangrando o tiene orbes congelados
+      const enemyHasIceOrFrozenOrbs =
+        (target.frozenUltOrbs ?? 0) > 0 ||
+        target.conditions.some((c) => ['chilled', 'chill', 'frozen', 'bleed'].includes(c.type));
+      if (isPerseoCombat && enemyHasIceOrFrozenOrbs) {
+        const bonusMult = card.skillId === 'perseo_espada_hielo' ? 0.20 : 0.12;
+        const perseoBonus = Math.max(1, Math.round(baseDmg * bonusMult));
+        baseDmg += perseoBonus;
+        queueStatusNotification({
+          icon: '❄️',
+          title: 'Pasiva: Cazador Glacial',
+          detail: `El hielo debilita al objetivo (+${Math.round(bonusMult * 100)}% daño: +${perseoBonus} DMG).`,
+          target: 'hero',
+          isBuff: true,
+        });
+      }
+
       // --- D&D 5E GACHA DAMAGE & MECHANIC EXECUTION ---
       const dndEval = evaluateDndDamageMechanic(
         skillDef.dndDamageType,
@@ -23887,13 +26310,24 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         finalCalculatedDamage = Math.round(finalCalculatedDamage * 2);
       }
 
-      const savanaImpaleOutcome = applySavanaImpaleColdAndDr(
-        target,
-        finalCalculatedDamage,
-        skillDef.dndDamageType,
-        targetSlot >= 0 ? targetSlot : undefined
-      );
+      const savanaImpaleOutcome = isDefenseIgnoringSkill
+        ? { finalDamage: finalCalculatedDamage, drPct: 0, cooledTurn: null as number | null }
+        : applySavanaImpaleColdAndDr(
+            target,
+            finalCalculatedDamage,
+            skillDef.dndDamageType,
+            targetSlot >= 0 ? targetSlot : undefined
+          );
       finalCalculatedDamage = savanaImpaleOutcome.finalDamage;
+
+      if (isDefenseIgnoringSkill) {
+        setDndProcBanner({
+          text: '🌀 ¡PIRUETA PERFORANTE: IGNORA TODA DEFENSA!',
+          color: '#e879f9',
+          icon: '🌀',
+        });
+        setTimeout(() => setDndProcBanner(null), 2200);
+      }
 
       triggerEnemyHitReaction(skillDef.dndDamageType);
       spawnFloating(
@@ -23901,16 +26335,20 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         true,
         false,
         card.tier,
-        isCriticalHit || isTargetMimicKnockedOut,
+        isCriticalHit || isTargetMimicKnockedOut || isDefenseIgnoringSkill,
         targetSlot >= 0 ? targetSlot : undefined,
         skillDef.dndDamageType,
         isTargetMimicKnockedOut
           ? '📦 ¡COFRE NOQUEADO · x2 DAÑO!'
+          : isDefenseIgnoringSkill
+          ? '🌀 IGNORA DEFENSA'
           : savanaImpaleOutcome.drPct > 0
           ? `🛡️ BLINDAJE SOLAR -${savanaImpaleOutcome.drPct}%`
           : `${dndEval.meta.icon} ${dndEval.meta.nameEs.toUpperCase()}`,
         isTargetMimicKnockedOut
           ? '#fbbf24'
+          : isDefenseIgnoringSkill
+          ? '#e879f9'
           : savanaImpaleOutcome.drPct > 0
           ? '#f59e0b'
           : dndEval.meta.colorHex
@@ -24016,12 +26454,44 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       // Handle hero cleanse (Radiant Divine Cleanse) — Polvo Dorado controla su propio límite por tier (1/3/5)
       if (dndEval.cleanseHero && card.skillId !== 'midas_polvo_dorado' && card.skillId !== 'midas_toque_dorado') {
         setHeroConditions((prev) => prev.filter((c) => c.isBuff));
+        clearHeroRuneCharge(activeCombatHeroIdRef.current);
       }
 
       // --- APPLY GACHA STATUS EFFECTS & ENEMY DAMAGE ---
       const baseEffects = tierInfo.gachaEffectsApplied || tierInfo.dndConditionsApplied || [];
       const extraEffects = dndEval.extraStatusEffects || [];
       const allEffectsToApply = [...baseEffects, ...extraEffects];
+
+      // Stariax Dagas Dobles: probabilidad de romper la defensa (50% T1, 70% T2, 90% o crítico T3)
+      if (card.skillId === 'stariax_dagas_dobles') {
+        const breakChance = card.tier === 3 ? 0.9 : card.tier === 2 ? 0.7 : 0.5;
+        if (isCriticalHit || Math.random() < breakChance) {
+          const breakDuration = card.tier === 3 ? 3 : 2;
+          const breakStacks = card.tier >= 2 ? 2 : 1;
+          allEffectsToApply.push({
+            type: 'def_break',
+            duration: breakDuration,
+            stacks: breakStacks,
+            target: 'enemy',
+          });
+          setDndProcBanner({
+            text: `💔 ¡DAGAS DOBLES: DEFENSA ROTA (${breakDuration}T)!`,
+            color: '#fb7185',
+            icon: '💔',
+          });
+          setTimeout(() => setDndProcBanner(null), 2200);
+        }
+      }
+
+      if (card.skillId === 'stariax_escupitajo') {
+        const spitTurns = card.tier === 3 ? 4 : card.tier === 2 ? 3 : 1;
+        setDndProcBanner({
+          text: `💧 ¡ESCUPITAJO: DEFENSA BAJA (${spitTurns}T)!`,
+          color: '#38bdf8',
+          icon: '💧',
+        });
+        setTimeout(() => setDndProcBanner(null), 2200);
+      }
 
       const targetUid = target.uid;
       if (target.configId === 'cryovain_boss' && finalCalculatedDamage > 0) {
@@ -24087,6 +26557,104 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             isBuff: true,
           });
         }
+      }
+
+      // Perseo: Cargas de Hielo (cada ataque mete cargas; al llegar a 5 explotan en daño glacial 260% ATQ)
+      let nextPerseoIceCharges = target.perseoIceCharges ?? 0;
+      if (isPerseoCombat && card.skillId.startsWith('perseo_') && targetNextHp > 0) {
+        const chargesToAdd =
+          card.skillId === 'perseo_proyectil_hielo'
+            ? card.tier === 3
+              ? 3
+              : card.tier === 2
+              ? 2
+              : 1
+            : card.skillId === 'perseo_espada_hielo'
+            ? card.tier >= 2
+              ? 2
+              : 1
+            : card.skillId === 'perseo_bola_hielo'
+            ? card.tier === 3
+              ? 3
+              : 2
+            : 1;
+
+        const rawCharges = nextPerseoIceCharges + chargesToAdd;
+        if (rawCharges >= 5) {
+          nextPerseoIceCharges = Math.min(4, rawCharges - 5);
+          const diffScale =
+            selectedCombatDifficulty === 3 ? 1 / 1.4 : selectedCombatDifficulty === 2 ? 1 / 1.2 : 1;
+          let burstDmg = Math.round(getActiveHeroAttack() * 2.60 * diffScale);
+          if (activeFoodBuff?.atkMultiplier) {
+            burstDmg = Math.round(burstDmg * activeFoodBuff.atkMultiplier);
+          }
+          if (enemyDefBuff) {
+            const resistFactor = enemyDefBuff.stacks >= 3 ? 0.55 : enemyDefBuff.stacks === 2 ? 0.65 : 0.75;
+            burstDmg = Math.max(1, Math.round(burstDmg * resistFactor));
+          }
+          if (enemyDefBreak) {
+            const vulnRate = 0.35 + (enemyDefBreak.stacks - 1) * 0.15;
+            burstDmg += Math.round(burstDmg * vulnRate);
+          }
+          if (isTargetMimicKnockedOut) {
+            burstDmg = Math.round(burstDmg * 2);
+          }
+          burstDmg = applySavanaImpaleColdAndDr(
+            target,
+            burstDmg,
+            'cold',
+            targetSlot >= 0 ? targetSlot : undefined
+          ).finalDamage;
+
+          if (target.configId === 'hobgoblin_capataz') {
+            const hobBurst = calculateHobgoblinDamage(targetNextHp, burstDmg, targetHobPhase);
+            targetNextHp = hobBurst.nextHp;
+          } else {
+            targetNextHp = Math.max(0, targetNextHp - burstDmg);
+          }
+
+          if (targetNextHp > 0) {
+            allEffectsToApply.push({
+              type: 'chilled',
+              duration: 2,
+              stacks: 1,
+              target: 'enemy',
+            });
+          }
+
+          window.setTimeout(() => {
+            sound.playSFX('frost');
+            sound.playSFX('critical');
+            setPerseoDetonationKey((k) => k + 1);
+            setScreenShake('heavy');
+            setScreenFlash('cyan');
+            window.setTimeout(() => {
+              setScreenShake('none');
+              setScreenFlash(null);
+            }, 240);
+            spawnFloating(
+              burstDmg.toString(),
+              true,
+              false,
+              3,
+              true,
+              targetSlot >= 0 ? targetSlot : undefined,
+              'cold',
+              '❄️💥 ¡5 CARGAS DE HIELO!',
+              '#22d3ee'
+            );
+            setDndProcBanner({
+              text: `❄️💥 ¡5 CARGAS DE HIELO EXPLOTAN! -${burstDmg} DAÑO GLACIAL`,
+              color: '#22d3ee',
+              icon: '❄️',
+            });
+            window.setTimeout(() => setDndProcBanner(null), 2400);
+          }, 190);
+        } else {
+          nextPerseoIceCharges = rawCharges;
+        }
+      } else if (targetNextHp <= 0) {
+        nextPerseoIceCharges = 0;
       }
 
       const isTargetDying = targetNextHp <= 0;
@@ -24161,6 +26729,42 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       );
       const allDeadAfterThis = isTargetDying && otherAliveEnemies.length === 0;
 
+      // Perseo: Congelar orbes de definitiva del enemigo
+      const perseoFreezeOrbCount =
+        card.skillId === 'perseo_proyectil_hielo'
+          ? card.tier === 3
+            ? 2
+            : 1
+          : card.skillId === 'perseo_bola_hielo'
+          ? card.tier >= 2
+            ? 2
+            : 1
+          : 0;
+      const perseoFreezeOrbTurns =
+        perseoFreezeOrbCount > 0 ? (card.tier === 3 || (card.skillId === 'perseo_bola_hielo' && card.tier >= 2) ? 3 : 2) : 0;
+      const maxTargetUltOrbs = target.configId === 'semiboss_melenudo' ? 6 : 5;
+      const nextEnemyFrozenUltOrbs =
+        perseoFreezeOrbCount > 0
+          ? Math.min(maxTargetUltOrbs, Math.max(target.frozenUltOrbs ?? 0, perseoFreezeOrbCount))
+          : target.frozenUltOrbs ?? 0;
+      const nextEnemyFrozenUltTurns =
+        perseoFreezeOrbCount > 0
+          ? Math.max(target.frozenUltTurns ?? 0, perseoFreezeOrbTurns)
+          : target.frozenUltTurns ?? 0;
+      if (perseoFreezeOrbCount > 0 && !isTargetDying) {
+        spawnFloating(
+          `🧊 -${perseoFreezeOrbCount} ORBE${perseoFreezeOrbCount > 1 ? 'S' : ''}`,
+          true,
+          false,
+          card.tier,
+          false,
+          targetSlot >= 0 ? targetSlot : undefined,
+          'cold',
+          'ORBE ULTI CONGELADO',
+          '#38bdf8'
+        );
+      }
+
       // Update activeEnemiesRef immediately to prevent race conditions
       activeEnemiesRef.current = activeEnemiesRef.current.map((e) =>
         e.uid === targetUid
@@ -24173,6 +26777,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               hurtSpriteUrl: targetHurtSpriteUrl,
               thumbUrl: targetThumbUrl,
               title: targetTitle,
+              frozenUltOrbs: nextEnemyFrozenUltOrbs,
+              frozenUltTurns: nextEnemyFrozenUltTurns,
+              perseoIceCharges: isTargetDying ? 0 : nextPerseoIceCharges,
+              ultimateOrbs: Math.min(e.ultimateOrbs, Math.max(0, maxTargetUltOrbs - nextEnemyFrozenUltOrbs)),
               isAshDissolving:
                 isTargetDying &&
                 !(
@@ -24247,6 +26855,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               thumbUrl: targetThumbUrl,
               title: targetTitle,
               conditions: updatedConds,
+              frozenUltOrbs: nextEnemyFrozenUltOrbs,
+              frozenUltTurns: nextEnemyFrozenUltTurns,
+              perseoIceCharges: isTargetDying ? 0 : nextPerseoIceCharges,
+              ultimateOrbs: Math.min(e.ultimateOrbs, Math.max(0, maxTargetUltOrbs - nextEnemyFrozenUltOrbs)),
               isAshDissolving:
                 isTargetDying &&
                 !(
@@ -24264,6 +26876,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       // Apply hero status effects if any
       allEffectsToApply.forEach((app) => {
         if (app.target === 'hero') {
+          applyHeroRuneCharge(app.type, app.stacks || 1);
           setHeroConditions((prev) => {
             const res = stackGachaEffect(
               prev,
@@ -24282,6 +26895,15 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           }
         }
       });
+
+      const isTargetPhaseTransition =
+        (target.configId === 'devorador_quitinoso' ||
+          target.configId === 'midas_poseida_boss' ||
+          target.configId === 'midas_poseida_boss_p2') &&
+        target.hasPhaseTwo;
+      if (isTargetDying && !isTargetPhaseTransition) {
+        triggerMongraalKillPassive(1);
+      }
 
       // Check Victory or Phase Transition immediately if all dead
       if (allDeadAfterThis) {
@@ -24897,6 +27519,16 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             opacity: 0;
           }
         }
+        @keyframes waveClearPopIn {
+          0% {
+            transform: translateY(10px) scale(0.9);
+            opacity: 0;
+          }
+          100% {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+          }
+        }
 
         /* UNIQUE ENEMY ATTACK VFX KEYFRAMES */
         @keyframes enemySlashSlash {
@@ -25155,6 +27787,57 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           0% { transform: scale(0.4) rotate(0deg); opacity: 0; }
           40% { transform: scale(1.25) rotate(120deg); opacity: 1; filter: drop-shadow(0 0 18px #f59e0b); }
           100% { transform: scale(1.5) rotate(260deg); opacity: 0; }
+        }
+
+        /* Paso adelante del héroe hacia el enemigo al atacar */
+        @keyframes heroAttackStep {
+          0% { transform: translate3d(0px, 0px, 0px); }
+          14% { transform: translate3d(-7px, 1px, 0px); }
+          44% { transform: translate3d(84px, -3px, 0px); }
+          56% { transform: translate3d(86px, 0px, 0px); }
+          100% { transform: translate3d(0px, 0px, 0px); }
+        }
+
+        /* Respiración idle y acento de ataque por sprite */
+        @keyframes combatSpriteBreath {
+          0%, 100% { transform: scaleY(1) scaleX(1); }
+          50% { transform: scaleY(calc(1 - var(--breath-amp, 0.014))) scaleX(calc(1 + var(--breath-amp, 0.014) * 0.7)); }
+        }
+        .combat-sprite-breath {
+          animation: combatSpriteBreath var(--breath-dur, 3.2s) ease-in-out infinite;
+        }
+
+        @keyframes combatSpriteAttack {
+          0% { transform: translateX(0px) scale(1); }
+          38% { transform: translateX(var(--atk-lunge, 5px)) scale(1.03, 0.98); }
+          58% { transform: translateX(calc(var(--atk-lunge, 5px) * 1.15)) scale(1.02, 0.99); }
+          100% { transform: translateX(0px) scale(1); }
+        }
+        .combat-sprite-attack {
+          animation: combatSpriteAttack 0.46s cubic-bezier(0.22, 0.9, 0.3, 1) forwards;
+        }
+
+        @keyframes combatSpriteAttackRigid {
+          0% { transform: translateX(0px); }
+          42% { transform: translateX(var(--atk-lunge, -6px)); }
+          100% { transform: translateX(0px); }
+        }
+        .combat-sprite-attack-rigid {
+          animation: combatSpriteAttackRigid 0.46s cubic-bezier(0.22, 0.9, 0.3, 1) forwards;
+        }
+
+        /* Stariax Pirueta Acrobática 360° en el aire hecha bola */
+        @keyframes stariaxPirouetteSpin {
+          0% { transform: translate3d(0px, 6px, 0px) rotate(0deg) scale(1.06, 0.88); }
+          16% { transform: translate3d(6px, -64px, 0px) rotate(48deg) scale(0.76, 0.62); }
+          36% { transform: translate3d(12px, -98px, 0px) rotate(178deg) scale(0.72, 0.54); }
+          56% { transform: translate3d(10px, -84px, 0px) rotate(312deg) scale(0.74, 0.57); }
+          76% { transform: translate3d(4px, -22px, 0px) rotate(360deg) scale(0.92, 0.94); }
+          88% { transform: translate3d(0px, 4px, 0px) rotate(360deg) scale(1.05, 0.93); }
+          100% { transform: translate3d(0px, 0px, 0px) rotate(360deg) scale(1, 1); }
+        }
+        .combat-sprite-pirouette {
+          animation: stariaxPirouetteSpin 0.58s cubic-bezier(0.22, 0.9, 0.3, 1) forwards;
         }
 
         /* AAA Gacha Camera Shake on Impact - Tier 1 Light */
@@ -25955,7 +28638,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       {/* ========================================================================= */}
       {/* 1. TOP HEADER: BOSS HEALTH BAR, 5 ORBS & PORTRAIT */}
       <div
-        className={`relative z-20 w-[calc(100%+36px)] -mx-[18px] min-h-[58px] py-2 px-5 flex flex-col justify-center shadow-lg shrink-0 overflow-visible ${shouldHideDefeatedEnemy ? "hidden" : ""}`}
+        className="relative z-20 w-[calc(100%+36px)] -mx-[18px] min-h-[58px] py-2 px-5 flex flex-col justify-center shadow-lg shrink-0 overflow-visible"
         style={{
           backgroundImage: 'url(/assets/aistudio/image_b8a81806.webp)',
           backgroundSize: '112% 115%',
@@ -25963,7 +28646,15 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           backgroundColor: '#380f05',
         }}
       >
-        <div className="w-full flex items-center justify-between">
+        <div
+          className={`w-full flex items-center justify-between transition-opacity duration-200 ${
+            isDummyPlaceholderEnemy
+              ? 'opacity-0 pointer-events-none'
+              : isWaveClearedVisualState
+              ? 'opacity-65'
+              : 'opacity-100'
+          }`}
+        >
           {/* Enemy Left Column: Break Bar (Fase 1/2) + 5 Crimson Orbs + Health Bar */}
           <div className="relative flex-1 flex flex-col justify-center mr-3 gap-1 z-20">
             {/* Boss Info Bar: Break Bar + Intent Preview + 5-Orb Gauge */}
@@ -25974,6 +28665,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   const isFilled = slotIdx < enemyUltimateOrbs;
                   const isGaining = newlyGainedEnemyOrbIdx === slotIdx;
                   const isMelenudo = targetEnemy.configId === 'semiboss_melenudo';
+                  const maxEnemySlots = isMelenudo ? 6 : 5;
+                  const targetFrozenEnemyOrbs = targetEnemy.frozenUltOrbs ?? 0;
+                  const isEnemyOrbFrozen =
+                    targetFrozenEnemyOrbs > 0 && slotIdx >= maxEnemySlots - targetFrozenEnemyOrbs;
                   return (
                     <div
                       key={slotIdx}
@@ -25993,6 +28688,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                           : 'border border-red-900/40 bg-black/55 shadow-[inset_0_2px_4px_rgba(0,0,0,0.95)]'
                       }`}
                     >
+                      {isEnemyOrbFrozen && <FrostFreezeOverlay intensity={1} className="rounded-full" />}
                       {isGaining && (
                         <div className={`absolute -inset-2 rounded-full border-2 ${isMelenudo ? 'border-cyan-400' : 'border-rose-400'} animate-ping pointer-events-none`} />
                       )}
@@ -26015,100 +28711,111 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 )}
               </div>
 
-              {/* Boss Mechanics Badge: Break Bar */}
-              {(targetEnemy.configId === 'devorador_quitinoso' || targetEnemy.configId === 'devorador_quitinoso_p2') && (
-                <div className="flex items-center gap-1.5">
-                  <div className={`px-2 py-0.5 rounded text-[10px] font-black tracking-wider uppercase border shadow-md ${
-                    targetEnemy.configId === 'devorador_quitinoso'
-                      ? 'bg-amber-950/90 text-amber-300 border-amber-600/80 shadow-[0_0_10px_rgba(245,158,11,0.5)]'
-                      : 'bg-rose-950/90 text-rose-300 border-rose-600/80 shadow-[0_0_12px_rgba(244,63,94,0.6)] animate-pulse'
-                  }`}>
-                    {targetEnemy.configId === 'devorador_quitinoso' ? '🛡️ FASE 1/2 • CORAZA' : '🔥 FASE 2/2 • FRENESÍ'}
+              {/* Right-aligned Boss Mechanics & 5 Nordic Ice Charge Runes (far right, matching Hero HUD) */}
+              <div className="flex items-center gap-2 ml-auto">
+                {(targetEnemy.configId === 'devorador_quitinoso' || targetEnemy.configId === 'devorador_quitinoso_p2') && (
+                  <div className="flex items-center gap-1.5">
+                    <div className={`px-2 py-0.5 rounded text-[10px] font-black tracking-wider uppercase border shadow-md ${
+                      targetEnemy.configId === 'devorador_quitinoso'
+                        ? 'bg-amber-950/90 text-amber-300 border-amber-600/80 shadow-[0_0_10px_rgba(245,158,11,0.5)]'
+                        : 'bg-rose-950/90 text-rose-300 border-rose-600/80 shadow-[0_0_12px_rgba(244,63,94,0.6)] animate-pulse'
+                    }`}>
+                      {targetEnemy.configId === 'devorador_quitinoso' ? '🛡️ FASE 1/2 • CORAZA' : '🔥 FASE 2/2 • FRENESÍ'}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {(targetEnemy.configId === 'midas_poseida_boss' ||
-                targetEnemy.configId === 'midas_poseida_boss_p2' ||
-                targetEnemy.configId === 'midas_poseida_boss_p3') && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <div
-                    className={`px-2 py-0.5 rounded text-[10px] font-black tracking-wider uppercase border shadow-md ${
-                      targetEnemy.configId === 'midas_poseida_boss'
-                        ? 'bg-purple-950/90 text-purple-200 border-purple-500/80 shadow-[0_0_10px_rgba(168,85,247,0.55)]'
+                {(targetEnemy.configId === 'midas_poseida_boss' ||
+                  targetEnemy.configId === 'midas_poseida_boss_p2' ||
+                  targetEnemy.configId === 'midas_poseida_boss_p3') && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <div
+                      className={`px-2 py-0.5 rounded text-[10px] font-black tracking-wider uppercase border shadow-md ${
+                        targetEnemy.configId === 'midas_poseida_boss'
+                          ? 'bg-purple-950/90 text-purple-200 border-purple-500/80 shadow-[0_0_10px_rgba(168,85,247,0.55)]'
+                          : targetEnemy.configId === 'midas_poseida_boss_p2'
+                          ? 'bg-amber-950/95 text-yellow-200 border-amber-400/90 shadow-[0_0_14px_rgba(245,158,11,0.75)] animate-pulse'
+                          : 'bg-gradient-to-r from-amber-950/95 via-yellow-900/90 to-purple-950/95 text-amber-200 border-yellow-300/90 shadow-[0_0_16px_rgba(250,204,21,0.85)]'
+                      }`}
+                    >
+                      {targetEnemy.configId === 'midas_poseida_boss'
+                        ? '⛓️ FASE 1/3 • NÚCLEO CORRUPTO'
                         : targetEnemy.configId === 'midas_poseida_boss_p2'
-                        ? 'bg-amber-950/95 text-yellow-200 border-amber-400/90 shadow-[0_0_14px_rgba(245,158,11,0.75)] animate-pulse'
-                        : 'bg-gradient-to-r from-amber-950/95 via-yellow-900/90 to-purple-950/95 text-amber-200 border-yellow-300/90 shadow-[0_0_16px_rgba(250,204,21,0.85)]'
-                    }`}
-                  >
-                    {targetEnemy.configId === 'midas_poseida_boss'
-                      ? '⛓️ FASE 1/3 • NÚCLEO CORRUPTO'
-                      : targetEnemy.configId === 'midas_poseida_boss_p2'
-                      ? '🏛️ FASE 2/3 • COLOSO ÁUREO'
-                      : '🪽 FASE 3/3 • VALQUIRIA ÁUREA'}
+                        ? '🏛️ FASE 2/3 • COLOSO ÁUREO'
+                        : '🪽 FASE 3/3 • VALQUIRIA ÁUREA'}
+                    </div>
+                    {targetEnemy.configId === 'midas_poseida_boss_p3' && (
+                      <>
+                        <div className="px-2 py-0.5 rounded text-[9px] font-black tracking-wider uppercase border border-rose-400/85 bg-rose-950/90 text-rose-100 shadow-[0_0_10px_rgba(244,63,94,0.55)]">
+                          🪞 ESPEJO: 50% CURACIÓN
+                        </div>
+                        <div
+                          className="px-2 py-0.5 rounded text-[9px] font-black tracking-wider uppercase border border-amber-300/75 bg-slate-950/90 text-amber-200 shadow-sm"
+                          style={{ borderColor: MIDAS_P3_CHAPTER_REALITIES[midasP3Chapter].color }}
+                        >
+                          {MIDAS_P3_CHAPTER_REALITIES[midasP3Chapter].icon}{' '}
+                          {MIDAS_P3_CHAPTER_REALITIES[midasP3Chapter].name}
+                        </div>
+                      </>
+                    )}
                   </div>
-                  {targetEnemy.configId === 'midas_poseida_boss_p3' && (
-                    <>
-                      <div className="px-2 py-0.5 rounded text-[9px] font-black tracking-wider uppercase border border-rose-400/85 bg-rose-950/90 text-rose-100 shadow-[0_0_10px_rgba(244,63,94,0.55)]">
-                        🪞 ESPEJO: 50% CURACIÓN
-                      </div>
-                      <div
-                        className="px-2 py-0.5 rounded text-[9px] font-black tracking-wider uppercase border border-amber-300/75 bg-slate-950/90 text-amber-200 shadow-sm"
-                        style={{ borderColor: MIDAS_P3_CHAPTER_REALITIES[midasP3Chapter].color }}
-                      >
-                        {MIDAS_P3_CHAPTER_REALITIES[midasP3Chapter].icon}{' '}
-                        {MIDAS_P3_CHAPTER_REALITIES[midasP3Chapter].name}
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
+                )}
 
-              {targetEnemy.configId === 'devorador_hierro' && (
-                <div className="flex items-center gap-1.5">
-                  <div className={`px-2 py-0.5 rounded text-[10px] font-black tracking-wider uppercase border shadow-md ${
-                    devoradorHierroPhase === 1
-                      ? 'bg-amber-950/90 text-amber-200 border-amber-500/80 shadow-[0_0_10px_rgba(245,158,11,0.45)]'
-                      : 'bg-orange-950/90 text-orange-200 border-orange-500/85 shadow-[0_0_12px_rgba(234,88,12,0.7)] animate-pulse'
-                  }`}>
-                    {devoradorHierroPhase === 1 ? '🪨 FASE 1/2 • HAMBRE DE HIERRO' : '🦀 FASE 2/2 • FRENESÍ OXIDANTE'}
+                {targetEnemy.configId === 'devorador_hierro' && (
+                  <div className="flex items-center gap-1.5">
+                    <div className={`px-2 py-0.5 rounded text-[10px] font-black tracking-wider uppercase border shadow-md ${
+                      devoradorHierroPhase === 1
+                        ? 'bg-amber-950/90 text-amber-200 border-amber-500/80 shadow-[0_0_10px_rgba(245,158,11,0.45)]'
+                        : 'bg-orange-950/90 text-orange-200 border-orange-500/85 shadow-[0_0_12px_rgba(234,88,12,0.7)] animate-pulse'
+                    }`}>
+                      {devoradorHierroPhase === 1 ? '🪨 FASE 1/2 • HAMBRE DE HIERRO' : '🦀 FASE 2/2 • FRENESÍ OXIDANTE'}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {targetEnemy.configId === 'mimico_boss' && (
-                <div className="flex items-center gap-1.5">
-                  <div
-                    className={`px-2 py-0.5 rounded text-[10px] font-black tracking-wider uppercase border shadow-md ${
-                      isMimicKnockedOut(targetEnemy)
-                        ? 'bg-amber-950/95 text-yellow-200 border-yellow-400/90 shadow-[0_0_14px_rgba(251,191,36,0.75)] animate-pulse'
-                        : 'bg-rose-950/90 text-rose-200 border-rose-500/80 shadow-[0_0_10px_rgba(244,63,94,0.5)]'
-                    }`}
-                  >
-                    {isMimicKnockedOut(targetEnemy)
-                      ? '📦 NOQUEADO • COFRE NORMAL (x2 DAÑO)'
-                      : '🩸 SANGRADO ACUMULABLE • ATÚRDELO PARA x2'}
+                {targetEnemy.configId === 'mimico_boss' && (
+                  <div className="flex items-center gap-1.5">
+                    <div
+                      className={`px-2 py-0.5 rounded text-[10px] font-black tracking-wider uppercase border shadow-md ${
+                        isMimicKnockedOut(targetEnemy)
+                          ? 'bg-amber-950/95 text-yellow-200 border-yellow-400/90 shadow-[0_0_14px_rgba(251,191,36,0.75)] animate-pulse'
+                          : 'bg-rose-950/90 text-rose-200 border-rose-500/80 shadow-[0_0_10px_rgba(244,63,94,0.5)]'
+                      }`}
+                    >
+                      {isMimicKnockedOut(targetEnemy)
+                        ? '📦 NOQUEADO • COFRE NORMAL (x2 DAÑO)'
+                        : '🩸 SANGRADO ACUMULABLE • ATÚRDELO PARA x2'}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {targetEnemy.configId === 'hobgoblin_capataz' && (
-                <div className="flex items-center gap-1.5">
-                  <div className={`px-2 py-0.5 rounded text-[10px] font-black tracking-wider uppercase border shadow-md ${
-                    (targetEnemy.hobgoblinPhase || 1) === 1
-                      ? 'bg-amber-950/90 text-amber-300 border-amber-500/80 shadow-[0_0_10px_rgba(245,158,11,0.5)]'
-                      : (targetEnemy.hobgoblinPhase || 1) === 2
-                      ? 'bg-orange-950/90 text-orange-300 border-orange-500/80 shadow-[0_0_10px_rgba(249,115,22,0.6)] animate-pulse'
-                      : 'bg-rose-950/90 text-rose-300 border-rose-500/80 shadow-[0_0_12px_rgba(244,63,94,0.7)] animate-pulse'
-                  }`}>
-                    {(targetEnemy.hobgoblinPhase || 1) === 1
-                      ? '⚔️ FASE 1/3 • CUERPO A CUERPO'
-                      : (targetEnemy.hobgoblinPhase || 1) === 2
-                      ? '💣 FASE 2/3 • GRANADAS ALQUÍMICAS'
-                      : '💥 FASE 3/3 • ARMA DE FUEGO'}
+                {targetEnemy.configId === 'hobgoblin_capataz' && (
+                  <div className="flex items-center gap-1.5">
+                    <div className={`px-2 py-0.5 rounded text-[10px] font-black tracking-wider uppercase border shadow-md ${
+                      (targetEnemy.hobgoblinPhase || 1) === 1
+                        ? 'bg-amber-950/90 text-amber-300 border-amber-500/80 shadow-[0_0_10px_rgba(245,158,11,0.5)]'
+                        : (targetEnemy.hobgoblinPhase || 1) === 2
+                        ? 'bg-orange-950/90 text-orange-300 border-orange-500/80 shadow-[0_0_10px_rgba(249,115,22,0.6)] animate-pulse'
+                        : 'bg-rose-950/90 text-rose-300 border-rose-500/80 shadow-[0_0_12px_rgba(244,63,94,0.7)] animate-pulse'
+                    }`}>
+                      {(targetEnemy.hobgoblinPhase || 1) === 1
+                        ? '⚔️ FASE 1/3 • CUERPO A CUERPO'
+                        : (targetEnemy.hobgoblinPhase || 1) === 2
+                        ? '💣 FASE 2/3 • GRANADAS ALQUÍMICAS'
+                        : '💥 FASE 3/3 • ARMA DE FUEGO'}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+
+                {(targetEnemy.perseoIceCharges ?? 0) > 0 && (
+                  <NordicChargeRunes
+                    type="cold"
+                    count={targetEnemy.perseoIceCharges ?? 0}
+                    maxSlots={5}
+                    size="md"
+                  />
+                )}
+              </div>
             </div>
 
             {/* Clean Boss Health Bar without text overlay */}
@@ -26186,7 +28893,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       {/* ========================================================================= */}
       <div
         ref={arenaRef}
-        className={`relative w-full flex-1 min-h-[300px] flex items-center justify-center ${shouldHideDefeatedEnemy ? 'hidden' : ''} ${
+        className={`relative w-full flex-1 min-h-[300px] flex items-center justify-center ${
           targetEnemy?.configId === 'cryovain_boss' ||
           targetEnemy?.configId === 'ignivrax_boss' ||
           isAranaBossConfigId(targetEnemy?.configId) ||
@@ -27085,7 +29792,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               ? 'animate-[pokemonParalysisTwitch_0.8s_ease-in-out] filter drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)]'
               : 'filter drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)]'
           } ${
-            heroAnimation === 'lunge' && !isHeroHitShaking && !isSmurphAirborne && !isSmurphLandingAction
+            heroAnimation === 'lunge' &&
+            !isHeroHitShaking &&
+            !isSmurphAirborne &&
+            !isSmurphLandingAction &&
+            (!heroCastSkill || MELEE_STEP_SKILLS.has(heroCastSkill))
               ? 'animate-[heroAttackStep_0.5s_cubic-bezier(0.22,0.9,0.3,1)_both]'
               : ''
           }`}
@@ -27148,6 +29859,30 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   Inmune a ataques este turno
                 </span>
               </div>
+            )}
+
+            {/* Perseo Self-Freeze Crystalline Barrier Indicator */}
+            {isPerseoCombat && isPerseoSelfFrozen && (
+              <>
+                <div className="absolute -top-10 left-1/2 -translate-x-1/2 pointer-events-none z-30 flex flex-col items-center whitespace-nowrap">
+                  <span className="px-2 py-0.5 rounded-full bg-sky-950/95 border border-cyan-300 text-cyan-100 font-black text-[9px] tracking-wider uppercase shadow-[0_0_14px_#38bdf8] flex items-center gap-1">
+                    🧊 AUTO-CONGELADO • 0 DAÑO
+                  </span>
+                  <span className="text-[7.5px] text-sky-200 font-mono drop-shadow bg-black/75 px-1 rounded mt-0.5">
+                    Inmune en el próximo turno enemigo
+                  </span>
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-[-4%] pointer-events-none z-[19] rounded-[36%] border-2 border-cyan-300/75"
+                  style={{
+                    background:
+                      'linear-gradient(145deg, rgba(224,242,254,0.42), rgba(56,189,248,0.22) 48%, rgba(14,165,233,0.44))',
+                    boxShadow:
+                      'inset 0 0 28px rgba(186,230,253,0.88), 0 0 22px rgba(56,189,248,0.75)',
+                  }}
+                />
+              </>
             )}
 
             {/* Escarcha / Fuego / Trueno / Explosiones visuales ligadas al cuerpo del héroe escaladas igual que su sprite */}
@@ -27240,95 +29975,24 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               )}
             </div>
 
-            {activeHeroFrostStacks > 0 && (
-              <div
-                style={heroBossScaleMul < 1 ? { bottom: `${Math.round(256 * heroBossScaleMul) + 8}px`, top: 'auto' } : undefined}
-                className="absolute -top-8 left-1/2 -translate-x-1/2 z-30 pointer-events-none whitespace-nowrap rounded-full border border-sky-300/70 bg-slate-950/90 px-2 py-0.5 text-[9px] font-black tracking-wider text-sky-100 shadow-[0_0_14px_rgba(56,189,248,0.65)]"
-              >
-                ❄️ {isCurrentHeroFrostFrozen ? 'CONGELADO' : `ESCARCHA ${activeHeroFrostStacks}/3`}
-              </div>
-            )}
-            {activeHeroInsectVenomStacks > 0 && (
-              <div
-                style={
-                  heroBossScaleMul < 1
-                    ? { bottom: `${Math.round(256 * heroBossScaleMul) + (activeHeroFrostStacks > 0 ? 30 : 8)}px`, top: 'auto' }
-                    : undefined
-                }
-                className={`absolute ${activeHeroFrostStacks > 0 ? '-top-14' : '-top-8'} left-1/2 -translate-x-1/2 z-30 pointer-events-none whitespace-nowrap rounded-full border border-emerald-400/80 bg-emerald-950/90 px-2 py-0.5 text-[9px] font-black tracking-wider text-emerald-200 shadow-[0_0_14px_rgba(34,197,94,0.7)] animate-pulse`}
-              >
-                ☣️ VENENO x{activeHeroInsectVenomStacks} · -{getInsectVenomAtkPenaltyPct(activeHeroInsectVenomStacks)}% ATQ
-              </div>
-            )}
-            {activeHeroFireStacks > 0 && (
-              <div
-                style={
-                  heroBossScaleMul < 1
-                    ? {
-                        bottom: `${
-                          Math.round(256 * heroBossScaleMul) +
-                          (activeHeroFrostStacks > 0 && activeHeroInsectVenomStacks > 0
-                            ? 52
-                            : activeHeroFrostStacks > 0 || activeHeroInsectVenomStacks > 0
-                            ? 30
-                            : 8)
-                        }px`,
-                        top: 'auto',
-                      }
-                    : undefined
-                }
-                className={`absolute ${
-                  activeHeroFrostStacks > 0 && activeHeroInsectVenomStacks > 0
-                    ? '-top-20'
-                    : activeHeroFrostStacks > 0 || activeHeroInsectVenomStacks > 0
-                    ? '-top-14'
-                    : '-top-8'
-                } left-1/2 -translate-x-1/2 z-30 pointer-events-none whitespace-nowrap rounded-full border border-orange-400/85 bg-orange-950/92 px-2 py-0.5 text-[9px] font-black tracking-wider text-amber-200 shadow-[0_0_14px_rgba(249,115,22,0.78)] ${
-                  activeHeroFireStacks >= 4 ? 'animate-pulse border-rose-400 text-rose-100' : ''
-                }`}
-              >
-                🔥 FUEGO {activeHeroFireStacks}/5
-              </div>
-            )}
-            {activeHeroThunderStacks > 0 && (
-              <div
-                style={
-                  heroBossScaleMul < 1
-                    ? {
-                        bottom: `${
-                          Math.round(256 * heroBossScaleMul) +
-                          (activeHeroFrostStacks > 0 || activeHeroInsectVenomStacks > 0 || activeHeroFireStacks > 0
-                            ? 30
-                            : 8)
-                        }px`,
-                        top: 'auto',
-                      }
-                    : undefined
-                }
-                className={`absolute ${
-                  activeHeroFrostStacks > 0 || activeHeroInsectVenomStacks > 0 || activeHeroFireStacks > 0
-                    ? '-top-14'
-                    : '-top-8'
-                } left-1/2 -translate-x-1/2 z-30 pointer-events-none whitespace-nowrap rounded-full border border-cyan-400/85 bg-cyan-950/92 px-2 py-0.5 text-[9px] font-black tracking-wider text-cyan-200 shadow-[0_0_14px_rgba(34,211,238,0.78)] ${
-                  activeHeroThunderStacks >= 3 ? 'animate-pulse border-sky-200 text-white' : ''
-                }`}
-              >
-                ⚡ TRUENO {activeHeroThunderStacks}/4
-              </div>
-            )}
-
             <img
               ref={heroSpriteImgRef}
               key="hero-sprite-img"
               style={{
                 translate: getHeroSpriteTranslate(),
                 scale: getHeroSpriteScale(),
-                transformOrigin: 'bottom center',
+                transformOrigin:
+                  heroAnimation === 'lunge' && heroCastSkill === 'stariax_pirueta'
+                    ? '50% 48%'
+                    : 'bottom center',
                 ...getBreathVars(getHeroSpriteUrl()),
                 // Acento del ataque: el héroe empuja hacia el enemigo (que está a su derecha).
                 ...({ '--atk-lunge': '5px' } as React.CSSProperties),
                 filter: [
                   !isHeroHitShaking && !isHeroAshDissolving ? heroStatusShaderFilter : '',
+                  mongraalGunShaderTier > 0 && !isHeroHitShaking && !isHeroAshDissolving
+                    ? `url(#mongraal-hero-shader-t${mongraalGunShaderTier})`
+                    : '',
                   activeHeroFrostStacks >= 3
                     ? 'saturate(0.45) brightness(1.28) contrast(1.08) drop-shadow(0 0 18px rgba(186,230,253,0.95))'
                     : activeHeroFrostStacks > 0
@@ -27365,7 +30029,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   : ''
               } ${
                 heroAnimation === 'lunge' && !isHeroHitShaking && !isHeroAshDissolving
-                  ? 'combat-sprite-attack'
+                  ? heroCastSkill === 'stariax_pirueta'
+                    ? 'combat-sprite-pirouette'
+                    : 'combat-sprite-attack'
                   : ''
               }`}
             />
@@ -27406,7 +30072,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   style={{
                     translate: getHeroSpriteTranslate(),
                     scale: getHeroSpriteScale(),
-                    transformOrigin: 'bottom center',
+                    transformOrigin:
+                      heroAnimation === 'lunge' && heroCastSkill === 'stariax_pirueta'
+                        ? '50% 48%'
+                        : 'bottom center',
+                    ...getBreathVars(getHeroSpriteUrl()),
+                    ...({ '--atk-lunge': '5px' } as React.CSSProperties),
                     filter: [
                       'sepia(1)',
                       'hue-rotate(288deg)',
@@ -27421,7 +30092,42 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                     opacity: roxannePinkShaderTier === 3 ? 0.78 : roxannePinkShaderTier === 2 ? 0.62 : 0.46,
                     mixBlendMode: 'screen',
                   }}
-                  className="relative h-full w-auto shrink-0 max-w-none max-h-[256px] object-contain transition-opacity duration-300"
+                  className={`relative h-full w-auto shrink-0 max-w-none max-h-[256px] object-contain transition-opacity duration-300 ${
+                    heroAnimation === 'idle' && !isHeroHitShaking && !isHeroAshDissolving
+                      ? 'combat-sprite-breath'
+                      : ''
+                  } ${
+                    heroAnimation === 'lunge' && !isHeroHitShaking && !isHeroAshDissolving
+                      ? heroCastSkill === 'stariax_pirueta'
+                        ? 'combat-sprite-pirouette'
+                        : 'combat-sprite-attack'
+                      : ''
+                  }`}
+                />
+              </div>
+            )}
+
+            {/* Mongraal: oversprite shader ámbar-carmesí sobre silueta al disparar o recargar */}
+            {mongraalGunShaderTier > 0 && !isHeroHitShaking && !isHeroAshDissolving && (
+              <div className="absolute inset-0 flex items-end justify-center pointer-events-none z-20">
+                <img
+                  src={getHeroSpriteUrl()}
+                  alt=""
+                  aria-hidden
+                  referrerPolicy="no-referrer"
+                  style={{
+                    translate: getHeroSpriteTranslate(),
+                    scale: getHeroSpriteScale(),
+                    transformOrigin: 'bottom center',
+                    ...getBreathVars(getHeroSpriteUrl()),
+                    ...({ '--atk-lunge': '5px' } as React.CSSProperties),
+                    filter: 'url(#mongraal-hero-oversprite-shader)',
+                    opacity: mongraalGunShaderTier === 3 ? 0.85 : mongraalGunShaderTier === 2 ? 0.68 : 0.5,
+                    mixBlendMode: 'screen',
+                  }}
+                  className={`relative h-full w-auto shrink-0 max-w-none max-h-[256px] object-contain ${
+                    heroAnimation === 'lunge' ? 'combat-sprite-attack' : ''
+                  }`}
                 />
               </div>
             )}
@@ -27586,6 +30292,40 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           />
         )}
 
+        {/* STARIAX SKILL VFX OVERLAY */}
+        {isStariaxCombat && (
+          <StariaxSkillVfxOverlay
+            enemyFrame={enemyVfxFrame}
+            heroFrame={heroVfxFrame}
+            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
+            tier={activeVfx.tier}
+            vfxKey={magorditoVfxKey}
+          />
+        )}
+
+        {/* PERSEO SKILL VFX OVERLAY */}
+        {isPerseoCombat && (
+          <PerseoSkillVfxOverlay
+            enemyFrame={enemyVfxFrame}
+            heroFrame={heroVfxFrame}
+            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
+            tier={activeVfx.tier}
+            vfxKey={magorditoVfxKey}
+            detonationKey={perseoDetonationKey}
+          />
+        )}
+
+        {/* MONGRAAL SKILL VFX OVERLAY */}
+        {isMongraalCombat && (
+          <MongraalSkillVfxOverlay
+            enemyFrame={enemyVfxFrame}
+            heroFrame={heroVfxFrame}
+            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
+            tier={activeVfx.tier}
+            vfxKey={magorditoVfxKey}
+          />
+        )}
+
         {/* NIEBLA GÉLIDA EN PRIMER PLANO CUBRIENDO EL CAMPO DE BATALLA */}
         {targetEnemy?.configId === 'cryovain_boss' &&
           targetEnemy.hp > 0 &&
@@ -27679,7 +30419,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           heroScaleMul={heroBossScaleMul}
         />
         {/* SINGLE ACTIVE ENEMY IN ARENA (1 vs 1 Pokemon Style, Stably Mounted) */}
-        {targetEnemy && (
+        {targetEnemy && !isDummyPlaceholderEnemy && (
           <div
             className={
               targetEnemy.configId === 'cryovain_boss' ||
@@ -29332,86 +32072,70 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           />
         )}
 
-        {/* Floating Damage Numbers with Official Vector Damage Emblems */}
-        {floatingTexts.map((item) => (
-          <div
-            key={item.id}
-            style={{
-              left: item.isEnemy
-                ? item.slotIndex === 0
-                  ? targetEnemy?.configId === 'cryovain_boss' ||
-                    targetEnemy?.configId === 'ignivrax_boss' ||
-                    isAranaBossConfigId(targetEnemy?.configId) ||
-                    targetEnemy?.configId === 'ten_piedad'
-                    ? '56%'
-                    : targetEnemy?.configId === 'mimico_boss'
-                    ? '64%'
-                    : targetEnemy?.configId === 'midas_poseida_boss_p2'
-                    ? '68%'
-                    : '78%'
-                  : item.slotIndex === 1
-                  ? '62%'
-                  : item.slotIndex === 2
-                  ? '46%'
-                  : '72%'
-                : isMidasP2BossCombat
-                ? '12%'
-                : isAranaBossCombat || isIgnivraxBossCombat
-                ? '15%'
-                : isTenPiedadBossCombat || isMimicoBossCombat
-                ? '20%'
-                : '26%',
-              top: item.isEnemy
-                ? isAranaBossConfigId(targetEnemy?.configId)
-                  ? aranaVerticalPhase === 'perched' || aranaVerticalPhase === 'climbing' || aranaVerticalPhase === 'jumping_up'
-                    ? '18%'
-                    : '46%'
-                  : targetEnemy?.configId === 'ignivrax_boss'
-                  ? ignivraxVerticalPhase === 'flying' || ignivraxVerticalPhase === 'taking_off'
-                    ? '20%'
-                    : '46%'
+        {/* 7DS: Grand Cross Floating Damage Numbers, Starburst Crits & Live TOTAL DAMAGE HUD */}
+        <SevenDsDamageOverlay
+          items={floatingTexts}
+          totalDamage={totalDamageHud}
+          getAnchorPosition={(item) => ({
+            left: item.isEnemy
+              ? item.slotIndex === 0
+                ? targetEnemy?.configId === 'cryovain_boss' ||
+                  targetEnemy?.configId === 'ignivrax_boss' ||
+                  isAranaBossConfigId(targetEnemy?.configId) ||
+                  targetEnemy?.configId === 'ten_piedad'
+                  ? '56%'
+                  : targetEnemy?.configId === 'mimico_boss'
+                  ? '64%'
                   : targetEnemy?.configId === 'midas_poseida_boss_p2'
-                  ? '26%'
-                  : item.tier === 3
-                  ? '30%'
-                  : '35%'
-                : isMidasP2BossCombat
-                ? '52%'
-                : isAranaBossCombat || isIgnivraxBossCombat
+                  ? '68%'
+                  : '78%'
+                : item.slotIndex === 1
                 ? '62%'
-                : isTenPiedadBossCombat || isMimicoBossCombat
-                ? '50%'
-                : '39%',
-            }}
-            className={`absolute pointer-events-none z-50 transform -translate-x-1/2 font-black tracking-wider animate-bounce flex flex-col items-center gap-0.5 ${
-              item.isHeal
-                ? item.tier === 3
-                  ? 'text-emerald-300 drop-shadow-[0_0_18px_#10b981] scale-125'
-                  : item.tier === 2
-                  ? 'text-emerald-400 drop-shadow-[0_0_12px_#10b981] scale-110'
-                  : 'text-emerald-400 drop-shadow-[0_0_8px_#10b981]'
-                : item.isEnemy
-                ? item.tier === 3
-                  ? 'text-yellow-200 drop-shadow-[0_0_20px_#f59e0b] scale-135'
-                  : item.tier === 2
-                  ? 'text-amber-300 drop-shadow-[0_0_14px_#38bdf8] scale-115'
-                  : 'text-yellow-300 drop-shadow-[0_3px_10px_rgba(220,38,38,1)]'
-                : 'text-red-500 drop-shadow-[0_3px_10px_rgba(0,0,0,1)]'
-            }`}
-          >
-            <span
-              style={item.badgeColor ? { color: item.badgeColor, textShadow: `0 0 16px ${item.badgeColor}` } : undefined}
-              className={item.tier === 3 ? 'text-3xl font-black drop-shadow-[0_2px_8px_rgba(0,0,0,1)]' : item.tier === 2 ? 'text-2xl font-black drop-shadow-[0_2px_6px_rgba(0,0,0,1)]' : 'text-xl font-bold drop-shadow-[0_2px_4px_rgba(0,0,0,1)]'}
-            >
-              {item.text}
-            </span>
-          </div>
-        ))}
+                : item.slotIndex === 2
+                ? '46%'
+                : '72%'
+              : isMidasP2BossCombat
+              ? '12%'
+              : isAranaBossCombat || isIgnivraxBossCombat
+              ? '15%'
+              : isTenPiedadBossCombat || isMimicoBossCombat
+              ? '20%'
+              : '26%',
+            top: item.isEnemy
+              ? isAranaBossConfigId(targetEnemy?.configId)
+                ? aranaVerticalPhase === 'perched' || aranaVerticalPhase === 'climbing' || aranaVerticalPhase === 'jumping_up'
+                  ? '18%'
+                  : '46%'
+                : targetEnemy?.configId === 'ignivrax_boss'
+                ? ignivraxVerticalPhase === 'flying' || ignivraxVerticalPhase === 'taking_off'
+                  ? '20%'
+                  : '46%'
+                : targetEnemy?.configId === 'midas_poseida_boss_p2'
+                ? '26%'
+                : item.tier === 3
+                ? '30%'
+                : '35%'
+              : isMidasP2BossCombat
+              ? '52%'
+              : isAranaBossCombat || isIgnivraxBossCombat
+              ? '62%'
+              : isTenPiedadBossCombat || isMimicoBossCombat
+              ? '50%'
+              : '39%',
+          })}
+        />
 
-        {/* Wave Clear Automatic Progression Banner */}
-        {waveClearBanner && (
-          <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/65 backdrop-blur-xs pointer-events-none animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 rounded-2xl bg-gradient-to-r from-amber-950 via-yellow-900 to-amber-950 border-2 border-yellow-400 shadow-[0_0_40px_rgba(245,158,11,0.9)] text-center animate-bounce">
+        {/* Wave Clear Automatic Progression: 7DS-styled "SIGUIENTE OLEADA" text between waves, or final epilogue banner */}
+        {waveClearBanner &&
+          !(battleState === 'victory' && !selectedCombatMissionId) &&
+          (waveClearBanner.nextFloor > waveClearBanner.floor ? (
+            <SevenDsNextWaveText
+              waveKey={`${waveClearBanner.floor}-${waveClearBanner.nextFloor}`}
+              text="SIGUIENTE OLEADA"
+            />
+          ) : (
+            <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/28 pointer-events-none px-4">
+              <div className="px-5 py-3.5 rounded-2xl bg-gradient-to-r from-amber-950/95 via-yellow-900/95 to-amber-950/95 border-2 border-yellow-400 shadow-[0_10px_32px_rgba(0,0,0,0.75),0_0_26px_rgba(245,158,11,0.55)] text-center animate-[waveClearPopIn_0.28s_cubic-bezier(0.16,1,0.3,1)_forwards]">
               <div className="text-[11px] uppercase tracking-widest text-amber-300 font-black mb-1">
                 {selectedCombatMissionId === 'evento_coliseo_suenos'
                   ? waveClearBanner.floor >= 3
@@ -29465,6 +32189,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   ? waveClearBanner.floor >= 10
                     ? '¡CULTO DRACÓNICO DE IGNIVRAX DERROTADO!'
                     : `¡OLEADA ${waveClearBanner.floor} DE 10 SUPERADA!`
+                  : selectedCombatMissionId === 'm3_bosque' ||
+                    selectedCombatMissionId === 't2_c1_m1_trincheras_nomuertos' ||
+                    selectedCombatMissionId === 't2_c1_m2_jauria_salas' ||
+                    selectedCombatMissionId === 't2_c1_m3_custodios_anillo'
+                  ? waveClearBanner.floor >= 2
+                    ? '¡OLEADAS SUPERADAS!'
+                    : `¡OLEADA ${waveClearBanner.floor} DE 2 SUPERADA!`
                   : selectedCombatMissionId === 'midas_dungeon_easy'
                   ? waveClearBanner.floor >= 10
                     ? '¡GUARDIANES GUINBANG DERROTADOS!'
@@ -29583,6 +32314,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   ? waveClearBanner.floor >= 10
                     ? 'Has quebrado la línea dracónica de kobolds, dracos guardianes y semidragones rojos...'
                     : `¡Rugidos y escamas resuenan en la galería! Siguiente oleada: Sala ${waveClearBanner.nextFloor} de 10...`
+                  : selectedCombatMissionId === 'm3_bosque' ||
+                    selectedCombatMissionId === 't2_c1_m1_trincheras_nomuertos' ||
+                    selectedCombatMissionId === 't2_c1_m2_jauria_salas' ||
+                    selectedCombatMissionId === 't2_c1_m3_custodios_anillo'
+                  ? waveClearBanner.floor >= 2
+                    ? 'Recogiendo el botín del combate...'
+                    : `Siguiente: Oleada ${waveClearBanner.nextFloor} de 2...`
                   : selectedCombatMissionId === 'midas_dungeon_easy' && waveClearBanner.floor >= 10
                   ? '¡Un ruido metálico retumba desde el fondo de la bóveda...! Cargando epílogo...'
                   : `Avanzando directamente a la Sala ${waveClearBanner.nextFloor}...`}
@@ -29591,7 +32329,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 Botín acumulado: 🪙 +{accumulatedLoot.gold.toLocaleString()} • 💎 +{accumulatedLoot.crystals}
               </div>
               {selectedCombatMissionId === 'midas_dungeon_boss_devorador' && (
-                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-950/90 border border-purple-400/60 text-purple-100 text-[11px] font-black shadow">
+                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] mat-wood-dark border-2 border-[#C084FC] text-purple-100 text-[11px] font-black shadow-[0_2px_0_#160702]">
                   <img
                     src="/assets/items/ing_carne_devorador.webp"
                     alt="Carne de Devorador"
@@ -29604,7 +32342,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 </div>
               )}
               {selectedCombatMissionId === 'midas_dungeon_boss_mimico' && (
-                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-950/95 border border-yellow-400/75 text-yellow-100 text-[11px] font-black shadow">
+                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] mat-wood-dark border-2 border-[#E5A93B] text-yellow-100 text-[11px] font-black shadow-[0_2px_0_#160702]">
                   <img
                     src="/assets/combat/mimico_cofre_normal.webp"
                     alt="Cofre Maldito"
@@ -29616,7 +32354,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               )}
               {selectedCombatMissionId === 'midas_dungeon_easy_insectos' &&
                 waveClearBanner.floor >= 10 && (
-                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-950/90 border border-purple-400/60 text-purple-100 text-[11px] font-black shadow">
+                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] mat-wood-dark border-2 border-[#C084FC] text-purple-100 text-[11px] font-black shadow-[0_2px_0_#160702]">
                   <img
                     src="/assets/items/ing_bichos_tesoro.webp"
                     alt="Bichos del Tesoro"
@@ -29631,12 +32369,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               {(selectedCombatMissionId === 'midas_dungeon_n2_c1_kobolds_alados' ||
                 selectedCombatMissionId === 'midas_dungeon_n2_c2_escudos_dragon') &&
                 waveClearBanner.floor >= 10 && (
-                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-950/95 border border-red-400/70 text-red-100 text-[11px] font-black shadow">
+                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] mat-wood-dark border-2 border-[#EF4444] text-red-100 text-[11px] font-black shadow-[0_2px_0_#160702]">
                   <img
                     src="/assets/portraits/kobold_escudo_rojo_thumb.webp"
                     alt="Escama Dracónica Roja"
                     referrerPolicy="no-referrer"
-                    className="w-5 h-5 object-contain rounded-full"
+                    className="w-5 h-5 object-contain rounded-[4px]"
                   />
                   <span>
                     +{selectedCombatMissionId === 'midas_dungeon_n2_c2_escudos_dragon' ? 3 : 2} Escama Dracónica Roja (SR)
@@ -29645,69 +32383,69 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               )}
               {selectedCombatMissionId === 'midas_dungeon_n2_c2b_jungla_trueno' &&
                 waveClearBanner.floor >= 10 && (
-                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-950/95 border border-cyan-400/70 text-cyan-100 text-[11px] font-black shadow">
+                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] mat-wood-dark border-2 border-[#38BDF8] text-cyan-100 text-[11px] font-black shadow-[0_2px_0_#160702]">
                   <img
                     src="/assets/portraits/golem_maya_jaguar_thumb.webp"
                     alt="Gema de Trueno Áurea"
                     referrerPolicy="no-referrer"
-                    className="w-5 h-5 object-contain rounded-full"
+                    className="w-5 h-5 object-contain rounded-[4px]"
                   />
                   <span>+3 Gema de Trueno Áurea (SR)</span>
                 </div>
               )}
               {selectedCombatMissionId === 'midas_dungeon_boss_jungla' && (
-                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-950/95 border border-cyan-400/80 text-cyan-100 text-[11px] font-black shadow">
+                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] mat-wood-dark border-2 border-[#38BDF8] text-cyan-100 text-[11px] font-black shadow-[0_2px_0_#160702]">
                   <img
                     src="/assets/portraits/jungla_caballero_boss_thumb.webp"
                     alt="Alabarda de Trueno de la Jungla"
                     referrerPolicy="no-referrer"
-                    className="w-5 h-5 object-contain rounded-full"
+                    className="w-5 h-5 object-contain rounded-[4px]"
                   />
                   <span>+1 Alabarda de Trueno de la Jungla (SSR)</span>
                 </div>
               )}
               {selectedCombatMissionId === 'midas_dungeon_n2_c2c_bosque_feerico' &&
                 waveClearBanner.floor >= 10 && (
-                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-fuchsia-950/95 border border-pink-400/75 text-pink-100 text-[11px] font-black shadow">
+                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] mat-wood-dark border-2 border-[#F472B6] text-pink-100 text-[11px] font-black shadow-[0_2px_0_#160702]">
                   <img
                     src="/assets/portraits/golem_fey_silfo_thumb.webp"
                     alt="Polvo Feérico Dorado"
                     referrerPolicy="no-referrer"
-                    className="w-5 h-5 object-contain rounded-full"
+                    className="w-5 h-5 object-contain rounded-[4px]"
                   />
                   <span>+3 Polvo Feérico Dorado (SSR)</span>
                 </div>
               )}
               {selectedCombatMissionId === 'midas_dungeon_boss_feerico' && (
-                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-fuchsia-950/95 border border-pink-400/80 text-pink-100 text-[11px] font-black shadow">
+                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] mat-wood-dark border-2 border-[#F472B6] text-pink-100 text-[11px] font-black shadow-[0_2px_0_#160702]">
                   <img
                     src="/assets/portraits/feerico_caballero_boss_thumb.webp"
                     alt="Alabarda de Cristal Feérico"
                     referrerPolicy="no-referrer"
-                    className="w-5 h-5 object-contain rounded-full"
+                    className="w-5 h-5 object-contain rounded-[4px]"
                   />
                   <span>+1 Alabarda de Cristal Feérico (SSR)</span>
                 </div>
               )}
               {selectedCombatMissionId === 'midas_dungeon_boss_midas_poseida' && (
-                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-950/95 border border-purple-400/80 text-purple-100 text-[11px] font-black shadow">
+                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] mat-wood-dark border-2 border-[#C084FC] text-purple-100 text-[11px] font-black shadow-[0_2px_0_#160702]">
                   <img
                     src="/assets/portraits/midas_poseida_boss_thumb.webp"
                     alt="Corona del Núcleo Liberado"
                     referrerPolicy="no-referrer"
-                    className="w-5 h-5 object-contain rounded-full"
+                    className="w-5 h-5 object-contain rounded-[4px]"
                   />
                   <span>+1 Corona del Núcleo Liberado (SSR)</span>
                 </div>
               )}
               {selectedCombatMissionId === 'midas_dungeon_n2_c3_dracos_guardianes' &&
                 waveClearBanner.floor >= 10 && (
-                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-950/95 border border-orange-400/75 text-orange-100 text-[11px] font-black shadow">
+                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] mat-wood-dark border-2 border-[#FB923C] text-orange-100 text-[11px] font-black shadow-[0_2px_0_#160702]">
                   <img
                     src="/assets/portraits/draco_guardian_rojo_thumb.webp"
                     alt="Escama de Draco Guardián"
                     referrerPolicy="no-referrer"
-                    className="w-5 h-5 object-contain rounded-full"
+                    className="w-5 h-5 object-contain rounded-[4px]"
                   />
                   <span>+3 Escama de Draco Guardián (SSR)</span>
                 </div>
@@ -29715,12 +32453,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               {(selectedCombatMissionId === 'midas_dungeon_n2_c4_semidragones_rojos' ||
                 selectedCombatMissionId === 'midas_dungeon_n2_c5_horda_ignivrax') &&
                 waveClearBanner.floor >= 10 && (
-                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-950/95 border border-orange-400/80 text-amber-100 text-[11px] font-black shadow">
+                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] mat-wood-dark border-2 border-[#FB923C] text-amber-100 text-[11px] font-black shadow-[0_2px_0_#160702]">
                   <img
                     src="/assets/portraits/semidragon_rojo_veterano_thumb.webp"
                     alt="Blasón de Sangre Dracónica"
                     referrerPolicy="no-referrer"
-                    className="w-5 h-5 object-contain rounded-full"
+                    className="w-5 h-5 object-contain rounded-[4px]"
                   />
                   <span>
                     +{selectedCombatMissionId === 'midas_dungeon_n2_c5_horda_ignivrax' ? 3 : 2} Blasón de Sangre Dracónica (SSR)
@@ -29728,39 +32466,39 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 </div>
               )}
               {selectedCombatMissionId === 'midas_dungeon_easy_aurumvorax' && waveClearBanner.floor >= 10 && (
-                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-950/95 border border-amber-400/70 text-amber-100 text-[11px] font-black shadow">
+                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] mat-wood-dark border-2 border-[#E5A93B] text-amber-100 text-[11px] font-black shadow-[0_2px_0_#160702]">
                   <img
                     src="/assets/items/ing_carne_aurea.webp"
                     alt="Carne Áurea"
                     referrerPolicy="no-referrer"
                     className="w-5 h-5 object-contain"
                   />
-                  <span>+3 Carne Áurea (Cocina, Pociones y Tienda)</span>
+                  <span>+3 Carne Áurea (Pociones y Tienda)</span>
                 </div>
               )}
               {selectedCombatMissionId === 'midas_dungeon_boss_ignivrax' && (
-                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-950/95 border border-orange-400/80 text-orange-100 text-[11px] font-black shadow">
+                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] mat-wood-dark border-2 border-[#FB923C] text-orange-100 text-[11px] font-black shadow-[0_2px_0_#160702]">
                   <img
                     src="/assets/portraits/ignivrax_boss_thumb.webp"
                     alt="Corazón Ígneo de Ignivrax"
                     referrerPolicy="no-referrer"
-                    className="w-5 h-5 object-contain rounded-full"
+                    className="w-5 h-5 object-contain rounded-[4px]"
                   />
                   <span>+1 Corazón Ígneo de Ignivrax (UR) • +3 Escamas Carmesíes (SSR)</span>
                 </div>
               )}
             </div>
           </div>
-        )}
+          ))}
 
         {/* Phase 2 Boss Transition Banner */}
         {bossTransitioning && (
-          <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/65 backdrop-blur-xs pointer-events-none animate-in fade-in duration-300">
-            <div className="px-6 py-3 rounded-2xl bg-gradient-to-r from-cyan-950/95 via-sky-900/95 to-cyan-950/95 border-2 border-cyan-400 shadow-[0_0_40px_rgba(6,182,212,0.85)] text-center animate-bounce">
+          <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#140A05]/80 pointer-events-none animate-in fade-in duration-300">
+            <div className="px-6 py-3 rounded-xl mat-iron border-2 border-[#38BDF8] shadow-[0_6px_0_#0B2230] text-center animate-bounce">
               <div className="text-[11px] uppercase tracking-widest text-cyan-300 font-black mb-1">
                 ¡FASE 2 DESBLOQUEADA!
               </div>
-              <div className="text-xl font-black text-white filter drop-shadow-[0_2px_5px_rgba(0,0,0,0.9)] flex items-center gap-2 justify-center">
+              <div className="text-xl font-black text-white flex items-center gap-2 justify-center">
                 <span>🪼</span> ¡HA SURGIDO LA MEDUSA ABISAL! <span>⚡</span>
               </div>
               <div className="text-xs text-cyan-200 mt-1 font-medium">
@@ -29772,209 +32510,6 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
 
 
-        {/* ========================================================================= */}
-        {/* CINEMATIC ULTIMATE MOVE SYSTEM                                            */}
-        {/* ========================================================================= */}
-        {(isUltimateCinematicActive || isEnemyUltimateCinematic) && (
-          <div className="absolute inset-0 z-50 pointer-events-none flex flex-col items-center justify-between overflow-hidden">
-            {/* 2. Deep Cosmic / Arcane Background with Animated Speedlines */}
-            <div className={`absolute inset-0 z-10 ${isFgoEnemy ? 'bg-gradient-to-b from-black/95 via-[#230205]/95 to-black/95' : 'bg-gradient-to-b from-black/95 via-[#0b0416]/95 to-black/95'} backdrop-blur-xs`}>
-              {/* Radial Magic Seal / Ground Runes */}
-              <div className="absolute inset-0 flex items-center justify-center opacity-85 pointer-events-none">
-                <img
-                  src={isFgoEnemy ? '/assets/cfxr/graphics/cfxr-aura-runic-purple.webp' : '/assets/cfxr/graphics/cfxr-aura-runic.webp'}
-                  alt=""
-                  className="w-[390px] h-[390px] object-contain animate-[celestialRuneSpin_3.5s_linear_infinite] filter drop-shadow-[0_0_35px_rgba(245,158,11,0.8)]"
-                  style={{ mixBlendMode: 'screen' }}
-                />
-                <img
-                  src={isFgoEnemy ? '/assets/cfxr/graphics/cfxr-ring-electric-violet.webp' : '/assets/cfxr/graphics/cfxr-ring-electric-gold.webp'}
-                  alt=""
-                  className="absolute w-[330px] h-[330px] object-contain animate-[celestialRingPulse_1s_ease-in-out_infinite]"
-                  style={{ mixBlendMode: 'screen' }}
-                />
-              </div>
-
-              {/* Rising Energy Pillars */}
-              <div className="absolute inset-0 flex items-center justify-center opacity-40 pointer-events-none">
-                <img
-                  src={isFgoEnemy ? '/assets/cfxr/graphics/cfxr-aura-rays-purple.webp' : '/assets/cfxr/graphics/cfxr-aura-rays.webp'}
-                  alt=""
-                  className="w-full h-full object-cover animate-pulse"
-                  style={{ mixBlendMode: 'screen' }}
-                />
-              </div>
-            </div>
-
-            {/* 3. HERO / ENEMY NP CONTENT STAGE */}
-            <div className="relative w-full flex-1 flex flex-col items-center justify-center z-30 px-3">
-              {/* PHASE 1: CHANT & NOBLE PHANTASM CARD REVEAL */}
-              {fgoPhase === 'chant' && (
-                <div className="w-full flex flex-col items-center justify-center gap-3">
-                  {/* Dynamic Character Cut-In */}
-                  {!isFgoEnemy ? (
-                    /* Magordito Hero Cut-In with Eye Flare */
-                    <div className="relative w-full flex items-center justify-center animate-[fgoHeroSlideIn_0.6s_cubic-bezier(0.16,1,0.3,1)_forwards]">
-                      <div className="relative w-40 h-40 flex items-center justify-center">
-                        <div className="absolute inset-0 rounded-full bg-yellow-400/30 blur-xl animate-pulse" />
-                        <img
-                          src={getHeroSplashartUrl()}
-                          alt={getHeroName()}
-                          className="relative w-full h-full object-contain filter drop-shadow-[0_0_20px_#f59e0b] scale-125"
-                        />
-                        {/* Eye Lens Flare */}
-                        <div className="absolute top-[34%] left-[45%] w-4 h-4 rounded-full bg-cyan-300 animate-[fgoEyeFlare_0.9s_ease-out_infinite] shadow-[0_0_18px_#38bdf8,0_0_30px_#ffffff]" />
-                      </div>
-                    </div>
-                  ) : (
-                    /* Boss Cut-In with Menacing Eye Flare */
-                    <div className="relative w-full flex items-center justify-center animate-[fgoEnemySlideIn_0.6s_cubic-bezier(0.16,1,0.3,1)_forwards]">
-                      <div className="relative w-36 h-36 flex items-center justify-center">
-                        <div className={`absolute inset-0 rounded-full ${currentBoss === 'medusa' ? 'bg-cyan-500/30' : 'bg-red-500/30'} blur-xl animate-pulse`} />
-                        <img
-                          src={currentBoss === 'medusa' ? '/assets/combat/medusa_thumb.webp' : '/assets/aistudio/image_54c3154f.webp'}
-                          alt=""
-                          className="relative w-full h-full object-contain filter drop-shadow-[0_0_20px_#ef4444] scale-125"
-                        />
-                        {/* Eye Lens Flare */}
-                        <div className={`absolute top-[32%] left-[48%] w-4 h-4 rounded-full ${currentBoss === 'medusa' ? 'bg-cyan-300 shadow-[0_0_18px_#22d3ee]' : 'bg-rose-400 shadow-[0_0_18px_#f43f5e]'} animate-[fgoEyeFlare_0.9s_ease-out_infinite]`} />
-                      </div>
-                    </div>
-                  )}
-
-                  {/* FGO Noble Phantasm Card & Name Slam */}
-                  <div className="relative px-5 py-2.5 rounded-xl bg-gradient-to-r from-black/90 via-stone-900/95 to-black/90 border-2 border-yellow-400/90 shadow-[0_0_30px_rgba(245,158,11,0.9)] text-center animate-[fgoNpCardSlam_0.5s_cubic-bezier(0.16,1,0.3,1)_forwards]">
-                    <div className="flex items-center justify-center gap-2 mb-0.5">
-                      <span className="px-2 py-0.2 rounded bg-red-600 text-white font-mono text-[8px] font-black tracking-widest uppercase shadow-sm">
-                        {!isFgoEnemy ? 'BUSTER' : (currentBoss === 'medusa' ? 'ARTS' : 'BUSTER')}
-                      </span>
-                      <span className="text-[9px] font-mono font-bold text-amber-300 tracking-widest uppercase">
-                        {!isFgoEnemy ? '対界宝具 (ANTI-PURGE)' : '対軍宝具 (ANTI-ARMY)'}
-                      </span>
-                    </div>
-                    <div className="text-[10px] text-amber-200/90 font-serif italic tracking-wide">
-                      {!isFgoEnemy ? 'Stella Judicium' : (currentBoss === 'medusa' ? 'Gorgon Eye: Abyssal Shock' : 'Arachne Void: Web of Decay')}
-                    </div>
-                    <h2 className="text-2xl font-black font-serif text-transparent bg-clip-text bg-gradient-to-r from-yellow-100 via-amber-200 to-yellow-400 drop-shadow-[0_2px_10px_rgba(0,0,0,1)] tracking-widest">
-                      {!isFgoEnemy
-                        ? '『CATACLISMO ASTRAL』'
-                        : (currentBoss === 'medusa' ? '『GORGONA ABISAL: DESCARGA』' : '『TELARAÑA DEL APOCALIPSIS』')}
-                    </h2>
-                  </div>
-
-                  {/* Subtitle Voice Chant */}
-                  <div className="px-4 py-1.5 rounded-full bg-black/80 border border-white/20 text-center animate-[fgoChantFadeIn_0.4s_ease-out_0.2s_forwards]">
-                    <p className="text-[11px] font-serif text-amber-100 italic tracking-wider drop-shadow-[0_1px_3px_rgba(0,0,0,1)]">
-                      {!isFgoEnemy
-                        ? '«Aquel que contempla el vacío... ¡Que las estrellas caídas juzguen el destino!»'
-                        : (currentBoss === 'medusa'
-                          ? '«¡Mira a los ojos de la criatura abisal y contempla la petrificación!»'
-                          : '«¡Desde las profundidades de la cueva helada, siente el veneno eterno!»')}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* PHASE 2: CHARGE OF MANA & CELESTIAL POWER */}
-              {fgoPhase === 'charge' && (
-                <div className="relative flex flex-col items-center justify-center">
-                  {/* Energy Gathering Vortex */}
-                  <img
-                    src="/assets/cfxr/graphics/cfxr-ring-electric-gold.webp"
-                    alt=""
-                    className="w-72 h-72 object-contain animate-[fgoEnergyGather_1s_cubic-bezier(0.16,1,0.3,1)_forwards] filter drop-shadow-[0_0_35px_#f59e0b]"
-                    style={{ mixBlendMode: 'screen' }}
-                  />
-                  <img
-                    src="/assets/cfxr/graphics/cfxr-flare-gold.webp"
-                    alt=""
-                    className="absolute w-44 h-44 object-contain animate-pulse filter drop-shadow-[0_0_25px_#facc15]"
-                    style={{ mixBlendMode: 'screen' }}
-                  />
-                  <div className="mt-4 px-4 py-1 rounded bg-black/80 border border-yellow-400 text-yellow-300 font-mono text-[11px] font-black tracking-widest uppercase animate-pulse shadow-[0_0_20px_#f59e0b]">
-                    ⚡ NOBLE PHANTASM: 100% CHARGED ⚡
-                  </div>
-                </div>
-              )}
-
-              {/* PHASE 3 & 4: MULTI-HIT BARRAGE & IMPACT */}
-              {(fgoPhase === 'barrage' || fgoPhase === 'impact') && (
-                <div className="relative w-full h-full flex flex-col items-center justify-center">
-                  {/* Cosmic Laser Beam Blast */}
-                  <div className="absolute inset-x-0 h-28 bg-gradient-to-r from-yellow-300 via-white to-yellow-300 opacity-95 blur-xs animate-[fgoBeamBlast_0.8s_ease-out_forwards] pointer-events-none shadow-[0_0_50px_#f59e0b]" />
-
-                  {/* Explosive Impact Rings & Star Particles */}
-                  <img
-                    src={isFgoEnemy ? '/assets/cfxr/graphics/cfxr-ring-electric-violet.webp' : '/assets/cfxr/graphics/cfxr-ring-electric-gold.webp'}
-                    alt=""
-                    className="absolute w-[360px] h-[360px] object-contain animate-[cfxrExpandingRing_0.6s_ease-out_forwards] filter drop-shadow-[0_0_40px_#f59e0b]"
-                    style={{ mixBlendMode: 'screen' }}
-                  />
-
-                  {fgoPhase === 'impact' && (
-                    <img
-                      src="/assets/cfxr/graphics/cfxr-spikes-impact-gold.webp"
-                      alt=""
-                      className="absolute w-[300px] h-[300px] object-contain animate-[cfxrImpactBurst_0.5s_ease-out_forwards] filter drop-shadow-[0_0_30px_#f59e0b]"
-                      style={{ mixBlendMode: 'screen' }}
-                    />
-                  )}
-
-                  {/* FGO Multi-Hit Indicator Badge */}
-                  <div className="relative z-30 flex flex-col items-center animate-[fgoHitSlam_0.3s_cubic-bezier(0.16,1,0.3,1)_forwards]">
-                    <div className="px-3 py-0.5 rounded-full bg-red-600 border border-yellow-300 text-white font-mono font-black text-[10px] tracking-widest shadow-[0_0_15px_#ef4444] uppercase mb-1">
-                      {fgoHitCount >= 5 ? '★ CRITICAL HIT ★' : `${fgoHitCount} HIT!`}
-                    </div>
-                    <div className="text-4xl md:text-5xl font-black font-mono text-transparent bg-clip-text bg-gradient-to-b from-white via-yellow-200 to-amber-400 drop-shadow-[0_4px_12px_rgba(0,0,0,1)] tracking-wider">
-                      {fgoDamageTally.toLocaleString()}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* PHASE 5: TOTAL DAMAGE & OVERKILL DISPLAY */}
-              {fgoPhase === 'total' && (
-                <div className="relative z-30 flex flex-col items-center justify-center animate-[fgoTotalDamagePop_0.6s_cubic-bezier(0.16,1,0.3,1)_forwards]">
-                  {/* OVERKILL Golden Emblem */}
-                  <div className="px-6 py-1.5 rounded-full bg-gradient-to-r from-red-600 via-amber-500 to-red-600 border-2 border-yellow-300 shadow-[0_0_30px_#ef4444] animate-[fgoOverkillPulse_1s_infinite] mb-2">
-                    <span className="text-sm md:text-base font-black font-mono tracking-widest text-white drop-shadow-[0_2px_4px_rgba(0,0,0,1)] uppercase">
-                      ★ OVERKILL ★
-                    </span>
-                  </div>
-
-                  {/* TOTAL DAMAGE Frame */}
-                  <div className="px-6 py-3 rounded-2xl bg-gradient-to-b from-stone-900/95 via-black/95 to-stone-900/95 border-2 border-yellow-400 shadow-[0_0_40px_rgba(245,158,11,0.9)] text-center">
-                    <div className="text-[10px] font-mono font-black tracking-widest text-amber-300 uppercase mb-0.5">
-                      TOTAL DAMAGE
-                    </div>
-                    <div className="text-4xl md:text-5xl font-black font-mono text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-amber-300 to-yellow-100 drop-shadow-[0_3px_10px_rgba(0,0,0,1)]">
-                      135,400
-                    </div>
-                    <div className="text-xs font-bold font-mono text-red-400 mt-1">
-                      (-95 PV AL ENEMIGO)
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* 4. FGO Cinematic Letterbox - Bottom Cinema Bar */}
-            <div className={`relative w-full h-11 md:h-14 bg-gradient-to-t from-black via-stone-950 to-black ${isFgoEnemy ? 'border-t border-red-500/60 shadow-[0_-4px_15px_rgba(239,68,68,0.5)]' : 'border-t border-yellow-500/60 shadow-[0_-4px_15px_rgba(245,158,11,0.5)]'} flex items-center justify-between px-4 z-50 animate-[fgoLetterboxBottom_0.4s_ease-out_forwards]`}>
-              <div className="flex items-center gap-1.5">
-                <span className="text-[9px] font-mono text-stone-400">CLASS:</span>
-                <span className={`text-[10px] font-mono font-black ${isFgoEnemy ? 'text-red-300' : 'text-amber-300'}`}>
-                  {isFgoEnemy ? (currentBoss === 'medusa' ? 'BEAST / ABYSSAL' : 'AVENGER / ARACHNE') : 'CASTER / MAGORDITO'}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-[9px] font-mono text-stone-400">STATUS:</span>
-                <span className="text-[10px] font-mono font-black text-emerald-400 animate-pulse">
-                  EXECUTING NP
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* ========================================================================= */}
@@ -29991,45 +32526,33 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           backgroundColor: '#0a101d',
         }}
       >
-        {/* MAGORDITO GACHA ACTIVE STATUS TRAY (CLEAN COMPACT STATUS TOKENS) */}
-        {(heroConditions.length > 0 || activeFoodBuff || totalPartyInsectVenomStacks > 0 || activeHeroFireStacks > 0 || activeHeroThunderStacks > 0) && (
+        {/* MAGORDITO GACHA ACTIVE STATUS TRAY (POSITIVE BUFFS, GOLDEN SHIELD & FOOD ONLY — CHARGES SHOWN AS 5 NORDIC RUNES) */}
+        {(heroConditions.some((c) => c.isBuff) ||
+          activeFoodBuff ||
+          goldenShieldHp > 0 ||
+          raxxarInfernalCounter?.active) && (
           <div className="absolute -top-9 left-7 z-30 flex items-center gap-1.5 flex-wrap">
-            {activeHeroThunderStacks > 0 && (
+            {raxxarInfernalCounter?.active && (
               <div
-                key="jungla-thunder-stacks"
-                title={`Cargas de Trueno (${activeHeroThunderStacks}/4): al alcanzar 4 cargas, ${getHeroName()} sufre una Descarga Eléctrica y pierde 1 orbe de definitiva.`}
-                className="relative w-7 h-7 rounded-lg border border-cyan-400/90 bg-cyan-950/90 shadow-[0_0_12px_rgba(34,211,238,0.7)] flex items-center justify-center backdrop-blur-md"
+                key="active-raxxar-infernal-counter"
+                title="Ira de Represión Infernal lista: contraatacará aunque cambies de héroe activo"
+                className="relative px-2 h-7 rounded-md border-2 border-red-400 bg-gradient-to-b from-red-900/95 to-red-950/95 shadow-[0_2px_0_#160702,0_0_10px_rgba(239,68,68,0.65)] flex items-center gap-1 select-none"
               >
-                <span className="text-sm select-none">⚡</span>
-                <span className="absolute -top-1.5 -right-1 px-1 py-0.2 rounded-full bg-cyan-400 text-slate-950 text-[8px] font-black font-mono leading-none shadow-sm border border-slate-900">
-                  {activeHeroThunderStacks}/4
+                <span className="text-xs leading-none">☝️🔥</span>
+                <span className="text-[10px] font-black tracking-wide text-red-100 leading-none uppercase">
+                  Contraataque
                 </span>
               </div>
             )}
-            {activeHeroFireStacks > 0 && (
+            {goldenShieldHp > 0 && (
               <div
-                key="savana-fire-stacks"
-                title={`Cargas de Fuego (${activeHeroFireStacks}/5): al alcanzar 5 cargas, ${getHeroName()} sufre una Explosión de Fuego devastadora.`}
-                className="relative w-7 h-7 rounded-lg border border-orange-400/90 bg-orange-950/90 shadow-[0_0_12px_rgba(249,115,22,0.7)] flex items-center justify-center backdrop-blur-md"
+                key="active-golden-shield"
+                title={`Escudo Áureo activo: ${goldenShieldHp} / ${goldenShieldMaxHp}`}
+                className="relative px-2 h-7 rounded-md border-2 border-yellow-300 bg-gradient-to-b from-amber-900/95 to-yellow-950/95 shadow-[0_2px_0_#160702,0_0_10px_rgba(250,204,21,0.55)] flex items-center gap-1 select-none"
               >
-                <span className="text-sm select-none">🔥</span>
-                <span className="absolute -top-1.5 -right-1 px-1 py-0.2 rounded-full bg-orange-400 text-slate-950 text-[8px] font-black font-mono leading-none shadow-sm border border-slate-900">
-                  {activeHeroFireStacks}/5
-                </span>
-              </div>
-            )}
-            {totalPartyInsectVenomStacks > 0 && (
-              <div
-                key="insect-venom-persistent"
-                title={`Veneno persistente de insectos: -${Math.round(5.5 * totalPartyInsectVenomStacks * ENEMY_DAMAGE_SCALE)} PV/turno${activeHeroInsectVenomStacks > 0 ? ` · Este héroe: -${getInsectVenomAtkPenaltyPct(activeHeroInsectVenomStacks)}% ATQ, +${getInsectVenomVulnPct(activeHeroInsectVenomStacks)}% daño recibido` : ''}`}
-                className="relative w-7 h-7 rounded-lg border border-emerald-400/90 bg-emerald-950/90 shadow-[0_0_12px_rgba(34,197,94,0.65)] flex items-center justify-center backdrop-blur-md"
-              >
-                <span className="text-sm select-none">☣️</span>
-                <span className="absolute -top-1.5 -right-1 px-1 py-0.2 rounded-full bg-emerald-400 text-slate-950 text-[8px] font-black font-mono leading-none shadow-sm border border-slate-900">
-                  x{totalPartyInsectVenomStacks}
-                </span>
-                <span className="absolute -bottom-1.5 -right-1 px-1 py-0.2 rounded-full bg-slate-900/95 text-emerald-300 text-[8px] font-bold font-mono leading-none border border-emerald-400/40">
-                  ∞
+                <span className="text-xs leading-none">🌹</span>
+                <span className="text-[10px] font-black font-mono text-yellow-200 tabular-nums leading-none">
+                  {goldenShieldHp}
                 </span>
               </div>
             )}
@@ -30041,46 +32564,44 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   sound.playSFX('click');
                   setShowInventoryModal(true);
                 }}
-                className="group relative w-7 h-7 rounded-lg border border-amber-400/90 bg-slate-950/85 shadow-[0_0_10px_rgba(245,158,11,0.5)] flex items-center justify-center transition-all duration-200 hover:scale-115 active:scale-95 backdrop-blur-md"
+                className="group relative w-7 h-7 rounded-md border-2 border-[#E5A93B] mat-wood-dark shadow-[0_2px_0_#160702] flex items-center justify-center transition-transform duration-150 hover:scale-110 active:scale-95"
               >
-                <img
+                <DishIcon
                   src={activeFoodBuff.icon}
                   alt={activeFoodBuff.name}
-                  className="w-5 h-5 object-contain filter drop-shadow select-none pointer-events-none"
+                  className="w-5 h-5 object-contain select-none pointer-events-none"
                 />
                 {foodShieldHp > 0 ? (
-                  <span className="absolute -top-1.5 -right-1 px-1 py-0.2 rounded-full bg-cyan-400 text-slate-950 text-[8px] font-black font-mono leading-none shadow-sm border border-slate-900">
+                  <span className="absolute -top-1.5 -right-1 px-1 py-0.2 rounded-[4px] bg-cyan-400 text-slate-950 text-[8px] font-black font-mono leading-none border border-[#160702]">
                     {foodShieldHp}
                   </span>
                 ) : (
-                  <span className="absolute -bottom-1.5 -right-1 px-1 py-0.2 rounded-full bg-amber-950/90 text-amber-300 text-[8px] font-bold font-mono leading-none border border-amber-400/40">
+                  <span className="absolute -bottom-1.5 -right-1 px-1 py-0.2 rounded-[4px] mat-wood-oak text-amber-300 text-[8px] font-bold font-mono leading-none border border-[#2A1407]">
                     ∞
                   </span>
                 )}
               </button>
             )}
-            {heroConditions.map((cond) => (
-              <button
-                key={cond.id}
-                className={`group relative w-7 h-7 rounded-lg border flex items-center justify-center transition-all duration-200 hover:scale-115 active:scale-95 backdrop-blur-md ${
-                  cond.isBuff
-                    ? 'bg-slate-950/85 border-emerald-400/70 shadow-[0_0_10px_rgba(52,211,153,0.4)]'
-                    : 'bg-slate-950/85 border-rose-500/70 shadow-[0_0_10px_rgba(244,63,94,0.4)]'
-                }`}
-              >
-                <span className="text-sm select-none filter drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
-                  {toSingleEmoji(cond.icon)}
-                </span>
-                {cond.stacks > 1 && (
-                  <span className="absolute -top-1.5 -right-1 px-1 py-0.2 rounded-full bg-amber-400 text-slate-950 text-[8px] font-black font-mono leading-none shadow-sm border border-slate-900">
-                    {cond.stacks}
+            {heroConditions
+              .filter((cond) => cond.isBuff)
+              .map((cond) => (
+                <button
+                  key={cond.id}
+                  className="group relative w-7 h-7 rounded-md border-2 flex items-center justify-center transition-transform duration-150 hover:scale-110 active:scale-95 mat-wood-dark border-[#1D8A5A] shadow-[0_2px_0_#160702]"
+                >
+                  <span className="text-sm select-none">
+                    {toSingleEmoji(cond.icon)}
                   </span>
-                )}
-                <span className="absolute -bottom-1.5 -right-1 px-1 py-0.2 rounded-full bg-slate-900/90 text-stone-200 text-[8px] font-bold font-mono leading-none border border-white/20">
-                  {cond.turnsRemaining}
-                </span>
-              </button>
-            ))}
+                  {cond.stacks > 1 && (
+                    <span className="absolute -top-1.5 -right-1 px-1 py-0.2 rounded-[4px] mat-brass text-[#240F04] text-[8px] font-black font-mono leading-none border border-[#2A1407]">
+                      {cond.stacks}
+                    </span>
+                  )}
+                  <span className="absolute -bottom-1.5 -right-1 px-1 py-0.2 rounded-[4px] mat-iron text-stone-100 text-[8px] font-bold font-mono leading-none border border-[#201D20]">
+                    {cond.turnsRemaining}
+                  </span>
+                </button>
+              ))}
           </div>
         )}
 
@@ -30112,14 +32633,20 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 ? '/assets/portraits/giovani_vazquez_icono.webp'
                 : heroId === 'prometeo'
                 ? '/assets/portraits/prometeo.webp'
+                : heroId === 'perseo'
+                ? '/assets/portraits/perseo_icono.webp'
                 : heroId === 'pepe_loux'
                 ? '/assets/portraits/pepe_loux.webp'
                 : heroId === 'arlem' || heroId === 'arlem_diaz'
-                ? '/assets/portraits/arlem_diaz_icono.webp'
+                ? getHeroEffectivePortrait('arlem_diaz', '/assets/portraits/arlem_diaz_icono.webp', equippedSkins)
                 : heroId === 'edacorn'
-                ? '/assets/portraits/edacorn_icono.webp'
+                ? getHeroEffectivePortrait('edacorn', '/assets/portraits/edacorn_icono.webp', equippedSkins)
                 : heroId === 'midas_nina'
                 ? '/assets/portraits/midas_nina_icono.webp'
+                : heroId === 'stariax'
+                ? '/assets/portraits/stariax_icono.webp'
+                : heroId === 'mongraal'
+                ? MONGRAAL_PORTRAIT_URL
                 : '/assets/portraits/magordito.webp';
             const heroLabel =
               heroId === 'smurph_draco' || heroId === 'smurph'
@@ -30140,6 +32667,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 ? 'Giovani Vázquez'
                 : heroId === 'prometeo'
                 ? 'Prometeo'
+                : heroId === 'perseo'
+                ? 'Perseo'
                 : heroId === 'pepe_loux'
                 ? 'Pepe Loux'
                 : heroId === 'arlem' || heroId === 'arlem_diaz'
@@ -30148,6 +32677,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 ? 'Edacorn'
                 : heroId === 'midas_nina'
                 ? 'Midas Niña'
+                : heroId === 'stariax'
+                ? 'Stariax'
+                : heroId === 'mongraal'
+                ? 'Mongraal'
                 : 'Magordito';
             const isHeroInAirPrison =
               Boolean(airPrisonHero) &&
@@ -30168,13 +32701,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 }
                 className={`relative w-6 h-6 rounded-full overflow-hidden border-2 transition-all cursor-pointer ${
                   isHeroInAirPrison
-                    ? 'border-cyan-400 ring-2 ring-cyan-300/70'
+                    ? 'border-cyan-400 ring-2 ring-cyan-300/80'
                     : heroVenomCount > 0
                     ? isActive
-                      ? 'border-emerald-400 scale-120 shadow-[0_0_10px_#22c55e]'
+                      ? 'border-emerald-400 scale-120 ring-2 ring-[#22c55e]'
                       : 'border-emerald-500/85 opacity-90 hover:opacity-100 hover:scale-110'
                     : isActive
-                    ? 'border-yellow-400 scale-120 shadow-[0_0_8px_#facc15]'
+                    ? 'border-yellow-400 scale-120 ring-2 ring-[#FACC15]'
                     : 'border-stone-600 opacity-60 hover:opacity-100 hover:scale-110'
                 }`}
               >
@@ -30196,11 +32729,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
         {/* Hero Portrait: marco azulado que contiene el retrato, junto a los orbes de ulti y la barra de vida */}
         <div className="relative w-[54px] h-[54px] shrink-0 z-30 pointer-events-none">
-          <div className="absolute inset-0 rounded-lg overflow-hidden border-2 border-[#1d4e74] bg-[#06131d] shadow-[0_0_10px_rgba(56,189,248,0.35),0_4px_10px_rgba(0,0,0,0.85),inset_0_0_12px_rgba(0,0,0,0.9)]">
+          <div className="absolute inset-0 rounded-lg overflow-hidden border-2 border-[#1d4e74] bg-[#06131d] shadow-[0_3px_0_#06131D]">
             <img
               src={getHeroSplashartUrl()}
               alt={getHeroName()}
-              className="w-full h-full object-cover object-top ring-1 ring-inset ring-sky-200/25"
+              className="w-full h-full object-cover object-top"
             />
           </div>
         </div>
@@ -30239,6 +32772,30 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 );
               })}
             </div>
+            {/* 5 Runas Nórdicas de Cargas o Pasiva Muerto uno, muerto dos... de Mongraal */}
+            <div className="flex items-center gap-2.5">
+              {isMongraalCombat && (
+                <div
+                  title={`Pasiva Muerto uno, muerto dos...: ${mongraalKillStacks} baja${mongraalKillStacks === 1 ? '' : 's'} (+${mongraalKillStacks * 18}% ATQ, +${Math.min(60, mongraalKillStacks * 12)}% DEF)`}
+                  className="text-right leading-none select-none pointer-events-none"
+                >
+                  <span className="text-[10px] font-black tracking-wide text-amber-300 drop-shadow-[0_1.5px_2px_rgba(0,0,0,0.95)]">
+                    💀 Muerto {mongraalKillStacks}
+                    {mongraalKillStacks > 0
+                      ? ` · +${mongraalKillStacks * 18}% ATQ / +${Math.min(60, mongraalKillStacks * 12)}% DEF`
+                      : ''}
+                  </span>
+                </div>
+              )}
+              {activeHeroRuneCharge && activeHeroRuneCharge.count > 0 && (
+                <NordicChargeRunes
+                  type={activeHeroRuneCharge.type}
+                  count={activeHeroRuneCharge.count}
+                  maxSlots={5}
+                  size="md"
+                />
+              )}
+            </div>
           </div>
 
           {/* Hero Health Bar — progresivamente oxidada con las acumulaciones de Corrosión (0-5) */}
@@ -30247,6 +32804,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             const rustRatio = rustStacks / 5;
             const frostStacks = Math.min(3, Math.max(0, activeHeroFrostStacks));
             const frostRatio = frostStacks / 3;
+            const hasGoldenShield = goldenShieldHp > 0 && goldenShieldMaxHp > 0;
+            const goldenShieldPct = hasGoldenShield
+              ? Math.max(0, Math.min(100, (goldenShieldHp / goldenShieldMaxHp) * 100))
+              : 0;
             const fillGradientClass =
               rustStacks === 0
                 ? 'from-[#00ff44] via-[#24ff5b] to-[#00eb38]'
@@ -30268,15 +32829,21 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             return (
               <div
                 title={
-                  frostStacks > 0
+                  hasGoldenShield
+                    ? `Escudo Áureo ${goldenShieldHp}/${goldenShieldMaxHp}${frostStacks > 0 ? ` · Congelación ${frostStacks}/3` : ''}${rustStacks > 0 ? ` · Corrosión ${rustStacks}/5` : ''}`
+                    : frostStacks > 0
                     ? `Congelación ${frostStacks}/3${frostStacks >= 3 ? ' — congelado, no puedes curarte' : ''}`
                     : rustStacks > 0
                     ? `Corrosión ${rustStacks}/5 (-${getCorrosionDefLossPct(rustStacks)}% Defensa)`
                     : undefined
                 }
-                aria-label={`Vida del héroe ${heroHp} de ${heroMaxHp}${rustStacks > 0 ? `, corrosión ${rustStacks} de 5` : ''}${frostStacks > 0 ? `, congelación ${frostStacks} de 3` : ''}`}
+                aria-label={`Vida del héroe ${heroHp} de ${heroMaxHp}${hasGoldenShield ? `, escudo áureo ${goldenShieldHp} de ${goldenShieldMaxHp}` : ''}${rustStacks > 0 ? `, corrosión ${rustStacks} de 5` : ''}${frostStacks > 0 ? `, congelación ${frostStacks} de 3` : ''}`}
                 className={`relative w-full h-[32px] rounded-sm overflow-hidden flex items-center transition-all duration-500 ${
-                  rustStacks >= 5 ? 'ring-1 ring-orange-500/80 shadow-[0_0_16px_rgba(234,88,12,0.65)]' : ''
+                  hasGoldenShield
+                    ? 'ring-1 ring-yellow-300/85 shadow-[0_0_16px_rgba(250,204,21,0.58)]'
+                    : rustStacks >= 5
+                    ? 'ring-1 ring-orange-500/80 shadow-[0_0_16px_rgba(234,88,12,0.65)]'
+                    : ''
                 }`}
               >
                 {/* Inner trough */}
@@ -30291,7 +32858,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                         : '#2c1105',
                   }}
                 >
-                  {/* HP Fill */}
+                  {/* Normal HP Fill underneath */}
                   <div
                     style={{
                       width: `${Math.max(0, Math.min(100, (heroHp / heroMaxHp) * 100))}%`,
@@ -30342,6 +32909,35 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                       />
                     </>
                   )}
+
+                  {/* Escudo Áureo de Midas: filtro dorado sobre la barra de vida que retrocede de derecha a izquierda al recibir daño */}
+                  {hasGoldenShield && (
+                    <div
+                      aria-hidden="true"
+                      style={{ width: `${goldenShieldPct}%` }}
+                      className="absolute inset-y-0 left-0 z-[5] pointer-events-none transition-all duration-300 overflow-hidden"
+                    >
+                      <div
+                        className="w-full h-full relative"
+                        style={{
+                          background:
+                            'linear-gradient(90deg, rgba(202,138,4,0.92) 0%, rgba(250,204,21,0.96) 40%, rgba(254,240,138,0.98) 78%, rgba(245,158,11,0.96) 100%)',
+                          boxShadow:
+                            '0 0 18px rgba(250,204,21,0.88), inset 0 2px 5px rgba(255,255,255,0.82), inset 0 -2px 5px rgba(133,77,14,0.72)',
+                          borderRight: goldenShieldPct < 99.5 ? '2px solid #fef9c3' : undefined,
+                        }}
+                      >
+                        <div className="absolute top-0 left-0 right-0 h-[44%] bg-gradient-to-b from-white/55 to-transparent" />
+                        <div
+                          className="absolute inset-0 opacity-45"
+                          style={{
+                            backgroundImage:
+                              'repeating-linear-gradient(120deg, transparent 0 12px, rgba(255,255,255,0.34) 12px 16px, transparent 16px 28px)',
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Authentic Green Health Frame (barra de vida 1.webp) con pátina de óxido progresiva */}
@@ -30357,6 +32953,21 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   }
                   className="absolute inset-0 w-full h-full object-fill pointer-events-none z-10 transition-all duration-500"
                 />
+
+                {/* Marco dorado filtrado proporcional al Escudo Áureo restante */}
+                {hasGoldenShield && (
+                  <img
+                    src="/assets/aistudio/image_7a62ba8b.webp"
+                    alt=""
+                    aria-hidden="true"
+                    style={{
+                      clipPath: `inset(0 ${(100 - goldenShieldPct).toFixed(2)}% 0 0)`,
+                      filter:
+                        'sepia(0.9) hue-rotate(-18deg) saturate(2.35) brightness(1.16) drop-shadow(0 0 8px rgba(250,204,21,0.75))',
+                    }}
+                    className="absolute inset-0 w-full h-full object-fill pointer-events-none z-[11] transition-all duration-300"
+                  />
+                )}
 
                 {/* Escarcha del Berserker Gólem de Tundra: avanza por la barra con cada carga (1-3) */}
                 <FrostFreezeOverlay intensity={frostRatio} mode="bar" className="z-20" />
@@ -30479,6 +33090,64 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             '/assets/skills/midas_nina_espada_tier_1.webp',
             '/assets/skills/midas_nina_espada_tier_2.webp',
             '/assets/skills/midas_nina_espada_tier_3.webp',
+            '/assets/portraits/stariax_icono.webp',
+            '/assets/combat/stariax_idle.webp',
+            '/assets/combat/stariax_attack.webp',
+            '/assets/combat/stariax_cast_pirueta.webp',
+            '/assets/combat/stariax_cast_escupitajo.webp',
+            '/assets/combat/stariax_hurt.webp',
+            '/assets/combat/stariax_vfx_slash.webp',
+            '/assets/combat/stariax_vfx_pirueta.webp',
+            '/assets/combat/stariax_vfx_saliva.webp',
+            '/assets/skills/stariax_ultimate.webp',
+            '/assets/skills/stariax_dagas_dobles_tier_1.webp',
+            '/assets/skills/stariax_dagas_dobles_tier_2.webp',
+            '/assets/skills/stariax_dagas_dobles_tier_3.webp',
+            '/assets/skills/stariax_pirueta_tier_1.webp',
+            '/assets/skills/stariax_pirueta_tier_2.webp',
+            '/assets/skills/stariax_pirueta_tier_3.webp',
+            '/assets/skills/stariax_escupitajo_tier_1.webp',
+            '/assets/skills/stariax_escupitajo_tier_2.webp',
+            '/assets/skills/stariax_escupitajo_tier_3.webp',
+            '/assets/portraits/perseo_icono.webp',
+            '/assets/combat/perseo_idle.webp',
+            '/assets/combat/perseo_attack.webp',
+            '/assets/combat/perseo_cast.webp',
+            '/assets/combat/perseo_hurt.webp',
+            '/assets/combat/perseo_vfx_ice_bolt.webp',
+            '/assets/combat/perseo_vfx_ice_slash.webp',
+            '/assets/combat/perseo_vfx_ice_orb.webp',
+            '/assets/combat/perseo_vfx_ice_shatter.webp',
+            '/assets/combat/perseo_ono_zap.webp',
+            '/assets/combat/perseo_ono_frost.webp',
+            '/assets/combat/perseo_ono_slash.webp',
+            '/assets/combat/perseo_ono_freeze.webp',
+            '/assets/combat/perseo_ono_crack.webp',
+            '/assets/skills/perseo_ultimate.webp',
+            '/assets/skills/perseo_proyectil_hielo_tier_1.webp',
+            '/assets/skills/perseo_proyectil_hielo_tier_2.webp',
+            '/assets/skills/perseo_proyectil_hielo_tier_3.webp',
+            '/assets/skills/perseo_espada_hielo_tier_1.webp',
+            '/assets/skills/perseo_espada_hielo_tier_2.webp',
+            '/assets/skills/perseo_espada_hielo_tier_3.webp',
+            '/assets/skills/perseo_bola_hielo_tier_1.webp',
+            '/assets/skills/perseo_bola_hielo_tier_2.webp',
+            '/assets/skills/perseo_bola_hielo_tier_3.webp',
+            '/assets/portraits/mongraal_icono.webp',
+            '/assets/combat/mongraal_idle.webp',
+            '/assets/combat/mongraal_attack.webp',
+            '/assets/combat/mongraal_cast.webp',
+            '/assets/combat/mongraal_hurt.webp',
+            '/assets/combat/mongraal_vfx_muzzle.webp',
+            '/assets/combat/mongraal_vfx_bullet.webp',
+            '/assets/combat/mongraal_vfx_bang.webp',
+            '/assets/skills/mongraal_ultimate.webp',
+            '/assets/skills/mongraal_tiro_normal_tier_1.webp',
+            '/assets/skills/mongraal_tiro_normal_tier_2.webp',
+            '/assets/skills/mongraal_tiro_normal_tier_3.webp',
+            '/assets/skills/mongraal_cargar_y_disparar_tier_1.webp',
+            '/assets/skills/mongraal_cargar_y_disparar_tier_2.webp',
+            '/assets/skills/mongraal_cargar_y_disparar_tier_3.webp',
           ].map((src) => (
             <img key={src} src={src} alt="" loading="eager" decoding="sync" referrerPolicy="no-referrer" />
           ))}
@@ -30502,7 +33171,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               sound.playSFX('click');
               setShowInventoryModal(true);
             }}
-            className={`relative overflow-hidden h-[44px] px-3 bg-gradient-to-b from-[#e44901] via-[#c64400] to-[#9d3d01] hover:brightness-110 active:brightness-95 border-[2px] border-[#ff6900] text-white font-black text-[12px] sm:text-[13px] uppercase tracking-wider rounded-[8px] shadow-[inset_0_1px_2px_rgba(255,255,255,0.4),0_3px_6px_rgba(0,0,0,0.7)] cursor-pointer transition-all active:scale-[0.98] text-center flex items-center justify-center select-none ${
+            className={`relative overflow-hidden h-[44px] px-3 mat-terracotta border-2 border-[#2A1407] text-white font-black text-[12px] sm:text-[13px] uppercase tracking-wider rounded-lg shadow-[0_3px_0_#160702] cursor-pointer transition-transform active:translate-y-0.5 text-center flex items-center justify-center select-none ${
               turnCounter <= itemsFrozenUntilTurn ? 'opacity-80' : ''
             }`}
           >
@@ -30528,7 +33197,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               sound.playSFX('click');
               handleRetreatAndClaim();
             }}
-            className={`relative overflow-hidden h-[44px] px-3 bg-gradient-to-b from-[#e44901] via-[#c64400] to-[#9d3d01] hover:brightness-110 active:brightness-95 border-[2px] border-[#ff6900] text-white font-black text-[12px] sm:text-[13px] uppercase tracking-wider rounded-[8px] shadow-[inset_0_1px_2px_rgba(255,255,255,0.4),0_3px_6px_rgba(0,0,0,0.7)] cursor-pointer transition-all active:scale-[0.98] text-center flex items-center justify-center select-none ${
+            className={`relative overflow-hidden h-[44px] px-3 mat-terracotta border-2 border-[#2A1407] text-white font-black text-[12px] sm:text-[13px] uppercase tracking-wider rounded-lg shadow-[0_3px_0_#160702] cursor-pointer transition-transform active:translate-y-0.5 text-center flex items-center justify-center select-none ${
               turnCounter <= fleeFrozenUntilTurn ? 'opacity-80' : ''
             }`}
           >
@@ -30592,47 +33261,47 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       {/* 7. VICTORY / STAGE CLEARED MODAL                                          */}
       {/* ========================================================================= */}
       {battleState === 'victory' && !selectedCombatMissionId && (
-        <div className="absolute inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="relative w-full max-w-[350px] bg-[#1a0f08] border-2 border-amber-600 rounded-2xl p-5 shadow-[0_0_35px_rgba(245,158,11,0.6)] flex flex-col items-center text-center animate-in fade-in zoom-in-95">
-            <div className="w-16 h-16 rounded-full bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center mb-3 shadow-[0_0_16px_#f59e0b]">
-              <Trophy className="w-8 h-8 text-amber-300 animate-bounce" />
+        <div className="absolute inset-0 bg-[#140A05]/80 z-50 flex items-center justify-center p-4">
+          <div className="relative w-full max-w-[350px] mat-wood-oak border-2 border-[#E5A93B] rounded-xl p-5 shadow-[0_6px_0_#160702] flex flex-col items-center text-center animate-in fade-in zoom-in-95">
+            <div className="w-15 h-15 rounded-xl mat-brass border-2 border-[#2A1407] flex items-center justify-center mb-3 shadow-[0_3px_0_#2A1407]">
+              <Trophy className="w-8 h-8 text-[#240F04]" />
             </div>
 
-            <h3 className="text-xl font-serif font-black text-amber-300 tracking-wider mb-1">
+            <h3 className="text-xl font-serif font-black text-[#FDE68A] tracking-wider mb-1">
               {isMissionVictory ? '¡MISIÓN COMPLETADA!' : `¡SALA ${currentFloor} CONQUISTADA!`}
             </h3>
-            <p className="text-xs text-stone-300 mb-1">
+            <p className="text-xs text-stone-200 mb-1">
               {isMissionVictory ? 'Has derrotado a todos los enemigos. Tus recompensas están aseguradas.' : `${currentEnemy.name} y sus huestes han caído.`}
             </p>
             {!isMissionVictory && (
-              <div className="flex items-center gap-2 text-[10px] text-amber-400 font-mono font-bold mb-3">
+              <div className="flex items-center gap-2 text-[10px] text-amber-300 font-mono font-bold mb-3">
                 <span>🏆 Récord: Sala {bestFloor}</span>
                 {currentFloor >= bestFloor && (
-                  <span className="px-1.5 py-0.5 rounded bg-yellow-950 border border-yellow-500 text-yellow-300 animate-pulse font-black">
+                  <span className="px-1.5 py-0.5 rounded-[4px] mat-brass border border-[#2A1407] text-[#240F04] font-black">
                     ¡NUEVO RÉCORD!
                   </span>
                 )}
               </div>
             )}
 
-            <div className="w-full bg-black/60 border border-amber-900/80 rounded-xl p-3 mb-4 flex flex-col gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
+            <div className="w-full mat-wood-dark border-2 border-[#2A1407] rounded-lg p-3 mb-4 flex flex-col gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
                 {isMissionVictory ? 'Recompensas de la misión' : 'Botín Acumulado de la Expedición'}
               </span>
-              <div className="grid grid-cols-2 gap-2 text-xs font-mono font-bold text-stone-200">
-                <div className="flex items-center gap-1.5 justify-center bg-stone-900/80 p-1.5 rounded border border-amber-950">
-                  <span className="text-yellow-400">🪙 +{(isMissionVictory ? waveClearBanner?.gold ?? 0 : accumulatedLoot.gold).toLocaleString()}</span>
+              <div className="grid grid-cols-2 gap-2 text-xs font-mono font-bold text-stone-100">
+                <div className="flex items-center gap-1.5 justify-center mat-wood-oak p-1.5 rounded-md border border-[#2A1407]">
+                  <span className="text-yellow-300">🪙 +{(isMissionVictory ? waveClearBanner?.gold ?? 0 : accumulatedLoot.gold).toLocaleString()}</span>
                   <span>Oro</span>
                 </div>
-                <div className="flex items-center gap-1.5 justify-center bg-stone-900/80 p-1.5 rounded border border-amber-950">
-                  <span className="text-cyan-400">💎 +{isMissionVictory ? waveClearBanner?.crystals ?? 0 : accumulatedLoot.crystals}</span>
+                <div className="flex items-center gap-1.5 justify-center mat-wood-oak p-1.5 rounded-md border border-[#2A1407]">
+                  <span className="text-cyan-300">💎 +{isMissionVictory ? waveClearBanner?.crystals ?? 0 : accumulatedLoot.crystals}</span>
                   <span>Cristales</span>
                 </div>
               </div>
               {accumulatedLoot.items.length > 0 && (
                 <div className="flex flex-col gap-1 mt-1">
                   {accumulatedLoot.items.slice(0, 3).map((it, idx) => (
-                    <div key={idx} className="flex items-center justify-center gap-2 text-[11px] font-bold text-emerald-300 bg-emerald-950/40 p-1 rounded border border-emerald-800/40">
+                    <div key={idx} className="flex items-center justify-center gap-2 text-[11px] font-bold text-emerald-200 bg-[#133A27] p-1 rounded-md border border-[#1D8A5A]">
                       <img src={it.icon} alt="" className="w-4 h-4 object-contain" />
                       <span>+{it.count}x {it.name}</span>
                     </div>
@@ -30645,7 +33314,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               {isMissionVictory ? (
                 <button
                   onClick={handleRetreatAndClaim}
-                  className="w-full py-2.5 bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-stone-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-lg cursor-pointer transition-transform active:scale-95"
+                  className="w-full py-2.5 mat-brass border-2 border-[#2A1407] text-[#240F04] font-black text-xs uppercase tracking-wider rounded-lg shadow-[0_3px_0_#2A1407] cursor-pointer active:translate-y-0.5 transition-transform"
                 >
                   Volver a misiones
                 </button>
@@ -30653,19 +33322,19 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 <>
                   <button
                     onClick={() => startChamber(currentFloor + 1)}
-                    className="w-full py-2.5 bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-500 hover:from-emerald-500 hover:to-teal-400 text-stone-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-lg cursor-pointer transition-transform active:scale-95 flex items-center justify-center gap-1.5"
+                    className="w-full py-2.5 mat-emerald border-2 border-[#103824] text-white font-black text-xs uppercase tracking-wider rounded-lg shadow-[0_3px_0_#103824] cursor-pointer active:translate-y-0.5 transition-transform flex items-center justify-center gap-1.5"
                   >
                     <span>▶ Continuar al Abismo (Sala {currentFloor + 1})</span>
                   </button>
                   <button
                     onClick={handleRetreatAndClaim}
-                    className="w-full py-2.5 bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-stone-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-lg cursor-pointer transition-transform active:scale-95"
+                    className="w-full py-2.5 mat-brass border-2 border-[#2A1407] text-[#240F04] font-black text-xs uppercase tracking-wider rounded-lg shadow-[0_3px_0_#2A1407] cursor-pointer active:translate-y-0.5 transition-transform"
                   >
                     Cobrar Botín y Volver a la Aldea
                   </button>
                   <button
                     onClick={restartRun}
-                    className="w-full py-2 bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold text-xs rounded-xl cursor-pointer transition-colors"
+                    className="w-full py-2 mat-iron border-2 border-[#201D20] text-stone-200 font-bold text-xs rounded-lg shadow-[0_2px_0_#160702] cursor-pointer active:translate-y-0.5"
                   >
                     Reiniciar desde Sala 1
                   </button>
@@ -30680,8 +33349,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       {/* 8. DEFEAT MODAL                                                           */}
       {/* ========================================================================= */}
       {heroHp <= 0 && battleState !== 'victory' && (
-        <div className="absolute inset-0 bg-black/90 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="relative w-full max-w-[340px] bg-[#1a0604] border-2 border-red-700 rounded-2xl p-5 shadow-[0_0_30px_rgba(220,38,38,0.6)] flex flex-col items-center text-center animate-in fade-in zoom-in-95">
+        <div className="absolute inset-0 bg-[#140A05]/85 z-50 flex items-center justify-center p-4">
+          <div className="relative w-full max-w-[340px] mat-wood-dark border-2 border-[#B93829] rounded-xl p-5 shadow-[0_6px_0_#160702] flex flex-col items-center text-center animate-in fade-in zoom-in-95">
             <h3 className="text-xl font-serif font-black text-red-400 tracking-wider mb-1">
               {selectedCombatMissionId === 'm22_cryovain_final'
                 ? 'BATALLA FINAL CONTRA CRYOVAIN FALLIDA'
@@ -30769,8 +33438,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             )}
 
             {/* Accumulated Loot to bank */}
-            <div className="w-full bg-black/60 border border-red-950 rounded-xl p-3 mb-4 flex flex-col gap-1.5 text-left">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 text-center">
+            <div className="w-full mat-wood-oak border-2 border-[#2A1407] rounded-lg p-3 mb-4 flex flex-col gap-1.5 text-left">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300 text-center">
                 {selectedCombatMissionId === 'm22_cryovain_final'
                   ? 'Botín de la Cima Helada'
                   : selectedCombatMissionId === 'midas_dungeon_boss_ignivrax'
@@ -30809,18 +33478,18 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   ? 'Botín Rescatado'
                   : 'Botín Asegurado de la Expedición'}
               </span>
-              <div className="grid grid-cols-2 gap-2 text-xs font-mono font-bold text-stone-200">
-                <div className="flex items-center gap-1.5 justify-center bg-stone-900/80 p-1.5 rounded border border-amber-950">
-                  <span className="text-yellow-400">🪙 +{accumulatedLoot.gold.toLocaleString()}</span>
+              <div className="grid grid-cols-2 gap-2 text-xs font-mono font-bold text-stone-100">
+                <div className="flex items-center gap-1.5 justify-center mat-wood-dark p-1.5 rounded-md border border-[#2A1407]">
+                  <span className="text-yellow-300">🪙 +{accumulatedLoot.gold.toLocaleString()}</span>
                   <span>Oro</span>
                 </div>
-                <div className="flex items-center gap-1.5 justify-center bg-stone-900/80 p-1.5 rounded border border-amber-950">
-                  <span className="text-cyan-400">💎 +{accumulatedLoot.crystals}</span>
+                <div className="flex items-center gap-1.5 justify-center mat-wood-dark p-1.5 rounded-md border border-[#2A1407]">
+                  <span className="text-cyan-300">💎 +{accumulatedLoot.crystals}</span>
                   <span>Cristales</span>
                 </div>
               </div>
               {accumulatedLoot.items.length > 0 && (
-                <div className="text-[10px] text-emerald-400 text-center font-mono mt-1">
+                <div className="text-[10px] text-emerald-300 text-center font-mono mt-1">
                   +{accumulatedLoot.items.reduce((s, it) => s + it.count, 0)} materiales recolectados
                 </div>
               )}
@@ -30829,7 +33498,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             <div className="w-full flex flex-col gap-2">
               <button
                 onClick={handleRetreatAndClaim}
-                className="w-full py-2.5 bg-gradient-to-r from-amber-600 to-yellow-600 hover:from-amber-500 hover:to-yellow-500 text-stone-950 font-black text-xs uppercase tracking-wider rounded-xl cursor-pointer shadow-lg"
+                className="w-full py-2.5 mat-brass border-2 border-[#2A1407] text-[#240F04] font-black text-xs uppercase tracking-wider rounded-lg cursor-pointer shadow-[0_3px_0_#2A1407] active:translate-y-0.5"
               >
                 {selectedCombatMissionId === 'evento_coliseo_suenos' ? 'Volver al Plano de los Sueños' : selectedCombatMissionId === 'm22_cryovain_final' || selectedCombatMissionId === 'midas_dungeon_boss_ignivrax' || selectedCombatMissionId === 't2_c2_m1_ten_piedad' || selectedCombatMissionId === 't2_c1_m4_arana_acorazada' || selectedCombatMissionId === 't2_c1_m3_custodios_anillo' || selectedCombatMissionId === 't2_c1_m2_jauria_salas' || selectedCombatMissionId === 't2_c1_m1_trincheras_nomuertos' || selectedCombatMissionId === 'm20_tercera_camara_bulezau' || selectedCombatMissionId === 'm19_segunda_camara_aire' || selectedCombatMissionId === 'm18_primera_camara_gorgon' || selectedCombatMissionId === 'm14_planta_intermedia_ferton' || selectedCombatMissionId === 'm13_escaleras_durnik' || selectedCombatMissionId === 'm12_recibidor_mansion_ferton' || selectedCombatMissionId === 'm2_robo' || selectedCombatMissionId === 'm9_emboscada_ferton' || selectedCombatMissionId === 'm10_hobgoblin_boss' || selectedCombatMissionId === 'm10c_callejon_hoggoblins' ? 'Escapar a la Aldea' : 'Cobrar Botín y Volver a la Aldea'}
               </button>
@@ -30837,30 +33506,30 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               {isBossFight ? (
                 <button
                   onClick={handleRetryBossFight}
-                  className="w-full py-2.5 bg-gradient-to-r from-amber-700 to-orange-700 hover:from-amber-600 hover:to-orange-600 text-amber-50 font-black text-xs uppercase tracking-wider rounded-xl cursor-pointer transition-colors"
+                  className="w-full py-2.5 mat-terracotta border-2 border-[#2A1407] text-white font-black text-xs uppercase tracking-wider rounded-lg shadow-[0_3px_0_#160702] cursor-pointer active:translate-y-0.5"
                 >
                   Intentar de nuevo desde el principio
                 </button>
               ) : (
                 <>
-                  <div className="w-full flex items-center justify-between gap-2 rounded-xl border border-stone-700/70 bg-black/50 px-3 py-1.5 text-[10px] font-mono">
-                    <span className="text-stone-300">
+                  <div className="w-full flex items-center justify-between gap-2 rounded-lg border-2 border-[#201D20] mat-iron px-3 py-1.5 text-[10px] font-mono">
+                    <span className="text-stone-200">
                       Reintento {retryCount + 1} ·{' '}
                       <b className="text-cyan-300">💎 {retryCost.toLocaleString('es-ES')}</b>
                     </span>
-                    <span className={canAffordRetry ? 'text-stone-400' : 'text-red-400 font-bold'}>
+                    <span className={canAffordRetry ? 'text-stone-300' : 'text-red-400 font-bold'}>
                       {canAffordRetry
-                        ? `Tienes ${summonCrystals.toLocaleString('es-ES')}`
-                        : `Te faltan ${(retryCost - summonCrystals).toLocaleString('es-ES')}`}
+                        ? `Tienes ${astralShards.toLocaleString('es-ES')}`
+                        : `Te faltan ${(retryCost - astralShards).toLocaleString('es-ES')}`}
                     </span>
                   </div>
                   <button
                     onClick={handleRetryBattle}
                     disabled={!canAffordRetry}
-                    className={`w-full py-2 font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-colors ${
+                    className={`w-full py-2 font-bold text-xs rounded-lg border-2 flex items-center justify-center gap-2 transition-transform ${
                       canAffordRetry
-                        ? 'bg-stone-800 hover:bg-stone-700 text-stone-200 cursor-pointer'
-                        : 'bg-stone-900 text-stone-500 border border-stone-800 cursor-not-allowed'
+                        ? 'mat-iron border-[#201D20] text-stone-100 shadow-[0_2px_0_#160702] cursor-pointer active:translate-y-0.5'
+                        : 'bg-[#161418] text-stone-500 border-[#201D20] cursor-not-allowed'
                     }`}
                   >
                     <span className="truncate">Reintentar desde la sala actual</span>
@@ -30873,6 +33542,45 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             </div>
           </div>
         </div>
+      )}
+
+      {/* FULL-VIEWPORT FATE/GRAND ORDER NOBLE PHANTASM CINEMATIC OVERLAY */}
+      {(isUltimateCinematicActive || isEnemyUltimateCinematic) && (
+        <FgoNoblePhantasmOverlay
+          active={isUltimateCinematicActive || isEnemyUltimateCinematic}
+          phase={fgoPhase}
+          config={getFgoNoblePhantasmConfig(fgoActiveHeroId, getHeroName())}
+          heroArtUrl={getFgoHeroUltimateArt(fgoActiveHeroId, getHeroSplashartUrl())}
+          ultimateLevel={fgoUltimateLevel}
+          hitCount={fgoHitCount}
+          totalHits={fgoTotalHits}
+          damageTally={fgoDamageTally}
+          finalTotalDamage={fgoFinalTotalDamage}
+          lastHitDamage={fgoLastHitDamage}
+          isOverkill={fgoIsOverkill}
+          targetEnemySpriteUrl={fgoTargetSpriteUrl}
+          targetEnemyName={fgoTargetName}
+          isEnemyNp={isFgoEnemy || isEnemyUltimateCinematic}
+          isSupportUlt={fgoIsSupportUlt}
+          shieldAmount={fgoShieldAmount}
+          cleansedDebuffs={fgoCleansedDebuffs}
+          enemyNpTitle={
+            currentBoss === 'medusa' ? 'Gorgona Abisal: Descarga' : 'Telaraña del Apocalipsis'
+          }
+          enemyNpSubtitle={
+            currentBoss === 'medusa' ? 'Gorgon Eye: Abyssal Shock' : 'Arachne Void: Web of Decay'
+          }
+          enemyNpChant={
+            currentBoss === 'medusa'
+              ? '«¡Mira a los ojos de la criatura abisal y contempla la petrificación!»'
+              : '«¡Desde las profundidades de la cueva helada, siente el veneno eterno!»'
+          }
+          enemyArtUrl={
+            currentBoss === 'medusa'
+              ? '/assets/combat/medusa_thumb.webp'
+              : '/assets/aistudio/image_54c3154f.webp'
+          }
+        />
       )}
 
     </div>

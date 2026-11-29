@@ -157,28 +157,26 @@ export const EnemyDossierHold: React.FC<EnemyDossierHoldProps> = ({
   const panel = open
     ? createPortal(
         <div
-          className="fixed inset-0 z-[90] overflow-y-auto bg-[#040d14]/95 backdrop-blur-md text-stone-100 animate-[dossierIn_0.18s_ease-out]"
+          className="fixed inset-0 z-[90] overflow-y-auto bg-[#121923] text-stone-100 animate-[dossierIn_0.18s_ease-out]"
           onPointerDown={(event) => {
             if (event.target === event.currentTarget) setOpen(false);
           }}
         >
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_16%,rgba(14,165,233,0.45),transparent_62%),radial-gradient(circle_at_50%_88%,rgba(2,132,199,0.32),transparent_66%)]" />
-
-          <div className="relative px-4 pt-4 pb-2 flex items-start gap-2">
+          <div className="relative px-4 pt-4 pb-2 flex items-start gap-2 border-b-2 border-[#201D20] mat-iron">
             <button
               onClick={() => setOpen(false)}
               aria-label="Cerrar ficha"
-              className="w-8 h-8 shrink-0 rounded-full border border-stone-600/80 bg-black/50 text-stone-300 font-black cursor-pointer hover:text-white"
+              className="w-8 h-8 shrink-0 rounded-lg border-2 border-[#2A0B07] mat-crimson text-white font-black shadow-[0_2px_0_#2A0B07] cursor-pointer active:translate-y-0.5"
             >
               ✕
             </button>
             <div className="flex-1 min-w-0 text-center">
-              <h2 className="text-lg font-black tracking-wide truncate">{enemy.name}</h2>
+              <h2 className="text-lg font-serif font-black text-[#FDE68A] tracking-wide truncate">{enemy.name}</h2>
               <div className="flex items-center justify-center gap-2 mt-1">
-                <span className="px-2 py-0.5 rounded-full border border-cyan-400/50 bg-cyan-500/15 text-cyan-200 text-[11px] font-bold">
+                <span className="px-2 py-0.5 rounded-[4px] border border-[#201D20] bg-[#16364D] text-cyan-200 text-[11px] font-bold">
                   Nv. {dossier.level}
                 </span>
-                <span className="px-2 py-0.5 rounded-full border border-amber-400/45 bg-amber-500/15 text-amber-200 text-[11px] font-bold">
+                <span className="px-2 py-0.5 rounded-[4px] border border-[#2A1407] mat-brass text-[#240F04] text-[11px] font-black">
                   {dossier.role}
                 </span>
               </div>
@@ -186,12 +184,12 @@ export const EnemyDossierHold: React.FC<EnemyDossierHoldProps> = ({
             <div className="w-8 shrink-0" />
           </div>
 
-          <div className="relative px-4 flex flex-wrap justify-center gap-1.5 mb-1">
+          <div className="relative px-4 pt-2.5 flex flex-wrap justify-center gap-1.5 mb-1">
             {dossier.badges.map((badge, index) => (
               <span
                 key={`${badge.label}-${index}`}
                 title={badge.label}
-                className="w-7 h-7 rounded-lg border border-sky-400/40 bg-sky-500/15 flex items-center justify-center text-sm shadow-[0_0_10px_rgba(56,189,248,0.35)]"
+                className="w-7 h-7 rounded-md border-2 border-[#201D20] mat-iron flex items-center justify-center text-sm shadow-[0_2px_0_#160702]"
               >
                 {badge.icon}
               </span>
@@ -206,7 +204,7 @@ export const EnemyDossierHold: React.FC<EnemyDossierHoldProps> = ({
             <img
               src={enemy.spriteUrl}
               alt={enemy.name}
-              className="h-32 max-w-[45%] object-contain drop-shadow-[0_0_26px_rgba(56,189,248,0.55)]"
+              className="h-32 max-w-[45%] object-contain drop-shadow-[0_4px_0_rgba(0,0,0,0.65)]"
             />
             <div className="flex flex-col gap-3">
               <Stat label="PV restantes" value={formatNumber(enemy.hp)} align="right" />
@@ -265,7 +263,7 @@ export const EnemyDossierHold: React.FC<EnemyDossierHoldProps> = ({
             {dossier.skills.map((skill) => (
               <div
                 key={skill.label}
-                className="rounded-xl border border-stone-700/80 bg-gradient-to-b from-stone-800/90 to-stone-950/95 p-2 flex flex-col min-h-[132px]"
+                className="rounded-lg border-2 border-[#201D20] mat-iron shadow-[0_3px_0_#160702] p-2 flex flex-col min-h-[132px]"
               >
                 <div
                   className="text-[9px] font-black uppercase tracking-wider"

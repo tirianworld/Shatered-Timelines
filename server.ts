@@ -56,15 +56,72 @@ app.use((req: Request, res: Response, next) => {
   next();
 });
 
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN || '';
-const GITHUB_OWNER = 'theworldoftirian';
-const GITHUB_REPO = 'Cdd-Gacha-Datos';
-const GITHUB_BRANCH = 'main';
+const GITHUB_TOKEN = (process.env.GITHUB_TOKEN || '').trim();
+const parseRepoSlug = (slug: string | undefined, fallbackOwner: string, fallbackRepo: string) => {
+  const cleaned = String(slug || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
+  if (cleaned.includes('/')) {
+    const [owner, repo] = cleaned.split('/').filter(Boolean);
+    if (owner && repo) return { owner, repo };
+  }
+  return { owner: fallbackOwner, repo: cleaned || fallbackRepo };
+};
+const resolvedRepo = parseRepoSlug(process.env.GITHUB_REPO, 'tirianworld', 'CddGachaDatos');
+const GITHUB_OWNER = resolvedRepo.owner;
+const GITHUB_REPO = resolvedRepo.repo;
+const GITHUB_BRANCH = (process.env.GITHUB_BRANCH || 'main').trim() || 'main';
+const resolvedAuctionsRepo = parseRepoSlug(process.env.AUCTIONS_GITHUB_REPO, GITHUB_OWNER, GITHUB_REPO);
+const AUCTIONS_GITHUB_OWNER = resolvedAuctionsRepo.owner;
+const AUCTIONS_GITHUB_REPO = resolvedAuctionsRepo.repo;
+const AUCTIONS_GITHUB_BRANCH = (process.env.AUCTIONS_GITHUB_BRANCH || GITHUB_BRANCH).trim() || 'main';
 
 const githubHeaders: Record<string, string> = {
   ...(GITHUB_TOKEN ? { Authorization: `Bearer ${GITHUB_TOKEN}` } : {}),
   Accept: 'application/vnd.github.v3+json',
   'User-Agent': 'CDD-Gacha-App',
+};
+
+const fetchFileFromGitHub = async <T = any>(
+  owner: string,
+  repo: string,
+  branch: string,
+  filePath: string
+): Promise<T | null> => {
+  // Use authenticated Contents API first so private repositories work seamlessly.
+  if (GITHUB_TOKEN) {
+    try {
+      const apiRes = await fetch(
+        `https://api.github.com/repos/${owner}/${repo}/contents/${filePath}?ref=${encodeURIComponent(branch)}`,
+        { headers: githubHeaders }
+      );
+      if (apiRes.ok) {
+        const meta: any = await apiRes.json();
+        if (typeof meta?.content === 'string') {
+          const decoded = Buffer.from(meta.content.replace(/\n/g, ''), 'base64').toString('utf-8');
+          return JSON.parse(decoded) as T;
+        }
+        if (typeof meta?.download_url === 'string') {
+          const dlRes = await fetch(meta.download_url, { headers: githubHeaders });
+          if (dlRes.ok) return (await dlRes.json()) as T;
+        }
+      }
+    } catch {
+      // Fallback below
+    }
+  }
+
+  try {
+    const rawRes = await fetch(
+      `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${filePath}?t=${Date.now()}`,
+      { headers: GITHUB_TOKEN ? { Authorization: `Bearer ${GITHUB_TOKEN}`, 'User-Agent': 'CDD-Gacha-App' } : undefined }
+    );
+    if (rawRes.ok) {
+      return (await rawRes.json()) as T;
+    }
+  } catch {
+    // Ignore
+  }
+
+  return null;
 };
 
 // --- REALTIME (SERVER-SENT EVENTS) ---
@@ -205,17 +262,7 @@ app.get('/api/github/data', async (_req: Request, res: Response) => {
         result[f] = null;
       }
     } else {
-      // Fallback: fetch from GitHub raw
-      try {
-        const rawRes = await fetch(
-          `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}/data/${f}.json`
-        );
-        if (rawRes.ok) {
-          result[f] = await rawRes.json();
-        }
-      } catch {
-        result[f] = null;
-      }
+      result[f] = await fetchFileFromGitHub(GITHUB_OWNER, GITHUB_REPO, GITHUB_BRANCH, `data/${f}.json`);
     }
   }
 
@@ -406,25 +453,170 @@ app.post('/api/github/sync', async (_req: Request, res: Response) => {
 });
 
 // --- AUCTION HOUSE (CASA DE SUBASTAS) GITHUB API ---
+const AUCTIONS_FILE_PATH = 'data/auctions.json';
 const auctionsLocalPath = path.join(__dirname, 'export_data', 'auctions.json');
 
-const readLocalAuctions = (): any[] => {
+const ALLOWED_AUCTION_CATEGORIES = new Set(['materials', 'food', 'tools', 'cards', 'equipment']);
+const ALLOWED_AUCTION_RARITIES = new Set(['R', 'SR', 'SSR', 'UR']);
+
+interface AuctionItemRecord {
+  id: string;
+  name: string;
+  icon: string;
+  category: 'materials' | 'food' | 'tools' | 'cards' | 'equipment';
+  rarity: 'R' | 'SR' | 'SSR' | 'UR';
+  count: number;
+  description: string;
+  stats?: Record<string, number>;
+}
+
+interface AuctionRecord {
+  id: string;
+  sellerId: string;
+  sellerName: string;
+  item: AuctionItemRecord;
+  price: number;
+  mode: 'buyout' | 'auction';
+  status: 'active' | 'sold' | 'cancelled';
+  buyerId?: string | null;
+  buyerName?: string | null;
+  claimedBySeller?: boolean;
+  createdAt: number;
+  createdAtIso?: string;
+  soldAt?: number | null;
+  soldAtIso?: string | null;
+  cancelledAt?: number | null;
+  claimedAt?: number | null;
+}
+
+const sanitizeAuctionText = (val: unknown, fallback: string, maxLen: number): string => {
+  const cleaned = String(val ?? '')
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .trim();
+  return (cleaned || fallback).slice(0, maxLen);
+};
+
+const sanitizeAuctionItem = (raw: any): AuctionItemRecord | null => {
+  if (!raw || typeof raw !== 'object') return null;
+  const id = sanitizeAuctionText(raw.id, '', 80);
+  const name = sanitizeAuctionText(raw.name, '', 80);
+  if (!id || !name) return null;
+
+  const rawCat = String(raw.category || 'materials').trim();
+  const category = (ALLOWED_AUCTION_CATEGORIES.has(rawCat)
+    ? rawCat
+    : 'materials') as AuctionItemRecord['category'];
+
+  const rawRarity = String(raw.rarity || 'R').trim().toUpperCase();
+  const rarity = (ALLOWED_AUCTION_RARITIES.has(rawRarity)
+    ? rawRarity
+    : 'R') as AuctionItemRecord['rarity'];
+
+  const countNum = Math.floor(Number(raw.count) || 1);
+  if (!Number.isFinite(countNum) || countNum < 1 || countNum > 999999) return null;
+
+  const icon = sanitizeAuctionText(raw.icon, '/assets/items/moneda_de_moonhaven.webp', 300);
+  const description = sanitizeAuctionText(raw.description, '', 320);
+
+  let stats: Record<string, number> | undefined;
+  if (raw.stats && typeof raw.stats === 'object' && !Array.isArray(raw.stats)) {
+    const cleanStats: Record<string, number> = {};
+    for (const [k, v] of Object.entries(raw.stats).slice(0, 12)) {
+      const num = Number(v);
+      if (Number.isFinite(num)) {
+        cleanStats[sanitizeAuctionText(k, 'stat', 32)] = Math.round(num * 100) / 100;
+      }
+    }
+    if (Object.keys(cleanStats).length > 0) stats = cleanStats;
+  }
+
+  return {
+    id,
+    name,
+    icon,
+    category,
+    rarity,
+    count: countNum,
+    description,
+    ...(stats ? { stats } : {}),
+  };
+};
+
+const normalizeAuctionRecord = (raw: any): AuctionRecord | null => {
+  if (!raw || typeof raw !== 'object' || !raw.id) return null;
+  const item = sanitizeAuctionItem(raw.item);
+  if (!item) return null;
+
+  const price = Math.max(1, Math.min(999_999_999, Math.floor(Number(raw.price) || 1)));
+  const status: AuctionRecord['status'] =
+    raw.status === 'sold' || raw.status === 'cancelled' ? raw.status : 'active';
+  const createdAt = Number(raw.createdAt) || Date.now();
+
+  return {
+    id: sanitizeAuctionText(raw.id, `auc_${Date.now()}`, 80),
+    sellerId: sanitizeAuctionText(raw.sellerId, raw.sellerName || 'player', 64),
+    sellerName: sanitizeAuctionText(raw.sellerName, 'Aventurero', 40),
+    item,
+    price,
+    mode: raw.mode === 'auction' ? 'auction' : 'buyout',
+    status,
+    buyerId: raw.buyerId ? sanitizeAuctionText(raw.buyerId, '', 64) : null,
+    buyerName: raw.buyerName ? sanitizeAuctionText(raw.buyerName, '', 40) : null,
+    claimedBySeller: Boolean(raw.claimedBySeller),
+    createdAt,
+    createdAtIso: typeof raw.createdAtIso === 'string' ? raw.createdAtIso : new Date(createdAt).toISOString(),
+    soldAt: typeof raw.soldAt === 'number' ? raw.soldAt : null,
+    soldAtIso: typeof raw.soldAtIso === 'string' ? raw.soldAtIso : null,
+    cancelledAt: typeof raw.cancelledAt === 'number' ? raw.cancelledAt : null,
+    claimedAt: typeof raw.claimedAt === 'number' ? raw.claimedAt : null,
+  };
+};
+
+const extractAuctionsArray = (parsed: any): AuctionRecord[] => {
+  const rawList = Array.isArray(parsed)
+    ? parsed
+    : Array.isArray(parsed?.auctions)
+    ? parsed.auctions
+    : [];
+  return rawList.map(normalizeAuctionRecord).filter((a: AuctionRecord | null): a is AuctionRecord => a !== null);
+};
+
+const buildAuctionsPayload = (auctions: AuctionRecord[]) => ({
+  version: 1,
+  updatedAt: new Date().toISOString(),
+  repository: `${AUCTIONS_GITHUB_OWNER}/${AUCTIONS_GITHUB_REPO}`,
+  totalListings: auctions.length,
+  activeListings: auctions.filter((a) => a.status === 'active').length,
+  soldListings: auctions.filter((a) => a.status === 'sold').length,
+  auctions,
+});
+
+const auctionsRepoInfo = () => ({
+  owner: AUCTIONS_GITHUB_OWNER,
+  repo: AUCTIONS_GITHUB_REPO,
+  branch: AUCTIONS_GITHUB_BRANCH,
+  path: AUCTIONS_FILE_PATH,
+  url: `https://github.com/${AUCTIONS_GITHUB_OWNER}/${AUCTIONS_GITHUB_REPO}/blob/${AUCTIONS_GITHUB_BRANCH}/${AUCTIONS_FILE_PATH}`,
+  tokenConfigured: Boolean(GITHUB_TOKEN),
+});
+
+const readLocalAuctions = (): AuctionRecord[] => {
   if (!fs.existsSync(auctionsLocalPath)) return [];
   try {
     const parsed = JSON.parse(fs.readFileSync(auctionsLocalPath, 'utf-8'));
-    return Array.isArray(parsed) ? parsed : Array.isArray(parsed?.auctions) ? parsed.auctions : [];
+    return extractAuctionsArray(parsed);
   } catch {
     return [];
   }
 };
 
-const writeLocalAuctions = (auctions: any[]) => {
+const writeLocalAuctions = (auctions: AuctionRecord[]) => {
   fs.mkdirSync(path.dirname(auctionsLocalPath), { recursive: true });
-  fs.writeFileSync(auctionsLocalPath, JSON.stringify(auctions, null, 2), 'utf-8');
+  fs.writeFileSync(auctionsLocalPath, JSON.stringify(buildAuctionsPayload(auctions), null, 2), 'utf-8');
 };
 
 /** Marca temporal más reciente de un lote: creación, venta, retirada o cobro. */
-const auctionsFreshness = (auctions: any[]): number =>
+const auctionsFreshness = (auctions: AuctionRecord[]): number =>
   auctions.reduce(
     (max, a) =>
       Math.max(
@@ -437,116 +629,266 @@ const auctionsFreshness = (auctions: any[]): number =>
     0
   );
 
-/**
- * La copia más reciente gana. Antes, si el commit a GitHub fallaba (o el token no estaba),
- * el siguiente GET recuperaba la versión antigua de GitHub y borraba el cambio recién hecho.
- */
-const fetchAuctionsFromGitHubOrLocal = async (): Promise<any[]> => {
-  const local = readLocalAuctions();
-  try {
-    const rawRes = await fetch(
-      `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}/data/auctions.json?t=${Date.now()}`
-    );
-    if (rawRes.ok) {
-      const remote = await rawRes.json();
-      if (Array.isArray(remote)) {
-        if (auctionsFreshness(remote) >= auctionsFreshness(local)) {
-          writeLocalAuctions(remote);
-          return remote;
-        }
-        return local;
-      }
+const mergeAuctionRecords = (remote: AuctionRecord[], local: AuctionRecord[]): AuctionRecord[] => {
+  const byId = new Map<string, AuctionRecord>();
+  for (const r of remote) byId.set(r.id, r);
+  for (const l of local) {
+    const existing = byId.get(l.id);
+    if (!existing) {
+      byId.set(l.id, l);
+      continue;
     }
-  } catch (err) {
-    console.warn('Fallback a auctions.json local:', err);
+    const existingTs = Math.max(
+      existing.createdAt || 0,
+      existing.soldAt || 0,
+      existing.cancelledAt || 0,
+      existing.claimedAt || 0
+    );
+    const localTs = Math.max(
+      l.createdAt || 0,
+      l.soldAt || 0,
+      l.cancelledAt || 0,
+      l.claimedAt || 0
+    );
+    if (localTs > existingTs) {
+      byId.set(l.id, l);
+    }
   }
-
-  return local;
+  return Array.from(byId.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 };
 
-const commitAuctionsToGitHub = async (auctions: any[], commitMsg: string): Promise<boolean> => {
-  const formattedJson = JSON.stringify(auctions, null, 2);
+const fetchAuctionsFromGitHubOrLocal = async (): Promise<{
+  auctions: AuctionRecord[];
+  source: 'github' | 'local';
+}> => {
+  const local = readLocalAuctions();
+  try {
+    const remoteRaw = await fetchFileFromGitHub<any>(
+      AUCTIONS_GITHUB_OWNER,
+      AUCTIONS_GITHUB_REPO,
+      AUCTIONS_GITHUB_BRANCH,
+      AUCTIONS_FILE_PATH
+    );
+    if (remoteRaw) {
+      const remote = extractAuctionsArray(remoteRaw);
+      const localIsNewer = auctionsFreshness(local) > auctionsFreshness(remote);
+      const merged = localIsNewer ? mergeAuctionRecords(remote, local) : remote;
+      writeLocalAuctions(merged);
+      if (localIsNewer && GITHUB_TOKEN) {
+        await commitAuctionsToGitHub(merged, 'chore(auction): sincronizar lotes locales con GitHub');
+      }
+      return { auctions: merged, source: 'github' };
+    }
+  } catch (err) {
+    console.warn('[AUCTIONS] Fallback a auctions.json local:', err);
+  }
+
+  if (GITHUB_TOKEN && local.length > 0) {
+    const push = await commitAuctionsToGitHub(local, 'feat(auction): inicializar data/auctions.json en GitHub');
+    if (push.synced) {
+      return { auctions: local, source: 'github' };
+    }
+  }
+
+  return { auctions: local, source: 'local' };
+};
+
+const commitAuctionsToGitHub = async (
+  auctions: AuctionRecord[],
+  commitMsg: string
+): Promise<{ synced: boolean; sha: string | null; url: string; message: string }> => {
+  const formattedJson = JSON.stringify(buildAuctionsPayload(auctions), null, 2);
   writeLocalAuctions(auctions);
   // Aviso inmediato a los clientes: el guardado en disco ya es firme, el commit va después.
   broadcastRealtime('auctions', { auctionCount: auctions.length });
 
+  const info = auctionsRepoInfo();
   if (!GITHUB_TOKEN) {
-    return false;
+    return {
+      synced: false,
+      sha: null,
+      url: info.url,
+      message: 'Guardado en el servidor. Falta configurar GITHUB_TOKEN en Secrets para sincronizar con GitHub.',
+    };
   }
 
-  try {
-    const filePath = 'data/auctions.json';
+  const pushContents = async (includeBranch: boolean) => {
     let sha: string | undefined;
-
-    const checkRes = await fetch(
-      `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${filePath}?ref=${GITHUB_BRANCH}`,
-      { headers: githubHeaders }
-    );
+    const checkUrl = includeBranch
+      ? `https://api.github.com/repos/${AUCTIONS_GITHUB_OWNER}/${AUCTIONS_GITHUB_REPO}/contents/${AUCTIONS_FILE_PATH}?ref=${encodeURIComponent(AUCTIONS_GITHUB_BRANCH)}`
+      : `https://api.github.com/repos/${AUCTIONS_GITHUB_OWNER}/${AUCTIONS_GITHUB_REPO}/contents/${AUCTIONS_FILE_PATH}`;
+    const checkRes = await fetch(checkUrl, { headers: githubHeaders });
     if (checkRes.ok) {
-      const checkJson = await checkRes.json();
+      const checkJson: any = await checkRes.json();
       sha = checkJson.sha;
     }
 
-    const commitRes = await fetch(
-      `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${filePath}`,
+    const bodyPayload: Record<string, unknown> = {
+      message: commitMsg,
+      content: Buffer.from(formattedJson).toString('base64'),
+      ...(sha ? { sha } : {}),
+      ...(includeBranch ? { branch: AUCTIONS_GITHUB_BRANCH } : {}),
+    };
+
+    return fetch(
+      `https://api.github.com/repos/${AUCTIONS_GITHUB_OWNER}/${AUCTIONS_GITHUB_REPO}/contents/${AUCTIONS_FILE_PATH}`,
       {
         method: 'PUT',
         headers: githubHeaders,
-        body: JSON.stringify({
-          message: commitMsg,
-          content: Buffer.from(formattedJson).toString('base64'),
-          sha,
-          branch: GITHUB_BRANCH,
-        }),
+        body: JSON.stringify(bodyPayload),
       }
     );
+  };
 
-    return commitRes.ok;
-  } catch (err) {
-    console.error('Error committing auctions to GitHub:', err);
-    return false;
+  try {
+    let commitRes = await pushContents(true);
+    // Reintento automático ante conflicto SHA (409) o rama aún no inicializada (404/422)
+    if (commitRes.status === 409) {
+      commitRes = await pushContents(true);
+    } else if (commitRes.status === 404 || commitRes.status === 422) {
+      const fallbackRes = await pushContents(false);
+      if (fallbackRes.ok) commitRes = fallbackRes;
+    }
+
+    if (!commitRes.ok) {
+      const errData: any = await commitRes.json().catch(() => ({}));
+      console.warn('[AUCTIONS] GitHub API rejected commit:', commitRes.status, errData?.message);
+      return {
+        synced: false,
+        sha: null,
+        url: info.url,
+        message: `Guardado en servidor. GitHub respondió ${commitRes.status}: ${errData?.message || commitRes.statusText}`,
+      };
+    }
+
+    const commitResult: any = await commitRes.json();
+    const commitSha = commitResult.commit?.sha?.substring(0, 7) || null;
+    return {
+      synced: true,
+      sha: commitSha,
+      url: commitResult.content?.html_url || info.url,
+      message: `Sincronizado en GitHub (${AUCTIONS_GITHUB_OWNER}/${AUCTIONS_GITHUB_REPO})${commitSha ? ` · ${commitSha}` : ''}.`,
+    };
+  } catch (err: any) {
+    console.error('[AUCTIONS] Error committing auctions to GitHub:', err);
+    return {
+      synced: false,
+      sha: null,
+      url: info.url,
+      message: 'Guardado localmente. Error al comitear en GitHub: ' + (err?.message || 'desconocido'),
+    };
   }
+};
+
+// Serializa mutaciones de la casa de subastas para evitar compras dobles o conflictos de SHA en GitHub.
+let auctionsMutationQueue: Promise<unknown> = Promise.resolve();
+const withAuctionsLock = <T,>(fn: () => Promise<T>): Promise<T> => {
+  const next = auctionsMutationQueue.then(fn, fn);
+  auctionsMutationQueue = next.catch(() => undefined);
+  return next;
+};
+
+const isSameAuctionOwner = (auction: AuctionRecord, sellerId?: unknown, sellerName?: unknown): boolean => {
+  const reqId = sanitizeAuctionText(sellerId, '', 64).toLowerCase();
+  const reqName = sanitizeAuctionText(sellerName, '', 40).toLowerCase();
+  const aucId = (auction.sellerId || '').trim().toLowerCase();
+  const aucName = (auction.sellerName || '').trim().toLowerCase();
+  if (reqName && aucName && reqName === aucName) return true;
+  if (reqId && aucId && reqId !== 'player' && reqId === aucId) return true;
+  if (reqId && aucName && reqId === aucName) return true;
+  return false;
 };
 
 // 1. Get all auctions
 app.get('/api/auctions', async (_req: Request, res: Response) => {
   try {
-    const auctions = await fetchAuctionsFromGitHubOrLocal();
-    res.json({ success: true, auctions });
+    const { auctions, source } = await fetchAuctionsFromGitHubOrLocal();
+    res.json({
+      success: true,
+      auctions,
+      source,
+      repo: auctionsRepoInfo(),
+    });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message, auctions: [] });
+  }
+});
+
+// 1b. Force-sync auctions with GitHub
+app.post('/api/auctions/sync', async (_req: Request, res: Response) => {
+  try {
+    const result = await withAuctionsLock(async () => {
+      const { auctions } = await fetchAuctionsFromGitHubOrLocal();
+      const commit = await commitAuctionsToGitHub(
+        auctions,
+        `chore(auction): sincronización manual (${auctions.length} lotes)`
+      );
+      return { auctions, commit };
+    });
+    res.json({
+      success: result.commit.synced,
+      auctionCount: result.auctions.length,
+      syncedWithGitHub: result.commit.synced,
+      sha: result.commit.sha,
+      url: result.commit.url,
+      message: result.commit.message,
+      repo: auctionsRepoInfo(),
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
   }
 });
 
 // 2. Put item up for auction / sale
 app.post('/api/auctions/list', async (req: Request, res: Response) => {
   try {
-    const { sellerId, sellerName, item, price, mode } = req.body;
-    if (!sellerName || !item || !price) {
-      return res.status(400).json({ success: false, error: 'Datos incompletos para publicar el lote.' });
+    const { sellerId, sellerName, item, price, mode } = req.body || {};
+    const cleanSellerName = sanitizeAuctionText(sellerName, '', 40);
+    const cleanItem = sanitizeAuctionItem(item);
+    const numericPrice = Math.floor(Number(price));
+
+    if (!cleanSellerName || !cleanItem || !Number.isFinite(numericPrice) || numericPrice < 1) {
+      return res.status(400).json({ success: false, error: 'Datos inválidos o incompletos para publicar el lote.' });
     }
 
-    const auctions = await fetchAuctionsFromGitHubOrLocal();
+    const result = await withAuctionsLock(async () => {
+      const { auctions } = await fetchAuctionsFromGitHubOrLocal();
+      const now = Date.now();
+      const newAuction: AuctionRecord = {
+        id: `auc_${now}_${Math.random().toString(36).substring(2, 7)}`,
+        sellerId: sanitizeAuctionText(sellerId, cleanSellerName, 64),
+        sellerName: cleanSellerName,
+        item: cleanItem,
+        price: Math.min(999_999_999, Math.max(1, numericPrice)),
+        mode: mode === 'auction' ? 'auction' : 'buyout',
+        status: 'active',
+        buyerId: null,
+        buyerName: null,
+        claimedBySeller: false,
+        createdAt: now,
+        createdAtIso: new Date(now).toISOString(),
+        soldAt: null,
+        soldAtIso: null,
+      };
 
-    const newAuction = {
-      id: `auc_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-      sellerId: sellerId || 'player',
-      sellerName: sellerName || 'Aventurero',
-      item,
-      price: Math.max(1, parseInt(price, 10)),
-      mode: mode || 'buyout',
-      status: 'active',
-      createdAt: Date.now(),
-    };
+      auctions.unshift(newAuction);
 
-    auctions.unshift(newAuction);
+      const commit = await commitAuctionsToGitHub(
+        auctions,
+        `feat(auction): ${cleanSellerName} publicó ${cleanItem.name} (${cleanItem.count}x) por ${newAuction.price} oro`
+      );
 
-    const synced = await commitAuctionsToGitHub(
-      auctions,
-      `feat(auction): ${sellerName} publicó ${item.name} (${item.count || 1}x) por ${price} oro`
-    );
+      return { newAuction, commit };
+    });
 
-    res.json({ success: true, auction: newAuction, syncedWithGitHub: synced });
+    res.json({
+      success: true,
+      auction: result.newAuction,
+      syncedWithGitHub: result.commit.synced,
+      sha: result.commit.sha,
+      syncMessage: result.commit.message,
+      repo: auctionsRepoInfo(),
+    });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -555,46 +897,68 @@ app.post('/api/auctions/list', async (req: Request, res: Response) => {
 // 3. Buy an auction item (one-time purchase per unit)
 app.post('/api/auctions/buy', async (req: Request, res: Response) => {
   try {
-    const { auctionId, buyerId, buyerName } = req.body;
-    if (!auctionId || !buyerName) {
+    const { auctionId, buyerId, buyerName } = req.body || {};
+    const cleanAuctionId = sanitizeAuctionText(auctionId, '', 80);
+    const cleanBuyerName = sanitizeAuctionText(buyerName, '', 40);
+
+    if (!cleanAuctionId || !cleanBuyerName) {
       return res.status(400).json({ success: false, error: 'Faltan parámetros de compra.' });
     }
 
-    const auctions = await fetchAuctionsFromGitHubOrLocal();
-    const targetIdx = auctions.findIndex((a) => a.id === auctionId);
+    const outcome = await withAuctionsLock(async () => {
+      const { auctions } = await fetchAuctionsFromGitHubOrLocal();
+      const targetIdx = auctions.findIndex((a) => a.id === cleanAuctionId);
 
-    if (targetIdx === -1) {
-      return res.status(404).json({ success: false, error: 'El lote solicitado no existe en la casa de subastas.' });
-    }
+      if (targetIdx === -1) {
+        return { errorStatus: 404, error: 'El lote solicitado no existe en la casa de subastas.' };
+      }
 
-    const targetAuction = auctions[targetIdx];
+      const targetAuction = auctions[targetIdx];
 
-    // CRITICAL: only allow buying once per listed unit
-    if (targetAuction.status !== 'active') {
-      return res.status(400).json({
+      if (targetAuction.status !== 'active') {
+        return {
+          errorStatus: 400,
+          error: '¡Este lote ya ha sido comprado o retirado por otro aventurero!',
+          status: targetAuction.status,
+        };
+      }
+
+      if (isSameAuctionOwner(targetAuction, buyerId, cleanBuyerName)) {
+        return { errorStatus: 400, error: 'No puedes comprar tu propio lote.' };
+      }
+
+      const now = Date.now();
+      targetAuction.status = 'sold';
+      targetAuction.buyerId = sanitizeAuctionText(buyerId, cleanBuyerName, 64);
+      targetAuction.buyerName = cleanBuyerName;
+      targetAuction.soldAt = now;
+      targetAuction.soldAtIso = new Date(now).toISOString();
+
+      const commit = await commitAuctionsToGitHub(
+        auctions,
+        `feat(auction): ${cleanBuyerName} compró ${targetAuction.item.name} a ${targetAuction.sellerName} por ${targetAuction.price} oro`
+      );
+
+      return { targetAuction, commit };
+    });
+
+    if ('errorStatus' in outcome && typeof outcome.errorStatus === 'number') {
+      return res.status(outcome.errorStatus).json({
         success: false,
-        error: '¡Este lote ya ha sido comprado o retirado por otro aventurero!',
-        status: targetAuction.status,
+        error: outcome.error,
+        status: outcome.status,
       });
     }
 
-    // Mark as sold
-    targetAuction.status = 'sold';
-    targetAuction.buyerId = buyerId || 'player';
-    targetAuction.buyerName = buyerName;
-    targetAuction.soldAt = Date.now();
-
-    const synced = await commitAuctionsToGitHub(
-      auctions,
-      `feat(auction): ${buyerName} compró ${targetAuction.item.name} por ${targetAuction.price} oro`
-    );
-
     res.json({
       success: true,
-      auction: targetAuction,
-      item: targetAuction.item,
-      price: targetAuction.price,
-      syncedWithGitHub: synced,
+      auction: outcome.targetAuction,
+      item: outcome.targetAuction.item,
+      price: outcome.targetAuction.price,
+      syncedWithGitHub: outcome.commit.synced,
+      sha: outcome.commit.sha,
+      syncMessage: outcome.commit.message,
+      repo: auctionsRepoInfo(),
     });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
@@ -604,28 +968,52 @@ app.post('/api/auctions/buy', async (req: Request, res: Response) => {
 // 4. Cancel an active listing by seller
 app.post('/api/auctions/cancel', async (req: Request, res: Response) => {
   try {
-    const { auctionId, sellerId } = req.body;
-    const auctions = await fetchAuctionsFromGitHubOrLocal();
-    const targetIdx = auctions.findIndex((a) => a.id === auctionId);
-
-    if (targetIdx === -1) {
-      return res.status(404).json({ success: false, error: 'Lote no encontrado.' });
+    const { auctionId, sellerId, sellerName } = req.body || {};
+    const cleanAuctionId = sanitizeAuctionText(auctionId, '', 80);
+    if (!cleanAuctionId) {
+      return res.status(400).json({ success: false, error: 'Falta el identificador del lote.' });
     }
 
-    const targetAuction = auctions[targetIdx];
-    if (targetAuction.status !== 'active') {
-      return res.status(400).json({ success: false, error: 'Solo se pueden retirar lotes activos en venta.' });
+    const outcome = await withAuctionsLock(async () => {
+      const { auctions } = await fetchAuctionsFromGitHubOrLocal();
+      const targetIdx = auctions.findIndex((a) => a.id === cleanAuctionId);
+
+      if (targetIdx === -1) {
+        return { errorStatus: 404, error: 'Lote no encontrado.' };
+      }
+
+      const targetAuction = auctions[targetIdx];
+      if (!isSameAuctionOwner(targetAuction, sellerId, sellerName)) {
+        return { errorStatus: 403, error: 'Solo el vendedor original puede retirar este lote.' };
+      }
+
+      if (targetAuction.status !== 'active') {
+        return { errorStatus: 400, error: 'Solo se pueden retirar lotes activos en venta.' };
+      }
+
+      targetAuction.status = 'cancelled';
+      targetAuction.cancelledAt = Date.now();
+
+      const commit = await commitAuctionsToGitHub(
+        auctions,
+        `feat(auction): ${targetAuction.sellerName} retiró ${targetAuction.item.name}`
+      );
+
+      return { targetAuction, commit };
+    });
+
+    if ('errorStatus' in outcome && typeof outcome.errorStatus === 'number') {
+      return res.status(outcome.errorStatus).json({ success: false, error: outcome.error });
     }
 
-    targetAuction.status = 'cancelled';
-    targetAuction.cancelledAt = Date.now();
-
-    const synced = await commitAuctionsToGitHub(
-      auctions,
-      `feat(auction): lote ${targetAuction.item.name} cancelado por el vendedor`
-    );
-
-    res.json({ success: true, item: targetAuction.item, syncedWithGitHub: synced });
+    res.json({
+      success: true,
+      item: outcome.targetAuction.item,
+      syncedWithGitHub: outcome.commit.synced,
+      sha: outcome.commit.sha,
+      syncMessage: outcome.commit.message,
+      repo: auctionsRepoInfo(),
+    });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -634,28 +1022,52 @@ app.post('/api/auctions/cancel', async (req: Request, res: Response) => {
 // 5. Claim sold auction proceeds (gold) by seller
 app.post('/api/auctions/claim', async (req: Request, res: Response) => {
   try {
-    const { auctionId } = req.body;
-    const auctions = await fetchAuctionsFromGitHubOrLocal();
-    const targetIdx = auctions.findIndex((a) => a.id === auctionId);
-
-    if (targetIdx === -1) {
-      return res.status(404).json({ success: false, error: 'Lote no encontrado.' });
+    const { auctionId, sellerId, sellerName } = req.body || {};
+    const cleanAuctionId = sanitizeAuctionText(auctionId, '', 80);
+    if (!cleanAuctionId) {
+      return res.status(400).json({ success: false, error: 'Falta el identificador del lote.' });
     }
 
-    const targetAuction = auctions[targetIdx];
-    if (targetAuction.status !== 'sold' || targetAuction.claimedBySeller) {
-      return res.status(400).json({ success: false, error: 'No hay ganancias pendientes para este lote.' });
+    const outcome = await withAuctionsLock(async () => {
+      const { auctions } = await fetchAuctionsFromGitHubOrLocal();
+      const targetIdx = auctions.findIndex((a) => a.id === cleanAuctionId);
+
+      if (targetIdx === -1) {
+        return { errorStatus: 404, error: 'Lote no encontrado.' };
+      }
+
+      const targetAuction = auctions[targetIdx];
+      if (!isSameAuctionOwner(targetAuction, sellerId, sellerName)) {
+        return { errorStatus: 403, error: 'Solo el vendedor original puede cobrar este lote.' };
+      }
+
+      if (targetAuction.status !== 'sold' || targetAuction.claimedBySeller) {
+        return { errorStatus: 400, error: 'No hay ganancias pendientes para este lote.' };
+      }
+
+      targetAuction.claimedBySeller = true;
+      targetAuction.claimedAt = Date.now();
+
+      const commit = await commitAuctionsToGitHub(
+        auctions,
+        `feat(auction): ${targetAuction.sellerName} cobró ${targetAuction.price} oro por su venta`
+      );
+
+      return { targetAuction, commit };
+    });
+
+    if ('errorStatus' in outcome && typeof outcome.errorStatus === 'number') {
+      return res.status(outcome.errorStatus).json({ success: false, error: outcome.error });
     }
 
-    targetAuction.claimedBySeller = true;
-    targetAuction.claimedAt = Date.now();
-
-    await commitAuctionsToGitHub(
-      auctions,
-      `feat(auction): ${targetAuction.sellerName} cobró ${targetAuction.price} oro por su venta`
-    );
-
-    res.json({ success: true, gold: targetAuction.price });
+    res.json({
+      success: true,
+      gold: outcome.targetAuction.price,
+      syncedWithGitHub: outcome.commit.synced,
+      sha: outcome.commit.sha,
+      syncMessage: outcome.commit.message,
+      repo: auctionsRepoInfo(),
+    });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -1000,9 +1412,11 @@ app.post('/api/play-games/leaderboards/:id/scores', async (req: Request, res: Re
 });
 
 // --- ORDERS / CLANS DATABASE (GITHUB PERSISTENCE) ---
-// Guarda las órdenes creadas y sus jugadores en data/orders.json del repositorio de datos.
-// El servidor es la fuente de verdad: escribe siempre en disco y comitea a GitHub cuando
-// hay GITHUB_TOKEN configurado. Sin token la orden queda guardada en el servidor y se avisa.
+// Guarda las órdenes creadas, sus miembros, bendiciones y hazañas en data/orders.json
+// dentro del mismo repositorio y rama que la casa de subastas (data/auctions.json).
+const ORDERS_GITHUB_OWNER = AUCTIONS_GITHUB_OWNER;
+const ORDERS_GITHUB_REPO = AUCTIONS_GITHUB_REPO;
+const ORDERS_GITHUB_BRANCH = AUCTIONS_GITHUB_BRANCH;
 const ORDERS_FILE_PATH = 'data/orders.json';
 const ordersLocalPath = path.join(__dirname, 'export_data', 'orders.json');
 const ORDERS_DB_VERSION = 2;
@@ -1020,6 +1434,25 @@ interface OrderMemberRecord {
   isPlayer?: boolean;
 }
 
+interface OrderPerkRecord {
+  id: string;
+  name: string;
+  level: number;
+  maxLevel: number;
+  description: string;
+  icon: string;
+  bonusText: string;
+  upgradeCostGold: number;
+}
+
+interface OrderActivityRecord {
+  id: string;
+  text: string;
+  time: string;
+  type: 'achievement' | 'donation' | 'join' | 'sync';
+  icon: string;
+}
+
 interface OrderRecord {
   id?: string;
   name?: string;
@@ -1035,8 +1468,8 @@ interface OrderRecord {
   minPlayGamesLevel?: number;
   leaderGamerTag?: string;
   members?: OrderMemberRecord[];
-  perks?: any[];
-  activities?: any[];
+  perks?: OrderPerkRecord[];
+  activities?: OrderActivityRecord[];
   githubSyncedAt?: string;
   updatedAt?: number;
 }
@@ -1044,8 +1477,34 @@ interface OrderRecord {
 interface OrdersDatabase {
   version: number;
   updatedAt: number;
+  updatedAtIso?: string;
+  repository?: string;
+  totalOrders?: number;
+  totalMembers?: number;
   orders: OrderRecord[];
 }
+
+const sanitizeOrderText = (val: unknown, fallback: string, maxLen: number): string => {
+  const cleaned = String(val ?? '')
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .trim();
+  return (cleaned || fallback).slice(0, maxLen);
+};
+
+const sanitizeOrderAssetOrEmblem = (val: unknown, fallback: string, allowEmblemCode: boolean): string => {
+  const cleaned = sanitizeOrderText(val, '', 300);
+  if (!cleaned) return fallback;
+  if (allowEmblemCode && /^cdd-emblem:[a-z0-9:_-]+$/i.test(cleaned)) {
+    return cleaned;
+  }
+  if (/^\/assets\/[^\s"'<>]+$/i.test(cleaned)) {
+    return cleaned;
+  }
+  if (/^https?:\/\/[^\s"'<>]+$/i.test(cleaned)) {
+    return cleaned;
+  }
+  return fallback;
+};
 
 const normalizeOrdersList = (raw: any): OrderRecord[] => {
   const list = Array.isArray(raw)
@@ -1058,171 +1517,333 @@ const normalizeOrdersList = (raw: any): OrderRecord[] => {
   return list.filter((o: any) => o && typeof o.id === 'string' && typeof o.name === 'string');
 };
 
-const sanitizeOrderMember = (member: OrderMemberRecord): OrderMemberRecord => ({
-  playerId: String(member.playerId || '').slice(0, 64),
-  gamerTag: String(member.gamerTag || 'Aventurero').slice(0, 32),
-  avatarUrl: typeof member.avatarUrl === 'string' ? member.avatarUrl.slice(0, 300) : '',
-  role: String(member.role || 'Iniciado').slice(0, 24),
-  playGamesLevel: Math.max(1, Math.round(Number(member.playGamesLevel) || 1)),
-  squadPower: Math.max(0, Math.round(Number(member.squadPower) || 0)),
-  contributionXp: Math.max(0, Math.round(Number(member.contributionXp) || 0)),
-  lastActive: String(member.lastActive || 'Reciente').slice(0, 40),
-});
+const ALLOWED_ORDER_ROLES = new Set(['Gran Maestre', 'Comandante', 'Paladín', 'Iniciado']);
+
+const sanitizeOrderMember = (member: OrderMemberRecord): OrderMemberRecord => {
+  const rawRole = sanitizeOrderText(member.role, 'Iniciado', 24);
+  return {
+    playerId: sanitizeOrderText(member.playerId, '', 64),
+    gamerTag: sanitizeOrderText(member.gamerTag, 'Aventurero', 32),
+    avatarUrl: sanitizeOrderAssetOrEmblem(member.avatarUrl, '/assets/portraits/edacorn icono.webp', false),
+    role: ALLOWED_ORDER_ROLES.has(rawRole) ? rawRole : 'Iniciado',
+    playGamesLevel: Math.max(1, Math.min(9999, Math.round(Number(member.playGamesLevel) || 1))),
+    squadPower: Math.max(0, Math.min(999_999_999, Math.round(Number(member.squadPower) || 0))),
+    contributionXp: Math.max(0, Math.min(999_999_999, Math.round(Number(member.contributionXp) || 0))),
+    lastActive: sanitizeOrderText(member.lastActive, 'Reciente', 40),
+  };
+};
+
+const sanitizeOrderPerk = (raw: any): OrderPerkRecord | null => {
+  if (!raw || typeof raw !== 'object') return null;
+  const id = sanitizeOrderText(raw.id, '', 48);
+  const name = sanitizeOrderText(raw.name, '', 64);
+  if (!id || !name) return null;
+  const maxLevel = Math.max(1, Math.min(50, Math.round(Number(raw.maxLevel) || 5)));
+  const level = Math.max(1, Math.min(maxLevel, Math.round(Number(raw.level) || 1)));
+  return {
+    id,
+    name,
+    level,
+    maxLevel,
+    description: sanitizeOrderText(raw.description, '', 200),
+    icon: sanitizeOrderText(raw.icon, 'gold', 32),
+    bonusText: sanitizeOrderText(raw.bonusText, '', 120),
+    upgradeCostGold: Math.max(0, Math.min(999_999_999, Math.round(Number(raw.upgradeCostGold) || 2000))),
+  };
+};
+
+const ALLOWED_ACTIVITY_TYPES = new Set(['achievement', 'donation', 'join', 'sync']);
+
+const sanitizeOrderActivity = (raw: any): OrderActivityRecord | null => {
+  if (!raw || typeof raw !== 'object') return null;
+  const text = sanitizeOrderText(raw.text, '', 240);
+  if (!text) return null;
+  const rawType = sanitizeOrderText(raw.type, 'sync', 20);
+  const type = (ALLOWED_ACTIVITY_TYPES.has(rawType) ? rawType : 'sync') as OrderActivityRecord['type'];
+  return {
+    id: sanitizeOrderText(raw.id, `act_${Date.now()}`, 64),
+    text,
+    time: sanitizeOrderText(raw.time, 'Reciente', 32),
+    type,
+    icon: sanitizeOrderText(raw.icon, 'order', 32),
+  };
+};
 
 const normalizeOrderRecord = (order: OrderRecord): OrderRecord => {
-  const members = (order.members || [])
-    .filter((m) => m && m.playerId)
-    .map(sanitizeOrderMember)
-    .slice(0, MAX_ORDER_MEMBERS);
+  const seenMembers = new Set<string>();
+  const members: OrderMemberRecord[] = [];
+  for (const rawMember of order.members || []) {
+    if (!rawMember || !rawMember.playerId) continue;
+    const cleanMember = sanitizeOrderMember(rawMember);
+    if (!cleanMember.playerId || seenMembers.has(cleanMember.playerId)) continue;
+    seenMembers.add(cleanMember.playerId);
+    members.push(cleanMember);
+    if (members.length >= MAX_ORDER_MEMBERS) break;
+  }
+
+  const parsedSyncTs = order.githubSyncedAt ? Date.parse(order.githubSyncedAt) : NaN;
+  const preservedUpdatedAt =
+    typeof order.updatedAt === 'number' && Number.isFinite(order.updatedAt) && order.updatedAt > 0
+      ? order.updatedAt
+      : Number.isFinite(parsedSyncTs) && parsedSyncTs > 0
+      ? parsedSyncTs
+      : Date.now();
+
+  const leaderMember = members.find((m) => m.role === 'Gran Maestre') || members[0];
+  const perks = Array.isArray(order.perks)
+    ? order.perks.map(sanitizeOrderPerk).filter((p): p is OrderPerkRecord => p !== null).slice(0, 12)
+    : [];
+  const activities = Array.isArray(order.activities)
+    ? order.activities.map(sanitizeOrderActivity).filter((a): a is OrderActivityRecord => a !== null).slice(0, 40)
+    : [];
 
   return {
-    id: String(order.id),
-    name: String(order.name).slice(0, 40),
-    tag: String(order.tag || '').toUpperCase().slice(0, 5),
-    motto: String(order.motto || '').slice(0, 90),
-    emblem: order.emblem || '/assets/items/Recurso 287@4x.webp',
-    buildingImage: order.buildingImage || '/assets/aistudio/image_6578a593.webp',
-    level: Math.max(1, Math.round(Number(order.level) || 1)),
+    id: sanitizeOrderText(order.id, `clan_${Date.now()}`, 80),
+    name: sanitizeOrderText(order.name, 'Orden de Icespear', 40),
+    tag: sanitizeOrderText(order.tag, 'ORD', 5).toUpperCase(),
+    motto: sanitizeOrderText(order.motto, 'Por el honor del bastión.', 90),
+    emblem: sanitizeOrderAssetOrEmblem(order.emblem, '/assets/items/Recurso 287@4x.webp', true),
+    buildingImage: sanitizeOrderAssetOrEmblem(order.buildingImage, '/assets/aistudio/image_6578a593.webp', false),
+    level: Math.max(1, Math.min(999, Math.round(Number(order.level) || 1))),
     xp: Math.max(0, Math.round(Number(order.xp) || 0)),
     xpToNextLevel: Math.max(1, Math.round(Number(order.xpToNextLevel) || 1000)),
     totalPower: members.reduce((sum, m) => sum + (m.squadPower || 0), 0),
     trophies: Math.max(0, Math.round(Number(order.trophies) || 0)),
     minPlayGamesLevel: Math.max(1, Math.round(Number(order.minPlayGamesLevel) || 1)),
-    leaderGamerTag: String(order.leaderGamerTag || members[0]?.gamerTag || 'Gran Maestre').slice(0, 32),
+    leaderGamerTag: sanitizeOrderText(
+      order.leaderGamerTag,
+      leaderMember?.gamerTag || 'Gran Maestre',
+      32
+    ),
     members,
-    perks: Array.isArray(order.perks) ? order.perks.slice(0, 12) : [],
-    activities: Array.isArray(order.activities) ? order.activities.slice(0, 40) : [],
-    githubSyncedAt: order.githubSyncedAt,
-    updatedAt: Date.now(),
+    perks,
+    activities,
+    ...(typeof order.githubSyncedAt === 'string' && order.githubSyncedAt ? { githubSyncedAt: order.githubSyncedAt } : {}),
+    updatedAt: preservedUpdatedAt,
   };
 };
 
-const emptyOrdersDatabase = (): OrdersDatabase => ({ version: ORDERS_DB_VERSION, updatedAt: 0, orders: [] });
+const buildOrdersPayload = (orders: OrderRecord[], updatedAt = Date.now()): OrdersDatabase => ({
+  version: ORDERS_DB_VERSION,
+  updatedAt,
+  updatedAtIso: new Date(updatedAt).toISOString(),
+  repository: `${ORDERS_GITHUB_OWNER}/${ORDERS_GITHUB_REPO}`,
+  totalOrders: orders.length,
+  totalMembers: orders.reduce((sum, o) => sum + (o.members?.length || 0), 0),
+  orders,
+});
+
+const emptyOrdersDatabase = (): OrdersDatabase => buildOrdersPayload([], 0);
 
 const readLocalOrdersDatabase = (): OrdersDatabase => {
   if (!fs.existsSync(ordersLocalPath)) return emptyOrdersDatabase();
   try {
     const parsed = JSON.parse(fs.readFileSync(ordersLocalPath, 'utf-8'));
-    return {
-      version: ORDERS_DB_VERSION,
-      updatedAt: typeof parsed?.updatedAt === 'number' ? parsed.updatedAt : 0,
-      orders: normalizeOrdersList(parsed).map(normalizeOrderRecord),
-    };
+    const orders = normalizeOrdersList(parsed).map(normalizeOrderRecord);
+    const updatedAt = typeof parsed?.updatedAt === 'number' ? parsed.updatedAt : 0;
+    return buildOrdersPayload(orders, updatedAt);
   } catch {
     return emptyOrdersDatabase();
   }
 };
 
 const writeLocalOrdersDatabase = (db: OrdersDatabase) => {
+  const payload = buildOrdersPayload(db.orders, db.updatedAt || Date.now());
   fs.mkdirSync(path.dirname(ordersLocalPath), { recursive: true });
-  fs.writeFileSync(ordersLocalPath, JSON.stringify(db, null, 2), 'utf-8');
+  fs.writeFileSync(ordersLocalPath, JSON.stringify(payload, null, 2), 'utf-8');
 };
 
 const sortOrdersByRank = (orders: OrderRecord[]) =>
   [...orders].sort((a, b) => (b.trophies || 0) - (a.trophies || 0) || (b.totalPower || 0) - (a.totalPower || 0));
 
 const ordersRepoInfo = () => ({
-  owner: GITHUB_OWNER,
-  repo: GITHUB_REPO,
-  branch: GITHUB_BRANCH,
+  owner: ORDERS_GITHUB_OWNER,
+  repo: ORDERS_GITHUB_REPO,
+  branch: ORDERS_GITHUB_BRANCH,
   path: ORDERS_FILE_PATH,
-  url: `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/blob/${GITHUB_BRANCH}/${ORDERS_FILE_PATH}`,
+  url: `https://github.com/${ORDERS_GITHUB_OWNER}/${ORDERS_GITHUB_REPO}/blob/${ORDERS_GITHUB_BRANCH}/${ORDERS_FILE_PATH}`,
   tokenConfigured: Boolean(GITHUB_TOKEN),
 });
 
-const fetchOrdersDatabaseFromGitHub = async (): Promise<OrdersDatabase | null> => {
-  try {
-    const rawRes = await fetch(
-      `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}/${ORDERS_FILE_PATH}?t=${Date.now()}`
-    );
-    if (!rawRes.ok) return null;
-    const parsed = await rawRes.json();
-    const orders = normalizeOrdersList(parsed).map(normalizeOrderRecord);
-    if (orders.length === 0 && !Array.isArray(parsed?.orders)) return null;
-    return {
-      version: ORDERS_DB_VERSION,
-      updatedAt: typeof parsed?.updatedAt === 'number' ? parsed.updatedAt : Date.now(),
-      orders,
-    };
-  } catch (err) {
-    console.warn('[ORDERS] No se pudo leer la base remota de órdenes:', err);
-    return null;
+const orderRecordTimestamp = (order: OrderRecord): number => {
+  const syncedTs = order.githubSyncedAt ? Date.parse(order.githubSyncedAt) : NaN;
+  return Math.max(
+    Number(order.updatedAt) || 0,
+    Number.isFinite(syncedTs) ? syncedTs : 0
+  );
+};
+
+const ordersFreshness = (orders: OrderRecord[]): number =>
+  orders.reduce((max, o) => Math.max(max, orderRecordTimestamp(o)), 0);
+
+const mergeOrderRecords = (remote: OrderRecord[], local: OrderRecord[]): OrderRecord[] => {
+  const byId = new Map<string, OrderRecord>();
+  for (const r of remote) {
+    if (r.id) byId.set(r.id, r);
   }
+  for (const l of local) {
+    if (!l.id) continue;
+    const existing = byId.get(l.id);
+    if (!existing) {
+      byId.set(l.id, l);
+      continue;
+    }
+    if (orderRecordTimestamp(l) > orderRecordTimestamp(existing)) {
+      byId.set(l.id, l);
+    }
+  }
+  return sortOrdersByRank(Array.from(byId.values()));
 };
 
 const commitOrdersDatabaseToGitHub = async (
   db: OrdersDatabase,
   commitMessage: string
-): Promise<{ synced: boolean; sha: string | null; url: string | null; message: string }> => {
-  // La orden ya está escrita en disco en este punto: se empuja el cambio a los clientes.
-  broadcastRealtime('orders', { orderCount: db.orders.length });
+): Promise<{ synced: boolean; sha: string | null; url: string; message: string }> => {
+  const payload = buildOrdersPayload(db.orders, db.updatedAt || Date.now());
+  const formattedJson = JSON.stringify(payload, null, 2);
+  writeLocalOrdersDatabase(payload);
+  // Aviso inmediato a los clientes: el guardado en disco ya es firme, el commit va después.
+  broadcastRealtime('orders', { orderCount: payload.orders.length });
 
+  const info = ordersRepoInfo();
   if (!GITHUB_TOKEN) {
     return {
       synced: false,
       sha: null,
-      url: ordersRepoInfo().url,
+      url: info.url,
       message:
-        'Orden guardada en el servidor. Para sincronizar con GitHub falta GITHUB_TOKEN en el servidor.',
+        'Orden guardada en el servidor. Para sincronizar con GitHub falta GITHUB_TOKEN en Secrets.',
     };
   }
 
-  try {
+  const pushContents = async (includeBranch: boolean) => {
     let sha: string | undefined;
-    const checkRes = await fetch(
-      `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${ORDERS_FILE_PATH}?ref=${GITHUB_BRANCH}`,
-      { headers: githubHeaders }
-    );
+    const checkUrl = includeBranch
+      ? `https://api.github.com/repos/${ORDERS_GITHUB_OWNER}/${ORDERS_GITHUB_REPO}/contents/${ORDERS_FILE_PATH}?ref=${encodeURIComponent(ORDERS_GITHUB_BRANCH)}`
+      : `https://api.github.com/repos/${ORDERS_GITHUB_OWNER}/${ORDERS_GITHUB_REPO}/contents/${ORDERS_FILE_PATH}`;
+    const checkRes = await fetch(checkUrl, { headers: githubHeaders });
     if (checkRes.ok) {
-      const checkJson = await checkRes.json();
+      const checkJson: any = await checkRes.json();
       sha = checkJson.sha;
     }
 
-    const commitRes = await fetch(
-      `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${ORDERS_FILE_PATH}`,
+    const bodyPayload: Record<string, unknown> = {
+      message: commitMessage,
+      content: Buffer.from(formattedJson).toString('base64'),
+      ...(sha ? { sha } : {}),
+      ...(includeBranch ? { branch: ORDERS_GITHUB_BRANCH } : {}),
+    };
+
+    return fetch(
+      `https://api.github.com/repos/${ORDERS_GITHUB_OWNER}/${ORDERS_GITHUB_REPO}/contents/${ORDERS_FILE_PATH}`,
       {
         method: 'PUT',
         headers: githubHeaders,
-        body: JSON.stringify({
-          message: commitMessage,
-          content: Buffer.from(JSON.stringify(db, null, 2)).toString('base64'),
-          sha,
-          branch: GITHUB_BRANCH,
-        }),
+        body: JSON.stringify(bodyPayload),
       }
     );
+  };
+
+  try {
+    let commitRes = await pushContents(true);
+    // Reintento automático ante conflicto SHA (409) o rama aún no inicializada (404/422)
+    if (commitRes.status === 409) {
+      commitRes = await pushContents(true);
+    } else if (commitRes.status === 404 || commitRes.status === 422) {
+      const fallbackRes = await pushContents(false);
+      if (fallbackRes.ok) commitRes = fallbackRes;
+    }
 
     if (!commitRes.ok) {
-      const errData = await commitRes.json().catch(() => ({}));
+      const errData: any = await commitRes.json().catch(() => ({}));
+      console.warn('[ORDERS] GitHub API rejected commit:', commitRes.status, errData?.message);
       return {
         synced: false,
         sha: null,
-        url: ordersRepoInfo().url,
+        url: info.url,
         message:
           'Orden guardada en el servidor. GitHub rechazó el commit: ' +
           (errData.message || commitRes.statusText || commitRes.status),
       };
     }
 
-    const commitResult = await commitRes.json();
+    const commitResult: any = await commitRes.json();
     const commitSha = commitResult.commit?.sha?.substring(0, 7) || null;
     return {
       synced: true,
       sha: commitSha,
-      url: commitResult.content?.html_url || ordersRepoInfo().url,
-      message: `Órdenes sincronizadas con GitHub${commitSha ? ` · commit ${commitSha}` : ''}.`,
+      url: commitResult.content?.html_url || info.url,
+      message: `Órdenes sincronizadas en GitHub (${ORDERS_GITHUB_OWNER}/${ORDERS_GITHUB_REPO})${commitSha ? ` · ${commitSha}` : ''}.`,
     };
   } catch (err: any) {
+    console.error('[ORDERS] Error committing orders to GitHub:', err);
     return {
       synced: false,
       sha: null,
-      url: ordersRepoInfo().url,
+      url: info.url,
       message: 'Orden guardada en el servidor. Error al comitear en GitHub: ' + (err?.message || 'desconocido'),
     };
   }
 };
 
-// Serializa las mutaciones para que dos guardados simultáneos no se pisen.
+const fetchOrdersFromGitHubOrLocal = async (): Promise<{
+  db: OrdersDatabase;
+  source: 'github' | 'local';
+}> => {
+  const local = readLocalOrdersDatabase();
+  try {
+    const remoteRaw = await fetchFileFromGitHub<any>(
+      ORDERS_GITHUB_OWNER,
+      ORDERS_GITHUB_REPO,
+      ORDERS_GITHUB_BRANCH,
+      ORDERS_FILE_PATH
+    );
+    if (remoteRaw) {
+      const remoteOrders = normalizeOrdersList(remoteRaw).map(normalizeOrderRecord);
+      const remoteById = new Map(remoteOrders.map((o) => [o.id, o]));
+      const localHasNewer =
+        local.orders.some((l) => {
+          const r = remoteById.get(l.id);
+          return !r || orderRecordTimestamp(l) > orderRecordTimestamp(r);
+        }) || ordersFreshness(local.orders) > ordersFreshness(remoteOrders);
+
+      const mergedOrders = localHasNewer
+        ? mergeOrderRecords(remoteOrders, local.orders)
+        : sortOrdersByRank(remoteOrders);
+      const remoteUpdatedAt =
+        typeof remoteRaw?.updatedAt === 'number' ? remoteRaw.updatedAt : ordersFreshness(remoteOrders);
+      const mergedDb = buildOrdersPayload(
+        mergedOrders,
+        Math.max(remoteUpdatedAt, local.updatedAt || 0, ordersFreshness(mergedOrders))
+      );
+
+      writeLocalOrdersDatabase(mergedDb);
+      if (localHasNewer && GITHUB_TOKEN) {
+        await commitOrdersDatabaseToGitHub(
+          mergedDb,
+          `chore(orders): sincronizar órdenes locales con GitHub (${mergedOrders.length} órdenes)`
+        );
+      }
+      return { db: mergedDb, source: 'github' };
+    }
+  } catch (err) {
+    console.warn('[ORDERS] Fallback a orders.json local:', err);
+  }
+
+  if (GITHUB_TOKEN && local.orders.length > 0) {
+    const push = await commitOrdersDatabaseToGitHub(
+      local,
+      'feat(orders): inicializar data/orders.json en GitHub'
+    );
+    if (push.synced) {
+      return { db: local, source: 'github' };
+    }
+  }
+
+  return { db: local, source: 'local' };
+};
+
+// Serializa las mutaciones para que dos guardados simultáneos no se pisen ni pierdan miembros.
 let ordersMutationQueue: Promise<unknown> = Promise.resolve();
 const withOrdersLock = <T,>(fn: () => Promise<T>): Promise<T> => {
   const next = ordersMutationQueue.then(fn, fn);
@@ -1232,30 +1853,68 @@ const withOrdersLock = <T,>(fn: () => Promise<T>): Promise<T> => {
 
 app.get('/api/orders', async (_req: Request, res: Response) => {
   try {
-    const remote = await fetchOrdersDatabaseFromGitHub();
-    if (remote) {
-      writeLocalOrdersDatabase(remote);
-      return res.json({
-        success: true,
-        source: 'github',
-        orders: sortOrdersByRank(remote.orders),
-        updatedAt: remote.updatedAt,
-        repo: ordersRepoInfo(),
-        message: `${remote.orders.length} órdenes cargadas desde GitHub.`,
-      });
-    }
-
-    const local = readLocalOrdersDatabase();
+    const { db, source } = await fetchOrdersFromGitHubOrLocal();
     return res.json({
       success: true,
-      source: 'local',
-      orders: sortOrdersByRank(local.orders),
-      updatedAt: local.updatedAt,
+      source,
+      orders: sortOrdersByRank(db.orders),
+      updatedAt: db.updatedAt,
       repo: ordersRepoInfo(),
-      message: `${local.orders.length} órdenes cargadas desde la sede local.`,
+      message:
+        source === 'github'
+          ? `${db.orders.length} órdenes sincronizadas desde GitHub.`
+          : `${db.orders.length} órdenes cargadas desde la sede local.`,
     });
   } catch (err: any) {
     return res.status(500).json({ success: false, orders: [], message: err?.message || 'Error al cargar órdenes' });
+  }
+});
+
+app.post('/api/orders/sync', async (req: Request, res: Response) => {
+  try {
+    const clientOrders = normalizeOrdersList(req.body?.orders).map(normalizeOrderRecord);
+    const result = await withOrdersLock(async () => {
+      const { db } = await fetchOrdersFromGitHubOrLocal();
+      const mergedOrders =
+        clientOrders.length > 0 ? mergeOrderRecords(db.orders, clientOrders) : sortOrdersByRank(db.orders);
+      const now = Date.now();
+      const nowIso = new Date(now).toISOString();
+      const commitOrders = mergedOrders.map((o) => ({
+        ...o,
+        githubSyncedAt: o.githubSyncedAt || (GITHUB_TOKEN ? nowIso : undefined),
+      }));
+      const nextDb = buildOrdersPayload(commitOrders, now);
+      const commit = await commitOrdersDatabaseToGitHub(
+        nextDb,
+        `chore(orders): sincronización manual (${commitOrders.length} órdenes)`
+      );
+      if (!commit.synced) {
+        const cleanOrders = mergedOrders.map((o) => ({ ...o }));
+        writeLocalOrdersDatabase(buildOrdersPayload(cleanOrders, now));
+        return { orders: cleanOrders, updatedAt: now, commit };
+      }
+      return { orders: commitOrders, updatedAt: nextDb.updatedAt, commit };
+    });
+
+    return res.json({
+      success: true,
+      synced: result.commit.synced,
+      source: result.commit.synced ? 'github' : 'local',
+      orders: result.orders,
+      orderCount: result.orders.length,
+      updatedAt: result.updatedAt,
+      sha: result.commit.sha,
+      url: result.commit.url,
+      message: result.commit.message,
+      repo: ordersRepoInfo(),
+    });
+  } catch (err: any) {
+    return res.status(500).json({
+      success: false,
+      synced: false,
+      orders: [],
+      message: err?.message || 'Error al sincronizar órdenes con GitHub',
+    });
   }
 });
 
@@ -1266,11 +1925,13 @@ app.post('/api/orders/save', async (req: Request, res: Response) => {
   }
 
   const result = await withOrdersLock(async () => {
-    const db = readLocalOrdersDatabase();
-    const now = new Date().toISOString();
+    const { db } = await fetchOrdersFromGitHubOrLocal();
+    const now = Date.now();
+    const nowIso = new Date(now).toISOString();
     const normalized = normalizeOrderRecord({
       ...incoming,
-      githubSyncedAt: now,
+      updatedAt: now,
+      ...(GITHUB_TOKEN ? { githubSyncedAt: nowIso } : {}),
     });
 
     const idx = db.orders.findIndex((o) => o.id === normalized.id);
@@ -1278,13 +1939,19 @@ app.post('/api/orders/save', async (req: Request, res: Response) => {
     else db.orders.unshift(normalized);
 
     db.orders = sortOrdersByRank(db.orders);
-    db.updatedAt = Date.now();
-    writeLocalOrdersDatabase(db);
+    db.updatedAt = now;
 
     const commit = await commitOrdersDatabaseToGitHub(
       db,
-      req.body?.message || `feat(orders): guardar ${normalized.name} [${normalized.tag}]`
+      sanitizeOrderText(req.body?.message, `feat(orders): guardar ${normalized.name} [${normalized.tag}]`, 120)
     );
+
+    if (!commit.synced && normalized.githubSyncedAt) {
+      delete normalized.githubSyncedAt;
+      const savedIdx = db.orders.findIndex((o) => o.id === normalized.id);
+      if (savedIdx >= 0) delete db.orders[savedIdx].githubSyncedAt;
+      writeLocalOrdersDatabase(db);
+    }
 
     return { order: normalized, ...commit };
   });
@@ -1307,7 +1974,7 @@ app.post('/api/orders/join', async (req: Request, res: Response) => {
   }
 
   const result = await withOrdersLock(async () => {
-    const db = readLocalOrdersDatabase();
+    const { db } = await fetchOrdersFromGitHubOrLocal();
     const idx = db.orders.findIndex((o) => o.id === orderId);
     if (idx < 0) return { notFound: true as const };
 
@@ -1328,8 +1995,10 @@ app.post('/api/orders/join', async (req: Request, res: Response) => {
       ? members.map((m) => (m.playerId === sanitized.playerId ? { ...m, ...sanitized } : m))
       : [sanitized, ...members];
 
-    const activity = {
-      id: `act_${Date.now()}`,
+    const now = Date.now();
+    const nowIso = new Date(now).toISOString();
+    const activity: OrderActivityRecord = {
+      id: `act_${now}`,
       text: `${sanitized.gamerTag} se ha unido a la Orden.`,
       time: 'Ahora',
       type: 'join',
@@ -1340,18 +2009,25 @@ app.post('/api/orders/join', async (req: Request, res: Response) => {
       ...order,
       members: nextMembers,
       activities: [activity, ...(order.activities || [])].slice(0, 40),
-      githubSyncedAt: new Date().toISOString(),
+      updatedAt: now,
+      ...(GITHUB_TOKEN ? { githubSyncedAt: nowIso } : {}),
     });
 
     db.orders[idx] = updated;
     db.orders = sortOrdersByRank(db.orders);
-    db.updatedAt = Date.now();
-    writeLocalOrdersDatabase(db);
+    db.updatedAt = now;
 
     const commit = await commitOrdersDatabaseToGitHub(
       db,
       `feat(orders): ${sanitized.gamerTag} se unió a ${updated.name} [${updated.tag}]`
     );
+
+    if (!commit.synced && updated.githubSyncedAt) {
+      delete updated.githubSyncedAt;
+      const savedIdx = db.orders.findIndex((o) => o.id === updated.id);
+      if (savedIdx >= 0) delete db.orders[savedIdx].githubSyncedAt;
+      writeLocalOrdersDatabase(db);
+    }
 
     return { order: updated, ...commit };
   });
@@ -1381,7 +2057,7 @@ app.post('/api/orders/leave', async (req: Request, res: Response) => {
   }
 
   const result = await withOrdersLock(async () => {
-    const db = readLocalOrdersDatabase();
+    const { db } = await fetchOrdersFromGitHubOrLocal();
     const idx = db.orders.findIndex((o) => o.id === orderId);
     if (idx < 0) return { notFound: true as const };
 
@@ -1389,30 +2065,56 @@ app.post('/api/orders/leave', async (req: Request, res: Response) => {
     const members = order.members || [];
     if (!members.some((m) => m.playerId === playerId)) return { notMember: true as const };
 
-    const activity = {
-      id: `act_${Date.now()}`,
-      text: `${gamerTag || 'Un miembro'} ha abandonado la Orden.`,
+    const remainingMembers = members.filter((m) => m.playerId !== playerId);
+    if (remainingMembers.length > 0 && !remainingMembers.some((m) => m.role === 'Gran Maestre')) {
+      const topIdx = remainingMembers.reduce(
+        (bestIdx, m, i, arr) =>
+          (m.contributionXp || 0) > (arr[bestIdx].contributionXp || 0) ? i : bestIdx,
+        0
+      );
+      remainingMembers[topIdx] = { ...remainingMembers[topIdx], role: 'Gran Maestre' };
+    }
+
+    const now = Date.now();
+    const nowIso = new Date(now).toISOString();
+    const cleanTag = sanitizeOrderText(gamerTag, 'Un miembro', 32);
+    const activity: OrderActivityRecord = {
+      id: `act_${now}`,
+      text: `${cleanTag} ha abandonado la Orden.`,
       time: 'Ahora',
       type: 'join',
       icon: 'shield',
     };
 
+    const nextLeader =
+      remainingMembers.find((m) => m.role === 'Gran Maestre')?.gamerTag ||
+      remainingMembers[0]?.gamerTag ||
+      order.leaderGamerTag;
+
     const updated = normalizeOrderRecord({
       ...order,
-      members: members.filter((m) => m.playerId !== playerId),
+      leaderGamerTag: nextLeader,
+      members: remainingMembers,
       activities: [activity, ...(order.activities || [])].slice(0, 40),
-      githubSyncedAt: new Date().toISOString(),
+      updatedAt: now,
+      ...(GITHUB_TOKEN ? { githubSyncedAt: nowIso } : {}),
     });
 
     db.orders[idx] = updated;
     db.orders = sortOrdersByRank(db.orders);
-    db.updatedAt = Date.now();
-    writeLocalOrdersDatabase(db);
+    db.updatedAt = now;
 
     const commit = await commitOrdersDatabaseToGitHub(
       db,
-      `feat(orders): ${gamerTag || playerId} abandonó ${updated.name} [${updated.tag}]`
+      `feat(orders): ${cleanTag} abandonó ${updated.name} [${updated.tag}]`
     );
+
+    if (!commit.synced && updated.githubSyncedAt) {
+      delete updated.githubSyncedAt;
+      const savedIdx = db.orders.findIndex((o) => o.id === updated.id);
+      if (savedIdx >= 0) delete db.orders[savedIdx].githubSyncedAt;
+      writeLocalOrdersDatabase(db);
+    }
 
     return { order: updated, ...commit };
   });
@@ -1676,8 +2378,13 @@ const pvpUltimateCard = (heroId: string): PvpCard => ({
   uid: `ult_${heroId}_${pvpUid()}`,
   skillId: PVP_ULTIMATE_SKILL_ID,
   tier: 1,
-  name: 'Definitiva',
-  damage: 40,
+  name:
+    heroId === 'midas_nina'
+      ? 'Jardín de Rosas de Oro'
+      : heroId === 'raxxar'
+        ? 'Ira de Represión Infernal'
+        : 'Definitiva',
+  damage: heroId === 'midas_nina' ? 0 : 40,
   heal: 0,
 });
 
@@ -2036,9 +2743,15 @@ const pvpResolveAction = (room: PvpRoom, action: PvpActionInput) => {
   const crit = !missed && !isUltimate && Math.random() < 0.13;
   const scale = attacker.maxHp / 100;
 
+  const isMidasSupportUlt = isUltimate && hero.heroId === 'midas_nina';
+  if (isMidasSupportUlt) {
+    attacker.statuses = attacker.statuses.filter((status) => !status.hostile);
+    attacker.guard = true;
+  }
+
   let dealt = 0;
   let healed = missed ? 0 : Math.max(0, Math.round(card.heal * scale * variance));
-  if (!missed && card.damage > 0) {
+  if (!isMidasSupportUlt && !missed && card.damage > 0) {
     const outgoing = pvpOutgoingMultiplier(attacker.statuses.map((status) => status.kind as never));
     const incoming = pvpIncomingMultiplier(defender.statuses.map((status) => status.kind as never));
     let damage = card.damage * scale * 0.9 * variance * (crit ? 1.6 : 1) * outgoing * incoming;
@@ -2054,7 +2767,7 @@ const pvpResolveAction = (room: PvpRoom, action: PvpActionInput) => {
   if (healed > 0) {
     attacker.hp = Math.min(attacker.maxHp, attacker.hp + healed);
   }
-  const pureBuff = card.damage === 0 && card.heal === 0;
+  const pureBuff = isMidasSupportUlt || (card.damage === 0 && card.heal === 0);
   if (pureBuff) attacker.guard = true;
 
   const appliedStatuses = pvpApplyCardStatuses(room, attacker, defender, card);
@@ -2607,6 +3320,7 @@ setInterval(() => {
 app.get('/sw.js', (_req: Request, res: Response) => {
   const swPath = path.join(__dirname, 'public', 'sw.js');
   res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.setHeader('Service-Worker-Allowed', '/');
   if (fs.existsSync(swPath)) {
     return res.sendFile(swPath);
@@ -2648,7 +3362,12 @@ try {
 }
 
 app.use(async (req: Request, res: Response, next) => {
-  let reqPath = decodeURI(req.path);
+  let reqPath = req.path;
+  try {
+    reqPath = decodeURI(req.path);
+  } catch {
+    reqPath = req.path;
+  }
   if (dishDuplicatesMap[reqPath]) {
     reqPath = dishDuplicatesMap[reqPath];
   }
@@ -2659,6 +3378,11 @@ app.use(async (req: Request, res: Response, next) => {
       return res.sendFile(localFile);
     }
 
+    const tmpCacheFile = path.join('/tmp', 'cdd-assets-cache', targetSubPath);
+    if (fs.existsSync(tmpCacheFile) && fs.statSync(tmpCacheFile).isFile()) {
+      return res.sendFile(tmpCacheFile);
+    }
+
     // Check case-insensitive locally in the same directory
     const parentDir = path.dirname(localFile);
     const baseName = path.basename(localFile);
@@ -2667,15 +3391,19 @@ app.use(async (req: Request, res: Response, next) => {
       return res.sendFile(fuzzyMatch);
     }
 
-    // Fallback: fetch from GitHub repo (main first, then main-nuevo)
+    // Fallback: fetch from GitHub repo (main first, then main-nuevo) and cache in /tmp
     for (const base of REMOTE_ASSETS_BASES) {
       try {
         const remoteUrl = `${base}${targetSubPath}`;
         const remoteRes = await fetch(remoteUrl);
         if (remoteRes.ok) {
           const buffer = Buffer.from(await remoteRes.arrayBuffer());
-          fs.mkdirSync(path.dirname(localFile), { recursive: true });
-          fs.writeFileSync(localFile, buffer);
+          try {
+            fs.mkdirSync(path.dirname(tmpCacheFile), { recursive: true });
+            fs.writeFileSync(tmpCacheFile, buffer);
+          } catch {
+            // ignore cache write errors
+          }
           const contentType = remoteRes.headers.get('content-type') || 'application/octet-stream';
           res.setHeader('Content-Type', contentType);
           return res.send(buffer);

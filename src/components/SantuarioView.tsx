@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
-import { X, Swords, FlaskConical, Castle } from 'lucide-react';
+import { Swords, FlaskConical, Castle } from 'lucide-react';
 import { AuctionHouseModal } from './AuctionHouseModal';
 
 export const SantuarioView: React.FC = () => {
@@ -135,43 +135,84 @@ export const SantuarioView: React.FC = () => {
           </button>
         </div>
 
-        {/* Underground Feature Detail Modal (No logic yet) */}
+        {/* Underground Feature Detail Modal */}
         {undergroundNotice && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xs p-4 animate-fade-in">
-            <div className="wood-frame max-w-sm w-full p-5 rounded-2xl space-y-4 text-center border-2 border-amber-600 shadow-2xl">
-              <div className="flex items-center justify-between pb-2 border-b border-amber-900/60">
-                <div className="flex items-center gap-2 text-amber-200 font-serif font-black text-sm">
-                  {undergroundNotice.iconType === 'swords' && <Swords className="w-5 h-5 text-red-400" />}
-                  {undergroundNotice.iconType === 'potion' && <FlaskConical className="w-5 h-5 text-purple-400" />}
-                  {undergroundNotice.iconType === 'castle' && <Castle className="w-5 h-5 text-amber-400" />}
-                  <span>{undergroundNotice.title}</span>
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                sound.playSFX('click');
+                setUndergroundNotice(null);
+              }
+            }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 animate-fade-in"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-[356px] h-[min(78%,440px)] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]"
+            >
+              <img
+                src="/assets/ui/rates_parchment_scroll.webp"
+                alt=""
+                aria-hidden="true"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playSFX('click');
+                  setUndergroundNotice(null);
+                }}
+                aria-label="Cerrar"
+                className="absolute top-[11.6%] right-[7.8%] z-30 w-8 h-8 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
+              >
+                <img
+                  src="/assets/ui/sello_cerrar.webp"
+                  alt="Cerrar"
+                  referrerPolicy="no-referrer"
+                  draggable={false}
+                  className="w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.55)]"
+                />
+              </button>
+
+              <div className="absolute inset-x-[9.8%] top-[13%] bottom-[13.2%] flex flex-col justify-between gap-2.5 py-1 text-center overflow-y-auto no-scrollbar">
+                <div className="flex items-center gap-2.5 pb-2 border-b-2 border-[#8E6232]/50 pr-8 text-left shrink-0">
+                  <div className="w-9 h-9 rounded-[8px] mat-wood-oak bg-[#4A2511] border-2 border-[#2A1407] flex items-center justify-center shrink-0">
+                    {undergroundNotice.iconType === 'swords' && <Swords className="w-5 h-5 text-[#FECACA]" />}
+                    {undergroundNotice.iconType === 'potion' && <FlaskConical className="w-5 h-5 text-[#A7F3D0]" />}
+                    {undergroundNotice.iconType === 'castle' && <Castle className="w-5 h-5 text-[#FDE68A]" />}
+                  </div>
+                  <h3 className="font-serif font-black text-[13.5px] text-[#281004] leading-tight">
+                    {undergroundNotice.title}
+                  </h3>
                 </div>
+
+                <div className="inline-block mx-auto px-3 py-1 rounded-[7px] mat-wood-dark bg-[#36190A] border-2 border-[#2A1407] text-[#FDE68A] text-[10.5px] font-serif font-black shrink-0">
+                  {undergroundNotice.subtitle}
+                </div>
+
+                <p className="text-[11.5px] font-semibold text-[#281004] leading-relaxed text-left mat-parchment-inset bg-[#E8CE9F] p-3 rounded-[9px] border-2 border-[#8E6232]">
+                  {undergroundNotice.desc}
+                </p>
+
+                <div className="text-[10px] text-[#6E3E1B] font-mono font-bold tracking-wider uppercase shrink-0">
+                  ✦ En construcción ✦
+                </div>
+
                 <button
-                  onClick={() => setUndergroundNotice(null)}
-                  className="text-stone-400 hover:text-white cursor-pointer"
+                  type="button"
+                  onClick={() => {
+                    sound.playSFX('click');
+                    setUndergroundNotice(null);
+                  }}
+                  className="w-full py-2.5 rounded-[8px] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] border-2 border-[#2A1407] text-[#240F04] font-serif font-black text-[12px] uppercase tracking-wide shadow-[inset_0_2px_0_#FDE68A,0_3px_0_#241005] cursor-pointer active:translate-y-0.5 transition-transform shrink-0"
                 >
-                  <X className="w-4 h-4" />
+                  Entendido
                 </button>
               </div>
-
-              <div className="inline-block px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] font-semibold">
-                {undergroundNotice.subtitle}
-              </div>
-
-              <p className="text-xs text-stone-300 leading-relaxed text-left bg-[#1b0a04] p-3 rounded-xl border border-[#521c08]">
-                {undergroundNotice.desc}
-              </p>
-
-              <div className="text-[10px] text-amber-400/80 font-mono tracking-wider uppercase">
-                ✦ En construcción ✦
-              </div>
-
-              <button
-                onClick={() => setUndergroundNotice(null)}
-                className="w-full py-2 bg-gradient-to-r from-amber-700 to-amber-600 hover:from-amber-600 hover:to-amber-500 text-white font-bold text-xs rounded-lg shadow-md cursor-pointer transition-all"
-              >
-                Entendido
-              </button>
             </div>
           </div>
         )}

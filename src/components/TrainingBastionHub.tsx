@@ -444,8 +444,8 @@ const BannerProgress: React.FC<{
   const pct = Math.max(0, Math.min(1, value)) * 100;
   const fill =
     tone === 'gold'
-      ? 'bg-gradient-to-r from-amber-600 via-amber-300 to-amber-100 shadow-[0_0_9px_rgba(251,191,36,0.85)]'
-      : 'bg-gradient-to-r from-sky-700 via-sky-400 to-cyan-100 shadow-[0_0_9px_rgba(56,189,248,0.85)]';
+      ? 'mat-brass bg-[#E5A93B]'
+      : 'bg-[#38BDF8]';
   return (
     <div
       className="pointer-events-none absolute"
@@ -456,13 +456,11 @@ const BannerProgress: React.FC<{
         height: `${box.height}%`,
       }}
     >
-      <div className="relative h-full w-full overflow-hidden rounded-full bg-black/60 shadow-[inset_0_1px_2px_rgba(0,0,0,0.9)]">
+      <div className="relative h-full w-full overflow-hidden rounded-sm bg-[#1A0D06] border border-[#160702]">
         <div
-          className={`h-full rounded-full transition-[width] duration-700 ease-out ${fill}`}
+          className={`h-full rounded-xs transition-[width] duration-700 ease-out ${fill}`}
           style={{ width: `${pct}%` }}
-        >
-          <div className="h-1/2 w-full rounded-t-full bg-white/25" />
-        </div>
+        />
       </div>
     </div>
   );
@@ -652,40 +650,40 @@ export const TrainingBastionHub: React.FC<{ onBackToLibrary: () => void; standal
           </button>
         </div>
 
-        {/* Underground Feature Detail Modal (No logic yet) */}
+        {/* Underground Feature Detail Modal */}
         {undergroundNotice && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xs p-4 animate-fade-in">
-            <div className="wood-frame max-w-sm w-full p-5 rounded-2xl space-y-4 text-center border-2 border-amber-600 shadow-2xl">
-              <div className="flex items-center justify-between pb-2 border-b border-amber-900/60">
-                <div className="flex items-center gap-2 text-amber-200 font-serif font-black text-sm">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#140A05]/80 p-4 animate-fade-in">
+            <div className="mat-wood-oak max-w-sm w-full p-5 rounded-xl space-y-3.5 text-center border-2 border-[#E5A93B] shadow-[0_6px_0_#160702]">
+              <div className="flex items-center justify-between pb-2 border-b-2 border-[#2A1407]">
+                <div className="flex items-center gap-2 text-[#FDE68A] font-serif font-black text-sm">
                   {undergroundNotice.iconType === 'swords' && <Swords className="w-5 h-5 text-red-400" />}
-                  {undergroundNotice.iconType === 'potion' && <FlaskConical className="w-5 h-5 text-purple-400" />}
-                  {undergroundNotice.iconType === 'castle' && <Castle className="w-5 h-5 text-amber-400" />}
+                  {undergroundNotice.iconType === 'potion' && <FlaskConical className="w-5 h-5 text-purple-300" />}
+                  {undergroundNotice.iconType === 'castle' && <Castle className="w-5 h-5 text-amber-300" />}
                   <span>{undergroundNotice.title}</span>
                 </div>
                 <button
                   onClick={() => setUndergroundNotice(null)}
-                  className="text-stone-400 hover:text-white cursor-pointer"
+                  className="w-7 h-7 rounded-md mat-crimson border-2 border-[#2A0B07] text-white flex items-center justify-center shadow-[0_2px_0_#2A0B07] cursor-pointer active:translate-y-0.5"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="inline-block px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] font-semibold">
+              <div className="inline-block px-3 py-1 rounded-md mat-wood-dark border border-[#2A1407] text-[#FDE68A] text-[11px] font-bold">
                 {undergroundNotice.subtitle}
               </div>
 
-              <p className="text-xs text-stone-300 leading-relaxed text-left bg-[#1b0a04] p-3 rounded-xl border border-[#521c08]">
+              <p className="text-xs text-stone-200 leading-relaxed text-left mat-wood-dark p-3 rounded-lg border-2 border-[#2A1407]">
                 {undergroundNotice.desc}
               </p>
 
-              <div className="text-[10px] text-amber-400/80 font-mono tracking-wider uppercase">
+              <div className="text-[10px] text-amber-300 font-mono font-bold tracking-wider uppercase">
                 ✦ En construcción ✦
               </div>
 
               <button
                 onClick={() => setUndergroundNotice(null)}
-                className="w-full py-2 bg-gradient-to-r from-amber-700 to-amber-600 hover:from-amber-600 hover:to-amber-500 text-white font-bold text-xs rounded-lg shadow-md cursor-pointer transition-all"
+                className="w-full py-2 mat-brass border-2 border-[#2A1407] text-[#240F04] font-black text-xs uppercase tracking-wider rounded-lg shadow-[0_3px_0_#2A1407] cursor-pointer active:translate-y-0.5 transition-transform"
               >
                 Entendido
               </button>
@@ -817,24 +815,24 @@ export const TrainingBastionHub: React.FC<{ onBackToLibrary: () => void; standal
                             if (isChapterLocked) return;
                             setGoldChapter(chapter.id);
                           }}
-                          className={`relative h-full shrink-0 min-w-[56px] rounded-md border flex flex-col items-center justify-center px-1 transition-all ${
+                          className={`relative h-full shrink-0 min-w-[56px] rounded-md border-2 flex flex-col items-center justify-center px-1 transition-transform ${
                             isChapterLocked
-                              ? 'border-stone-800/90 bg-gradient-to-b from-[#1a1d24] via-[#14171d] to-[#0d1014] opacity-60 cursor-not-allowed'
+                              ? 'border-[#201D20] bg-[#161418] opacity-60 cursor-not-allowed'
                               : isActive
-                              ? 'border-amber-400/90 bg-gradient-to-b from-[#3a3f4d] via-[#272b36] to-[#171a22] scale-[1.03] shadow-[0_0_10px_rgba(245,158,11,0.55),inset_0_1px_0_rgba(255,255,255,0.2)] cursor-pointer'
-                              : 'border-stone-600/80 bg-gradient-to-b from-[#282c36] via-[#1c2028] to-[#12151b] hover:border-stone-400/80 brightness-95 hover:brightness-110 shadow-[0_2px_5px_rgba(0,0,0,0.65)] cursor-pointer'
+                              ? 'mat-brass border-[#2A1407] shadow-[0_2px_0_#2A1407] cursor-pointer'
+                              : 'mat-iron border-[#201D20] hover:border-[#E5A93B] shadow-[0_2px_0_#160702] cursor-pointer active:translate-y-0.5'
                           }`}
                         >
                           <span
-                            className={`text-[8.5px] sm:text-[9.5px] font-black uppercase leading-tight drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)] ${
-                              isActive ? 'text-amber-200' : 'text-stone-200'
+                            className={`text-[8.5px] sm:text-[9.5px] font-black uppercase leading-tight ${
+                              isActive ? 'text-[#240F04]' : 'text-stone-100'
                             }`}
                           >
                             {isChapterLocked ? '🔒' : isChapterCleared ? `✓ ${chapter.numeral}` : chapter.numeral}
                           </span>
                           <span
-                            className={`text-[6.5px] sm:text-[7.5px] font-bold uppercase leading-tight tracking-wider drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)] ${
-                              isActive ? 'text-amber-300' : 'text-stone-400'
+                            className={`text-[6.5px] sm:text-[7.5px] font-bold uppercase leading-tight tracking-wider ${
+                              isActive ? 'text-[#5C2E14]' : 'text-stone-400'
                             }`}
                           >
                             {chapter.short}
@@ -855,18 +853,18 @@ export const TrainingBastionHub: React.FC<{ onBackToLibrary: () => void; standal
         {/* 4. MAIN CONTENT AREA ON STONE SLABS */}
         <div className="relative z-10 w-full flex-1 flex flex-col px-[4%] sm:px-[4.5%] pb-2 overflow-hidden min-h-0">
           {/* STONE PROGRESS BAR & TREASURE CHEST */}
-          <div className="relative w-full rounded-2xl p-2 sm:p-2.5 bg-[#12151c]/92 border-2 border-[#475569]/80 shadow-[inset_0_2px_6px_rgba(0,0,0,0.8),0_3px_10px_rgba(0,0,0,0.75)] flex items-center justify-between gap-2.5 shrink-0 my-1">
+          <div className="relative w-full rounded-xl p-2 sm:p-2.5 mat-iron border-2 border-[#201D20] shadow-[0_3px_0_#160702] flex items-center justify-between gap-2.5 shrink-0 my-1">
             <div className="flex-1 space-y-1">
-              <div className="flex items-center justify-between text-[10px] sm:text-[10.5px] font-black text-amber-100/90 tracking-wide uppercase">
+              <div className="flex items-center justify-between text-[10px] sm:text-[10.5px] font-black text-[#FDE68A] tracking-wide uppercase">
                 <span>EXPEDICIÓN • {currentChapter.theme}</span>
                 <span className="font-mono text-amber-200 text-[10px] sm:text-[10.5px]">
                   {chapterClearedCount}/{chapterTotalCount}
                 </span>
               </div>
 
-              <div className="relative w-full h-4 sm:h-4.5 rounded-full bg-[#090b10] border border-[#334155] p-0.5 overflow-hidden shadow-inner">
+              <div className="relative w-full h-4 sm:h-4.5 rounded-md bg-[#161418] border-2 border-[#201D20] p-0.5 overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#b45309] via-[#f59e0b] to-[#fde047] shadow-[0_0_10px_rgba(245,158,11,0.8)] transition-all duration-500"
+                  className="h-full rounded-xs mat-brass bg-[#E5A93B] transition-all duration-500"
                   style={{
                     width: `${chapterTotalCount > 0 ? Math.min(100, (chapterClearedCount / chapterTotalCount) * 100) : 0}%`,
                   }}
@@ -877,22 +875,22 @@ export const TrainingBastionHub: React.FC<{ onBackToLibrary: () => void; standal
             <button
               type="button"
               onClick={handleClaimGoldChest}
-              className={`relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#0b0e14] border-2 border-[#475569] flex items-center justify-center shrink-0 shadow-md cursor-pointer hover:scale-105 active:scale-95 transition-transform ${
-                isGoldDungeonFullyCompleted && !goldChestClaimed ? 'ring-2 ring-amber-400/90 animate-pulse' : ''
+              className={`relative w-11 h-11 sm:w-12 sm:h-12 rounded-lg mat-wood-dark border-2 border-[#E5A93B] flex items-center justify-center shrink-0 shadow-[0_2px_0_#160702] cursor-pointer active:translate-y-0.5 transition-transform ${
+                isGoldDungeonFullyCompleted && !goldChestClaimed ? 'ring-2 ring-[#F5C542]' : ''
               }`}
               title="Cofre de la Diosa Midas"
             >
               <img
                 src="/assets/items/cofre_cerrado.webp"
                 alt="Cofre de Midas"
-                className="w-8.5 h-8.5 sm:w-9 sm:h-9 object-contain drop-shadow-[0_0_8px_rgba(245,158,11,0.85)]"
+                className="w-8.5 h-8.5 sm:w-9 sm:h-9 object-contain"
               />
             </button>
           </div>
 
           {/* ESTADO DE LA EXPEDICIÓN (ROGUELITE) */}
-          <div className="relative w-full rounded-xl px-2.5 py-1.5 bg-[#0b0e14]/92 border border-[#475569]/80 flex items-center justify-between gap-2 shrink-0 text-[9px] font-black uppercase tracking-wide">
-            <span className="text-amber-200">CAP {currentChapter.id}</span>
+          <div className="relative w-full rounded-lg px-2.5 py-1.5 mat-iron border-2 border-[#201D20] flex items-center justify-between gap-2 shrink-0 text-[9px] font-black uppercase tracking-wide">
+            <span className="text-[#FDE68A]">CAP {currentChapter.id}</span>
             <span className="text-emerald-300 font-mono">❤ {Math.round(goldRun.hpPct * 100)}%</span>
             <span className="text-sky-300 font-mono">🔮 {goldRun.orbs}</span>
             <span className="text-amber-100 font-mono truncate">
@@ -906,7 +904,7 @@ export const TrainingBastionHub: React.FC<{ onBackToLibrary: () => void; standal
                   setGoldRun(startGoldRun());
                   setGoldChapter(1);
                 }}
-                className="px-2 py-1 rounded-md bg-amber-500 hover:bg-amber-400 text-black font-black text-[8.5px] cursor-pointer"
+                className="px-2 py-1 rounded-md mat-brass border border-[#2A1407] text-[#240F04] font-black text-[8.5px] shadow-[0_2px_0_#2A1407] cursor-pointer active:translate-y-0.5"
               >
                 NUEVA EXPEDICIÓN
               </button>
@@ -915,7 +913,7 @@ export const TrainingBastionHub: React.FC<{ onBackToLibrary: () => void; standal
           {lastBoon && (
             <div className="relative w-full flex items-center gap-1.5 px-1 pt-1 pb-0.5 text-[8.5px] font-black uppercase text-amber-200 shrink-0">
               <span>ÚLTIMO POWER-UP:</span>
-              <span className="px-1.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50">
+              <span className="px-2 py-0.5 rounded-[4px] mat-brass border border-[#2A1407] text-[#240F04]">
                 {lastBoon.icon} {lastBoon.name}
               </span>
             </div>
@@ -983,18 +981,15 @@ export const TrainingBastionHub: React.FC<{ onBackToLibrary: () => void; standal
                   onClick={() => !isLocked && handleLaunchGoldMission(mission)}
                   className={`relative w-full h-[98px] sm:h-[102px] rounded-xl overflow-hidden flex items-center px-3 sm:px-3.5 py-2 sm:py-2.5 shrink-0 border-2 ${
                     isLocked
-                      ? 'border-[#333947] bg-gradient-to-b from-[#1b1f27] via-[#14171e] to-[#0e1016] opacity-75 cursor-default'
-                      : 'border-[#525b6e] bg-gradient-to-b from-[#292e3a] via-[#1c2029] to-[#13161d] cursor-pointer hover:brightness-110 hover:border-amber-500/60 active:scale-[0.99]'
-                  } shadow-[inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-2px_6px_rgba(0,0,0,0.75),0_4px_10px_rgba(0,0,0,0.7)] transition-all`}
+                      ? 'border-[#201D20] bg-[#161418] opacity-75 cursor-default'
+                      : 'border-[#201D20] mat-iron cursor-pointer hover:border-[#E5A93B] active:translate-y-0.5'
+                  } shadow-[0_3px_0_#160702] transition-transform`}
                 >
-                  {/* Carved dungeon stone inner bevel highlight */}
-                  <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(251,191,36,0.08),transparent_55%)] pointer-events-none" />
-
                   {/* Portrait */}
                   <div
-                    className={`relative z-10 w-[68px] h-[68px] sm:w-[72px] sm:h-[72px] rounded-xl overflow-hidden bg-[#0c0f15] border-[2.5px] ${
-                      isLocked ? 'border-stone-600' : 'border-[#b45309]'
-                    } shrink-0 shadow-[inset_0_2px_4px_rgba(0,0,0,0.9),0_2px_6px_rgba(0,0,0,0.65)] flex items-center justify-center`}
+                    className={`relative z-10 w-[68px] h-[68px] sm:w-[72px] sm:h-[72px] rounded-lg overflow-hidden mat-wood-dark border-2 ${
+                      isLocked ? 'border-[#201D20]' : 'border-[#E5A93B]'
+                    } shrink-0 flex items-center justify-center`}
                   >
                     <img
                       src={mission.portrait}
@@ -1014,29 +1009,29 @@ export const TrainingBastionHub: React.FC<{ onBackToLibrary: () => void; standal
                   {/* Details */}
                   <div className="relative z-10 flex-1 min-w-0 pl-3 pr-2 flex flex-col justify-center space-y-0.5 sm:space-y-1">
                     <div className="flex flex-col items-start gap-1">
-                      <h4 className="max-w-full font-serif font-black text-xs sm:text-[13px] text-amber-100 truncate drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                      <h4 className="max-w-full font-serif font-black text-xs sm:text-[13px] text-[#FDE68A] truncate">
                         {mission.title}
                       </h4>
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="px-1.5 py-0.2 rounded-full font-sans font-black text-[7px] uppercase tracking-wide bg-amber-900/90 text-amber-200 border border-amber-500/40">
+                        <span className="px-1.5 py-0.2 rounded-[4px] font-sans font-black text-[7px] uppercase tracking-wide mat-wood-oak text-[#FDE68A] border border-[#2A1407]">
                           {isLocked ? 'Próximamente' : mission.roomBadgeLabel || 'Semiplano · 10 Salas'}
                         </span>
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full font-mono font-black text-[7.5px] bg-[#0b0e14]/90 text-amber-300 border border-amber-500/40">
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-[4px] font-mono font-black text-[7.5px] mat-wood-dark text-amber-300 border border-[#2A1407]">
                           <img src="/assets/items/moneda_de_moonhaven.webp" alt="" referrerPolicy="no-referrer" className="w-2.5 h-2.5 object-contain" />
                           +{mission.goldReward.toLocaleString()} Oro
                         </span>
                         {!isLocked && mission.dropPreview && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full font-sans font-black text-[7px] bg-purple-950/90 text-purple-200 border border-purple-400/40">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-[4px] font-sans font-black text-[7px] bg-[#2C1A3B] text-purple-200 border border-[#1E1029]">
                             <img src={mission.dropPreview.icon} alt="" referrerPolicy="no-referrer" className="w-2.5 h-2.5 object-contain" />
                             +{mission.dropPreview.count} {mission.dropPreview.name}
                           </span>
                         )}
                       </div>
                     </div>
-                    <p className="text-[9.5px] sm:text-[10px] text-stone-300 leading-snug font-medium line-clamp-2">
+                    <p className="text-[9.5px] sm:text-[10px] text-stone-200 leading-snug font-medium line-clamp-2">
                       {mission.description}
                     </p>
-                    <span className="text-[9px] sm:text-[9.5px] font-bold tracking-wide leading-none pt-0.5 text-amber-300/90 truncate max-w-full">
+                    <span className="text-[9px] sm:text-[9.5px] font-bold tracking-wide leading-none pt-0.5 text-amber-300 truncate max-w-full">
                       {goldChapterTheme(mission.chapter)}
                     </span>
                   </div>
@@ -1044,7 +1039,7 @@ export const TrainingBastionHub: React.FC<{ onBackToLibrary: () => void; standal
                   {/* Right Action Column */}
                   <div className="relative z-10 flex flex-col items-center justify-center shrink-0 pl-1 gap-1">
                     {isLocked ? (
-                      <div className="w-[86px] sm:w-[92px] py-2 px-2 rounded-lg border border-stone-600/80 bg-[#0d1017] text-stone-400 flex flex-col items-center justify-center gap-0.5">
+                      <div className="w-[86px] sm:w-[92px] py-2 px-2 rounded-lg border-2 border-[#201D20] bg-[#161418] text-stone-400 flex flex-col items-center justify-center gap-0.5">
                         <span className="text-[8.5px] font-black uppercase tracking-wider leading-tight">
                           BLOQUEADA
                         </span>
@@ -1057,7 +1052,7 @@ export const TrainingBastionHub: React.FC<{ onBackToLibrary: () => void; standal
                             e.stopPropagation();
                             handleLaunchGoldMission(mission);
                           }}
-                          className="w-[86px] sm:w-[92px] py-1.5 px-2 rounded-lg border border-[#fde68a]/50 bg-gradient-to-b from-[#f59e0b] via-[#d97706] to-[#92400e] shadow-[0_2px_8px_rgba(217,119,6,0.55)] hover:brightness-110 active:scale-95 transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5"
+                          className="w-[86px] sm:w-[92px] py-1.5 px-2 rounded-lg border-2 border-[#2A1407] mat-brass shadow-[0_2px_0_#2A1407] hover:brightness-105 active:translate-y-0.5 transition-transform cursor-pointer flex flex-col items-center justify-center gap-0.5"
                           title={`Entrar a ${mission.title}`}
                         >
                           <div className="flex items-center gap-0.5">
@@ -1074,7 +1069,7 @@ export const TrainingBastionHub: React.FC<{ onBackToLibrary: () => void; standal
                               />
                             ))}
                           </div>
-                          <span className="text-[10px] sm:text-[10.5px] font-black uppercase tracking-wider text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)] leading-tight">
+                          <span className="text-[10px] sm:text-[10.5px] font-black uppercase tracking-wider text-[#240F04] leading-tight">
                             {mission.actionLabel ?? (mission.directCombat ? 'JEFE' : isCompleted ? 'COMBATE' : 'ENTRAR')}
                           </span>
                         </button>
@@ -1170,55 +1165,69 @@ export const TrainingBastionHub: React.FC<{ onBackToLibrary: () => void; standal
             onClick={(e) => {
               if (e.target === e.currentTarget) setShowGoldChestModal(false);
             }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 select-none animate-fade-in"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#140A05]/80 p-3 select-none animate-fade-in"
           >
-            <div className="relative w-full max-w-xs bg-[#141821] border-4 border-[#475569] rounded-2xl p-4 text-center text-stone-200 shadow-2xl space-y-3">
+            <div className="relative w-full max-w-[356px] h-[min(86svh,440px)] flex flex-col justify-between drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]">
+              <img
+                src="/assets/ui/rates_parchment_scroll.webp"
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full select-none object-fill pointer-events-none"
+              />
+
               <button
                 type="button"
                 onClick={() => setShowGoldChestModal(false)}
-                className="absolute top-2.5 right-2.5 text-stone-400 hover:text-white cursor-pointer"
+                aria-label="Cerrar"
+                className="absolute top-[11.2%] right-[7.6%] z-30 h-11 w-11 cursor-pointer transition-transform hover:scale-105 active:scale-95"
               >
-                <X className="w-5 h-5" />
+                <img
+                  src="/assets/ui/sello_cerrar.webp"
+                  alt="Cerrar"
+                  className="h-full w-full object-contain pointer-events-none"
+                />
               </button>
 
-              <div className="flex justify-center pt-2">
+              <div className="relative z-10 flex flex-1 flex-col items-center justify-between text-center px-[12.5%] pt-[14.5%] pb-[14%]">
                 <img
                   src="/assets/items/cofre_abierto.webp"
                   alt="Cofre de la Diosa Midas"
-                  className="w-20 h-20 object-contain drop-shadow-[0_0_15px_rgba(245,158,11,0.85)]"
+                  className="w-18 h-18 object-contain"
                 />
-              </div>
 
-              <h3 className="font-serif font-black text-base uppercase text-amber-300 drop-shadow">
-                {isGoldDungeonFullyCompleted
-                  ? '¡Cofre de la Diosa Midas!'
-                  : 'Cofre de la Mazmorra de Midas'}
-              </h3>
+                <div>
+                  <h3 className="font-serif font-black text-base uppercase text-[#2A1407] leading-tight">
+                    {isGoldDungeonFullyCompleted
+                      ? '¡Cofre de la Diosa Midas!'
+                      : 'Cofre de la Mazmorra de Midas'}
+                  </h3>
 
-              <p className="text-xs text-stone-300">
-                {isGoldDungeonFullyCompleted
-                  ? '¡Has superado todas las pruebas y oleadas de la Mazmorra de Midas y reclamado el gran botín!'
-                  : 'Supera los seis capítulos de la expedición para abrir este cofre.'}
-              </p>
-
-              <div className="flex items-center justify-center gap-4 py-2 bg-[#0b0e14] rounded-lg border border-[#334155]">
-                <div className="flex items-center gap-1.5 text-xs font-black text-amber-400 font-mono">
-                  <span>+15,000</span>
-                  <img src="/assets/items/moneda_de_moonhaven.webp" alt="Oro" className="w-3.5 h-3.5 object-contain" />
+                  <p className="mt-1 text-xs font-medium text-[#5A3214] leading-snug">
+                    {isGoldDungeonFullyCompleted
+                      ? '¡Has superado todas las pruebas y oleadas de la Mazmorra de Midas y reclamado el gran botín!'
+                      : 'Supera los seis capítulos de la expedición para abrir este cofre.'}
+                  </p>
                 </div>
-                <div className="flex items-center gap-1.5 text-xs font-black text-sky-400 font-mono">
-                  <span>+300</span>
-                  <img src="/assets/items/gema_del_recuerdo.webp" alt="Gemas" className="w-3.5 h-3.5 object-contain" />
-                </div>
-              </div>
 
-              <button
-                type="button"
-                onClick={() => setShowGoldChestModal(false)}
-                className="w-full py-2 bg-gradient-to-r from-amber-600 to-amber-700 hover:brightness-110 text-white font-black rounded-lg text-xs uppercase tracking-wider cursor-pointer shadow-lg active:scale-95 transition-transform"
-              >
-                Aceptar
-              </button>
+                <div className="w-full flex items-center justify-center gap-4 py-2 px-3 mat-parchment-inset rounded-lg border border-[#8A5A2B]/60">
+                  <div className="flex items-center gap-1.5 text-xs font-black text-[#8A4A00] font-mono">
+                    <span>+15,000</span>
+                    <img src="/assets/items/moneda_de_moonhaven.webp" alt="Oro" className="w-4 h-4 object-contain" />
+                  </div>
+                  <div className="flex items-center gap-1.5 text-xs font-black text-[#0E5A78] font-mono">
+                    <span>+300</span>
+                    <img src="/assets/items/gema_del_recuerdo.webp" alt="Gemas" className="w-4 h-4 object-contain" />
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowGoldChestModal(false)}
+                  className="w-full py-2 mat-emerald border-2 border-[#103824] text-white font-black rounded-lg text-xs uppercase tracking-wider cursor-pointer shadow-[0_3px_0_#103824] active:translate-y-0.5 transition-transform"
+                >
+                  Aceptar
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -1237,34 +1246,32 @@ export const TrainingBastionHub: React.FC<{ onBackToLibrary: () => void; standal
         alt="Icespear"
         className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-[#07101e]/55 via-[#08101d]/35 to-[#05070d]/90 pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(69,139,190,0.28),transparent_58%)] pointer-events-none" />
+      <div className="absolute inset-0 bg-[#07101e]/45 pointer-events-none" />
 
       {/* Tablero de actividades: tarjetas ilustradas con navegación real */}
       <div className="relative z-10 flex-1 min-h-0 overflow-y-auto no-scrollbar px-2.5 pt-1 pb-2 space-y-[7px]">
         <div className="px-1 flex items-end justify-between">
           <div>
-            <div className="text-[9px] uppercase tracking-[0.28em] text-sky-200/80 font-bold">Bastión de Entrenamiento</div>
-            <h2 className="text-[19px] leading-tight font-serif font-black text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">Centro de entrenamiento</h2>
+            <div className="text-[9px] uppercase tracking-[0.28em] text-sky-200 font-bold">Bastión de Entrenamiento</div>
+            <h2 className="text-[19px] leading-tight font-serif font-black text-white drop-shadow-[0_2px_0_#160702]">Centro de entrenamiento</h2>
           </div>
-          <div className="text-[9px] uppercase tracking-widest text-amber-200/80 pb-1">Aventuras</div>
+          <div className="text-[9px] uppercase tracking-widest text-amber-200 pb-1">Aventuras</div>
         </div>
 
         {/* Actividad destacada */}
         <button
           onClick={() => { sound.playSFX('click'); navigateTo('quest'); }}
-          className="group relative w-full h-[126px] overflow-hidden rounded-lg border-[3px] border-[#b1844b] shadow-[0_5px_14px_rgba(0,0,0,0.8)] text-left ring-1 ring-black/70"
+          className="group relative w-full h-[126px] overflow-hidden rounded-lg border-2 border-[#E5A93B] shadow-[0_4px_0_#160702] text-left cursor-pointer active:translate-y-0.5 transition-transform"
           title="Misiones especiales"
         >
           <img src="/assets/backgrounds/fondo_quest.webp" alt="" className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#17051e]/95 via-[#25072e]/45 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-white/5" />
+          <div className="absolute inset-0 bg-[#17051e]/45" />
           <div className="absolute left-4 bottom-3">
-            <span className="inline-block rounded-full border border-fuchsia-200/60 bg-fuchsia-950/75 px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.2em] text-fuchsia-100">Contenido especial</span>
-            <div className="mt-1 text-[21px] font-serif font-black italic text-white drop-shadow-[0_2px_3px_#000]">Misiones especiales</div>
-            <div className="text-[9px] font-semibold text-amber-100/90">Explora mazmorras y desafíos</div>
+            <span className="inline-block rounded-[4px] mat-crimson border border-[#2A0B07] px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.2em] text-white">Contenido especial</span>
+            <div className="mt-1 text-[21px] font-serif font-black italic text-white drop-shadow-[0_2px_0_#160702]">Misiones especiales</div>
+            <div className="text-[9px] font-semibold text-amber-100">Explora mazmorras y desafíos</div>
           </div>
-          <div className="absolute right-3 bottom-3 rounded-full border border-amber-200/70 bg-black/55 px-3 py-1 text-[9px] font-black text-amber-100">ENTRAR ›</div>
+          <div className="absolute right-3 bottom-3 rounded-md mat-brass border-2 border-[#2A1407] px-3 py-1 text-[9px] font-black text-[#240F04] shadow-[0_2px_0_#2A1407]">ENTRAR ›</div>
         </button>
 
         {/* Farmeo de oro: cartel de la Mazmorra de Midas */}
@@ -1289,17 +1296,17 @@ export const TrainingBastionHub: React.FC<{ onBackToLibrary: () => void; standal
         <div className="grid grid-cols-2 gap-[7px]">
           <button
             onClick={() => { sound.playSFX('click'); navigateTo('heroes'); }}
-            className="group relative h-[112px] overflow-hidden rounded-lg border-[3px] border-[#a77b49] shadow-[0_5px_13px_rgba(0,0,0,0.75)] text-left ring-1 ring-black/70"
+            className="group relative h-[112px] overflow-hidden rounded-lg border-2 border-[#E5A93B] shadow-[0_4px_0_#160702] text-left cursor-pointer active:translate-y-0.5 transition-transform"
             title="Evolucionar héroes"
           >
             <img src="/assets/backgrounds/fondo_personajes.webp" alt="" className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-110" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#100718]/95 via-[#160c20]/30 to-transparent" />
-            <img src="/assets/items/ascender boton.webp" alt="" className="absolute left-1 top-1 w-12 h-12 object-contain drop-shadow-lg" />
+            <div className="absolute inset-0 bg-[#100718]/45" />
+            <img src="/assets/items/ascender boton.webp" alt="" className="absolute left-1 top-1 w-12 h-12 object-contain" />
             <div className="absolute left-2 bottom-2">
-              <div className="text-[17px] leading-none font-serif font-black italic text-white drop-shadow-[0_2px_3px_#000]">Evolucionar</div>
+              <div className="text-[17px] leading-none font-serif font-black italic text-white drop-shadow-[0_2px_0_#160702]">Evolucionar</div>
               <div className="text-[8px] font-bold text-amber-200 mt-1">Despierta su potencial</div>
             </div>
-            <span className="absolute right-2 top-2 text-amber-200 text-lg drop-shadow">›</span>
+            <span className="absolute right-2 top-2 text-amber-200 text-lg">›</span>
           </button>
 
           <button
@@ -1325,16 +1332,16 @@ export const TrainingBastionHub: React.FC<{ onBackToLibrary: () => void; standal
         {/* Evento de batalla */}
         <button
           onClick={() => { sound.playSFX('click'); navigateTo('quest'); }}
-          className="group relative w-full h-[82px] overflow-hidden rounded-lg border-[3px] border-[#b18b50] shadow-[0_5px_13px_rgba(0,0,0,0.75)] text-left ring-1 ring-black/70"
+          className="group relative w-full h-[82px] overflow-hidden rounded-lg border-2 border-[#E5A93B] shadow-[0_4px_0_#160702] text-left cursor-pointer active:translate-y-0.5 transition-transform"
           title="Eventos de batalla"
         >
           <img src="/assets/backgrounds/fondo_historia.webp" alt="" className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#071827]/90 via-[#102b38]/45 to-[#17080a]/55" />
+          <div className="absolute inset-0 bg-[#071827]/45" />
           <div className="absolute left-3 bottom-2">
-            <div className="text-[18px] leading-none font-serif font-black italic text-white drop-shadow-[0_2px_3px_#000]">Evento de batalla</div>
+            <div className="text-[18px] leading-none font-serif font-black italic text-white drop-shadow-[0_2px_0_#160702]">Evento de batalla</div>
             <div className="text-[8px] font-bold text-sky-100 mt-1">Desafíos y recompensas especiales</div>
           </div>
-          <div className="absolute right-3 top-2 rounded-md border border-cyan-200/70 bg-cyan-950/75 px-2 py-1 text-[8px] font-black text-cyan-100">EVENTO</div>
+          <div className="absolute right-3 top-2 rounded-md border border-[#103824] mat-emerald px-2 py-0.5 text-[8px] font-black text-white">EVENTO</div>
           <span className="absolute right-3 bottom-2 text-amber-100 text-lg">›</span>
         </button>
 

@@ -3,6 +3,7 @@ import { safeStorage, safeGetJSON } from '../utils/storage';
 export type IngredientCategory =
   | 'carnes'
   | 'verduras'
+  | 'frutas'
   | 'harinas'
   | 'lacteos'
   | 'especias'
@@ -29,7 +30,7 @@ export interface CookingRecipe {
   buffBadge: string;
   buffDescription: string;
   lore: string;
-  requiredCategories: [IngredientCategory, IngredientCategory, IngredientCategory];
+  requiredCategories: IngredientCategory[];
   specificIngredientIds?: string[];
   shelfItemId: string;
 }
@@ -57,6 +58,14 @@ export const INGREDIENT_CATEGORIES: {
     imageIcon: '/assets/items/ing_hortalizas.webp',
     color: '#22c55e',
     bgGlow: 'rgba(34, 197, 94, 0.4)',
+  },
+  {
+    id: 'frutas',
+    name: 'Frutas',
+    iconText: '🍓',
+    imageIcon: '/src/assets/images/cat_frutas_icon.webp',
+    color: '#ec4899',
+    bgGlow: 'rgba(236, 72, 153, 0.4)',
   },
   {
     id: 'harinas',
@@ -177,6 +186,44 @@ export const COOKING_INGREDIENTS: CookingIngredient[] = [
     priceGold: 130,
   },
 
+  // --- FRUTAS ---
+  {
+    id: 'ing_manzana_roja',
+    name: 'Manzana de Huerta',
+    category: 'frutas',
+    icon: '/src/assets/images/ing_manzana_roja.webp',
+    rarity: 'R',
+    description: 'Manzanas rojas crujientes y jugosas de los huertos abrigados del bastión.',
+    priceGold: 65,
+  },
+  {
+    id: 'ing_fresas_bosque',
+    name: 'Fresas Silvestres',
+    category: 'frutas',
+    icon: '/src/assets/images/ing_fresas_bosque.webp',
+    rarity: 'SR',
+    description: 'Fresas maduras de aroma intenso y dulzor natural, ideales para postres y cremas.',
+    priceGold: 95,
+  },
+  {
+    id: 'ing_limon_dorado',
+    name: 'Limón Aromático',
+    category: 'frutas',
+    icon: '/src/assets/images/ing_limon_dorado.webp',
+    rarity: 'R',
+    description: 'Cítrico dorado de jugo chispeante que realza pescados, asados y dulces.',
+    priceGold: 60,
+  },
+  {
+    id: 'ing_bayas_heladas',
+    name: 'Arándanos y Moras',
+    category: 'frutas',
+    icon: '/src/assets/images/ing_bayas_heladas.webp',
+    rarity: 'SR',
+    description: 'Bayas silvestres recolectadas en los claros fríos de Icespear, dulces y ligeramente ácidas.',
+    priceGold: 105,
+  },
+
   // --- HARINAS & GRANOS ---
   {
     id: 'ing_harina_trigo',
@@ -290,6 +337,24 @@ export const COOKING_INGREDIENTS: CookingIngredient[] = [
     description: 'Granos de pimienta negra aromática molidos en mortero de piedra.',
     priceGold: 80,
   },
+  {
+    id: 'ing_azucar',
+    name: 'Azúcar',
+    category: 'especias',
+    icon: '/src/assets/images/ing_azucar_spice.webp',
+    rarity: 'R',
+    description: 'Cristales dulces de caña refinada. Realza glaseados, cremas y postres de la taberna.',
+    priceGold: 55,
+  },
+  {
+    id: 'ing_canela',
+    name: 'Canela',
+    category: 'especias',
+    icon: '/src/assets/images/ing_canela_spice.webp',
+    rarity: 'R',
+    description: 'Ramas aromáticas y polvo de canela dulce. Esencial para repostería festiva y cremas.',
+    priceGold: 65,
+  },
 
   // --- PESCADOS ---
   {
@@ -362,21 +427,66 @@ export const COOKING_INGREDIENTS: CookingIngredient[] = [
     priceGold: 190,
   },
   {
-    id: 'ing_carne_aurea',
-    name: 'Carne Áurea',
+    id: 'ing_orejas_goblin',
+    name: 'Orejas de Goblin',
     category: 'monstruos',
     subCategory: 'carnes',
-    icon: '/assets/items/ing_carne_aurea.webp',
-    rarity: 'SSR',
-    description: 'Corte veteado con filamentos de oro metálico obtenido de los Aurumvorax de seis patas. Manjar regio en cocina de monstruos, potente reactivo en pociones y pieza muy cotizada en la tienda.',
-    priceGold: 260,
+    icon: '/src/assets/images/ing_orejas_goblin.webp',
+    rarity: 'SR',
+    description: 'Orejas puntiagudas y cartilaginosas recolectadas de los goblins del bosque y hoggoblins. Crujientes al tostar y muy apreciadas en salteados de taberna.',
+    priceGold: 150,
   },
 ];
 
-import { generateAllCookingRecipes } from './cookingRecipesList';
+const _ingCount = COOKING_INGREDIENTS.length;
+export const TOTAL_COOKING_RECIPES = (_ingCount * (_ingCount - 1) * (_ingCount - 2)) / 6;
+export const VALID_INGREDIENT_IDS = new Set(COOKING_INGREDIENTS.map((ing) => ing.id));
 
-export const COOKING_RECIPES: CookingRecipe[] = generateAllCookingRecipes(COOKING_INGREDIENTS);
-export const COMPLETE_COOKING_RECIPES: CookingRecipe[] = COOKING_RECIPES;
+const LEGACY_KITCHEN_ASSET_MAP: Record<string, string> = {
+  '/src/assets/images/cat_frutas_icon_1795556527674.jpg': '/src/assets/images/cat_frutas_icon.webp',
+  '/src/assets/images/ing_azucar_spice_1795555571831.jpg': '/src/assets/images/ing_azucar_spice.webp',
+  '/src/assets/images/ing_bayas_heladas_1795556529206.jpg': '/src/assets/images/ing_bayas_heladas.webp',
+  '/src/assets/images/ing_canela_spice_1795556039922.jpg': '/src/assets/images/ing_canela_spice.webp',
+  '/src/assets/images/ing_fresas_bosque_1795556528886.jpg': '/src/assets/images/ing_fresas_bosque.webp',
+  '/src/assets/images/ing_limon_dorado_1795556529469.jpg': '/src/assets/images/ing_limon_dorado.webp',
+  '/src/assets/images/ing_manzana_roja_1795556527951.jpg': '/src/assets/images/ing_manzana_roja.webp',
+  '/src/assets/images/ing_orejas_goblin.png': '/src/assets/images/ing_orejas_goblin.webp',
+  '/src/assets/images/dish_roscon_crema_1795556041804.jpg': '/src/assets/images/dish_roscon_crema.webp',
+  '/src/assets/images/dish_roscon_nata_1795556040962.jpg': '/src/assets/images/dish_roscon_nata.webp',
+  '/src/assets/images/dish_orejas_goblin.png': '/src/assets/images/dish_orejas_goblin.webp',
+  '/src/assets/images/kitchen_hearth_tall_oven_v2_1795535460022.jpg': '/src/assets/images/kitchen_hearth_tall_oven.webp',
+  '/src/assets/images/kitchen_orb_plate.png': '/src/assets/images/kitchen_orb_plate.webp',
+  '/src/assets/images/kitchen_cookbook_medallion.png': '/src/assets/images/kitchen_cookbook_medallion.webp',
+  '/src/assets/images/kitchen_cutting_board.png': '/src/assets/images/kitchen_cutting_board.webp',
+  '/src/assets/images/kitchen_cook_button_bg.png': '/src/assets/images/kitchen_cook_button_bg.webp',
+  '/src/assets/images/dish_sopas_de_ajo.webp': '/src/assets/images/dish_sopas_de_ajo_1795609422834.jpg',
+};
+
+const PRESERVED_KITCHEN_ASSETS = new Set([
+  '/src/assets/images/dish_sopas_de_ajo_1795609422834.jpg',
+  '/src/assets/images/kitchen_rice_pot_1795608013960.jpg',
+  '/src/assets/images/kitchen_rice_paddle_1795608016635.jpg',
+  '/src/assets/images/kitchen_garlic_soup_cazuela_1795609953958.jpg',
+  '/src/assets/images/kitchen_cracked_egg_1795609956422.jpg',
+  '/src/assets/images/kitchen_rolling_pin_1795611493205.jpg',
+  '/src/assets/images/kitchen_empanada_raw_1795611495393.jpg',
+  '/src/assets/images/kitchen_empanada_grande_raw_1795614712913.jpg',
+  '/src/assets/images/kitchen_empanada_grande_baked_1795614713107.jpg',
+]);
+
+export function normalizeKitchenAssetPath(path: string): string {
+  if (!path) return path;
+  if (PRESERVED_KITCHEN_ASSETS.has(path)) return path;
+  const mapped = LEGACY_KITCHEN_ASSET_MAP[path];
+  if (mapped) return mapped;
+  if (path.startsWith('/src/assets/images/') && (path.endsWith('.png') || path.endsWith('.jpg'))) {
+    const stripped = path.replace(/_\d+\.(jpg|png)$/, '.webp').replace(/\.(jpg|png)$/, '.webp');
+    if (/\/(kitchen_|dish_|ing_|cat_)/.test(stripped)) {
+      return stripped;
+    }
+  }
+  return path;
+}
 
 /** Materiales de monstruo: no se siembran en la despensa, se consiguen de los monstruos. */
 export const MONSTER_INGREDIENT_IDS = COOKING_INGREDIENTS.filter(
@@ -455,13 +565,18 @@ export function saveChefAffection(data: ChefAffectionData): void {
   safeStorage.setItem(CHEF_AFFECTION_KEY, JSON.stringify(data));
 }
 
-export const RECIPES_BY_ID = new Map<string, CookingRecipe>();
-COOKING_RECIPES.forEach((rec) => {
-  RECIPES_BY_ID.set(rec.id, rec);
-});
-
-export function getRecipeById(id: string): CookingRecipe | undefined {
-  return RECIPES_BY_ID.get(id);
+function isCanonicalTripleRecipeId(id: string): boolean {
+  if (!id.startsWith('rec_')) return false;
+  const parts = id.slice(4).split('__');
+  if (parts.length !== 3) return false;
+  const [a, b, c] = parts;
+  return (
+    a < b &&
+    b < c &&
+    VALID_INGREDIENT_IDS.has(a) &&
+    VALID_INGREDIENT_IDS.has(b) &&
+    VALID_INGREDIENT_IDS.has(c)
+  );
 }
 
 export function loadDiscoveredRecipes(): string[] {
@@ -504,14 +619,18 @@ export function loadDiscoveredRecipes(): string[] {
     'rec_ing_hierbas_bosque__ing_masa_madre__ing_queso_cabra', // Pizza Margarita
     'rec_ing_harina_trigo__ing_mantequilla_salada__ing_queso_cabra', // Arepas Caseras
     'rec_ing_ajo_silvestre__ing_hortalizas_huerto__ing_setas_cueva', // Ratatouille
+    'rec_ing_azucar__ing_leche_fresca__ing_masa_madre', // Roscón de Reyes de Nata
+    'rec_ing_azucar__ing_huevos_corral__ing_masa_madre', // Roscón de Reyes de Crema
+    'rec_ing_azucar__ing_fresas_bosque__ing_leche_fresca', // Fresas con Nata y Azúcar
+    'rec_ing_canela__ing_harina_trigo__ing_manzana_roja', // Tarta de Manzana y Canela
+    'rec_ing_hierbas_bosque__ing_limon_dorado__ing_salmon_helado', // Salmón Asado al Limón y Hierbas
+    'rec_ing_ajo_silvestre__ing_huevos_corral__ing_pan_rustico', // Sopas de Ajo Tradicionales
+    'rec_ing_ajo_silvestre__ing_especias_dragon__ing_pan_rustico', // Sopas de Ajo al Pimentón
   ];
 
   if (Array.isArray(saved) && saved.length > 0) {
-    const validIds = new Set(COOKING_RECIPES.map((r) => r.id));
-    // Filter out obsolete signature IDs and keep valid ones plus base
-    const validSaved = saved.filter((id) => validIds.has(id));
-    const merged = Array.from(new Set([...base, ...validSaved]));
-    return merged;
+    const validSaved = saved.filter(isCanonicalTripleRecipeId);
+    return Array.from(new Set([...base, ...validSaved]));
   }
 
   saveDiscoveredRecipes(base);
@@ -522,27 +641,4 @@ export function saveDiscoveredRecipes(recipes: string[]): void {
   safeStorage.setItem(DISCOVERED_RECIPES_KEY, JSON.stringify(recipes));
 }
 
-/**
- * Deterministic 1-to-1 matching:
- * Every combination of 3 specific ingredients yields its own unique authentic dish.
- * No two ingredient combinations ever produce the same dish.
- */
-export function matchRecipe(
-  ingredients: [CookingIngredient, CookingIngredient, CookingIngredient]
-): CookingRecipe {
-  if (ingredients.length < 3 || ingredients.some((ing) => !ing)) {
-    return SURPRISE_DISH;
-  }
-
-  const sortedIds = ingredients.map((i) => i.id).sort();
-  const targetKey = sortedIds.join('__');
-  const targetId = `rec_${targetKey}`;
-
-  const matched = RECIPES_BY_ID.get(targetId);
-  if (matched) {
-    return matched;
-  }
-
-  return SURPRISE_DISH;
-}
 

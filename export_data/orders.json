@@ -1,0 +1,80 @@
+{
+  "version": 2,
+  "updatedAt": 1795711258261,
+  "updatedAtIso": "2026-11-26T16:40:58.261Z",
+  "repository": "tirianworld/CddGachaDatos",
+  "totalOrders": 1,
+  "totalMembers": 1,
+  "orders": [
+    {
+      "id": "clan_1795711151507",
+      "name": "Sombrior",
+      "tag": "DND",
+      "motto": "Por Sombrior!",
+      "emblem": "cdd-emblem:shield:gold:swords",
+      "buildingImage": "/assets/aistudio/image_6578a593.webp",
+      "level": 1,
+      "xp": 0,
+      "xpToNextLevel": 1000,
+      "totalPower": 25000,
+      "trophies": 1000,
+      "minPlayGamesLevel": 1,
+      "leaderGamerTag": "Invitado local",
+      "members": [
+        {
+          "playerId": "G:0000000000",
+          "gamerTag": "Invitado local",
+          "avatarUrl": "/assets/portraits/edacorn icono.webp",
+          "role": "Gran Maestre",
+          "playGamesLevel": 1,
+          "squadPower": 25000,
+          "contributionXp": 500,
+          "lastActive": "En línea"
+        }
+      ],
+      "perks": [
+        {
+          "id": "perk_gold",
+          "name": "Tesoro de la Hermandad",
+          "level": 1,
+          "maxLevel": 5,
+          "description": "Aumenta el oro ganado en patrullas y combates.",
+          "icon": "gold",
+          "bonusText": "+5% Ganancia de Oro Global",
+          "upgradeCostGold": 2000
+        },
+        {
+          "id": "perk_xp",
+          "name": "Vínculo de Sabiduría Astral",
+          "level": 1,
+          "maxLevel": 5,
+          "description": "Incrementa la experiencia recibida por los héroes.",
+          "icon": "xp",
+          "bonusText": "+5% XP para Héroes",
+          "upgradeCostGold": 2500
+        },
+        {
+          "id": "perk_attack",
+          "name": "Temple de Escarcha",
+          "level": 1,
+          "maxLevel": 5,
+          "description": "Otorga un bonus marcial de ataque a toda tu escuadra.",
+          "icon": "attack",
+          "bonusText": "+4% Ataque de Escuadra",
+          "upgradeCostGold": 3000
+        }
+      ],
+      "activities": [
+        {
+          "id": "act_1795711151507",
+          "text": "La Orden Sombrior [DND] ha sido fundada oficialmente en la sede de Icespear.",
+          "time": "Ahora",
+          "type": "join",
+          "icon": "order"
+        }
+      ],
+      "githubSyncedAt": "2026-11-26T16:40:55.976Z",
+      "updatedAt": 1795711150719
+    }
+  ]
+}

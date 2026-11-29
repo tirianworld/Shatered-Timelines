@@ -1,5 +1,14 @@
 import { ClanData, ClanMember, GitHubSyncStatus } from '../types/clan';
 import { safeStorage } from '../utils/storage';
+import { apiUrl } from '../utils/api';
+import {
+  directJoinOrder,
+  directLeaveOrder,
+  directLoadOrders,
+  directSaveOrder,
+  directSyncOrders,
+  shouldUseDirectGitHub,
+} from './directGitHubClient';
 
 const STATUS_STORAGE_KEY = 'cdd_orders_sync_status_v2';
 const REQUEST_TIMEOUT_MS = 12000;
@@ -19,10 +28,19 @@ export interface OrderMutationResult {
   message: string;
 }
 
+export interface OrdersSyncResult extends OrdersSnapshot {
+  success: boolean;
+  synced: boolean;
+  sha: string | null;
+  url: string | null;
+  message: string;
+}
+
 interface OrdersApiResponse {
   success?: boolean;
   orders?: ClanData[];
   order?: ClanData;
+  orderCount?: number;
   source?: 'github' | 'local';
   updatedAt?: number;
   synced?: boolean;
@@ -36,7 +54,7 @@ interface OrdersApiResponse {
   };
 }
 
-const REPO_URL = 'https://github.com/theworldoftirian/Cdd-Gacha-Datos';
+const REPO_URL = 'https://github.com/tirianworld/CddGachaDatos';
 
 type StatusListener = (status: GitHubSyncStatus) => void;
 
@@ -135,6 +153,7 @@ class GitHubClanService {
     this.status.lastSyncStatus = 'local';
     this.status.lastSyncTime = formatSyncTime();
     this.status.errorMessage = message;
+    this.status.source = 'local';
     if (typeof orderCount === 'number') this.status.orderCount = orderCount;
     this.saveStatus();
   }
@@ -148,45 +167,191 @@ class GitHubClanService {
   /** Descarga todas las órdenes (y sus jugadores) desde la base de GitHub. */
   public async loadOrders(): Promise<OrdersSnapshot | null> {
     this.beginSync();
+    if (shouldUseDirectGitHub()) {
+      try {
+        const res = await directLoadOrders();
+        this.applySuccess(res.repoUrl, null, res.orders.length, 'github');
+        return { orders: res.orders, source: 'github', syncedAt: res.syncedAt };
+      } catch (err: any) {
+        this.applyError(err?.message || 'No se pudo conectar con GitHub.');
+        return null;
+      }
+    }
     try {
-      const res = await fetchWithTimeout('/api/orders', { cache: 'no-store' });
+      const res = await fetchWithTimeout(apiUrl('/api/orders'), { cache: 'no-store' });
       const data = (await res.json()) as OrdersApiResponse;
       if (!res.ok || !data.success) {
         throw new Error(data.message || `El servidor respondió ${res.status}`);
       }
 
       const orders = Array.isArray(data.orders) ? data.orders : [];
-      this.applySuccess(data.repo?.url, null, orders.length, data.source);
-      return { orders, source: data.source || 'local', syncedAt: data.updatedAt ?? null };
-    } catch (err: any) {
-      this.applyError(
-        err?.name === 'AbortError'
-          ? 'La sede tardó demasiado en responder.'
-          : err?.message || 'No se pudo conectar con la sede remota.'
-      );
-      return null;
+      const source = data.source || 'local';
+      this.applySuccess(data.repo?.url, null, orders.length, source);
+      return { orders, source, syncedAt: data.updatedAt ?? null };
+    } catch {
+      try {
+        const fallback = await directLoadOrders();
+        this.applySuccess(fallback.repoUrl, null, fallback.orders.length, 'github');
+        return { orders: fallback.orders, source: 'github', syncedAt: fallback.syncedAt };
+      } catch (err: any) {
+        this.applyError(
+          err?.name === 'AbortError'
+            ? 'La sede tardó demasiado en responder.'
+            : err?.message || 'No se pudo conectar con la sede remota.'
+        );
+        return null;
+      }
+    }
+  }
+
+  /** Fusiona y sincroniza explícitamente órdenes locales con GitHub (mismo repo que la casa de subastas). */
+  public async syncOrders(localOrders?: ClanData[]): Promise<OrdersSyncResult> {
+    this.beginSync();
+    if (shouldUseDirectGitHub()) {
+      try {
+        const res = await directSyncOrders(localOrders);
+        if (res.synced) {
+          this.applySuccess(res.url || undefined, res.sha, res.orders.length, 'github');
+        } else {
+          this.applyError(res.message);
+        }
+        return res;
+      } catch (err: any) {
+        const message = err?.message || 'Error al sincronizar órdenes con GitHub.';
+        this.applyError(message);
+        return {
+          success: false,
+          synced: false,
+          orders: [],
+          source: 'local',
+          syncedAt: null,
+          sha: null,
+          url: null,
+          message,
+        };
+      }
+    }
+    try {
+      const res = await fetchWithTimeout(apiUrl('/api/orders/sync'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(localOrders && localOrders.length > 0 ? { orders: localOrders } : {}),
+      });
+      const data = (await res.json()) as OrdersApiResponse;
+      if (!res.ok || !data.success) {
+        const message = data.message || `El servidor respondió ${res.status}`;
+        this.applyError(message);
+        return {
+          success: false,
+          synced: false,
+          orders: [],
+          source: 'local',
+          syncedAt: null,
+          sha: null,
+          url: null,
+          message,
+        };
+      }
+
+      const orders = Array.isArray(data.orders) ? data.orders : [];
+      const synced = Boolean(data.synced);
+      const source = data.source || (synced ? 'github' : 'local');
+      if (synced) {
+        this.applySuccess(data.url || data.repo?.url, data.sha ?? null, orders.length, 'github');
+      } else {
+        this.applyLocalOnly(data.message || 'Guardado en el servidor, pendiente de GitHub.', orders.length);
+      }
+
+      return {
+        success: true,
+        synced,
+        orders,
+        source,
+        syncedAt: data.updatedAt ?? null,
+        sha: data.sha ?? null,
+        url: data.url ?? data.repo?.url ?? null,
+        message: data.message || 'Órdenes sincronizadas.',
+      };
+    } catch {
+      try {
+        const fallback = await directSyncOrders(localOrders);
+        if (fallback.synced) {
+          this.applySuccess(fallback.url || undefined, fallback.sha, fallback.orders.length, 'github');
+        } else {
+          this.applyError(fallback.message);
+        }
+        return fallback;
+      } catch (err: any) {
+        const message =
+          err?.name === 'AbortError' ? 'La sede tardó demasiado en responder.' : err?.message || 'Error de red.';
+        this.applyError(message);
+        return {
+          success: false,
+          synced: false,
+          orders: [],
+          source: 'local',
+          syncedAt: null,
+          sha: null,
+          url: null,
+          message,
+        };
+      }
     }
   }
 
   /** Crea o actualiza una orden completa, incluida su plantilla de jugadores. */
   public async saveOrder(order: ClanData, message?: string): Promise<OrderMutationResult> {
-    return this.mutate('/api/orders/save', { order, message });
+    if (shouldUseDirectGitHub()) {
+      return this.runDirectMutation(() => directSaveOrder(order, message));
+    }
+    return this.mutate('/api/orders/save', { order, message }, () => directSaveOrder(order, message));
   }
 
   /** Añade o actualiza un jugador dentro de una orden existente. */
   public async joinOrder(orderId: string, member: ClanMember): Promise<OrderMutationResult> {
-    return this.mutate('/api/orders/join', { orderId, member });
+    if (shouldUseDirectGitHub()) {
+      return this.runDirectMutation(() => directJoinOrder(orderId, member));
+    }
+    return this.mutate('/api/orders/join', { orderId, member }, () => directJoinOrder(orderId, member));
   }
 
   /** Elimina a un jugador de una orden existente. */
   public async leaveOrder(orderId: string, playerId: string, gamerTag?: string): Promise<OrderMutationResult> {
-    return this.mutate('/api/orders/leave', { orderId, playerId, gamerTag });
+    if (shouldUseDirectGitHub()) {
+      return this.runDirectMutation(() => directLeaveOrder(orderId, playerId, gamerTag));
+    }
+    return this.mutate('/api/orders/leave', { orderId, playerId, gamerTag }, () =>
+      directLeaveOrder(orderId, playerId, gamerTag)
+    );
   }
 
-  private async mutate(path: string, body: Record<string, unknown>): Promise<OrderMutationResult> {
+  private async runDirectMutation(
+    fn: () => Promise<OrderMutationResult & { orderCount?: number }>
+  ): Promise<OrderMutationResult> {
     this.beginSync();
     try {
-      const res = await fetchWithTimeout(path, {
+      const res = await fn();
+      if (res.success && res.synced) {
+        this.applySuccess(res.url || undefined, res.sha, res.orderCount ?? this.status.orderCount, 'github');
+      } else {
+        this.applyError(res.message);
+      }
+      return res;
+    } catch (err: any) {
+      const message = err?.message || 'Error al guardar en GitHub.';
+      this.applyError(message);
+      return { success: false, synced: false, sha: null, url: null, message };
+    }
+  }
+
+  private async mutate(
+    path: string,
+    body: Record<string, unknown>,
+    directFallback?: () => Promise<OrderMutationResult & { orderCount?: number }>
+  ): Promise<OrderMutationResult> {
+    this.beginSync();
+    try {
+      const res = await fetchWithTimeout(apiUrl(path), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -200,10 +365,11 @@ class GitHubClanService {
       }
 
       const synced = Boolean(data.synced);
+      const nextCount = typeof data.orderCount === 'number' ? data.orderCount : this.status.orderCount;
       if (synced) {
-        this.applySuccess(data.url || undefined, data.sha ?? null, data.repo ? undefined : this.status.orderCount);
+        this.applySuccess(data.url || data.repo?.url || undefined, data.sha ?? null, nextCount, 'github');
       } else {
-        this.applyLocalOnly(data.message || 'Guardado en el servidor, pendiente de GitHub.');
+        this.applyLocalOnly(data.message || 'Guardado en el servidor, pendiente de GitHub.', nextCount);
       }
 
       return {
@@ -215,6 +381,9 @@ class GitHubClanService {
         message: data.message || 'Orden guardada.',
       };
     } catch (err: any) {
+      if (directFallback) {
+        return this.runDirectMutation(directFallback);
+      }
       const message =
         err?.name === 'AbortError' ? 'La sede tardó demasiado en responder.' : err?.message || 'Error de red.';
       this.applyError(message);

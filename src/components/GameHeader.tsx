@@ -13,6 +13,7 @@ export const GameHeader: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
     goBack,
     setIsMailboxOpen,
     mailItems,
+    openItemSource,
   } = useGame();
 
   const [isEditingName, setIsEditingName] = useState(false);
@@ -28,8 +29,20 @@ export const GameHeader: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
     setIsEditingName(false);
   };
 
+  const formattedSummonCrystals = summonCrystals.toLocaleString();
+  const formattedGold = gold.toLocaleString();
+  const formattedAstralShards = astralShards.toLocaleString();
+
+  const getCurrencyTextClass = (formatted: string) => {
+    const len = formatted.length;
+    if (len <= 5) return 'text-[14px] tracking-normal';
+    if (len <= 7) return 'text-[13px] tracking-normal';
+    if (len <= 10) return 'text-[11.5px] tracking-tight';
+    return 'text-[10.5px] tracking-tight';
+  };
+
   return (
-    <header className="relative z-30 select-none bg-[#240e06] border-b-2 border-[#3d1405] shadow-xl w-full">
+    <header className="relative z-30 select-none bg-[#240e06] border-b-2 border-[#3d1405] w-full overflow-hidden">
       {/* 1366x250 cartoony wood banner layout */}
       <div className="relative w-full max-w-[407px] mx-auto aspect-[1366/250] overflow-hidden">
         {/* Cartoony wood banner sprite: wood frame, central wheel, arrow button, mail button, pill frames & gem/coin icons */}
@@ -40,7 +53,7 @@ export const GameHeader: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
           className="w-full h-full object-fill pointer-events-none select-none"
         />
 
-        {/* 1. Left Back Button (Interactive Overlay) */}
+        {/* 1. Left Back Button (strictly inside recessed dark wood socket) */}
         <button
           type="button"
           onClick={() => {
@@ -48,17 +61,16 @@ export const GameHeader: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
             if (onBack) onBack();
             else goBack();
           }}
-          className="absolute left-[2.6%] top-[10%] w-[12.8%] h-[80%] rounded-lg cursor-pointer group transition-transform active:scale-95"
+          className="absolute left-[3.1%] top-[17%] w-[10%] h-[65.5%] rounded-[5px] overflow-hidden cursor-pointer group transition-transform active:scale-95 focus-visible:outline-none"
           title="Volver"
           aria-label="Volver"
         >
-          {/* Subtle highlight sheen on hover */}
-          <div className="w-full h-full rounded-lg opacity-0 group-hover:opacity-100 bg-white/10 transition-opacity" />
+          <div className="w-full h-full rounded-[5px] opacity-0 group-hover:opacity-100 bg-amber-300/10 transition-opacity" />
         </button>
 
         {/* 2. Top-Left Pill: Player Name */}
         <div
-          className="absolute left-[17.3%] top-[15.6%] w-[22.5%] h-[30.4%] flex items-center justify-center cursor-pointer group"
+          className="absolute left-[17.3%] top-[16%] w-[22.4%] h-[30%] rounded-[4px] overflow-hidden flex items-center justify-center cursor-pointer group"
           onClick={() => {
             if (!isEditingName) {
               setTempName(playerName);
@@ -92,44 +104,85 @@ export const GameHeader: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
           )}
         </div>
 
-        {/* 3. Bottom-Left Pill: Summon Crystals / Cyan Crystal Number */}
-        <div className="absolute left-[23.2%] top-[57.2%] w-[16.6%] h-[30.4%] flex items-center justify-end pr-2 pointer-events-none">
-          <span className="text-[11px] sm:text-xs font-mono font-bold text-white tracking-tight truncate leading-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
-            {summonCrystals.toLocaleString()}
+        {/* 3. Bottom-Left Pill: Fragmentos Astrales / Teal Fragment (Interactive) */}
+        <button
+          type="button"
+          onClick={() =>
+            openItemSource({
+              id: 'currency_summon_crystals',
+              name: 'Fragmentos Astrales',
+              categoryHint: 'currency',
+            })
+          }
+          title="Fragmentos Astrales · Pulsa para ver dónde conseguirlos"
+          aria-label="Dónde conseguir Fragmentos Astrales"
+          className="absolute left-[17.3%] top-[56.8%] w-[22.4%] h-[30.6%] rounded-[4px] overflow-hidden flex items-center justify-end cursor-pointer group transition-transform active:scale-95 hover:bg-amber-200/10 focus-visible:outline-none"
+        >
+          <span
+            className={`${getCurrencyTextClass(formattedSummonCrystals)} w-[75%] ml-auto pr-1 text-right font-sans tabular-nums font-semibold text-white truncate leading-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]`}
+          >
+            {formattedSummonCrystals}
           </span>
-        </div>
+        </button>
 
-        {/* 4. Top-Right Pill: Gold Coins Number */}
-        <div className="absolute left-[66.2%] top-[15.6%] w-[16.8%] h-[30.4%] flex items-center justify-end pr-2 pointer-events-none">
-          <span className="text-[11px] sm:text-xs font-mono font-bold text-white tracking-tight truncate leading-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
-            {gold.toLocaleString()}
+        {/* 4. Top-Right Pill: Gold Coins (Interactive) */}
+        <button
+          type="button"
+          onClick={() =>
+            openItemSource({
+              id: 'currency_gold',
+              name: 'Monedas de Oro',
+              categoryHint: 'currency',
+            })
+          }
+          title="Monedas de Oro · Pulsa para ver dónde conseguirlas"
+          aria-label="Dónde conseguir Monedas de Oro"
+          className="absolute left-[60.3%] top-[16%] w-[22.4%] h-[30%] rounded-[4px] overflow-hidden flex items-center justify-end cursor-pointer group transition-transform active:scale-95 hover:bg-amber-200/10 focus-visible:outline-none"
+        >
+          <span
+            className={`${getCurrencyTextClass(formattedGold)} w-[75%] ml-auto pr-1 text-right font-sans tabular-nums font-semibold text-white truncate leading-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]`}
+          >
+            {formattedGold}
           </span>
-        </div>
+        </button>
 
-        {/* 5. Bottom-Right Pill: Astral Shards / Blue Diamond Number */}
-        <div className="absolute left-[65.7%] top-[57.2%] w-[17.3%] h-[30.8%] flex items-center justify-end pr-2 pointer-events-none">
-          <span className="text-[11px] sm:text-xs font-mono font-bold text-white tracking-tight truncate leading-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
-            {astralShards.toLocaleString()}
+        {/* 5. Bottom-Right Pill: Astral Shards / Cristales del Recuerdo (Interactive) */}
+        <button
+          type="button"
+          onClick={() =>
+            openItemSource({
+              id: 'currency_astral_shards',
+              name: 'Cristales del Recuerdo',
+              categoryHint: 'currency',
+            })
+          }
+          title="Cristales del Recuerdo · Pulsa para ver dónde conseguirlos"
+          aria-label="Dónde conseguir Cristales del Recuerdo"
+          className="absolute left-[60.3%] top-[57.6%] w-[22.4%] h-[30%] rounded-[4px] overflow-hidden flex items-center justify-end cursor-pointer group transition-transform active:scale-95 hover:bg-amber-200/10 focus-visible:outline-none"
+        >
+          <span
+            className={`${getCurrencyTextClass(formattedAstralShards)} w-[75%] ml-auto pr-1 text-right font-sans tabular-nums font-semibold text-white truncate leading-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]`}
+          >
+            {formattedAstralShards}
           </span>
-        </div>
+        </button>
 
-        {/* 6. Right Mail Button (Interactive Overlay) */}
+        {/* 6. Right Mail Button (strictly inside recessed dark wood socket) */}
         <button
           type="button"
           onClick={() => {
             sound.playSFX('click');
             setIsMailboxOpen(true);
           }}
-          className="absolute left-[84.6%] top-[10%] w-[12.8%] h-[80%] rounded-lg cursor-pointer group transition-transform active:scale-95"
+          className="absolute left-[85.8%] top-[18.4%] w-[10.7%] h-[64.4%] rounded-[5px] cursor-pointer group transition-transform active:scale-95 focus-visible:outline-none"
           title="Buzón de Mensajes"
           aria-label="Buzón de Mensajes"
         >
-          {/* Subtle highlight sheen on hover */}
-          <div className="w-full h-full rounded-lg opacity-0 group-hover:opacity-100 bg-white/10 transition-opacity" />
+          <div className="w-full h-full rounded-[5px] overflow-hidden opacity-0 group-hover:opacity-100 bg-amber-300/10 transition-opacity" />
 
           {/* Unread Mail Bubble */}
           {unreadMailCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-red-600 border border-white text-[9px] font-black text-white flex items-center justify-center animate-bounce shadow">
+            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full mat-crimson bg-[#B93829] border-2 border-[#2A0B07] text-[9px] font-black text-white flex items-center justify-center shadow-[0_2px_0_#160702]">
               {unreadMailCount}
             </span>
           )}

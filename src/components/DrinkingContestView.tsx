@@ -183,14 +183,9 @@ export const DrinkingContestView: React.FC = () => {
           setEarnedGold(goldReward);
           setEarnedCrystals(crystalReward);
         } else {
-          // Recompensa modesta en reintentos exitosos
-          const replayGold = stars * 3500;
-          const replayCrystals = stars * 80;
-          addGold(replayGold);
-          addCrystals(replayCrystals);
           setGrantedPotionReward(false);
-          setEarnedGold(replayGold);
-          setEarnedCrystals(replayCrystals);
+          setEarnedGold(0);
+          setEarnedCrystals(0);
         }
         sound.playSFX('victory');
         launchConfetti();
@@ -435,17 +430,17 @@ export const DrinkingContestView: React.FC = () => {
         alt="Taberna Duergar del Mercado Negro"
         className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none z-0"
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/45 to-black/90 pointer-events-none z-[1]" />
+      <div className="absolute inset-0 bg-[#140A05]/55 pointer-events-none z-[1]" />
 
       {/* Top HUD */}
       <header
         onPointerDown={(e) => e.stopPropagation()}
-        className="relative z-20 px-3 pt-2.5 pb-2 flex items-center justify-between gap-2 border-b border-amber-900/50 bg-[#120703]/85 backdrop-blur-xs"
+        className="relative z-20 px-3 pt-2.5 pb-2 flex items-center justify-between gap-2 border-b-2 border-[#2A1407] bg-[#120703]"
       >
         <button
           type="button"
           onClick={handleExit}
-          className="px-2.5 py-1.5 rounded-lg bg-[#261108] border border-[#6e2f12] text-amber-200 hover:text-white text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95 transition-transform whitespace-nowrap shrink-0"
+          className="px-2.5 py-1.5 rounded-lg mat-wood-oak border-2 border-[#2A1407] text-[#F4E1C1] hover:text-white text-xs font-bold flex items-center gap-1 cursor-pointer active:translate-y-0.5 shadow-[0_2px_0_#160702] transition-transform whitespace-nowrap shrink-0"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Salir</span>
@@ -463,7 +458,7 @@ export const DrinkingContestView: React.FC = () => {
         <button
           type="button"
           onClick={handleToggleMute}
-          className="p-2 rounded-lg bg-[#261108] border border-[#6e2f12] text-amber-200 hover:text-white cursor-pointer active:scale-95 transition-transform shrink-0"
+          className="p-2 rounded-lg mat-wood-oak border-2 border-[#2A1407] text-[#F4E1C1] hover:text-white cursor-pointer active:translate-y-0.5 shadow-[0_2px_0_#160702] transition-transform shrink-0"
           title={isMuted ? 'Activar sonido' : 'Silenciar'}
         >
           {isMuted ? <VolumeX className="w-4 h-4 text-red-400" /> : <Volume2 className="w-4 h-4" />}
@@ -492,12 +487,10 @@ export const DrinkingContestView: React.FC = () => {
         </div>
 
         {/* Barra de tiempo */}
-        <div className="w-full h-2.5 rounded-full bg-black/75 border border-amber-900/60 overflow-hidden p-0.5">
+        <div className="w-full h-3 rounded-sm bg-[#120703] border-2 border-[#2A1407] overflow-hidden p-0.5">
           <div
-            className={`h-full rounded-full transition-colors ${
-              timeLeftMs <= 5000
-                ? 'bg-gradient-to-r from-red-600 to-orange-500'
-                : 'bg-gradient-to-r from-amber-500 to-emerald-400'
+            className={`h-full rounded-[2px] transition-colors ${
+              timeLeftMs <= 5000 ? 'bg-[#D93829]' : 'bg-[#34D399]'
             }`}
             style={{ width: `${timeRatio}%` }}
           />
@@ -521,10 +514,10 @@ export const DrinkingContestView: React.FC = () => {
       <div className="relative z-20 flex-1 flex flex-col items-center justify-center px-4 pointer-events-none">
         {phase === 'COUNTDOWN' && (
           <div className="flex flex-col items-center justify-center text-center space-y-3">
-            <div className="w-36 h-36 rounded-full bg-[#1a0a04]/90 border-4 border-amber-500 shadow-[0_0_36px_rgba(245,158,11,0.55)] flex items-center justify-center">
+            <div className="w-36 h-36 rounded-2xl mat-wood-dark border-4 border-[#E5A93B] shadow-[0_6px_0_#160702] flex items-center justify-center">
               <span
                 key={countdownStep}
-                className="font-serif font-black text-5xl text-amber-200 drop-shadow-[0_3px_8px_rgba(0,0,0,0.95)] tabular-nums"
+                className="font-serif font-black text-5xl text-[#FDE68A] drop-shadow-[0_3px_0_#160702] tabular-nums"
               >
                 {COUNTDOWN_SEQUENCE[countdownStep]?.label ?? 'GO!'}
               </span>
@@ -707,15 +700,15 @@ export const DrinkingContestView: React.FC = () => {
       {phase === 'FINISHED' && (
         <div
           onPointerDown={(e) => e.stopPropagation()}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#140A05]/80 p-4"
         >
-          <div className="relative w-full max-w-sm rounded-2xl border-2 border-[#c87d28] bg-[#1b0a04] p-5 text-center text-stone-100 shadow-2xl space-y-4">
+          <div className="relative w-full max-w-sm rounded-2xl border-2 border-[#E5A93B] mat-wood-dark p-5 text-center text-stone-100 shadow-[0_14px_24px_rgba(0,0,0,0.85)] space-y-4">
             <div className="flex flex-col items-center space-y-2">
               <div
-                className={`w-14 h-14 rounded-full flex items-center justify-center border-2 ${
+                className={`w-14 h-14 rounded-xl flex items-center justify-center border-2 ${
                   starsEarned > 0
-                    ? 'bg-amber-900/60 border-amber-400 text-amber-200'
-                    : 'bg-red-950/70 border-red-500 text-red-300'
+                    ? 'mat-brass border-[#2A1407] text-[#2B1204]'
+                    : 'mat-crimson border-[#2A0B07] text-white'
                 }`}
               >
                 {starsEarned > 0 ? <Trophy className="w-7 h-7" /> : <Sparkles className="w-7 h-7" />}
@@ -738,7 +731,7 @@ export const DrinkingContestView: React.FC = () => {
                     key={idx}
                     className={`w-7 h-7 ${
                       starsEarned >= idx
-                        ? 'text-amber-400 fill-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.7)]'
+                        ? 'text-amber-400 fill-amber-400 drop-shadow-[0_2px_0_#160702]'
                         : 'text-stone-700'
                     }`}
                   />
@@ -746,7 +739,7 @@ export const DrinkingContestView: React.FC = () => {
               </div>
             </div>
 
-            <div className="rounded-xl bg-[#110602] border border-[#5a240b] p-3 space-y-1.5 text-xs">
+            <div className="rounded-xl bg-[#110602] border border-[#2A1407] p-3 space-y-1.5 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-stone-300">Aciertos logrados</span>
                 <span className="font-mono font-black text-amber-300 tabular-nums">
@@ -759,7 +752,7 @@ export const DrinkingContestView: React.FC = () => {
             </div>
 
             {starsEarned > 0 ? (
-              <div className="rounded-xl bg-[#110602] border border-amber-800/60 p-3 space-y-2.5">
+              <div className="rounded-xl bg-[#110602] border border-[#2A1407] p-3 space-y-2.5">
                 <p className="text-xs text-stone-200 leading-snug">
                   {grantedPotionReward
                     ? 'Ultrak cumple su palabra y entrega el codiciado frasco de Alcohol en Gas. ¡Hora de emborrachar a la guardia de Ferton!'
@@ -795,7 +788,7 @@ export const DrinkingContestView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleContinueEpilogue()}
-                  className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 via-amber-600 to-orange-600 hover:brightness-110 text-white font-black text-xs uppercase tracking-wider cursor-pointer active:scale-95 transition-transform shadow-[0_0_14px_rgba(245,158,11,0.5)]"
+                  className="w-full py-2.5 px-3 rounded-lg mat-brass border-2 border-[#2A1407] text-[#2B1204] font-serif font-black text-xs uppercase tracking-wider cursor-pointer active:translate-y-0.5 transition-transform shadow-[0_3px_0_#2A1407]"
                 >
                   Continuar Historia: Celebrar Victoria
                 </button>
@@ -804,7 +797,7 @@ export const DrinkingContestView: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleRetry}
-                  className="flex-1 py-2.5 px-3 rounded-xl border border-amber-500/70 bg-[#2d1307] hover:bg-[#3d1a0a] text-amber-100 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
+                  className="flex-1 py-2.5 px-3 rounded-lg border-2 border-[#2A1407] mat-wood-oak text-[#F4E1C1] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:translate-y-0.5 shadow-[0_2px_0_#160702] transition-transform"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Reintentar</span>
@@ -812,7 +805,7 @@ export const DrinkingContestView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleChangeHero()}
-                  className="flex-1 py-2.5 px-3 rounded-xl border border-[#78350f] bg-[#210d04] hover:bg-[#321407] text-stone-200 font-bold text-xs cursor-pointer active:scale-95 transition-transform"
+                  className="flex-1 py-2.5 px-3 rounded-lg border-2 border-[#201D20] mat-iron text-stone-100 font-bold text-xs cursor-pointer active:translate-y-0.5 shadow-[0_2px_0_#161416] transition-transform"
                 >
                   Cambiar héroe
                 </button>
@@ -820,10 +813,10 @@ export const DrinkingContestView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleExit()}
-                className={`w-full py-2 px-3 rounded-xl font-bold text-xs cursor-pointer active:scale-95 transition-transform ${
+                className={`w-full py-2 px-3 rounded-lg border-2 font-bold text-xs cursor-pointer active:translate-y-0.5 transition-transform ${
                   starsEarned > 0
-                    ? 'border border-[#5c250b] bg-[#160803] hover:bg-[#230e06] text-stone-300'
-                    : 'bg-gradient-to-r from-amber-600 to-orange-600 hover:brightness-110 text-white font-black'
+                    ? 'border-[#2A1407] mat-wood-dark text-stone-200 shadow-[0_2px_0_#160702]'
+                    : 'border-[#2A1407] mat-brass text-[#2B1204] font-black shadow-[0_3px_0_#2A1407]'
                 }`}
               >
                 Volver a Misiones

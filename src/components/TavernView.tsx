@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { Suspense, useRef, useState } from 'react';
 import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
-import { TavernKitchenView } from './TavernKitchenView';
-import { Beer, MessageCircle, Clock, Sparkles, X, UtensilsCrossed } from 'lucide-react';
+const TavernKitchenView = React.lazy(() =>
+  import('./TavernKitchenView').then((m) => ({ default: m.TavernKitchenView }))
+);
+import { AlertCircle, Beer, CheckCircle2, UtensilsCrossed, X } from 'lucide-react';
 
 const MAGORDITO_LINES = [
   "¿'Magordito'? Un viejo apodo irónico para despistar a los incautos antes de que prueben mis artes oscuras.",
@@ -19,6 +21,22 @@ export const TavernView: React.FC = () => {
   const [showSpeechBubble, setShowSpeechBubble] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isCookingOpen, setIsCookingOpen] = useState(false);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = (msg: string, durationMs = 3000) => {
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setToastMessage(msg);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, durationMs);
+  };
+
+  const isErrorToast = Boolean(
+    toastMessage && (toastMessage.includes('No tienes') || toastMessage.includes('insuficiente'))
+  );
 
   const handleTalkMagordito = () => {
     sound.playSFX('click');
@@ -30,18 +48,16 @@ export const TavernView: React.FC = () => {
     if (gold >= 50) {
       sound.playSFX('coin');
       addGold(-50);
-      setToastMessage('¡Has bebido cerveza de Icespear! (+10% Moral para el próximo combate)');
-      setTimeout(() => setToastMessage(null), 3000);
+      showToast('¡Has bebido cerveza de Icespear! (+10% Moral para el próximo combate)', 3000);
     } else {
       sound.playSFX('hurt');
-      setToastMessage('¡No tienes suficiente oro para una jarra!');
-      setTimeout(() => setToastMessage(null), 2500);
+      showToast('¡No tienes suficiente oro para una jarra!', 2500);
     }
   };
 
   const handleOpenSecretDoor = () => {
     sound.playSFX('lockpick');
-    setToastMessage('Cruzando la puerta secreta hacia el Santuario Subterráneo...');
+    showToast('Cruzando la puerta secreta hacia el Santuario Subterráneo...', 1500);
     setTimeout(() => {
       setActiveSanctuary('mercado_negro');
       navigateTo('santuario');
@@ -54,7 +70,11 @@ export const TavernView: React.FC = () => {
   };
 
   if (isCookingOpen) {
-    return <TavernKitchenView onClose={() => setIsCookingOpen(false)} />;
+    return (
+      <Suspense fallback={null}>
+        <TavernKitchenView onClose={() => setIsCookingOpen(false)} />
+      </Suspense>
+    );
   }
 
   return (
@@ -66,26 +86,78 @@ export const TavernView: React.FC = () => {
         className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
       />
 
-      {/* Toast Alert Notice */}
+      {/* Toast Alert Notice (Cartoony Parchment Plaque) */}
       {toastMessage && (
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-40 bg-[#3b170c] border-2 border-amber-400 text-amber-200 px-4 py-2 rounded-xl text-xs font-bold shadow-2xl animate-fade-in text-center max-w-xs">
-          {toastMessage}
+        <div
+          role="status"
+          className="absolute top-3.5 left-1/2 -translate-x-1/2 z-40 w-[min(92%,344px)] min-h-[48px] px-3 py-2 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] flex items-center justify-between gap-2 animate-fade-in"
+        >
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <span
+              className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                isErrorToast
+                  ? 'mat-crimson bg-[#B93829] border-[#2A0B07] text-white'
+                  : 'mat-emerald bg-[#1D8A5A] border-[#103824] text-white'
+              }`}
+            >
+              {isErrorToast ? (
+                <AlertCircle className="w-3.5 h-3.5" />
+              ) : (
+                <CheckCircle2 className="w-3.5 h-3.5" />
+              )}
+            </span>
+            <span className="font-serif font-black text-[10px] text-[#281004] leading-tight line-clamp-2">
+              {toastMessage}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              sound.playSFX('click');
+              if (toastTimerRef.current) {
+                window.clearTimeout(toastTimerRef.current);
+                toastTimerRef.current = null;
+              }
+              setToastMessage(null);
+            }}
+            aria-label="Cerrar aviso"
+            className="w-6 h-6 rounded-md mat-crimson bg-[#B93829] hover:bg-[#D14332] border-2 border-[#2A0B07] text-white shadow-[0_2px_0_#2A0B07] flex items-center justify-center shrink-0 cursor-pointer active:translate-y-0.5 transition-transform"
+          >
+            <X className="w-3.5 h-3.5 stroke-[2.8]" />
+          </button>
         </div>
       )}
 
-      {/* Interactive Magordito Speech Bubble */}
+      {/* Interactive Magordito Speech Bubble (Cartoony Parchment Plaque) */}
       {showSpeechBubble && (
-        <div className="absolute bottom-[24%] left-[6%] right-[6%] z-30 bg-[#fef3c7] text-[#451a03] p-3 rounded-xl border-2 border-[#b45309] shadow-2xl text-xs leading-relaxed font-serif animate-fade-in">
-          <div className="flex items-center justify-between pb-1 border-b border-[#b45309]/30 mb-1">
-            <span className="font-black text-amber-900">Magordito • Nigromante Colosal (2m Mazado)</span>
+        <div className="absolute bottom-[23%] left-[5%] right-[5%] z-30 px-5 py-4 text-[#281004] text-xs leading-relaxed font-serif animate-fade-in drop-shadow-[0_10px_20px_rgba(0,0,0,0.85)]">
+          <img
+            src="/src/assets/images/forge_wide_plaque_parchment.png"
+            alt=""
+            aria-hidden="true"
+            referrerPolicy="no-referrer"
+            draggable={false}
+            className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+          />
+          <div className="relative z-10 flex items-center justify-between pb-1 border-b border-[#7a3e1a]/30 mb-1.5">
+            <span className="font-black text-[#4c240c]">Magordito · Nigromante Colosal</span>
             <button
+              type="button"
               onClick={() => setShowSpeechBubble(false)}
-              className="text-amber-800 font-bold hover:text-red-700 p-0.5 cursor-pointer"
+              aria-label="Cerrar diálogo"
+              className="w-6 h-6 cursor-pointer hover:scale-110 active:scale-90 transition-transform"
             >
-              <X className="w-3.5 h-3.5" />
+              <img
+                src="/src/assets/images/ui_wax_seal_close.png"
+                alt="Cerrar"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="w-full h-full object-contain drop-shadow"
+              />
             </button>
           </div>
-          <p>{MAGORDITO_LINES[dialogueIndex]}</p>
+          <p className="relative z-10 font-bold text-[#2d1204]">{MAGORDITO_LINES[dialogueIndex]}</p>
         </div>
       )}
 
@@ -121,25 +193,29 @@ export const TavernView: React.FC = () => {
         />
 
         {/* Tavern Action Buttons Row (Top Right) */}
-        <div className="absolute top-4 right-3 z-20 flex flex-col gap-2">
+        <div className="absolute top-3.5 right-3 z-20 flex flex-col items-stretch gap-2">
           {/* Quick Cook Button */}
           <button
+            type="button"
             onClick={handleOpenKitchen}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-orange-700 via-amber-700 to-amber-600 hover:from-orange-600 hover:to-amber-500 text-white font-bold text-xs border border-amber-300 shadow-xl cursor-pointer active:scale-95 transition-all"
+            className="relative h-[36px] px-3.5 rounded-[9px] border-2 border-[#2A1004] mat-terracotta bg-[#D46224] hover:brightness-110 text-white shadow-[inset_0_2px_0_rgba(253,186,116,0.45),0_3px_0_#160702] flex items-center justify-center gap-1.5 font-serif font-black text-[11px] uppercase tracking-tight cursor-pointer active:translate-y-0.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C542]"
             title="Abrir Horno de Cocina"
           >
-            <UtensilsCrossed className="w-4 h-4 text-yellow-300" />
-            <span>Cocinar Platos</span>
+            <UtensilsCrossed className="w-3.5 h-3.5 text-[#FEF08A] shrink-0" />
+            <span className="[text-shadow:0_1px_0_#240F04] whitespace-nowrap">
+              Cocinar Platos
+            </span>
           </button>
 
           {/* Tavern Drink Beer Button */}
           <button
+            type="button"
             onClick={handleDrinkBeer}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-700 to-amber-600 hover:from-amber-600 hover:to-amber-500 text-white font-bold text-xs border border-amber-400/60 shadow-xl cursor-pointer active:scale-95 transition-all"
+            className="relative h-[36px] px-3.5 rounded-[9px] border-2 border-[#2A1407] mat-brass bg-[#E5A93B] hover:brightness-110 text-[#240F04] shadow-[inset_0_2px_0_#FDE68A,0_3px_0_#160702] flex items-center justify-center gap-1.5 font-serif font-black text-[11px] tracking-tight cursor-pointer active:translate-y-0.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C542]"
             title="Pedir Cerveza Helada (50 Oro)"
           >
-            <Beer className="w-4 h-4 text-amber-300" />
-            <span>Pedir Trago (50$)</span>
+            <Beer className="w-3.5 h-3.5 text-[#7C2D12] shrink-0" />
+            <span className="whitespace-nowrap">Pedir Trago (50$)</span>
           </button>
         </div>
       </div>

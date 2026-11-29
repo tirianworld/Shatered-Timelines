@@ -1,413 +1,723 @@
-// 1-to-1 unique mapping for every single 3-ingredient combination in the tavern
-// Generates all 3,276 unique dishes with zero collisions and 100% accurate ingredient representation
-import type { CookingIngredient, CookingRecipe, IngredientCategory } from './cookingData';
+// Mapeo único 1-a-1 para cada combinación de 3 ingredientes distintos (3.276 recetas reales)
+// Todas las recetas están inspiradas en platos y técnicas culinarias reales del mundo real.
+import {
+  SURPRISE_DISH,
+  normalizeKitchenAssetPath,
+  type CookingIngredient,
+  type CookingRecipe,
+  type IngredientCategory,
+} from './cookingData';
 import dishDuplicatesMap from './dishDuplicatesMap.json';
+import { computeModularDishBuff } from './cookingModularBuffs';
+import { resolveModularDishStyle } from '../utils/modularDishCompositor';
+import { EXTRA_REAL_WORLD_SIGNATURES } from './spanishAndWorldSignatures';
 
 const DUP_MAP = dishDuplicatesMap as Record<string, string>;
-const resolveCanonicalDishIcon = (path: string): string => DUP_MAP[path] || path;
+const resolveCanonicalDishIcon = (path: string): string =>
+  normalizeKitchenAssetPath(DUP_MAP[path] || path);
 
 const INGREDIENT_NAMES: Record<string, string> = {
   ing_pollo_calidad: 'Pollo de Corral',
-  ing_carne_roja: 'Ternera Glacial',
-  ing_carne_ahumada: 'Carne Seca Curada',
+  ing_carne_roja: 'Ternera',
+  ing_carne_ahumada: 'Carne Curada',
   ing_lomo_jabali: 'Chuletón de Jabalí',
-  ing_ajo_silvestre: 'Ajo Silvestre',
-  ing_patata_montana: 'Patatas de Icespear',
-  ing_hortalizas_huerto: 'Hortalizas de Huerto',
-  ing_setas_cueva: 'Setas de las Minas',
+  ing_ajo_silvestre: 'Ajo',
+  ing_patata_montana: 'Patata',
+  ing_hortalizas_huerto: 'Verduras de Huerta',
+  ing_setas_cueva: 'Setas',
+  ing_manzana_roja: 'Manzana de Huerta',
+  ing_fresas_bosque: 'Fresas Silvestres',
+  ing_limon_dorado: 'Limón Aromático',
+  ing_bayas_heladas: 'Arándanos y Moras',
   ing_harina_trigo: 'Harina de Trigo',
   ing_pan_rustico: 'Pan Rústico',
-  ing_arroz_grano: 'Arroz de Montaña',
+  ing_arroz_grano: 'Arroz',
   ing_masa_madre: 'Masa Madre',
-  ing_queso_cabra: 'Queso Madurado',
+  ing_queso_cabra: 'Queso Curado',
   ing_leche_fresca: 'Leche Fresca',
   ing_mantequilla_salada: 'Mantequilla Salada',
-  ing_huevos_corral: 'Huevos Camperos',
-  ing_especias_dragon: 'Especias de Dragón',
-  ing_sal_glacial: 'Sal Marina Glacial',
-  ing_hierbas_bosque: 'Hierbas del Bosque',
+  ing_huevos_corral: 'Huevos de Granja',
+  ing_especias_dragon: 'Guindilla y Pimentón',
+  ing_sal_glacial: 'Sal Marina',
+  ing_hierbas_bosque: 'Hierbas Aromáticas',
   ing_pimienta_negra: 'Pimienta Negra',
-  ing_salmon_helado: 'Salmón del Río Helado',
-  ing_trucha_arroyo: 'Trucha Plateada',
-  ing_cangrejo_cueva: 'Cangrejo de Cueva',
-  ing_carne_devorador: 'Carne de Devorador',
-  ing_larvas_araknoide: 'Larvas de Araknoide',
-  ing_huevos_araknoide: 'Huevos de Araknoide',
-  ing_bichos_tesoro: 'Bichos del Tesoro',
-  ing_carne_aurea: 'Carne Áurea',
+  ing_azucar: 'Azúcar',
+  ing_canela: 'Canela',
+  ing_salmon_helado: 'Salmón',
+  ing_trucha_arroyo: 'Trucha',
+  ing_cangrejo_cueva: 'Cangrejo',
+  ing_carne_devorador: 'Solomillo de Caza Mayor',
+  ing_larvas_araknoide: 'Larvas Crujientes',
+  ing_huevos_araknoide: 'Huevos Exóticos',
+  ing_bichos_tesoro: 'Insectos Dorados',
+  ing_orejas_goblin: 'Orejas de Goblin',
 };
 
-const CATEGORY_PRIORITY: Record<IngredientCategory, number> = {
-  monstruos: 1,
-  pescados: 2,
-  carnes: 3,
-  harinas: 4,
-  verduras: 5,
-  lacteos: 6,
-  especias: 7,
-};
+interface SignatureRecipeMeta {
+  name: string;
+  icon?: string;
+  rarity: 'R' | 'SR' | 'SSR' | 'UR';
+  lore: string;
+}
 
-// Curated Signature Recipes with canonical 7DS and Bastion dishes
-const SIGNATURES: Record<
-  string,
-  {
-    name: string;
-    icon: string;
-    rarity: 'R' | 'SR' | 'SSR' | 'UR';
-    buffBadge: string;
-    buffDescription: string;
-    lore: string;
-  }
-> = {
+// Recetas emblemáticas del mundo real (los bufos siempre se calculan de forma modular)
+const CORE_SIGNATURES: Record<string, SignatureRecipeMeta> = {
   'ing_carne_roja__ing_harina_trigo__ing_patata_montana': {
-    name: 'Steak & Chips de la Taberna',
+    name: 'Steak & Chips Clásico',
     icon: '/assets/items/food_steak_chips.webp',
     rarity: 'SSR',
-    buffBadge: 'EVASIÓN TOTAL & +25% ATK',
-    buffDescription: 'Plato estrella de 7DS Grand Cross: Esquiva con certeza el primer golpe enemigo y otorga un 25% de ataque.',
-    lore: 'El clásico insustituible del Sombrero de Jabalí: solomillo a la brasa servido con patatas doradas crujientes.',
+    lore: 'Solomillo sellado a la plancha en su punto acompañado de patatas fritas doradas y salsa ligera ligada con harina tostada.',
   },
   'ing_harina_trigo__ing_patata_montana__ing_salmon_helado': {
-    name: 'Fish & Chips Tradicional de Salmón',
+    name: 'Fish & Chips de Salmón',
     icon: '/assets/items/salmon_dishes/salmon_ing_harina_trigo__ing_patata_montana__ing_salmon_helado.webp',
     rarity: 'SSR',
-    buffBadge: 'EVASIÓN DE DEBUFFS & VELOCIDAD',
-    buffDescription: 'Plato de combate de 7DS: Inmune a congelación y venenos, y aumenta un 20% la velocidad de turno.',
-    lore: 'Lomos de salmón del río helado rebozados en masa crujiente dorada con patatas fritas cortadas a mano.',
+    lore: 'Lomos de salmón rebozados en masa crujiente y fritos hasta dorar, servidos con bastones de patata al estilo británico.',
   },
   'ing_huevos_corral__ing_pan_rustico__ing_patata_montana': {
-    name: 'Eggs & Chips Campestre',
+    name: 'Huevos Rotos con Patatas y Pan',
     icon: '/assets/items/food_eggs_chips.webp',
     rarity: 'SR',
-    buffBadge: 'EVASIÓN DE 1 GOLPE',
-    buffDescription: 'Famoso plato de 7DS: Esquiva con certeza total el siguiente ataque enemigo.',
-    lore: 'Huevos de granja fritos con yema líquida servidos sobre abundante cama de patatas de montaña crujientes.',
+    lore: 'Patatas fritas en aceite caliente coronadas con huevos estrellados de yema líquida y rebanadas de pan rústico para mojar.',
   },
   'ing_cangrejo_cueva__ing_harina_trigo__ing_huevos_corral': {
-    name: 'Quiche Dorada de Cangrejo de Cueva y Huevos Camperos',
+    name: 'Quiche de Cangrejo y Huevo',
     icon: '/assets/items/crab_dishes/crab_ing_cangrejo_cueva__ing_harina_trigo__ing_huevos_corral.webp',
     rarity: 'SR',
-    buffBadge: '+25% DEF & ESCUDO 25 PV',
-    buffDescription: 'Tarta salada horneada a leña: incrementa un 25% la armadura y crea una barrera de 25 PV protectores.',
-    lore: 'Exquisita quiche de masa quebrada de harina de trigo rellena con carne tierna desmigada de cangrejo de cueva y huevos camperos.',
+    lore: 'Tarta salada francesa de masa quebrada horneada con relleno suave de carne de cangrejo desmigada y huevo batido.',
   },
   'ing_ajo_silvestre__ing_huevos_araknoide__ing_patata_montana': {
-    name: 'Tortilla de Araknoide',
-    icon: '/assets/items/food_tortilla_araknoide.webp',
+    name: 'Tortilla Campesina al Ajillo',
     rarity: 'SSR',
-    buffBadge: 'EVASIÓN 100% & +35% CELERIDAD',
-    buffDescription: 'Esquiva con certeza total el próximo ataque enemigo, purifica debuffs y otorga un 35% extra de celeridad.',
-    lore: 'Receta exótica batida con huevos de araknoide, patatas de montaña y ajo silvestre de las cuevas carmesí.',
+    lore: 'Patatas confitadas lentamente con láminas de ajo dorado, cuajadas en sartén con huevos batidos hasta quedar jugosas.',
   },
   'ing_carne_devorador__ing_harina_trigo__ing_huevos_corral': {
-    name: 'Milanesa de Devorador Empanada',
+    name: 'Milanesa Empanada Tradicional',
     icon: '/assets/items/food_devorador_empanada.webp',
     rarity: 'SSR',
-    buffBadge: '+35% ATAQUE & PERFORACIÓN 50%',
-    buffDescription: 'Aumenta un 35% todo el daño físico y mágico de combate e ignora el 50% de la armadura enemiga.',
-    lore: 'Filete magro del devorador macerado, rebozado con harina de trigo y huevo campero, dorado a punto crujiente.',
+    lore: 'Filete tierno pasado por harina y huevo batido, frito a temperatura viva hasta lograr un rebozado crujiente y dorado.',
   },
   'ing_especias_dragon__ing_hortalizas_huerto__ing_larvas_araknoide': {
-    name: 'Salteado de Larvas al Wok',
+    name: 'Wok Crujiente de Verduras Picantes',
     icon: '/assets/items/food_larvas_crujientes.webp',
     rarity: 'SR',
-    buffBadge: '+50 PV & +25% CRÍTICO',
-    buffDescription: 'Restaura 50 PV de vitalidad de inmediato y aumenta un 25% la tasa y daño de impactos críticos.',
-    lore: 'Larvas de la colonia carmesí salteadas a fuego vivo con hortalizas frescas y especias ardientes de dragón.',
+    lore: 'Salteado rápido al wok a fuego alto inspirado en la cocina callejera asiática, con verduras frescas y guindilla tostada.',
   },
-  'ing_carne_aurea__ing_especias_dragon__ing_mantequilla_salada': {
-    name: 'Solomillo Áureo de Aurumvorax',
-    icon: '/assets/items/ing_carne_aurea.webp',
-    rarity: 'UR',
-    buffBadge: '+40% ATK & +30% ORO',
-    buffDescription: 'Carne áurea de Aurumvorax sellada en mantequilla dorada: aumenta un 40% el poder de ataque y otorga +30% de oro extra al combate.',
-    lore: 'Corte regio veteado en oro de la manada de seis patas, sellado a fuego fuerte con mantequilla salada y especias de dragón.',
+  'ing_especias_dragon__ing_mantequilla_salada__ing_orejas_goblin': {
+    name: 'Oreja a la Plancha con Pimentón',
+    icon: '/src/assets/images/dish_orejas_goblin.webp',
+    rarity: 'SSR',
+    lore: 'Tapa española tradicional: oreja cocida, fileteada y marcada a la plancha en mantequilla salada con pimentón picante.',
+  },
+  'ing_ajo_silvestre__ing_orejas_goblin__ing_sal_glacial': {
+    name: 'Oreja al Ajillo con Sal Marina',
+    icon: '/src/assets/images/dish_orejas_goblin.webp',
+    rarity: 'SR',
+    lore: 'Receta clásica de mesón: tiras de oreja doradas en sartén muy caliente con ajo laminado crujiente y escamas de sal.',
+  },
+  'ing_especias_dragon__ing_orejas_goblin__ing_patata_montana': {
+    name: 'Oreja a la Gallega con Patatas',
+    icon: '/src/assets/images/dish_goblin_asado_patatas.webp',
+    rarity: 'SR',
+    lore: 'Inspirada en el pulpo a la gallega: oreja cocida en su punto servida sobre cachelos de patata cocida y pimentón rojo.',
+  },
+  'ing_orejas_goblin__ing_pan_rustico__ing_queso_cabra': {
+    name: 'Tosta de Oreja con Queso Fundido',
+    icon: '/src/assets/images/dish_goblin_tosta.webp',
+    rarity: 'SR',
+    lore: 'Rebanada de pan rústico tostado cubierto de oreja crujiente a la plancha y queso gratinado al golpe de horno.',
+  },
+  'ing_arroz_grano__ing_orejas_goblin__ing_setas_cueva': {
+    name: 'Arroz Meloso de Oreja y Setas',
+    icon: '/src/assets/images/dish_goblin_wok_arroz.webp',
+    rarity: 'SR',
+    lore: 'Arroz cocinado a fuego medio en caldo sustancioso con setas salteadas y dados tiernos de oreja caramelizada.',
   },
   'ing_lomo_jabali__ing_mantequilla_salada__ing_setas_cueva': {
-    name: 'Boeuf Bourguignon de la Taberna',
+    name: 'Boeuf Bourguignon con Setas',
     icon: '/assets/items/food_bourguignon.webp',
     rarity: 'SSR',
-    buffBadge: '+20% TODOS STATS & +50 PV',
-    buffDescription: 'Aumenta un 20% Ataque y Defensa, +50 PV Máx y regenera +15 PV por turno en combate.',
-    lore: 'Estofado tradicional de chuletón de jabalí estofado a fuego lento con setas de bosque y mantequilla.',
+    lore: 'Estofado clásico de Borgoña: carne dorada en mantequilla y guisada lentamente con setas silvestres en salsa reducida.',
   },
   'ing_carne_ahumada__ing_harina_trigo__ing_hortalizas_huerto': {
-    name: 'Ramen Tonkotsu de Icespear',
+    name: 'Ramen Casero de Caldo Curado',
     icon: '/assets/items/ramen.webp',
     rarity: 'SR',
-    buffBadge: '+40 PV & +8 REGEN',
-    buffDescription: 'Restaura 40 PV de inmediato y concede regeneración continua de +8 PV al inicio de cada turno.',
-    lore: 'Fideos artesanos en caldo concentrado caliente con carne ahumada curada y hortalizas frescas del huerto.',
+    lore: 'Fideos frescos de trigo servidos en caldo caliente con verduras pochadas y láminas finas de carne curada.',
   },
   'ing_ajo_silvestre__ing_mantequilla_salada__ing_pan_rustico': {
-    name: 'Pan de Ajo con Mantequilla Fundida',
+    name: 'Pan de Ajo Tostado al Horno',
     icon: '/assets/items/panes_de_ajo.webp',
     rarity: 'R',
-    buffBadge: '+2 ORBES DEFINITIVOS',
-    buffDescription: 'Empieza el próximo combate con 2 orbes de habilidad definitiva (Cataclismo Astral) listos.',
-    lore: 'Hogaza tostada al horno bañada en mantequilla salada batida y abundante ajo silvestre picado.',
+    lore: 'Rebanadas de pan rústico untadas con mantequilla batida y ajo picado, horneadas hasta quedar doradas y crujientes.',
+  },
+  'ing_ajo_silvestre__ing_huevos_corral__ing_pan_rustico': {
+    name: 'Sopas de Ajo Tradicionales',
+    icon: '/src/assets/images/dish_sopas_de_ajo_1795609422834.jpg',
+    rarity: 'SR',
+    lore: 'Receta castellana tradicional: caldo caliente de ajo dorado y pan rústico asentado, coronado con huevo escalfado en su punto.',
+  },
+  'ing_ajo_silvestre__ing_especias_dragon__ing_pan_rustico': {
+    name: 'Sopas de Ajo al Pimentón',
+    icon: '/src/assets/images/dish_sopas_de_ajo_1795609422834.jpg',
+    rarity: 'SR',
+    lore: 'Sofrito vivo de láminas de ajo y pimentón rojo tostado sobre rebanadas de pan rústico bañadas en caldo humeante.',
+  },
+  'ing_ajo_silvestre__ing_carne_ahumada__ing_pan_rustico': {
+    name: 'Sopas de Ajo Castellanas con Carne Curada',
+    icon: '/src/assets/images/dish_sopas_de_ajo_1795609422834.jpg',
+    rarity: 'SSR',
+    lore: 'Cazuela reconfortante de sopa castellana con pan rústico empapado, ajos dorados y taquitos de carne curada.',
+  },
+  'ing_ajo_silvestre__ing_pan_rustico__ing_sal_glacial': {
+    name: 'Sopas de Ajo Clásicas de Taberna',
+    icon: '/src/assets/images/dish_sopas_de_ajo_1795609422834.jpg',
+    rarity: 'R',
+    lore: 'Caldo sencillo y reconfortante de taberna invernal a base de ajo dorado, rebanadas de pan rústico y sal marina.',
   },
   'ing_harina_trigo__ing_leche_fresca__ing_sal_glacial': {
-    name: 'Pancakes con Crema y Mantequilla',
+    name: 'Tortitas Clásicas (Pancakes)',
     icon: '/assets/items/tortitas.webp',
     rarity: 'R',
-    buffBadge: '+20% ORO & EXPERIENCIA',
-    buffDescription: 'Otorga un 20% extra de Oro y EXP al completar el siguiente combate o patrulla.',
-    lore: 'Torre de tortitas esponjosas bañadas en crema de leche dulce y una pizca de sal marina.',
+    lore: 'Masa batida de harina y leche fresca con una pizca de sal marina, cocinada a la sartén hasta quedar esponjosa.',
   },
   'ing_carne_roja__ing_harina_trigo__ing_queso_cabra': {
-    name: 'Lasaña Boloñesa Tradicional al Horno',
+    name: 'Lasaña Boloñesa Gratinada',
     icon: '/assets/items/food_lasana.webp',
     rarity: 'SR',
-    buffBadge: '+20% DEF & ESCUDO 20 PV',
-    buffDescription: 'Aumenta un 20% la defensa y añade una barrera de 20 PV absorbente.',
-    lore: 'Capas de pasta fresca de trigo intercaladas con ragú de ternera glacial y queso de cabra gratinado.',
+    lore: 'Láminas de pasta fresca intercaladas con ragú de ternera cocinado a fuego lento y abundante queso gratinado.',
   },
   'ing_leche_fresca__ing_mantequilla_salada__ing_queso_cabra': {
-    name: 'Fondue Suiza Tradicional al Horno',
+    name: 'Fondue Suiza de Queso Fundido',
     icon: '/assets/items/food_fondue.webp',
     rarity: 'SR',
-    buffBadge: '+35% DEF & ESCUDO 35 PV',
-    buffDescription: 'Potencia la defensa en un 35% y envuelve a los héroes en un escudo de 35 PV.',
-    lore: 'Cazuela burbujeante de queso curado madurado, mantequilla salada y leche fresca de los valles.',
+    lore: 'Receta alpina tradicional: queso madurado fundido lentamente con leche y mantequilla hasta obtener una crema sedosa.',
   },
   'ing_arroz_grano__ing_sal_glacial__ing_salmon_helado': {
-    name: 'Sushi Nigiri de Salmón Glacial',
+    name: 'Sushi Nigiri de Salmón',
     icon: '/assets/items/salmon_dishes/salmon_ing_arroz_grano__ing_sal_glacial__ing_salmon_helado.webp',
     rarity: 'SR',
-    buffBadge: '+15% VEL & CONGELACIÓN',
-    buffDescription: 'Aumenta un 15% la velocidad y añade probabilidad de congelar al objetivo.',
-    lore: 'Finos cortes de salmón ártico sobre arroz de montaña templado y cristales de sal marina glacial.',
+    lore: 'Bocados japoneses de arroz cocido sazonado con sal marina y coronados con láminas limpias de salmón fresco.',
   },
   'ing_especias_dragon__ing_sal_glacial__ing_salmon_helado': {
-    name: 'Ceviche Clásico de Salmón Glacial',
+    name: 'Ceviche Picante de Salmón',
     icon: '/assets/items/salmon_dishes/salmon_ing_especias_dragon__ing_sal_glacial__ing_salmon_helado.webp',
     rarity: 'SR',
-    buffBadge: '+25% VELOCIDAD & CRÍTICO +15%',
-    buffDescription: 'Aumenta un 25% la velocidad de ataque y un 15% la probabilidad de golpe crítico.',
-    lore: 'Dados de salmón fresco marinados con sal marina glacial y un toque de especias picantes de dragón.',
+    lore: 'Dados de salmón fresco curados en sal marina y sazonados con guindilla fresca para un contraste limpio y vibrante.',
   },
   'ing_cangrejo_cueva__ing_especias_dragon__ing_sal_glacial': {
-    name: 'Ceviche Picante de Cangrejo de Cueva',
+    name: 'Ceviche Picante de Cangrejo',
     icon: '/assets/items/crab_dishes/crab_ing_cangrejo_cueva__ing_especias_dragon__ing_sal_glacial.webp',
     rarity: 'SSR',
-    buffBadge: '+30% ATK & +20% VELOCIDAD',
-    buffDescription: 'Aumenta un 30% el ataque y eleva la rapidez de acción en combate.',
-    lore: 'Carne desmigada de cangrejo cavernario sazonada con especias de dragón y sal marina ártica.',
+    lore: 'Carne de cangrejo desmigada macerada al momento con sal marina en escamas y toque picante de guindilla roja.',
   },
   'ing_cangrejo_cueva__ing_mantequilla_salada__ing_queso_cabra': {
-    name: 'Cangrejo de Cueva Termidor al Queso Fundido',
+    name: 'Cangrejo Thermidor Gratinado',
     icon: '/assets/items/crab_dishes/crab_ing_cangrejo_cueva__ing_mantequilla_salada__ing_queso_cabra.webp',
     rarity: 'SSR',
-    buffBadge: '+30% ATK & ESCUDO 25 PV',
-    buffDescription: 'Incrementa el ataque un 30% y añade un escudo de 25 PV absorbente.',
-    lore: 'Receta termidor adaptada al bastión: pinzas de cangrejo gratinadas con mantequilla salada y queso madurado.',
+    lore: 'Clásico de la alta cocina francesa: carne de cangrejo ligada en mantequilla y gratinada al horno bajo capa de queso.',
   },
   'ing_ajo_silvestre__ing_cangrejo_cueva__ing_especias_dragon': {
-    name: 'Cangrejo de Cueva al Ajillo Picante',
+    name: 'Cangrejo al Ajillo Picante',
     icon: '/assets/items/crab_dishes/crab_ing_ajo_silvestre__ing_cangrejo_cueva__ing_especias_dragon.webp',
     rarity: 'SSR',
-    buffBadge: '+30% ATK & ROBO DE VIDA 15%',
-    buffDescription: 'Aumenta un 30% el ataque y regenera salud equivalente al 15% del daño infligido.',
-    lore: 'Pinzas de cangrejo de cueva salteadas con abundante ajo silvestre y guindillas molidas de dragón.',
+    lore: 'Salteado rápido en cazuela de barro con ajo dorado, carne jugosa de cangrejo y cayena entera.',
   },
   'ing_cangrejo_cueva__ing_patata_montana__ing_trucha_arroyo': {
     name: 'Marmitako Marinero de Cangrejo y Trucha',
     icon: '/assets/items/crab_dishes/crab_ing_cangrejo_cueva__ing_patata_montana__ing_trucha_arroyo.webp',
     rarity: 'SR',
-    buffBadge: '+20% ATK & +20% VELOCIDAD',
-    buffDescription: 'Aumenta un 20% el ataque y permite adelantarse en el turno de combate.',
-    lore: 'Caldereta tradicional de patatas de montaña cocinadas lentamente con cangrejo de cueva y trucha fresca.',
+    lore: 'Guiso tradicional de pescadores del norte con patatas chascadas, lomos de trucha y caldo intenso de cangrejo.',
   },
   'ing_arroz_grano__ing_cangrejo_cueva__ing_huevos_corral': {
-    name: 'Arroz Salteado de Cangrejo con Huevo Campero',
+    name: 'Arroz Frito de Cangrejo y Huevo',
     icon: '/assets/items/crab_dishes/crab_ing_arroz_grano__ing_cangrejo_cueva__ing_huevos_corral.webp',
     rarity: 'SR',
-    buffBadge: '+2 ORBES ULTI & +20% DEF',
-    buffDescription: 'Concede 2 orbes de habilidad definitiva y refuerza la defensa de los combatientes.',
-    lore: 'Grano de montaña salteado a fuego vivo con carne de cangrejo de cueva y huevos camperos en tiras doradas.',
+    lore: 'Arroz suelto salteado al estilo cantonés en sartén honda con huevo revuelto en hilos y carne dulce de cangrejo.',
   },
   'ing_cangrejo_cueva__ing_mantequilla_salada__ing_pan_rustico': {
-    name: 'Roll Nórdico de Cangrejo de Cueva en Pan Rústico',
+    name: 'Crab Roll en Pan Tostado',
     icon: '/assets/items/crab_dishes/crab_ing_cangrejo_cueva__ing_mantequilla_salada__ing_pan_rustico.webp',
     rarity: 'SR',
-    buffBadge: '+25% ATK & +30 PV REGEN',
-    buffDescription: 'Pan artesano crujiente relleno de cangrejo desmigado y mantequilla salada. Otorga +25% Ataque y cura 30 PV.',
-    lore: 'Bocadillo clásico marinero horneado con leña de pino y abundante marisco fresco de las cuevas.',
+    lore: 'Bocadillo típico de Nueva Inglaterra: pan rústico dorado en mantequilla y relleno de cangrejo tierno.',
   },
   'ing_cangrejo_cueva__ing_carne_roja__ing_patata_montana': {
-    name: 'Mar y Montaña de Cangrejo de Cueva y Ternera Glacial',
+    name: 'Mar y Montaña de Ternera y Cangrejo',
     icon: '/assets/items/crab_dishes/crab_ing_cangrejo_cueva__ing_carne_roja__ing_patata_montana.webp',
     rarity: 'SSR',
-    buffBadge: '+30% ATK & +25% DEF',
-    buffDescription: 'Sartén de hierro fundido con pinzas de cangrejo a la brasa, chuletón y patatas crujientes.',
-    lore: 'Plato festivo del bastión combinando lo mejor del mar subterráneo y el ganado de montaña.',
+    lore: 'Receta tradicional catalana que combina carne de ternera estofada con marisco fresco sobre patatas doradas.',
   },
-  'ing_carne_devorador__ing_cangrejo_cueva__ing_setas_cueva': {
-    name: 'Cazuela Abisal de Cangrejo y Carne de Devorador',
+  'ing_cangrejo_cueva__ing_carne_devorador__ing_setas_cueva': {
+    name: 'Cazuela Mar y Bosque con Setas',
     icon: '/assets/items/crab_dishes/crab_ing_cangrejo_cueva__ing_carne_devorador__ing_setas_cueva.webp',
     rarity: 'UR',
-    buffBadge: '+40% ATK & PERFORACIÓN 60%',
-    buffDescription: 'Guiso oscuro de las profundidades: desata poder destructor aumentando un 40% el daño físico e ignora el 60% de defensa.',
-    lore: 'Olla de hierro rúnico con carne abisal del Devorador, pinzas gigantes de cangrejo y hongos bioluminiscentes.',
+    lore: 'Guiso profundo de caza y marisco cocinado a fuego lento con setas salteadas que concentran el sabor de la salsa.',
   },
   'ing_cangrejo_cueva__ing_masa_madre__ing_queso_cabra': {
-    name: 'Pizza Artesana de Cangrejo de Cueva y Queso',
-    icon: '/assets/items/crab_dishes/crab_ing_cangrejo_cueva__ing_masa_madre__ing_queso_cabra.webp',
+    name: 'Pizza Marinera de Cangrejo y Queso',
     rarity: 'SSR',
-    buffBadge: '+25% DEF & ESCUDO 30 PV',
-    buffDescription: 'Masa madre crujiente horneada con abundante queso de cabra y carne seleccionada de cangrejo.',
-    lore: 'Pizza rústica de horno de leña con masa fermentada, base de queso madurado fundido y marisco cavernario.',
+    lore: 'Masa fermentada horneada a piedra viva con base de queso fundido y lascas jugosas de cangrejo.',
   },
   'ing_mantequilla_salada__ing_patata_montana__ing_trucha_arroyo': {
-    name: 'Trucha Plateada Meunière con Patatas Doradas',
+    name: 'Trucha a la Meunière con Patatas',
     icon: '/assets/items/trout_dishes/trout_ing_mantequilla_salada__ing_patata_montana__ing_trucha_arroyo.webp',
     rarity: 'SR',
-    buffBadge: '+20% VELOCIDAD & +30 PV REGEN',
-    buffDescription: 'Lomos de trucha de arroyo a la plancha bañados en mantequilla dorada noisette y patatas de montaña.',
-    lore: 'Receta clásica de alta taberna: pescado blanco fresco salteado con mantequilla salada espumosa y patatas tiernas.',
+    lore: 'Receta francesa clásica: trucha pasada por sartén en mantequilla noisette avellanada acompañada de patata cocida.',
   },
   'ing_pan_rustico__ing_queso_cabra__ing_trucha_arroyo': {
-    name: 'Tosta Nórdica de Trucha Ahumada y Queso',
+    name: 'Tosta de Trucha y Queso de Cabra',
     icon: '/assets/items/trout_dishes/trout_ing_pan_rustico__ing_queso_cabra__ing_trucha_arroyo.webp',
     rarity: 'SR',
-    buffBadge: '+20% ATK & +20% DEF',
-    buffDescription: 'Rebanada tostada con finas láminas de trucha curada, queso madurado y hierbas aromáticas.',
-    lore: 'Bocadillo tradicional nórdico servido sobre pan de pueblo horneado a leña con un toque de queso suave.',
+    lore: 'Pan rústico tostado con queso cremoso untado y lomos de trucha desmigada al estilo de taberna nórdica.',
   },
   'ing_especias_dragon__ing_sal_glacial__ing_trucha_arroyo': {
-    name: 'Tartar Glacial de Trucha Plateada Picante',
+    name: 'Tartar Picante de Trucha Curada',
     icon: '/assets/items/trout_dishes/trout_ing_especias_dragon__ing_sal_glacial__ing_trucha_arroyo.webp',
     rarity: 'SR',
-    buffBadge: '+25% CRÍTICO & +20% VEL',
-    buffDescription: 'Dados de trucha fresca de deshielo macerados en cristales de sal marina y guindilla de dragón.',
-    lore: 'Plato frío refrescante servido en copa de hielo, con intenso contraste entre el pescado gélido y el picante.',
+    lore: 'Trucha fresca cortada a cuchillo y macerada ligeramente en sal marina y un toque vivo de pimentón picante.',
   },
   'ing_ajo_silvestre__ing_hortalizas_huerto__ing_trucha_arroyo': {
-    name: 'Caldera de Pescador de Trucha de Arroyo',
+    name: 'Caldereta de Trucha con Verduras',
     icon: '/assets/items/trout_dishes/trout_ing_ajo_silvestre__ing_hortalizas_huerto__ing_trucha_arroyo.webp',
     rarity: 'SR',
-    buffBadge: '+35 PV & PURIFICA VENENO',
-    buffDescription: 'Guiso marinero de arroyo cocinado lentamente a fuego de campamento con verduras y ajo silvestre.',
-    lore: 'Olla reconfortante de los pescadores del río helado con hortalizas frescas y trozos jugosos de trucha.',
+    lore: 'Olla tradicional de río con sofrito lento de ajo y hortalizas frescas en el que se escalfa la trucha al final.',
   },
   'ing_harina_trigo__ing_huevos_corral__ing_salmon_helado': {
-    name: 'Tarta Quiche Nórdica de Salmón y Queso',
+    name: 'Quiche de Salmón y Huevo',
     icon: '/assets/items/salmon_dishes/salmon_ing_harina_trigo__ing_huevos_corral__ing_salmon_helado.webp',
     rarity: 'SSR',
-    buffBadge: '+25% DEF & +30 PV REGEN',
-    buffDescription: 'Clásica tarta quiche horneada a leña con salmón del río helado, queso madurado y huevos camperos.',
-    lore: 'La afamada quiche nórdica de la taberna con hojaldre crujiente y lascas tiernas de salmón rosado.',
+    lore: 'Tarta salada horneada con base crujiente de harina, cuajada suave de huevo campero y dados de salmón rosado.',
   },
   'ing_leche_fresca__ing_patata_montana__ing_salmon_helado': {
-    name: 'Sopa Lohikeitto Finlandesa de Salmón',
+    name: 'Sopa Lohikeitto Finlandesa',
     icon: '/assets/items/salmon_dishes/salmon_ing_leche_fresca__ing_patata_montana__ing_salmon_helado.webp',
     rarity: 'SR',
-    buffBadge: '+35 PV & ESCUDO 25 PV',
-    buffDescription: 'Sopa caliente y cremosa de salmón del ártico con patatas de montaña y eneldo.',
-    lore: 'Caldo lechoso y mantecoso de pescadores norteños con generosos tacos de salmón jugoso.',
+    lore: 'Sopa finlandesa reconfortante de caldo cremoso de leche, dados tiernos de patata cocida y trozos de salmón.',
   },
   'ing_pan_rustico__ing_pimienta_negra__ing_salmon_helado': {
-    name: 'Tosta de Salmón Gravlax Curado con Eneldo',
+    name: 'Tosta de Salmón Gravlax a la Pimienta',
     icon: '/assets/items/salmon_dishes/salmon_ing_pan_rustico__ing_pimienta_negra__ing_salmon_helado.webp',
     rarity: 'SR',
-    buffBadge: '+20% ATK & +20% VELOCIDAD',
-    buffDescription: 'Rebanada tostada con finas lonchas de salmón curado con sal glacial, pimienta y mostaza cremosa.',
-    lore: 'Especialidad nórdica de salmón marinado lentamente y servido sobre pan de centeno rústico.',
+    lore: 'Especialidad escandinava de salmón curado cortado en finas lonchas sobre pan rústico con pimienta negra recién molida.',
   },
   'ing_ajo_silvestre__ing_patata_montana__ing_pollo_calidad': {
-    name: 'Pollo Asado Rústico con Patatas y Ajo',
+    name: 'Pollo Asado al Ajillo con Patatas',
     icon: '/assets/items/chicken_dishes/chicken_ing_ajo_silvestre__ing_patata_montana__ing_pollo_calidad.webp',
     rarity: 'SR',
-    buffBadge: '+25% ATK & +30 PV',
-    buffDescription: 'Pollo entero asado a la leña en cazuela de barro con patatas crujientes y cabezas de ajo silvestre.',
-    lore: 'El festín de domingo predilecto de los granjeros del bastión, dorado con romero y manteca.',
+    lore: 'Pollo de corral asado al horno hasta dorar su piel sobre cama de patatas panaderas y dientes de ajo asado.',
   },
   'ing_harina_trigo__ing_huevos_corral__ing_pollo_calidad': {
-    name: 'Empanada Criolla de Pollo y Huevo Campero',
+    name: 'Empanada Casera de Pollo y Huevo',
     icon: '/assets/items/chicken_dishes/chicken_ing_harina_trigo__ing_huevos_corral__ing_pollo_calidad.webp',
     rarity: 'SR',
-    buffBadge: '+20% DEF & ESCUDO 25 PV',
-    buffDescription: 'Pastel hojaldrado horneado relleno con pollo desmigado jugoso y trozos de huevo campero.',
-    lore: 'Masa dorada al horno rellena generosamente con estofado suave de pollo de corral.',
+    lore: 'Masa dorada horneada rellena de guiso jugoso de pollo desmenuzado y huevo duro picado al estilo gallego.',
   },
   'ing_arroz_grano__ing_especias_dragon__ing_pollo_calidad': {
-    name: 'Brochetas Yakitori de Pollo Especiado al Fuego',
+    name: 'Arroz con Pollo al Pimentón',
     icon: '/assets/items/chicken_dishes/chicken_ing_arroz_grano__ing_especias_dragon__ing_pollo_calidad.webp',
     rarity: 'SR',
-    buffBadge: '+2 ORBES ULTI & +20% ATK',
-    buffDescription: 'Brochetas a la brasa glaseadas con salsa picante de dragón servidas sobre cama de arroz.',
-    lore: 'Bocados tiernos de pollo y cebolletas asados al carbón que encienden el espíritu combativo.',
+    lore: 'Arroz tradicional cocinado en cazuela con dados de pollo dorados y fondo aromático de pimentón.',
   },
-  'ing_hortalizas_huerto__ing_setas_cueva__ing_pollo_calidad': {
-    name: 'Guiso Campestre de Pollo con Setas de las Minas',
-    icon: '/assets/items/chicken_dishes/chicken_ing_hortalizas_huerto__ing_setas_cueva__ing_pollo_calidad.png',
+  'ing_hortalizas_huerto__ing_pollo_calidad__ing_setas_cueva': {
+    name: 'Pollo en Fricasé con Setas y Verduras',
+    icon: '/assets/items/chicken_dishes/chicken_ing_hortalizas_huerto__ing_pollo_calidad__ing_setas_cueva.webp',
     rarity: 'SR',
-    buffBadge: '+35 PV & +15 PV REGEN',
-    buffDescription: 'Olla de barro con caldo concentrado de pollo, hortalizas frescas y setas cavernícolas.',
-    lore: 'Caldo reconfortante de granjero que restaura la vitalidad tras una larga jornada en la nieve.',
+    lore: 'Guiso tradicional francés de pollo estofado a fuego suave con verduras de temporada y setas salteadas.',
   },
   'ing_hierbas_bosque__ing_masa_madre__ing_queso_cabra': {
-    name: 'Pizza Margarita al Horno de Leña',
+    name: 'Pizza Artesana de Queso y Hierbas',
     icon: '/assets/items/pizza.webp',
     rarity: 'SR',
-    buffBadge: '+30% DEF & ESCUDO 30 PV',
-    buffDescription: 'Reduce un 30% el daño recibido y otorga un escudo protector de 30 PV.',
-    lore: 'Auténtica pizza con masa madre fermentada, queso de cabra fundido y finas hierbas del bosque.',
+    lore: 'Masa fermentada estirada a mano y horneada a alta temperatura con queso fundido y hierbas aromáticas frescas.',
   },
   'ing_harina_trigo__ing_mantequilla_salada__ing_queso_cabra': {
-    name: 'Arepas Caseras Rellenas de Queso',
+    name: 'Arepas Doradas Rellenas de Queso',
     icon: '/assets/items/arepas.webp',
     rarity: 'SR',
-    buffBadge: '-20% DAÑO & +25 PV',
-    buffDescription: 'Reduce el daño recibido un 20% y restaura 25 PV de vitalidad.',
-    lore: 'Tortas doradas asadas al fuego rellenas generosamente con queso madurado fundido al calor de la cocina.',
+    lore: 'Tortas asadas a la plancha con mantequilla salada y rellenas en caliente con abundante queso fundido.',
   },
   'ing_ajo_silvestre__ing_hortalizas_huerto__ing_setas_cueva': {
-    name: 'Ratatouille Clásico de la Huerta',
+    name: 'Ratatouille Provenzal con Setas',
     icon: '/assets/items/food_ratatouille.webp',
     rarity: 'R',
-    buffBadge: '+40 PV REGEN & PURIFICA',
-    buffDescription: 'Cura 40 PV de inmediato y disipa efectos de veneno y quemadura.',
-    lore: 'Plato tradicional de finas láminas de hortalizas horneadas con ajo silvestre y setas de las minas.',
+    lore: 'Receta tradicional del sur de Francia: hortalizas de huerta asadas lentamente con ajo confitado y setas.',
   },
   'ing_especias_dragon__ing_harina_trigo__ing_pimienta_negra': {
-    name: 'Nachos Crujientes con Especias de Fuego',
+    name: 'Totopos Crujientes Especiados',
     icon: '/assets/items/doritos.webp',
     rarity: 'R',
-    buffBadge: '+20% CRÍTICO & QUEMADURA',
-    buffDescription: 'Eleva la probabilidad de asestar golpes críticos un 20% e inflige quemadura continua.',
-    lore: 'Triángulos de harina fritos dorados y sazonados con una mezcla ardiente de pimentón y pimienta negra.',
+    lore: 'Triángulos finos de masa fritos hasta crujir y sazonados en caliente con mezcla de pimentón y pimienta negra.',
+  },
+  // Nuevos clásicos mundiales reales añadidos
+  'ing_huevos_corral__ing_patata_montana__ing_sal_glacial': {
+    name: 'Tortilla Española de Patatas',
+    rarity: 'R',
+    lore: 'Clásico español de patatas pochadas a fuego suave, mezcladas con huevo batido y sal, y cuajadas por ambos lados.',
+  },
+  'ing_carne_roja__ing_mantequilla_salada__ing_pimienta_negra': {
+    name: 'Steak au Poivre a la Pimienta',
+    rarity: 'SR',
+    lore: 'Clásico bistró francés: solomillo de ternera sellado en mantequilla con costra de pimienta negra machacada.',
+  },
+  'ing_carne_roja__ing_leche_fresca__ing_setas_cueva': {
+    name: 'Ternera Stroganoff con Setas',
+    rarity: 'SSR',
+    lore: 'Tiras finas de ternera salteadas a fuego rápido y bañadas en salsa cremosa láctea con setas laminadas.',
+  },
+  'ing_carne_roja__ing_mantequilla_salada__ing_patata_montana': {
+    name: 'Pastel Parmentier de Ternera',
+    rarity: 'SR',
+    lore: 'Receta tradicional francesa de carne picada guisada cubierta por una capa cremosa de puré de patata y mantequilla.',
+  },
+  'ing_carne_ahumada__ing_huevos_corral__ing_patata_montana': {
+    name: 'Huevos Rotos con Carne Curada',
+    rarity: 'R',
+    lore: 'Patatas fritas caseras cubiertas de huevos estrellados y tiras crujientes de carne curada pasada por sartén.',
+  },
+  'ing_carne_ahumada__ing_harina_trigo__ing_huevos_corral': {
+    name: 'Pasta a la Carbonara Curada',
+    rarity: 'R',
+    lore: 'Receta italiana clásica de pasta ligada fuera del fuego con yema de huevo y dados dorados de carne curada.',
+  },
+  'ing_carne_ahumada__ing_pan_rustico__ing_queso_cabra': {
+    name: 'Sándwich Croque-Monsieur',
+    rarity: 'R',
+    lore: 'Clásico francés de pan tostado relleno de carne curada y queso fundido gratinado hasta dorar.',
+  },
+  'ing_harina_trigo__ing_pimienta_negra__ing_queso_cabra': {
+    name: 'Pasta Cacio e Pepe',
+    rarity: 'R',
+    lore: 'Plato romano tradicional: pasta al dente emulsionada con queso curado rallado y abundante pimienta negra tostada.',
+  },
+  'ing_arroz_grano__ing_queso_cabra__ing_setas_cueva': {
+    name: 'Risotto ai Funghi con Queso',
+    rarity: 'SR',
+    lore: 'Arroz italiano cocinado poco a poco con caldo caliente, setas salteadas y mantecado final con queso curado.',
+  },
+  'ing_arroz_grano__ing_leche_fresca__ing_mantequilla_salada': {
+    name: 'Arroz Cremoso con Leche y Mantequilla',
+    rarity: 'SR',
+    lore: 'Cocción lenta de arroz en leche entera hasta alcanzar textura melosa, redondeada con una nuez de mantequilla.',
+  },
+  'ing_arroz_grano__ing_cangrejo_cueva__ing_trucha_arroyo': {
+    name: 'Paella Marinera de Cangrejo y Trucha',
+    rarity: 'SR',
+    lore: 'Arroz seco cocinado en paella ancha con fumet de pescado, trozos de trucha y carne sabrosa de cangrejo.',
+  },
+  'ing_arroz_grano__ing_hortalizas_huerto__ing_pollo_calidad': {
+    name: 'Paella Campestre de Pollo y Verduras',
+    rarity: 'R',
+    lore: 'Arroz tradicional español sofrito con pollo troceado y verduras de huerta hasta lograr grano suelto y socarrat.',
+  },
+  'ing_leche_fresca__ing_mantequilla_salada__ing_patata_montana': {
+    name: 'Puré Parmentier de Patata y Mantequilla',
+    rarity: 'SR',
+    lore: 'Patatas cocidas y tamizadas en caliente trabajando leche tibia y mantequilla salada hasta lograr textura sedosa.',
+  },
+  'ing_ajo_silvestre__ing_especias_dragon__ing_patata_montana': {
+    name: 'Patatas Bravas al Ajillo',
+    rarity: 'SR',
+    lore: 'Dados de patata fritos en dos cocciones servidos con salsa picante de pimentón, guindilla y ajo dorado.',
+  },
+  'ing_ajo_silvestre__ing_hortalizas_huerto__ing_pan_rustico': {
+    name: 'Bruschetta Italiana de Huerta',
+    rarity: 'R',
+    lore: 'Rebanada de pan rústico tostado a la parrilla, frotada con ajo fresco y cubierta con tomate y verduras picadas.',
+  },
+  'ing_hierbas_bosque__ing_masa_madre__ing_sal_glacial': {
+    name: 'Focaccia Ligur al Romero y Sal',
+    rarity: 'SR',
+    lore: 'Pan plano italiano de masa fermentada horneado con hoyuelos crujientes, hierbas del bosque y escamas de sal marina.',
+  },
+  'ing_carne_ahumada__ing_especias_dragon__ing_masa_madre': {
+    name: 'Pizza Diavola Picante',
+    rarity: 'SSR',
+    lore: 'Base fina de masa madre horneada con carne curada crujiente y un toque intenso de guindilla molida.',
+  },
+  'ing_masa_madre__ing_queso_cabra__ing_setas_cueva': {
+    name: 'Pizza Bianca de Setas y Queso',
+    rarity: 'SSR',
+    lore: 'Pizza blanca italiana sin tomate, horneada con queso curado fundido y setas salteadas al calor del horno.',
+  },
+  'ing_harina_trigo__ing_leche_fresca__ing_pollo_calidad': {
+    name: 'Croquetas Caseras de Pollo',
+    rarity: 'R',
+    lore: 'Bechamel espesa de harina y leche trabajada con pollo asado desmenuzado, boleada y frita hasta quedar crujiente.',
+  },
+  'ing_arroz_grano__ing_mantequilla_salada__ing_salmon_helado': {
+    name: 'Salmón a la Plancha con Arroz a la Mantequilla',
+    rarity: 'SSR',
+    lore: 'Lomo de salmón marcado con piel crujiente en mantequilla salada sobre arroz blanco suelto.',
+  },
+  'ing_carne_ahumada__ing_sal_glacial__ing_trucha_arroyo': {
+    name: 'Trucha a la Navarra con Carne Curada',
+    rarity: 'R',
+    lore: 'Receta tradicional navarra de trucha abierta y pasada por sartén rellena de lonchas sabrosas de carne curada.',
+  },
+  'ing_hortalizas_huerto__ing_huevos_corral__ing_sal_glacial': {
+    name: 'Shakshuka de Huerta con Huevo',
+    rarity: 'R',
+    lore: 'Sofrito espeso de verduras y tomate en sartén donde se cuajan huevos enteros hasta que la clara queda firme.',
+  },
+  'ing_ajo_silvestre__ing_larvas_araknoide__ing_mantequilla_salada': {
+    name: 'Escamoles Salteados a la Mantequilla y Ajo',
+    rarity: 'SSR',
+    lore: 'Inspirado en el manjar mexicano tradicional: salteado suave en mantequilla fundida con ajo finamente picado.',
+  },
+  'ing_carne_devorador__ing_harina_trigo__ing_setas_cueva': {
+    name: 'Solomillo Wellington con Duxelles de Setas',
+    rarity: 'UR',
+    lore: 'Corte noble sellado y envuelto en picadillo concentrado de setas y masa hojaldrada dorada al horno.',
+  },
+  'ing_carne_roja__ing_hierbas_bosque__ing_pimienta_negra': {
+    name: 'Entrecot a las Finas Hierbas y Pimienta',
+    rarity: 'SR',
+    lore: 'Corte de ternera asado a la parrilla e impregnado en reposo con hierbas aromáticas y pimienta machacada.',
+  },
+  'ing_lomo_jabali__ing_hierbas_bosque__ing_patata_montana': {
+    name: 'Chuletón de Jabalí con Patatas al Romero',
+    rarity: 'SR',
+    lore: 'Pieza de caza marcada a fuego vivo y terminada al horno junto a patatas doradas con hierbas de monte.',
+  },
+  'ing_huevos_corral__ing_leche_fresca__ing_queso_cabra': {
+    name: 'Quesada Salada de Queso Curado',
+    rarity: 'R',
+    lore: 'Cuajada horneada al estilo cántabro con huevo batido, leche fresca y queso curado rallado.',
+  },
+  'ing_ajo_silvestre__ing_patata_montana__ing_setas_cueva': {
+    name: 'Salteado Campesino de Patatas y Setas',
+    rarity: 'SR',
+    lore: 'Patatas doradas en sartén acompañadas de setas salteadas a fuego vivo y perfumadas con ajo picado.',
+  },
+  'ing_hortalizas_huerto__ing_patata_montana__ing_pollo_calidad': {
+    name: 'Pollo Asado Tradicional con Verduras y Patatas',
+    rarity: 'R',
+    lore: 'Asado dominical español de pollo dorado en su propio jugo sobre bandeja de patatas y verduras de huerta.',
+  },
+  'ing_azucar__ing_leche_fresca__ing_masa_madre': {
+    name: 'Roscón de Reyes de Nata',
+    icon: '/src/assets/images/dish_roscon_nata.webp',
+    rarity: 'SSR',
+    lore: 'Bollo dulce tradicional en forma de corona horneado con masa madre fermentada, relleno de abundante nata fresca montada y decorado con fruta escarchada y azúcar perlado.',
+  },
+  'ing_azucar__ing_huevos_corral__ing_masa_madre': {
+    name: 'Roscón de Reyes de Crema',
+    icon: '/src/assets/images/dish_roscon_crema.webp',
+    rarity: 'SSR',
+    lore: 'Corona esponjosa de masa madre horneada al estilo tradicional, rellena de crema pastelera dorada de huevo y azúcar y adornada con almendras y fruta confitada.',
+  },
+  'ing_azucar__ing_canela__ing_masa_madre': {
+    name: 'Bollos de Canela Glaseados',
+    rarity: 'SR',
+    lore: 'Espirales tiernas de masa madre horneadas con canela aromática y glaseado dulce de azúcar.',
+  },
+  'ing_azucar__ing_canela__ing_leche_fresca': {
+    name: 'Crema Catalana a la Canela',
+    rarity: 'SR',
+    lore: 'Crema dulce tradicional cocida a fuego suave con leche fresca, rama de canela y azúcar caramelizado.',
+  },
+  'ing_canela__ing_huevos_corral__ing_leche_fresca': {
+    name: 'Natillas Caseras con Canela',
+    rarity: 'R',
+    lore: 'Postre tradicional de leche tibia infusionada con canela y ligada suavemente con yemas de huevo campero.',
+  },
+  'ing_azucar__ing_fresas_bosque__ing_leche_fresca': {
+    name: 'Fresas con Nata y Azúcar',
+    rarity: 'SR',
+    lore: 'Postre clásico de fresas silvestres frescas bañadas en crema dulce de leche batida y azúcar.',
+  },
+  'ing_canela__ing_harina_trigo__ing_manzana_roja': {
+    name: 'Tarta de Manzana y Canela',
+    rarity: 'SR',
+    lore: 'Tarta horneada de masa crujiente cubierta con láminas de manzana caramelizada y aroma de canela.',
+  },
+  'ing_azucar__ing_huevos_corral__ing_limon_dorado': {
+    name: 'Crema de Limón (Lemon Curd)',
+    rarity: 'SR',
+    lore: 'Crema inglesa cítrica elaborada al baño maría con zumo fresco de limón, yema de huevo y azúcar.',
+  },
+  'ing_hierbas_bosque__ing_limon_dorado__ing_salmon_helado': {
+    name: 'Salmón Asado al Limón y Hierbas',
+    rarity: 'SSR',
+    lore: 'Lomo de salmón marcado al horno con rodajas frescas de limón aromático y hierbas del bosque.',
+  },
+  'ing_azucar__ing_bayas_heladas__ing_harina_trigo': {
+    name: 'Tarta Campestre de Arándanos y Moras',
+    rarity: 'SR',
+    lore: 'Base artesanal horneada rellena de bayas silvestres glaseadas en azúcar hasta quedar jugosas.',
+  },
+  'ing_bayas_heladas__ing_lomo_jabali__ing_pimienta_negra': {
+    name: 'Chuletón de Jabalí en Salsa de Frutos del Bosque',
+    rarity: 'SSR',
+    lore: 'Carne de caza sellada a fuego vivo y napada con reducción intensa de arándanos, moras y pimienta negra.',
+  },
+  'ing_fresas_bosque__ing_harina_trigo__ing_leche_fresca': {
+    name: 'Crepes Dulces de Fresas con Nata',
+    rarity: 'SR',
+    lore: 'Finas crepes francesas recién hechas rellenas de crema láctea tibia y fresas frescas cortadas.',
   },
 };
 
-function getDishPreparation(ings: CookingIngredient[]): string {
-  const ids = new Set(ings.map((i) => i.id));
-  const cats = ings.map((i) => i.category);
+const SIGNATURES: Record<string, SignatureRecipeMeta> = {
+  ...EXTRA_REAL_WORLD_SIGNATURES,
+  ...CORE_SIGNATURES,
+};
 
+function getGoblinEarDishIcon(ids: Set<string>, cats: IngredientCategory[]): string {
   if (ids.has('ing_arroz_grano')) {
-    if (cats.includes('pescados')) return 'Paella';
-    if (cats.includes('monstruos') || cats.includes('carnes')) return 'Wok';
-    return 'Risotto';
+    return cats.includes('pescados')
+      ? '/src/assets/images/dish_goblin_mar_montana.webp'
+      : '/src/assets/images/dish_goblin_wok_arroz.webp';
   }
-  if (ids.has('ing_masa_madre')) return 'Pizza';
-  if (
-    ids.has('ing_harina_trigo') &&
-    (ids.has('ing_huevos_corral') || ids.has('ing_queso_cabra') || ids.has('ing_leche_fresca'))
-  ) {
-    return 'Quiche';
+  if (ids.has('ing_masa_madre')) {
+    return '/src/assets/images/dish_goblin_pizza.webp';
   }
-  if (ids.has('ing_harina_trigo')) return 'Empanada';
-  if (ids.has('ing_pan_rustico')) return 'Tosta';
-  if (ids.has('ing_huevos_corral') || ids.has('ing_huevos_araknoide')) return 'Tortilla';
-  if (ids.has('ing_patata_montana') && cats.includes('carnes')) return 'Asado';
-  if (ids.has('ing_patata_montana') && cats.includes('pescados')) return 'Parrillada';
-  if (cats.includes('monstruos')) return 'Cazuela';
-  if (cats.includes('pescados')) return 'Caldereta';
-  if (cats.includes('carnes')) return 'Guiso';
-  if (cats.includes('lacteos')) return 'Gratén';
-  if (cats.includes('verduras')) return 'Salteado';
-  return 'Adobo';
+  if (ids.has('ing_harina_trigo')) {
+    if (
+      ids.has('ing_huevos_corral') ||
+      ids.has('ing_huevos_araknoide') ||
+      ids.has('ing_queso_cabra') ||
+      ids.has('ing_leche_fresca')
+    ) {
+      return '/src/assets/images/dish_goblin_quiche.webp';
+    }
+    return '/src/assets/images/dish_goblin_empanada.webp';
+  }
+  if (ids.has('ing_pan_rustico')) {
+    return '/src/assets/images/dish_goblin_tosta.webp';
+  }
+  if (ids.has('ing_huevos_corral') || ids.has('ing_huevos_araknoide')) {
+    return '/src/assets/images/dish_goblin_tortilla.webp';
+  }
+  if (cats.includes('pescados')) {
+    return '/src/assets/images/dish_goblin_mar_montana.webp';
+  }
+  if (ids.has('ing_patata_montana')) {
+    return '/src/assets/images/dish_goblin_asado_patatas.webp';
+  }
+  if (ids.has('ing_queso_cabra') || ids.has('ing_leche_fresca')) {
+    return '/src/assets/images/dish_goblin_gratin_queso.webp';
+  }
+  if (ids.has('ing_especias_dragon') || ids.has('ing_pimienta_negra') || ids.has('ing_ajo_silvestre')) {
+    return '/src/assets/images/dish_orejas_goblin.webp';
+  }
+  if (cats.includes('lacteos')) {
+    return '/src/assets/images/dish_goblin_gratin_queso.webp';
+  }
+  return '/src/assets/images/dish_goblin_cazuela_guiso.webp';
+}
+
+function getAraknoideEggDishIcon(ids: Set<string>, cats: IngredientCategory[]): string {
+  if (ids.has('ing_arroz_grano')) {
+    if (ids.has('ing_queso_cabra') || ids.has('ing_mantequilla_salada') || ids.has('ing_setas_cueva')) {
+      return '/src/assets/images/dish_meat_risotto.webp';
+    }
+    return '/src/assets/images/dish_meat_wok.webp';
+  }
+  if (ids.has('ing_masa_madre')) {
+    if (
+      ids.has('ing_queso_cabra') ||
+      cats.includes('carnes') ||
+      ids.has('ing_hortalizas_huerto') ||
+      ids.has('ing_carne_devorador')
+    ) {
+      return '/src/assets/images/dish_meat_pizza.webp';
+    }
+    return '/src/assets/images/dish_single_focaccia_artesana.webp';
+  }
+  if (ids.has('ing_harina_trigo')) {
+    if (ids.has('ing_leche_fresca')) {
+      return '/src/assets/images/dish_single_crepes_sencillos.webp';
+    }
+    if (
+      ids.has('ing_carne_ahumada') ||
+      ids.has('ing_carne_devorador') ||
+      ids.has('ing_lomo_jabali') ||
+      ids.has('ing_carne_roja')
+    ) {
+      return ids.has('ing_huevos_corral') || ids.has('ing_queso_cabra')
+        ? '/src/assets/images/dish_meat_quiche.webp'
+        : '/src/assets/images/dish_meat_empanada.webp';
+    }
+    if (ids.has('ing_queso_cabra') || ids.has('ing_mantequilla_salada') || ids.has('ing_pimienta_negra')) {
+      return '/src/assets/images/dish_meat_pasta.webp';
+    }
+    if (ids.has('ing_hortalizas_huerto') || ids.has('ing_setas_cueva') || ids.has('ing_ajo_silvestre')) {
+      return '/src/assets/images/dish_meat_quiche.webp';
+    }
+    return '/src/assets/images/dish_meat_empanada.webp';
+  }
+  if (ids.has('ing_pan_rustico')) {
+    return '/src/assets/images/dish_single_tosta_rustica.webp';
+  }
+  if (ids.has('ing_patata_montana')) {
+    return '/assets/items/tortilla_patata.webp';
+  }
+  if (ids.has('ing_lomo_jabali') || ids.has('ing_carne_devorador')) {
+    return '/src/assets/images/dish_meat_jabali.webp';
+  }
+  if (ids.has('ing_carne_roja') || ids.has('ing_carne_ahumada')) {
+    return '/src/assets/images/dish_arak_revuelto_carne.webp';
+  }
+  return '/src/assets/images/dish_single_tortilla_exotica.webp';
+}
+
+function getMeatDishIcon(ids: Set<string>): string {
+  if (ids.has('ing_arroz_grano')) {
+    if (ids.has('ing_queso_cabra') || ids.has('ing_mantequilla_salada') || ids.has('ing_setas_cueva')) {
+      return '/src/assets/images/dish_meat_risotto.webp';
+    }
+    if (ids.has('ing_huevos_corral') || ids.has('ing_especias_dragon')) {
+      return '/src/assets/images/dish_meat_wok.webp';
+    }
+    return '/src/assets/images/dish_meat_arroz.webp';
+  }
+  if (ids.has('ing_masa_madre')) {
+    return '/src/assets/images/dish_meat_pizza.webp';
+  }
+  if (ids.has('ing_harina_trigo')) {
+    if (ids.has('ing_carne_ahumada') && ids.has('ing_huevos_corral') && !ids.has('ing_carne_roja') && !ids.has('ing_lomo_jabali')) {
+      return '/src/assets/images/dish_meat_pasta.webp';
+    }
+    if (ids.has('ing_huevos_corral')) {
+      return '/src/assets/images/dish_meat_quiche.webp';
+    }
+    if (ids.has('ing_queso_cabra') || ids.has('ing_leche_fresca') || ids.has('ing_mantequilla_salada')) {
+      return '/src/assets/images/dish_meat_pasta.webp';
+    }
+    return '/src/assets/images/dish_meat_empanada.webp';
+  }
+  if (ids.has('ing_pan_rustico')) {
+    return '/src/assets/images/dish_meat_tosta.webp';
+  }
+  if (ids.has('ing_huevos_corral')) {
+    return '/src/assets/images/dish_meat_revuelto.webp';
+  }
+  if (ids.has('ing_patata_montana')) {
+    if (ids.has('ing_lomo_jabali') && !ids.has('ing_carne_roja')) {
+      return '/src/assets/images/dish_meat_jabali.webp';
+    }
+    if (ids.has('ing_carne_ahumada') && !ids.has('ing_carne_roja')) {
+      return '/src/assets/images/dish_meat_curada.webp';
+    }
+    return '/assets/items/food_steak_chips.webp';
+  }
+  if (ids.has('ing_leche_fresca') || ids.has('ing_setas_cueva')) {
+    return '/src/assets/images/dish_meat_estofado.webp';
+  }
+  if (ids.has('ing_mantequilla_salada') || ids.has('ing_queso_cabra')) {
+    return '/src/assets/images/dish_meat_solomillo.webp';
+  }
+  if (ids.has('ing_especias_dragon')) {
+    return '/src/assets/images/dish_meat_picante.webp';
+  }
+  if (ids.has('ing_lomo_jabali')) {
+    return '/src/assets/images/dish_meat_jabali.webp';
+  }
+  if (ids.has('ing_carne_ahumada') && !ids.has('ing_carne_roja')) {
+    return '/src/assets/images/dish_meat_curada.webp';
+  }
+  return '/src/assets/images/dish_meat_plancha.webp';
 }
 
 function getDishIcon(ings: CookingIngredient[]): string {
@@ -415,25 +725,15 @@ function getDishIcon(ings: CookingIngredient[]): string {
   const cats = ings.map((i) => i.category);
 
   let rawIcon = '';
-  // Cada combinación individual de Cangrejo de Cueva tiene su propio sprite único
-  if (ids.has('ing_cangrejo_cueva')) {
-    const sorted = ings.map((i) => i.id).sort().join('__');
-    rawIcon = `/assets/items/crab_dishes/crab_${sorted}.png`;
-  } else if (ids.has('ing_trucha_arroyo')) {
-    const sorted = ings.map((i) => i.id).sort().join('__');
-    rawIcon = `/assets/items/trout_dishes/trout_${sorted}.png`;
-  } else if (ids.has('ing_salmon_helado')) {
-    const sorted = ings.map((i) => i.id).sort().join('__');
-    rawIcon = `/assets/items/salmon_dishes/salmon_${sorted}.png`;
-  } else if (ids.has('ing_pollo_calidad')) {
-    const sorted = ings.map((i) => i.id).sort().join('__');
-    rawIcon = `/assets/items/chicken_dishes/chicken_${sorted}.png`;
+  // Platos con Orejas de Goblin (inspirados en platos reales de oreja de cerdo)
+  if (ids.has('ing_orejas_goblin')) {
+    rawIcon = getGoblinEarDishIcon(ids, cats);
   } else if (ids.has('ing_huevos_araknoide')) {
-    rawIcon = '/assets/items/food_tortilla_araknoide.webp';
+    rawIcon = getAraknoideEggDishIcon(ids, cats);
+  } else if (cats.includes('carnes')) {
+    rawIcon = getMeatDishIcon(ids);
   } else if (ids.has('ing_larvas_araknoide')) {
     rawIcon = '/assets/items/food_larvas_crujientes.webp';
-  } else if (ids.has('ing_carne_aurea')) {
-    rawIcon = '/assets/items/ing_carne_aurea.webp';
   } else if (ids.has('ing_bichos_tesoro')) {
     rawIcon = '/assets/items/ing_bichos_tesoro.webp';
   } else if (ids.has('ing_carne_devorador')) {
@@ -448,34 +748,24 @@ function getDishIcon(ings: CookingIngredient[]): string {
     rawIcon = '/assets/items/panes_de_ajo.webp';
   } else if (ids.has('ing_queso_cabra') && ids.has('ing_harina_trigo')) {
     rawIcon = '/assets/items/arepas.webp';
-  } else if (ids.has('ing_carne_ahumada')) {
-    // Comidas preparadas con Carne Seca Curada
-    if (ids.has('ing_harina_trigo') && ids.has('ing_hortalizas_huerto')) rawIcon = '/assets/items/ramen.webp';
-    else if (ids.has('ing_pan_rustico') || ids.has('ing_harina_trigo')) rawIcon = '/assets/items/hamburguesa.webp';
-    else if (ids.has('ing_queso_cabra')) rawIcon = '/assets/items/food_lasana.webp';
-    else if (ids.has('ing_patata_montana')) rawIcon = '/assets/items/food_steak_chips.webp';
-    else if (ids.has('ing_especias_dragon')) rawIcon = '/assets/items/kebab.webp';
-    else rawIcon = '/assets/items/plato_de_carne_app.png';
   } else if (ids.has('ing_patata_montana')) {
-    if (cats.includes('carnes')) rawIcon = '/assets/items/food_steak_chips.webp';
-    else if (cats.includes('pescados')) rawIcon = '/assets/items/food_fish_chips.webp';
+    if (cats.includes('pescados')) rawIcon = '/assets/items/food_fish_chips.webp';
     else if (ids.has('ing_huevos_corral')) rawIcon = '/assets/items/food_eggs_chips.webp';
     else rawIcon = '/assets/items/tortilla_patata.webp';
   } else if (ids.has('ing_salmon_helado') && ids.has('ing_arroz_grano')) {
     rawIcon = '/assets/items/food_sushi_salmon.webp';
   } else if (cats.includes('pescados')) {
     rawIcon = ids.has('ing_especias_dragon') || ids.has('ing_sal_glacial') ? '/assets/items/food_ceviche.webp' : '/assets/items/food_fish_chips.webp';
-  } else if (cats.includes('carnes')) {
-    if (ids.has('ing_lomo_jabali')) rawIcon = '/assets/items/food_bourguignon.webp';
-    else if (ids.has('ing_especias_dragon')) rawIcon = '/assets/items/kebab.webp';
-    else if (ids.has('ing_pan_rustico') || ids.has('ing_harina_trigo')) rawIcon = '/assets/items/hamburguesa.webp';
-    else rawIcon = '/assets/items/food_bourguignon.webp';
   } else if (cats.includes('lacteos')) {
     if (ids.has('ing_queso_cabra') && ids.has('ing_leche_fresca')) rawIcon = '/assets/items/food_fondue.webp';
     else if (ids.has('ing_huevos_corral')) rawIcon = '/assets/items/tortilla_patata.webp';
     else rawIcon = '/assets/items/quesarito.webp';
   } else if (cats.every((c) => c === 'verduras')) {
     rawIcon = '/assets/items/food_ratatouille.webp';
+  } else if (cats.includes('frutas')) {
+    if (ids.has('ing_harina_trigo')) rawIcon = '/assets/items/tortitas.webp';
+    else if (ids.has('ing_leche_fresca')) rawIcon = '/src/assets/images/dish_single_crema_leche.webp';
+    else rawIcon = '/src/assets/images/dish_single_verduras_salteado.webp';
   } else if (cats.includes('especias')) {
     rawIcon = '/assets/items/doritos.webp';
   } else {
@@ -485,12 +775,23 @@ function getDishIcon(ings: CookingIngredient[]): string {
   return resolveCanonicalDishIcon(rawIcon);
 }
 
+function buildModularDishSrc(
+  ings: CookingIngredient[],
+  staticFallback: string,
+  recipeName?: string,
+  recipeLore?: string
+): string {
+  const sortedIds = ings.map((i) => i.id).sort();
+  const style = resolveModularDishStyle(sortedIds, recipeName, recipeLore);
+  const cleanFallback = staticFallback.split('#')[0] || '/src/assets/images/dish_meat_plancha.webp';
+  return `${cleanFallback}#modular=${sortedIds.join('__')}&style=${style}`;
+}
+
 function calculateBuff(ings: CookingIngredient[]): {
   buffBadge: string;
   buffDescription: string;
   rarity: 'R' | 'SR' | 'SSR' | 'UR';
 } {
-  const ids = new Set(ings.map((i) => i.id));
   const rarities = ings.map((i) => i.rarity);
   const ssrCount = rarities.filter((r) => r === 'SSR').length;
   const srCount = rarities.filter((r) => r === 'SR').length;
@@ -504,363 +805,1115 @@ function calculateBuff(ings: CookingIngredient[]): {
     rarity = 'SR';
   }
 
-  if (ids.has('ing_carne_aurea')) {
-    return {
-      rarity,
-      buffBadge: '+40% ATK & +30% ORO',
-      buffDescription: 'Carne áurea de Aurumvorax: aumenta un 40% el ataque en combate y otorga +30% de oro extra al ganar.',
-    };
-  }
-  if (ids.has('ing_carne_devorador')) {
-    return {
-      rarity,
-      buffBadge: '+35% ATK & PERFORACIÓN 50%',
-      buffDescription: 'Carne abisal: aumenta un 35% el poder de ataque e ignora el 50% de la armadura enemiga.',
-    };
-  }
-  if (ids.has('ing_huevos_araknoide')) {
-    return {
-      rarity,
-      buffBadge: 'EVASIÓN 100% & +35% CELERIDAD',
-      buffDescription: 'Esquiva con certeza total el próximo golpe y aumenta un 35% la agilidad de combate.',
-    };
-  }
-  if (ids.has('ing_cangrejo_cueva')) {
-    return {
-      rarity,
-      buffBadge: '+25% DEF & ESCUDO 25 PV',
-      buffDescription: 'Coraza cavernaria: incrementa un 25% la armadura de combate y otorga un escudo de 25 PV.',
-    };
-  }
-  if (ids.has('ing_larvas_araknoide')) {
-    return {
-      rarity,
-      buffBadge: '+50 PV & +25% CRÍTICO',
-      buffDescription: 'Proteína bioluminiscente: restaura 50 PV de vitalidad y aumenta un 25% la tasa crítica.',
-    };
-  }
-  if (ids.has('ing_bichos_tesoro')) {
-    return {
-      rarity,
-      buffBadge: '+25% ORO & RESISTENCIA VENENO',
-      buffDescription: 'Manjar áureo del enjambre: otorga +25% de Oro al combatir y protege frente a venenos acumulativos.',
-    };
-  }
-  if (ids.has('ing_salmon_helado')) {
-    return {
-      rarity,
-      buffBadge: 'INMUNIDAD HELADA & +20% VEL',
-      buffDescription: 'Vitalidad ártica: inmunidad contra efectos de congelación y +20% a la velocidad de turno.',
-    };
-  }
-  if (ids.has('ing_trucha_arroyo')) {
-    return {
-      rarity,
-      buffBadge: '+20% VELOCIDAD & +20 PV',
-      buffDescription: 'Agilidad de torrente: aumenta un 20% la presteza en combate y restaura 20 PV de vida.',
-    };
-  }
-  if (ids.has('ing_lomo_jabali')) {
-    return {
-      rarity,
-      buffBadge: '+30% ATK & +20% CRÍTICO',
-      buffDescription: 'Fuerza salvaje de montaña: incrementa un 30% el ataque y eleva un 20% los impactos críticos.',
-    };
-  }
-  if (ids.has('ing_especias_dragon')) {
-    return {
-      rarity,
-      buffBadge: '+30% DAÑO FUEGO & QUEMADURA',
-      buffDescription: 'Fuego ardiente: imbuye ataques con +30% de daño ígneo y quema a los adversarios.',
-    };
-  }
+  const modular = computeModularDishBuff(ings.map((i) => i.id));
+  return {
+    rarity,
+    buffBadge: modular.buffBadge,
+    buffDescription: modular.buffDescription,
+  };
+}
+
+// Metadatos culinarios reales por ingrediente para componer platos auténticos
+interface CulinaryProfile {
+  /** Nombre corto para el título ("Ternera", "Cangrejo", "Patatas") */
+  noun: string;
+  /** Cómo aparece como complemento en el título ("al Ajillo", "con Patatas", "al Queso") */
+  complement: string;
+  /** Qué aporta en la preparación real de la receta */
+  prepStep: string;
+  /** Prioridad para protagonizar el nombre del plato (menor = más protagonista) */
+  priority: number;
+}
+
+const CULINARY_PROFILES: Record<string, CulinaryProfile> = {
+  ing_cangrejo_cueva: {
+    noun: 'Cangrejo',
+    complement: 'Cangrejo',
+    prepStep: 'carne de cangrejo desmigada',
+    priority: 1,
+  },
+  ing_salmon_helado: {
+    noun: 'Salmón',
+    complement: 'Salmón',
+    prepStep: 'lomos frescos de salmón',
+    priority: 2,
+  },
+  ing_trucha_arroyo: {
+    noun: 'Trucha',
+    complement: 'Trucha',
+    prepStep: 'lomos limpios de trucha',
+    priority: 3,
+  },
+  ing_carne_roja: {
+    noun: 'Ternera',
+    complement: 'Ternera',
+    prepStep: 'dados tiernos de ternera sellada',
+    priority: 4,
+  },
+  ing_lomo_jabali: {
+    noun: 'Jabalí',
+    complement: 'Jabalí',
+    prepStep: 'chuletón de caza marcado a fuego fuerte',
+    priority: 5,
+  },
+  ing_pollo_calidad: {
+    noun: 'Pollo',
+    complement: 'Pollo',
+    prepStep: 'pollo de corral dorado en su jugo',
+    priority: 6,
+  },
+  ing_carne_ahumada: {
+    noun: 'Carne Curada',
+    complement: 'Carne Curada',
+    prepStep: 'tiras salteadas de carne curada',
+    priority: 7,
+  },
+  ing_carne_devorador: {
+    noun: 'Solomillo de Caza',
+    complement: 'Solomillo de Caza',
+    prepStep: 'corte magro de caza mayor sellado a la sartén',
+    priority: 8,
+  },
+  ing_orejas_goblin: {
+    noun: 'Oreja de Goblin',
+    complement: 'Oreja',
+    prepStep: 'oreja cocida y tostada hasta quedar crujiente',
+    priority: 9,
+  },
+  ing_larvas_araknoide: {
+    noun: 'Larvas Salteadas',
+    complement: 'Larvas Crujientes',
+    prepStep: 'larvas tostadas al estilo de cocina entomofágica',
+    priority: 10,
+  },
+  ing_bichos_tesoro: {
+    noun: 'Insectos Dorados',
+    complement: 'Insectos Crujientes',
+    prepStep: 'bocado crujiente salteado a fuego vivo',
+    priority: 11,
+  },
+  ing_huevos_araknoide: {
+    noun: 'Huevos Exóticos',
+    complement: 'Huevo Exótico',
+    prepStep: 'huevos escalfados de textura sedosa',
+    priority: 12,
+  },
+  ing_patata_montana: {
+    noun: 'Patatas',
+    complement: 'Patatas',
+    prepStep: 'patatas doradas a fuego medio',
+    priority: 13,
+  },
+  ing_setas_cueva: {
+    noun: 'Setas',
+    complement: 'Setas',
+    prepStep: 'setas silvestres salteadas hasta soltar su aroma',
+    priority: 14,
+  },
+  ing_hortalizas_huerto: {
+    noun: 'Verduras',
+    complement: 'Verduras',
+    prepStep: 'sofrito fresco de verduras de huerta',
+    priority: 15,
+  },
+  ing_manzana_roja: {
+    noun: 'Manzana',
+    complement: 'Manzana',
+    prepStep: 'gajos tiernos de manzana dulce de huerta',
+    priority: 15.2,
+  },
+  ing_fresas_bosque: {
+    noun: 'Fresas',
+    complement: 'Fresas',
+    prepStep: 'fresas silvestres frescas cortadas en láminas',
+    priority: 15.4,
+  },
+  ing_bayas_heladas: {
+    noun: 'Arándanos y Moras',
+    complement: 'Frutos del Bosque',
+    prepStep: 'bayas silvestres jugosas reducidas en su propio jugo',
+    priority: 15.6,
+  },
+  ing_limon_dorado: {
+    noun: 'Limón',
+    complement: 'Limón',
+    prepStep: 'zumo fresco y ralladura aromática de limón dorado',
+    priority: 18.5,
+  },
+  ing_queso_cabra: {
+    noun: 'Queso Curado',
+    complement: 'Queso',
+    prepStep: 'queso curado fundido sobre la preparación',
+    priority: 16,
+  },
+  ing_huevos_corral: {
+    noun: 'Huevo',
+    complement: 'Huevo',
+    prepStep: 'huevo campero batido o estrellado al momento',
+    priority: 17,
+  },
+  ing_ajo_silvestre: {
+    noun: 'Ajo',
+    complement: 'Ajo',
+    prepStep: 'láminas de ajo dorado lentamente',
+    priority: 18,
+  },
+  ing_arroz_grano: {
+    noun: 'Arroz',
+    complement: 'Arroz',
+    prepStep: 'arroz cocido al punto absorbiendo todo el caldo',
+    priority: 19,
+  },
+  ing_masa_madre: {
+    noun: 'Masa Madre',
+    complement: 'Masa Artesana',
+    prepStep: 'masa fermentada horneada hasta quedar crujiente',
+    priority: 20,
+  },
+  ing_harina_trigo: {
+    noun: 'Pasta de Trigo',
+    complement: 'Harina Tostada',
+    prepStep: 'ligazón suave o masa fina de harina de trigo',
+    priority: 21,
+  },
+  ing_pan_rustico: {
+    noun: 'Pan Rústico',
+    complement: 'Pan Tostado',
+    prepStep: 'rebanadas de pan rústico dorado al calor',
+    priority: 22,
+  },
+  ing_mantequilla_salada: {
+    noun: 'Mantequilla',
+    complement: 'Mantequilla',
+    prepStep: 'emulsión dorada de mantequilla salada',
+    priority: 23,
+  },
+  ing_leche_fresca: {
+    noun: 'Crema de Leche',
+    complement: 'Leche',
+    prepStep: 'cocción cremosa en leche entera tibia',
+    priority: 24,
+  },
+  ing_especias_dragon: {
+    noun: 'Guindilla',
+    complement: 'Guindilla',
+    prepStep: 'toque picante de pimentón y guindilla tostada',
+    priority: 25,
+  },
+  ing_hierbas_bosque: {
+    noun: 'Hierbas',
+    complement: 'Finas Hierbas',
+    prepStep: 'infusión aromática de romero, tomillo y laurel',
+    priority: 26,
+  },
+  ing_pimienta_negra: {
+    noun: 'Pimienta',
+    complement: 'Pimienta Negra',
+    prepStep: 'golpe final de pimienta negra recién molida',
+    priority: 27,
+  },
+  ing_sal_glacial: {
+    noun: 'Sal Marina',
+    complement: 'Sal Marina',
+    prepStep: 'punto final de escamas de sal marina',
+    priority: 28,
+  },
+  ing_azucar: {
+    noun: 'Azúcar',
+    complement: 'Glaseado Dulce',
+    prepStep: 'punto dorado y acaramelado de azúcar refinada',
+    priority: 29,
+  },
+  ing_canela: {
+    noun: 'Canela',
+    complement: 'Canela',
+    prepStep: 'aroma cálido de canela en rama y molida',
+    priority: 30,
+  },
+};
+
+type CulinaryFinishGroup = 'pot' | 'pan' | 'oven' | 'cold' | 'sweet' | 'sauce';
+
+interface CulinaryTechnique {
+  /** Base del título ("Paella", "Risotto", "Quiche", etc.) */
+  titlePrefix: string;
+  /** ID del ingrediente base si la técnica ya lo nombra (para no repetir "Paella de Arroz") */
+  absorbedIngredientId?: string;
+  /** Verbo/descripción técnica de cocina real */
+  methodIntro: string;
+  /** Familia de acabado para evitar combinaciones contradictorias al desambiguar */
+  finishGroup: CulinaryFinishGroup;
+}
+
+function selectRealWorldTechnique(ings: CookingIngredient[]): CulinaryTechnique {
+  const ids = new Set(ings.map((i) => i.id));
+  const cats = ings.map((i) => i.category);
+  const hasFish = cats.includes('pescados');
+  const hasMeat =
+    cats.includes('carnes') ||
+    ids.has('ing_carne_devorador') ||
+    ids.has('ing_orejas_goblin') ||
+    ids.has('ing_larvas_araknoide') ||
+    ids.has('ing_bichos_tesoro');
+  const hasEgg = ids.has('ing_huevos_corral') || ids.has('ing_huevos_araknoide');
+  const hasDairy = ids.has('ing_queso_cabra') || ids.has('ing_leche_fresca') || ids.has('ing_mantequilla_salada');
+  const hasVeggies = ids.has('ing_hortalizas_huerto') || ids.has('ing_setas_cueva') || ids.has('ing_ajo_silvestre');
+  const hasSweetSpice = ids.has('ing_azucar') || ids.has('ing_canela');
+  const hasSweetFruit =
+    ids.has('ing_manzana_roja') || ids.has('ing_fresas_bosque') || ids.has('ing_bayas_heladas');
+  const hasFruit = cats.includes('frutas');
+  const isSweetDessertContext =
+    !hasMeat &&
+    !hasFish &&
+    !ids.has('ing_ajo_silvestre') &&
+    !ids.has('ing_pimienta_negra') &&
+    !ids.has('ing_especias_dragon') &&
+    (hasSweetSpice || hasSweetFruit || (ids.has('ing_limon_dorado') && (ids.has('ing_leche_fresca') || ids.has('ing_harina_trigo'))));
+
   if (ids.has('ing_arroz_grano')) {
+    if (isSweetDessertContext || (ids.has('ing_leche_fresca') && hasSweetSpice)) {
+      return {
+        titlePrefix: 'Arroz con Leche',
+        absorbedIngredientId: 'ing_arroz_grano',
+        methodIntro: 'Postre tradicional español cocido despacio en leche tibia y aromas dulces',
+        finishGroup: 'sweet',
+      };
+    }
+    if (hasFish) {
+      return {
+        titlePrefix: 'Paella',
+        absorbedIngredientId: 'ing_arroz_grano',
+        methodIntro: 'Arroz cocido en paella ancha con caldo corto marinero al estilo levantino',
+        finishGroup: 'pan',
+      };
+    }
+    if (ids.has('ing_queso_cabra') || ids.has('ing_mantequilla_salada')) {
+      return {
+        titlePrefix: 'Risotto',
+        absorbedIngredientId: 'ing_arroz_grano',
+        methodIntro: 'Arroz mantecado poco a poco con caldo caliente al estilo italiano',
+        finishGroup: 'pot',
+      };
+    }
+    if (ids.has('ing_setas_cueva') || ids.has('ing_leche_fresca')) {
+      return {
+        titlePrefix: 'Arroz Meloso',
+        absorbedIngredientId: 'ing_arroz_grano',
+        methodIntro: 'Cocción española en cazuela hasta obtener un grano cremoso y meloso',
+        finishGroup: 'pot',
+      };
+    }
+    if (hasEgg || ids.has('ing_especias_dragon')) {
+      return {
+        titlePrefix: 'Arroz Salteado',
+        absorbedIngredientId: 'ing_arroz_grano',
+        methodIntro: 'Arroz suelto salteado en sartén honda a fuego vivo',
+        finishGroup: 'pan',
+      };
+    }
+    if (ids.has('ing_patata_montana') || ids.has('ing_carne_ahumada')) {
+      return {
+        titlePrefix: 'Arroz al Horno',
+        absorbedIngredientId: 'ing_arroz_grano',
+        methodIntro: 'Arroz castellano y levantino terminado al horno en cazuela de barro',
+        finishGroup: 'oven',
+      };
+    }
     return {
-      rarity,
-      buffBadge: '+2 ORBES ULTI & +15% ATK',
-      buffDescription: 'Concentración marcial: inicia la batalla con 2 orbes de habilidad definitiva y +15% de ataque.',
+      titlePrefix: 'Arroz en Cazuela',
+      absorbedIngredientId: 'ing_arroz_grano',
+      methodIntro: 'Arroz tradicional español cocinado en cazuela de barro con buen fondo',
+      finishGroup: 'pot',
     };
   }
-  if (ids.has('ing_queso_cabra')) {
+
+  if (ids.has('ing_masa_madre')) {
+    if (isSweetDessertContext) {
+      return {
+        titlePrefix: 'Coca Dulce',
+        absorbedIngredientId: 'ing_masa_madre',
+        methodIntro: 'Masa dulce fermentada horneada al estilo mediterráneo hasta quedar tierna y dorada',
+        finishGroup: 'sweet',
+      };
+    }
+    if (!ids.has('ing_queso_cabra') && (ids.has('ing_hortalizas_huerto') || ids.has('ing_carne_ahumada') || hasFish)) {
+      return {
+        titlePrefix: 'Coca de Recapte',
+        absorbedIngredientId: 'ing_masa_madre',
+        methodIntro: 'Masa fina catalana horneada a la piedra con ingredientes asados de temporada',
+        finishGroup: 'oven',
+      };
+    }
+    if (ids.has('ing_queso_cabra') || hasMeat || hasFish || ids.has('ing_hortalizas_huerto')) {
+      return {
+        titlePrefix: 'Pizza Artesana',
+        absorbedIngredientId: 'ing_masa_madre',
+        methodIntro: 'Masa madre fermentada horneada a piedra viva',
+        finishGroup: 'oven',
+      };
+    }
     return {
-      rarity,
-      buffBadge: '+20% DEF & +25 PV REGEN',
-      buffDescription: 'Riqueza alpina: aumenta la defensa en un 20% y regenera 25 PV continuos.',
+      titlePrefix: 'Focaccia',
+      absorbedIngredientId: 'ing_masa_madre',
+      methodIntro: 'Pan plano italiano de masa fermentada horneado hasta dorar',
+      finishGroup: 'oven',
     };
   }
-  if (ids.has('ing_ajo_silvestre')) {
+
+  if (ids.has('ing_harina_trigo')) {
+    if (isSweetDessertContext) {
+      if (ids.has('ing_leche_fresca') && !hasEgg && !hasSweetFruit) {
+        return {
+          titlePrefix: 'Leche Frita',
+          absorbedIngredientId: 'ing_harina_trigo',
+          methodIntro: 'Postre español de masa cremosa de leche cortada en porciones y frita hasta dorar',
+          finishGroup: 'sweet',
+        };
+      }
+      if (ids.has('ing_leche_fresca') && (hasEgg || ids.has('ing_mantequilla_salada'))) {
+        return {
+          titlePrefix: 'Filloas',
+          absorbedIngredientId: 'ing_harina_trigo',
+          methodIntro: 'Finas láminas dulces tradicionales doradas vuelta y vuelta en sartén',
+          finishGroup: 'sweet',
+        };
+      }
+      if (hasSweetFruit) {
+        return {
+          titlePrefix: 'Tarta',
+          absorbedIngredientId: 'ing_harina_trigo',
+          methodIntro: 'Tarta artesanal horneada sobre base dorada de harina y fruta fresca',
+          finishGroup: 'sweet',
+        };
+      }
+      return {
+        titlePrefix: 'Bizcocho',
+        absorbedIngredientId: 'ing_harina_trigo',
+        methodIntro: 'Repostería tradicional española horneada hasta quedar esponjosa y dorada',
+        finishGroup: 'sweet',
+      };
+    }
+    if (hasFruit && !hasMeat && !hasFish) {
+      if (ids.has('ing_leche_fresca') && (hasEgg || ids.has('ing_mantequilla_salada'))) {
+        return {
+          titlePrefix: 'Crepes',
+          absorbedIngredientId: 'ing_harina_trigo',
+          methodIntro: 'Fina masa cocinada vuelta y vuelta en sartén caliente',
+          finishGroup: 'sweet',
+        };
+      }
+      return {
+        titlePrefix: 'Tarta',
+        absorbedIngredientId: 'ing_harina_trigo',
+        methodIntro: 'Tarta artesanal horneada sobre base dorada de harina y fruta fresca',
+        finishGroup: 'sweet',
+      };
+    }
+    if (hasEgg && (hasMeat || hasFish || hasVeggies)) {
+      if (hasDairy || ids.has('ing_setas_cueva')) {
+        return {
+          titlePrefix: 'Quiche',
+          absorbedIngredientId: 'ing_harina_trigo',
+          methodIntro: 'Tarta salada francesa de masa quebrada horneada con relleno ligado',
+          finishGroup: 'oven',
+        };
+      }
+      return {
+        titlePrefix: 'Empanada',
+        absorbedIngredientId: 'ing_harina_trigo',
+        methodIntro: 'Empanada tradicional horneada de masa fina rellena con huevo y sofrito',
+        finishGroup: 'oven',
+      };
+    }
+    if (ids.has('ing_leche_fresca') && (hasMeat || hasFish || ids.has('ing_setas_cueva') || ids.has('ing_queso_cabra'))) {
+      return {
+        titlePrefix: 'Croquetas',
+        absorbedIngredientId: 'ing_harina_trigo',
+        methodIntro: 'Bechamel española cremosa ligada en sartén, boleada y frita hasta quedar crujiente',
+        finishGroup: 'pan',
+      };
+    }
+    if (ids.has('ing_leche_fresca') && (hasEgg || ids.has('ing_mantequilla_salada'))) {
+      return {
+        titlePrefix: 'Filloas',
+        absorbedIngredientId: 'ing_harina_trigo',
+        methodIntro: 'Masa fina tradicional cuajada en sartén caliente hasta dorar',
+        finishGroup: 'pan',
+      };
+    }
+    if (hasMeat || hasFish) {
+      return {
+        titlePrefix: 'Empanada Gallega',
+        absorbedIngredientId: 'ing_harina_trigo',
+        methodIntro: 'Masa fina de trigo horneada hasta quedar crujiente con relleno jugoso',
+        finishGroup: 'oven',
+      };
+    }
+    if (hasDairy) {
+      return {
+        titlePrefix: 'Pasta Fresca',
+        absorbedIngredientId: 'ing_harina_trigo',
+        methodIntro: 'Pasta artesana cocida al dente y ligada con su salsa en sartén',
+        finishGroup: 'pan',
+      };
+    }
     return {
-      rarity,
-      buffBadge: 'PURIFICA DEBUFFS & +30 PV',
-      buffDescription: 'Propiedades curativas: disipa alteraciones de estado dañinas y restaura 30 PV de inmediato.',
+      titlePrefix: 'Croquetas',
+      absorbedIngredientId: 'ing_harina_trigo',
+      methodIntro: 'Fritura española dorada y crujiente con interior meloso ligado con harina tostada',
+      finishGroup: 'pan',
+    };
+  }
+
+  if (ids.has('ing_pan_rustico')) {
+    if (isSweetDessertContext && (ids.has('ing_leche_fresca') || hasEgg)) {
+      return {
+        titlePrefix: 'Torrijas',
+        absorbedIngredientId: 'ing_pan_rustico',
+        methodIntro: 'Rebanadas de pan rústico empapadas, doradas en sartén y aromatizadas al estilo español',
+        finishGroup: 'sweet',
+      };
+    }
+    if (ids.has('ing_ajo_silvestre') && !ids.has('ing_queso_cabra') && !isSweetDessertContext) {
+      return {
+        titlePrefix: 'Sopas de Ajo',
+        absorbedIngredientId: 'ing_ajo_silvestre',
+        methodIntro: 'Caldo caliente castellano de ajo dorado y rebanadas de pan rústico empapadas',
+        finishGroup: 'pot',
+      };
+    }
+    if (hasMeat && ids.has('ing_queso_cabra')) {
+      return {
+        titlePrefix: 'Montadito Caliente',
+        absorbedIngredientId: 'ing_pan_rustico',
+        methodIntro: 'Pan rústico crujiente pasado por plancha en caliente al estilo de taberna',
+        finishGroup: 'pan',
+      };
+    }
+    return {
+      titlePrefix: 'Tosta',
+      absorbedIngredientId: 'ing_pan_rustico',
+      methodIntro: 'Rebanada de pan rústico tostada al punto y servida en caliente',
+      finishGroup: 'oven',
+    };
+  }
+
+  if (hasEgg) {
+    if (isSweetDessertContext && ids.has('ing_leche_fresca')) {
+      return {
+        titlePrefix: 'Flan Casero',
+        absorbedIngredientId: 'ing_huevos_corral',
+        methodIntro: 'Postre tradicional cuajado suavemente al baño maría con leche y huevo',
+        finishGroup: 'sweet',
+      };
+    }
+    const isExoticEgg = !ids.has('ing_huevos_corral');
+    if (ids.has('ing_patata_montana')) {
+      return {
+        titlePrefix: isExoticEgg ? 'Tortilla Jugosa' : 'Tortilla Española',
+        absorbedIngredientId: isExoticEgg ? 'ing_huevos_araknoide' : 'ing_huevos_corral',
+        methodIntro: 'Preparación tradicional cuajada en sartén con huevo batido y patata',
+        finishGroup: 'pan',
+      };
+    }
+    return {
+      titlePrefix: isExoticEgg ? 'Revuelto Cremoso' : 'Revuelto',
+      absorbedIngredientId: isExoticEgg ? 'ing_huevos_araknoide' : 'ing_huevos_corral',
+      methodIntro: 'Revuelto jugoso cocinado a fuego suave para mantener textura cremosa',
+      finishGroup: 'pan',
+    };
+  }
+
+  if (ids.has('ing_patata_montana')) {
+    if (hasFish) {
+      return {
+        titlePrefix: 'Marmitako',
+        methodIntro: 'Guiso marinero español en olla tradicional con patata chascada y caldo corto',
+        finishGroup: 'pot',
+      };
+    }
+    if (hasMeat) {
+      return {
+        titlePrefix: 'Caldereta',
+        methodIntro: 'Cocción pausada en cazuela para enternecer la carne junto a las patatas',
+        finishGroup: 'pot',
+      };
+    }
+    if (ids.has('ing_especias_dragon') || ids.has('ing_ajo_silvestre')) {
+      return {
+        titlePrefix: 'Patatas Bravas',
+        absorbedIngredientId: 'ing_patata_montana',
+        methodIntro: 'Patatas fritas doradas servidas al estilo español de taberna',
+        finishGroup: 'pan',
+      };
+    }
+    if (ids.has('ing_leche_fresca') || ids.has('ing_mantequilla_salada')) {
+      return {
+        titlePrefix: 'Puré Parmentier',
+        methodIntro: 'Receta francesa clásica de patata cocida trabajada en cazuela',
+        finishGroup: 'pot',
+      };
+    }
+    return {
+      titlePrefix: 'Patatas a lo Pobre',
+      absorbedIngredientId: 'ing_patata_montana',
+      methodIntro: 'Láminas de patata pochadas lentamente en sartén al estilo tradicional',
+      finishGroup: 'pan',
+    };
+  }
+
+  if (hasFish && hasMeat) {
+    return {
+      titlePrefix: 'Mar y Montaña',
+      methodIntro: 'Cocina tradicional española de mar y montaña que une carne dorada y pescado en un mismo fondo',
+      finishGroup: 'pot',
+    };
+  }
+
+  if (hasFish) {
+    if (ids.has('ing_sal_glacial') || ids.has('ing_especias_dragon') || ids.has('ing_limon_dorado')) {
+      return {
+        titlePrefix: 'Ceviche',
+        methodIntro: 'Pescado fresco curado en frío con sal y aderezo aromático',
+        finishGroup: 'cold',
+      };
+    }
+    if (ids.has('ing_mantequilla_salada')) {
+      return {
+        titlePrefix: 'A la Meunière',
+        methodIntro: 'Pescado dorado a la sartén y bañado en mantequilla avellanada',
+        finishGroup: 'pan',
+      };
+    }
+    return {
+      titlePrefix: 'Caldereta Marinera',
+      methodIntro: 'Cocción breve en cazuela de barro para mantener todo el jugo del pescado',
+      finishGroup: 'pot',
+    };
+  }
+
+  if (hasMeat) {
+    if (ids.has('ing_leche_fresca') || ids.has('ing_setas_cueva') || ids.has('ing_hortalizas_huerto')) {
+      return {
+        titlePrefix: 'Estofado',
+        methodIntro: 'Cocción lenta en cazuela tapada hasta lograr carne tierna y salsa ligada',
+        finishGroup: 'pot',
+      };
+    }
+    if (ids.has('ing_mantequilla_salada') || ids.has('ing_queso_cabra')) {
+      return {
+        titlePrefix: 'Solomillo en Salsa',
+        methodIntro: 'Sellado rápido a fuego vivo y terminado en su salsa reducida',
+        finishGroup: 'pan',
+      };
+    }
+    return {
+      titlePrefix: 'Asado a la Plancha',
+      methodIntro: 'Marcado directo a la plancha para sellar jugos con sabor a brasa',
+      finishGroup: 'pan',
+    };
+  }
+
+  if (hasDairy) {
+    if (isSweetDessertContext) {
+      if (ids.has('ing_queso_cabra')) {
+        return {
+          titlePrefix: 'Quesada',
+          methodIntro: 'Postre cántabro tradicional horneado con queso dulce y aroma casero',
+          finishGroup: 'sweet',
+        };
+      }
+      if (hasFruit) {
+        return {
+          titlePrefix: 'Fresas y Crema',
+          methodIntro: 'Fruta fresca servida sobre crema dulce láctea batida',
+          finishGroup: 'sweet',
+        };
+      }
+      return {
+        titlePrefix: 'Crema Catalana',
+        methodIntro: 'Crema dulce tradicional cocida suavemente a fuego lento',
+        finishGroup: 'sweet',
+      };
+    }
+    if (ids.has('ing_queso_cabra')) {
+      return {
+        titlePrefix: 'Gratinado',
+        methodIntro: 'Gratinado al horno bajo capa dorada y burbujeante de queso',
+        finishGroup: 'oven',
+      };
+    }
+    return {
+      titlePrefix: 'Crema Suave',
+      methodIntro: 'Crema caliente trabajada a fuego lento hasta quedar aterciopelada',
+      finishGroup: 'pot',
+    };
+  }
+
+  if (hasFruit) {
+    if (ids.has('ing_azucar') || ids.has('ing_canela')) {
+      return {
+        titlePrefix: 'Compota',
+        methodIntro: 'Fruta cocida lentamente a fuego suave en su almíbar aromático',
+        finishGroup: 'sweet',
+      };
+    }
+    return {
+      titlePrefix: 'Macedonia',
+      methodIntro: 'Selección fresca de fruta cortada al momento con aderezo aromático',
+      finishGroup: 'cold',
+    };
+  }
+
+  if (hasVeggies) {
+    return {
+      titlePrefix: 'Pisto Manchego',
+      methodIntro: 'Sofrito lento de sartén al estilo tradicional español',
+      finishGroup: 'pan',
+    };
+  }
+
+  if (ids.has('ing_azucar') || ids.has('ing_canela')) {
+    return {
+      titlePrefix: 'Almíbar Especiado',
+      methodIntro: 'Reducción dulce a fuego suave perfumada con especias de confitería',
+      finishGroup: 'sweet',
     };
   }
 
   return {
-    rarity,
-    buffBadge: '+15% ATK & DEF',
-    buffDescription: 'Receta equilibrada de la taberna: otorga +15% de ataque y defensa en combate.',
+    titlePrefix: 'Mojo Tradicional',
+    methodIntro: 'Maceración y majado tradicional en mortero de piedra',
+    finishGroup: 'sauce',
   };
 }
 
-// Ingredientes de despensa: no dan nombre al plato por sí solos (harina, sal, arroz...)
-const PANTRY_INGREDIENT_IDS = new Set([
-  'ing_harina_trigo',
-  'ing_sal_glacial',
-  'ing_arroz_grano',
-  'ing_masa_madre',
-  'ing_pan_rustico',
-  'ing_mantequilla_salada',
-  'ing_leche_fresca',
-]);
-
-interface DishIngredientName {
-  label: string;
-  feminine: boolean;
-  plural: boolean;
-}
-
-// Nombre corto (una palabra) de cada ingrediente para que el plato quepa en 4 palabras
-const SHORT_INGREDIENT_NAMES: Record<string, DishIngredientName> = {
-  ing_pollo_calidad: { label: 'Pollo', feminine: false, plural: false },
-  ing_carne_roja: { label: 'Ternera', feminine: true, plural: false },
-  ing_carne_ahumada: { label: 'Costilla', feminine: true, plural: false },
-  ing_lomo_jabali: { label: 'Jabalí', feminine: false, plural: false },
-  ing_ajo_silvestre: { label: 'Ajo', feminine: false, plural: false },
-  ing_patata_montana: { label: 'Patata', feminine: true, plural: false },
-  ing_hortalizas_huerto: { label: 'Huerta', feminine: true, plural: false },
-  ing_setas_cueva: { label: 'Setas', feminine: true, plural: true },
-  ing_harina_trigo: { label: 'Harina', feminine: true, plural: false },
-  ing_pan_rustico: { label: 'Pan', feminine: false, plural: false },
-  ing_arroz_grano: { label: 'Arroz', feminine: false, plural: false },
-  ing_masa_madre: { label: 'Masa', feminine: true, plural: false },
-  ing_queso_cabra: { label: 'Queso', feminine: false, plural: false },
-  ing_leche_fresca: { label: 'Leche', feminine: true, plural: false },
-  ing_mantequilla_salada: { label: 'Mantequilla', feminine: true, plural: false },
-  ing_huevos_corral: { label: 'Huevo', feminine: false, plural: false },
-  ing_especias_dragon: { label: 'Dragón', feminine: false, plural: false },
-  ing_sal_glacial: { label: 'Sal', feminine: true, plural: false },
-  ing_hierbas_bosque: { label: 'Hierbas', feminine: true, plural: true },
-  ing_pimienta_negra: { label: 'Pimienta', feminine: true, plural: false },
-  ing_salmon_helado: { label: 'Salmón', feminine: false, plural: false },
-  ing_trucha_arroyo: { label: 'Trucha', feminine: true, plural: false },
-  ing_cangrejo_cueva: { label: 'Cangrejo', feminine: false, plural: false },
-  ing_carne_devorador: { label: 'Devorador', feminine: false, plural: false },
-  ing_larvas_araknoide: { label: 'Larvas', feminine: true, plural: true },
-  ing_huevos_araknoide: { label: 'Arácnido', feminine: false, plural: false },
-  ing_bichos_tesoro: { label: 'Bichos', feminine: false, plural: true },
-  ing_carne_aurea: { label: 'Áurea', feminine: true, plural: false },
+const CULINARY_FINISHES_BY_GROUP: Record<CulinaryFinishGroup, string[]> = {
+  pot: ['de la Abuela', 'de Mesón', 'en Olla de Barro', 'al Estilo Tradicional', 'de Taberna', 'Casero'],
+  pan: ['de Mesón', 'al Estilo Taberna', 'de la Casa', 'al Punto', 'al Estilo Español', 'Casero'],
+  oven: ['al Horno de Leña', 'de Obrador', 'al Estilo Artesano', 'de Taberna', 'Tradicional', 'de la Casa'],
+  cold: ['Fresco', 'al Estilo Marinero', 'de Temporada', 'Aromático', 'de Verano', 'Tradicional'],
+  sweet: ['de Confitería', 'de Convento', 'al Estilo Casero', 'de Domingo', 'Tradicional', 'Artesanal'],
+  sauce: ['de Mortero', 'al Estilo Canario', 'de Taberna', 'Artesanal', 'Tradicional', 'de la Casa'],
 };
 
-// Adjetivos de la casa (con género) para distinguir recetas del mismo plato base
-const DISH_ADJECTIVES: { m: string; f: string }[] = [
-  { m: 'Rústico', f: 'Rústica' },
-  { m: 'Picante', f: 'Picante' },
-  { m: 'Crujiente', f: 'Crujiente' },
-  { m: 'Dorado', f: 'Dorada' },
-  { m: 'Ahumado', f: 'Ahumada' },
-  { m: 'Cremoso', f: 'Cremosa' },
-  { m: 'Especiado', f: 'Especiada' },
-  { m: 'Tradicional', f: 'Tradicional' },
-  { m: 'Salvaje', f: 'Salvaje' },
-  { m: 'Glacial', f: 'Glacial' },
-  { m: 'Suave', f: 'Suave' },
-  { m: 'Fuerte', f: 'Fuerte' },
-  { m: 'Fresco', f: 'Fresca' },
-  { m: 'Secreto', f: 'Secreta' },
-  { m: 'Ancestral', f: 'Ancestral' },
-  { m: 'Montaraz', f: 'Montaraz' },
-  { m: 'Marino', f: 'Marina' },
-  { m: 'Campestre', f: 'Campestre' },
-  { m: 'Tostado', f: 'Tostada' },
-  { m: 'Curado', f: 'Curada' },
-  { m: 'Intenso', f: 'Intensa' },
-  { m: 'Ligero', f: 'Ligera' },
-  { m: 'Profundo', f: 'Profunda' },
-  { m: 'Delicado', f: 'Delicada' },
-  { m: 'Generoso', f: 'Generosa' },
-  { m: 'Sedoso', f: 'Sedosa' },
-  { m: 'Fragante', f: 'Fragante' },
-  { m: 'Templado', f: 'Templada' },
-  { m: 'Casero', f: 'Casera' },
-  { m: 'Familiar', f: 'Familiar' },
-  { m: 'Artesano', f: 'Artesana' },
-  { m: 'Bravío', f: 'Bravía' },
-  { m: 'Montuno', f: 'Montuna' },
-  { m: 'Alpino', f: 'Alpina' },
-  { m: 'Nórdico', f: 'Nórdica' },
-  { m: 'Sureño', f: 'Sureña' },
-  { m: 'Espléndido', f: 'Espléndida' },
-  { m: 'Rotundo', f: 'Rotunda' },
-  { m: 'Sencillo', f: 'Sencilla' },
-  { m: 'Esmerado', f: 'Esmerada' },
-  { m: 'Popular', f: 'Popular' },
-  { m: 'Elegante', f: 'Elegante' },
-  { m: 'Brillante', f: 'Brillante' },
-  { m: 'Ardiente', f: 'Ardiente' },
-  { m: 'Humoso', f: 'Humosa' },
-  { m: 'Oloroso', f: 'Olorosa' },
-  { m: 'Dulce', f: 'Dulce' },
-  { m: 'Fino', f: 'Fina' },
-  { m: 'Señorial', f: 'Señorial' },
-  { m: 'Cortesano', f: 'Cortesana' },
-  { m: 'Tabernero', f: 'Tabernera' },
-  { m: 'Cazador', f: 'Cazadora' },
-  { m: 'Minero', f: 'Minera' },
-  { m: 'Peregrino', f: 'Peregrina' },
-  { m: 'Errante', f: 'Errante' },
-  { m: 'Viajero', f: 'Viajera' },
-  { m: 'Nómada', f: 'Nómada' },
-  { m: 'Fronterizo', f: 'Fronteriza' },
-  { m: 'Invernal', f: 'Invernal' },
-  { m: 'Otoñal', f: 'Otoñal' },
-  { m: 'Exquisito', f: 'Exquisita' },
-  { m: 'Selecto', f: 'Selecta' },
-  { m: 'Refinado', f: 'Refinada' },
-  { m: 'Famoso', f: 'Famosa' },
-  { m: 'Legendario', f: 'Legendaria' },
-  { m: 'Heroico', f: 'Heroica' },
-  { m: 'Vigoroso', f: 'Vigorosa' },
-  { m: 'Robusto', f: 'Robusta' },
-  { m: 'Sabroso', f: 'Sabrosa' },
-  { m: 'Aromático', f: 'Aromática' },
-  { m: 'Jugoso', f: 'Jugosa' },
-  { m: 'Tierno', f: 'Tierna' },
-];
+function buildRealWorldRecipe(
+  ings: [CookingIngredient, CookingIngredient, CookingIngredient],
+  usedNames: Set<string>
+): { name: string; lore: string } {
+  const ordered = [...ings].sort((a, b) => {
+    const pa = CULINARY_PROFILES[a.id]?.priority ?? 99;
+    const pb = CULINARY_PROFILES[b.id]?.priority ?? 99;
+    return pa - pb;
+  });
 
-// El protagonista del nombre debe ser algo comestible de verdad: proteína primero,
-// luego verdura o lácteo. Nunca especias ni ingredientes de despensa.
-const PROTEIN_CATEGORIES = new Set<IngredientCategory>(['monstruos', 'pescados', 'carnes']);
-const SUPPORT_CATEGORIES = new Set<IngredientCategory>(['verduras', 'lacteos']);
+  const technique = selectRealWorldTechnique(ordered);
 
-interface DishNameCandidate {
-  prefix: string;
-  feminine: boolean;
-  plural: boolean;
-}
+  // Si la técnica ya nombra uno de los 3 ingredientes (ej. Paella -> Arroz, Tortilla -> Huevo),
+  // destacamos los otros ingredientes para no sonar redundantes y mencionar igualmente los 3 conceptos.
+  const remaining = technique.absorbedIngredientId
+    ? ordered.filter((ing) => ing.id !== technique.absorbedIngredientId)
+    : ordered;
 
-function getDishNameStars(ings: CookingIngredient[]): DishNameCandidate[] {
-  const pick = (categories: Set<IngredientCategory>) => {
-    const seen = new Set<string>();
-    const stars: DishNameCandidate[] = [];
-    for (const ing of ings) {
-      if (!categories.has(ing.category) || PANTRY_INGREDIENT_IDS.has(ing.id)) continue;
-      const info = SHORT_INGREDIENT_NAMES[ing.id];
-      if (!info || seen.has(info.label)) continue;
-      seen.add(info.label);
-      stars.push({ prefix: info.label, feminine: info.feminine, plural: info.plural });
-    }
-    return stars;
-  };
+  const pMain = CULINARY_PROFILES[remaining[0]?.id ?? ordered[0].id];
+  const pSecond = CULINARY_PROFILES[remaining[1]?.id ?? ordered[1].id];
+  const pThird = remaining[2] ? CULINARY_PROFILES[remaining[2].id] : undefined;
 
-  const proteins = pick(PROTEIN_CATEGORIES);
-  if (proteins.length > 0) return proteins;
-  const support = pick(SUPPORT_CATEGORIES);
-  if (support.length > 0) return support;
-  return [{ prefix: 'Despensa', feminine: true, plural: false }];
-}
+  let baseName: string;
+  if (pThird) {
+    baseName = `${technique.titlePrefix} de ${pMain.noun} con ${pSecond.complement} y ${pThird.complement}`;
+  } else {
+    baseName = `${technique.titlePrefix} de ${pMain.noun} con ${pSecond.complement}`;
+  }
 
-/** El adjetivo concuerda con el protagonista ("Guiso de Larvas Rústicas"). */
-function pluralizeAdjective(word: string): string {
-  if (/[aeiouáéíóú]$/.test(word)) return `${word}s`;
-  if (word.endsWith('z')) return `${word.slice(0, -1)}ces`;
-  return `${word}es`;
-}
-
-/**
- * Nombres base posibles: "Asado de Pollo", "Asado con Pollo", "Asado de Ternera"...
- */
-function getDishNameCandidates(ings: CookingIngredient[]): DishNameCandidate[] {
-  const prep = getDishPreparation(ings);
-  const candidates: DishNameCandidate[] = [];
-  for (const star of getDishNameStars(ings)) {
-    for (const connector of ['de', 'con']) {
-      candidates.push({
-        prefix: `${prep} ${connector} ${star.prefix}`,
-        feminine: star.feminine,
-        plural: star.plural,
-      });
+  let finalName = baseName;
+  if (usedNames.has(finalName)) {
+    const finishes = CULINARY_FINISHES_BY_GROUP[technique.finishGroup];
+    for (const finish of finishes) {
+      const candidate = `${baseName} ${finish}`;
+      if (!usedNames.has(candidate)) {
+        finalName = candidate;
+        break;
+      }
     }
   }
-  return candidates;
+  usedNames.add(finalName);
+
+  const step0 = CULINARY_PROFILES[ordered[0].id]?.prepStep ?? INGREDIENT_NAMES[ordered[0].id] ?? ordered[0].name;
+  const step1 = CULINARY_PROFILES[ordered[1].id]?.prepStep ?? INGREDIENT_NAMES[ordered[1].id] ?? ordered[1].name;
+  const step2 = CULINARY_PROFILES[ordered[2].id]?.prepStep ?? INGREDIENT_NAMES[ordered[2].id] ?? ordered[2].name;
+
+  const lore = `${technique.methodIntro}: combina ${step0} junto con ${step1} y ${step2}.`;
+
+  return { name: finalName, lore };
 }
 
-/**
- * Nombre de plato de 4 palabras: "Asado de Pollo Rústico", "Quiche con Queso Picante".
- * `adjectiveIndex` reparte adjetivos distintos entre recetas del mismo nombre base.
- */
-function generateDishName(candidate: DishNameCandidate, adjectiveIndex = 0): string {
-  const adjective = DISH_ADJECTIVES[adjectiveIndex % DISH_ADJECTIVES.length];
-  let word = candidate.feminine ? adjective.f : adjective.m;
-  if (candidate.plural) word = pluralizeAdjective(word);
-  return `${candidate.prefix} ${word}`;
+function buildTripleRecipeObject(
+  ings: [CookingIngredient, CookingIngredient, CookingIngredient],
+  usedNames?: Set<string>
+): CookingRecipe {
+  const [ing0, ing1, ing2] = ings;
+  const sortedIds = [ing0.id, ing1.id, ing2.id].sort();
+  const canonicalKey = sortedIds.join('__');
+  const sig = SIGNATURES[canonicalKey];
+
+  const generated = sig
+    ? { name: sig.name, lore: sig.lore }
+    : buildRealWorldRecipe(ings, usedNames ?? new Set<string>());
+  const fallbackIcon = getDishIcon(ings);
+  const icon = sig?.icon
+    ? resolveCanonicalDishIcon(sig.icon)
+    : buildModularDishSrc(ings, fallbackIcon, generated.name, generated.lore);
+  const computedBuff = calculateBuff(ings);
+  const buff = sig
+    ? {
+        buffBadge: computedBuff.buffBadge,
+        buffDescription: computedBuff.buffDescription,
+        rarity: sig.rarity,
+      }
+    : computedBuff;
+
+  return {
+    id: `rec_${canonicalKey}`,
+    name: generated.name,
+    icon,
+    rarity: buff.rarity,
+    buffBadge: buff.buffBadge,
+    buffDescription: buff.buffDescription,
+    lore: generated.lore,
+    requiredCategories: [ing0.category, ing1.category, ing2.category],
+    specificIngredientIds: [sortedIds[0], sortedIds[1], sortedIds[2]],
+    shelfItemId: `food_${canonicalKey}`,
+  };
 }
+
+let cachedAllRecipes: CookingRecipe[] | null = null;
+let cachedRecipesById: Map<string, CookingRecipe> | null = null;
 
 export function generateAllCookingRecipes(ingredients: CookingIngredient[]): CookingRecipe[] {
   const recipes: CookingRecipe[] = [];
-  // Cuántas variantes de adjetivo lleva ya cada plato base (preparación + protagonista)
-  const nameStyleCounters = new Map<string, number>();
+  const usedNames = new Set<string>();
+
+  for (const sig of Object.values(SIGNATURES)) {
+    usedNames.add(sig.name);
+  }
 
   for (let i = 0; i < ingredients.length; i++) {
-    for (let j = i; j < ingredients.length; j++) {
-      for (let k = j; k < ingredients.length; k++) {
-        const ing0 = ingredients[i];
-        const ing1 = ingredients[j];
-        const ing2 = ingredients[k];
-        const ings: [CookingIngredient, CookingIngredient, CookingIngredient] = [ing0, ing1, ing2];
-
-        const sortedIds = [ing0.id, ing1.id, ing2.id].sort();
-        const canonicalKey = sortedIds.join('__');
-        const sig = SIGNATURES[canonicalKey];
-
-        let dishName: string;
-        if (sig) {
-          dishName = sig.name;
-        } else {
-          // Elige el nombre base menos usado para repartir los 3.276 platos
-          const candidates = getDishNameCandidates(ings);
-          let chosen = candidates[0];
-          let bestScore = Number.POSITIVE_INFINITY;
-          for (const candidate of candidates) {
-            const used = nameStyleCounters.get(candidate.prefix) || 0;
-            // "de" manda hasta agotar su cupo de adjetivos; "con" es la válvula de escape
-            const full = used >= DISH_ADJECTIVES.length;
-            const score = (full ? 10000 : used) + (candidate.prefix.includes(' con ') ? 500 : 0);
-            if (score < bestScore) {
-              bestScore = score;
-              chosen = candidate;
-            }
-          }
-          // El contador real del nombre elegido, no la puntuación
-          const chosenCount = nameStyleCounters.get(chosen.prefix) || 0;
-          nameStyleCounters.set(chosen.prefix, chosenCount + 1);
-          dishName = generateDishName(chosen, chosenCount);
-        }
-        const icon = sig ? sig.icon : getDishIcon(ings);
-        const buff = sig
-          ? { buffBadge: sig.buffBadge, buffDescription: sig.buffDescription, rarity: sig.rarity }
-          : calculateBuff(ings);
-        const lore = sig
-          ? sig.lore
-          : `Plato único cocinado al fuego del bastión con ${INGREDIENT_NAMES[ing0.id] || ing0.name}, ${
-              INGREDIENT_NAMES[ing1.id] || ing1.name
-            } y ${INGREDIENT_NAMES[ing2.id] || ing2.name}. Receta exclusiva de Icespear.`;
-
-        recipes.push({
-          id: `rec_${canonicalKey}`,
-          name: dishName,
-          icon,
-          rarity: buff.rarity,
-          buffBadge: buff.buffBadge,
-          buffDescription: buff.buffDescription,
-          lore,
-          requiredCategories: [ing0.category, ing1.category, ing2.category],
-          specificIngredientIds: [sortedIds[0], sortedIds[1], sortedIds[2]],
-          shelfItemId: `food_${canonicalKey}`,
-        });
+    for (let j = i + 1; j < ingredients.length; j++) {
+      for (let k = j + 1; k < ingredients.length; k++) {
+        recipes.push(buildTripleRecipeObject([ingredients[i], ingredients[j], ingredients[k]], usedNames));
       }
     }
   }
 
   return recipes;
 }
+
+export function getAllCookingRecipes(ingredients: CookingIngredient[]): CookingRecipe[] {
+  if (!cachedAllRecipes) {
+    cachedAllRecipes = generateAllCookingRecipes(ingredients);
+    cachedRecipesById = new Map(cachedAllRecipes.map((rec) => [rec.id, rec]));
+  }
+  return cachedAllRecipes;
+}
+
+export function getRecipesByIdMap(ingredients: CookingIngredient[]): Map<string, CookingRecipe> {
+  if (!cachedRecipesById) {
+    getAllCookingRecipes(ingredients);
+  }
+  return cachedRecipesById!;
+}
+
+export function matchCookingRecipe(ingredients: CookingIngredient[]): CookingRecipe {
+  const valid = ingredients.filter((ing): ing is CookingIngredient => Boolean(ing));
+  if (valid.length === 0) {
+    return SURPRISE_DISH;
+  }
+
+  const uniqueMap = new Map<string, CookingIngredient>();
+  for (const ing of valid) {
+    uniqueMap.set(ing.id, ing);
+  }
+  const uniqueIngredients = Array.from(uniqueMap.values());
+  if (uniqueIngredients.length === 0 || uniqueIngredients.length !== valid.length) {
+    return SURPRISE_DISH;
+  }
+
+  if (uniqueIngredients.length < 3) {
+    return buildPartialCookingRecipe(uniqueIngredients);
+  }
+
+  const triple: [CookingIngredient, CookingIngredient, CookingIngredient] = [
+    uniqueIngredients[0],
+    uniqueIngredients[1],
+    uniqueIngredients[2],
+  ];
+  if (cachedRecipesById) {
+    const sortedIds = triple.map((i) => i.id).sort();
+    const matched = cachedRecipesById.get(`rec_${sortedIds.join('__')}`);
+    if (matched) return matched;
+  }
+
+  return buildTripleRecipeObject(triple);
+}
+
+const SINGLE_INGREDIENT_DISH_ICONS: Record<string, string> = {
+  ing_pollo_calidad: '/src/assets/images/dish_single_pollo_plancha.webp',
+  ing_carne_roja: '/src/assets/images/dish_single_ternera_plancha.webp',
+  ing_carne_ahumada: '/src/assets/images/dish_single_carne_curada.webp',
+  ing_lomo_jabali: '/src/assets/images/dish_single_jabali_plancha.webp',
+  ing_ajo_silvestre: '/src/assets/images/dish_single_ajo_salteado.webp',
+  ing_patata_montana: '/src/assets/images/dish_single_patatas_asadas.webp',
+  ing_hortalizas_huerto: '/src/assets/images/dish_single_verduras_salteado.webp',
+  ing_setas_cueva: '/src/assets/images/dish_single_setas_salteado.webp',
+  ing_manzana_roja: '/src/assets/images/ing_manzana_roja.webp',
+  ing_fresas_bosque: '/src/assets/images/ing_fresas_bosque.webp',
+  ing_limon_dorado: '/src/assets/images/ing_limon_dorado.webp',
+  ing_bayas_heladas: '/src/assets/images/ing_bayas_heladas.webp',
+  ing_harina_trigo: '/src/assets/images/dish_single_crepes_sencillos.webp',
+  ing_pan_rustico: '/src/assets/images/dish_single_tosta_rustica.webp',
+  ing_arroz_grano: '/src/assets/images/dish_single_arroz_cazuela.webp',
+  ing_masa_madre: '/src/assets/images/dish_single_focaccia_artesana.webp',
+  ing_queso_cabra: '/src/assets/images/dish_single_queso_gratinado.webp',
+  ing_leche_fresca: '/src/assets/images/dish_single_crema_leche.webp',
+  ing_mantequilla_salada: '/src/assets/images/dish_single_mantequilla_salteada.webp',
+  ing_huevos_corral: '/src/assets/images/dish_single_tortilla_francesa.webp',
+  ing_especias_dragon: '/src/assets/images/dish_single_guindilla_salteada.webp',
+  ing_sal_glacial: '/src/assets/images/dish_single_sal_marina.webp',
+  ing_hierbas_bosque: '/src/assets/images/dish_single_hierbas_salteadas.webp',
+  ing_pimienta_negra: '/src/assets/images/dish_single_pimienta_salteada.webp',
+  ing_azucar: '/src/assets/images/ing_azucar_spice.webp',
+  ing_canela: '/src/assets/images/ing_canela_spice.webp',
+  ing_salmon_helado: '/src/assets/images/dish_single_salmon_plancha.webp',
+  ing_trucha_arroyo: '/src/assets/images/dish_single_trucha_plancha.webp',
+  ing_cangrejo_cueva: '/src/assets/images/dish_single_cangrejo_plancha.webp',
+  ing_carne_devorador: '/src/assets/images/dish_single_solomillo_caza.webp',
+  ing_larvas_araknoide: '/src/assets/images/dish_single_larvas_salteadas.webp',
+  ing_huevos_araknoide: '/src/assets/images/dish_single_tortilla_exotica.webp',
+  ing_bichos_tesoro: '/src/assets/images/dish_single_insectos_dorados.webp',
+  ing_orejas_goblin: '/src/assets/images/dish_single_goblin_plancha.webp',
+};
+
+function getPartialDishIcon(ings: CookingIngredient[]): string {
+  if (ings.length === 1) {
+    const singleIcon = SINGLE_INGREDIENT_DISH_ICONS[ings[0].id];
+    if (singleIcon) return singleIcon;
+  }
+
+  const ids = new Set(ings.map((i) => i.id));
+  const cats = ings.map((i) => i.category);
+
+  if (ids.has('ing_ajo_silvestre') && ids.has('ing_pan_rustico') && !ids.has('ing_mantequilla_salada')) {
+    return '/src/assets/images/dish_sopas_de_ajo_1795609422834.jpg';
+  }
+  if (ids.has('ing_huevos_corral')) {
+    return resolveCanonicalDishIcon('/assets/items/tortilla_patata.webp');
+  }
+  if (ids.has('ing_arroz_grano') && cats.includes('pescados')) {
+    return resolveCanonicalDishIcon('/assets/items/food_sushi_salmon.webp');
+  }
+  if (ids.has('ing_cangrejo_cueva') || ids.has('ing_salmon_helado')) {
+    return resolveCanonicalDishIcon('/assets/items/food_ceviche.webp');
+  }
+  if (ids.has('ing_trucha_arroyo')) {
+    return resolveCanonicalDishIcon('/assets/items/food_fish_chips.webp');
+  }
+  if (ids.has('ing_pollo_calidad')) {
+    return resolveCanonicalDishIcon('/src/assets/images/dish_meat_plancha.webp');
+  }
+
+  return getDishIcon(ings);
+}
+
+export function buildPartialCookingRecipe(ings: CookingIngredient[]): CookingRecipe {
+  const ordered = [...ings].sort((a, b) => {
+    const pa = CULINARY_PROFILES[a.id]?.priority ?? 99;
+    const pb = CULINARY_PROFILES[b.id]?.priority ?? 99;
+    return pa - pb;
+  });
+
+  const sortedIds = ordered.map((i) => i.id).sort();
+  const canonicalKey = sortedIds.join('__');
+  const computedBuff = calculateBuff(ordered);
+
+  let name: string;
+  let lore: string;
+
+  if (ordered.length === 1) {
+    const single = ordered[0];
+    const p = CULINARY_PROFILES[single.id];
+    const noun = p?.noun ?? INGREDIENT_NAMES[single.id] ?? single.name;
+    const step = p?.prepStep ?? single.name.toLowerCase();
+
+    if (single.id === 'ing_huevos_corral') {
+      name = 'Tortilla Francesa de Granja';
+      lore = 'Huevos de granja batidos al momento y cuajados en sartén hasta quedar dorados y jugosos.';
+    } else if (single.id === 'ing_huevos_araknoide') {
+      name = 'Tortilla Jugosa Exótica';
+      lore = 'Huevos exóticos batidos suavemente y cuajados en sartén con textura sedosa.';
+    } else if (single.id === 'ing_pan_rustico') {
+      name = 'Tosta Rústica Crujiente';
+      lore = 'Rebanada gruesa de pan rústico cortada al momento y dorada al calor.';
+    } else if (single.id === 'ing_arroz_grano') {
+      name = 'Arroz Blanco en Cazuela';
+      lore = 'Arroz tradicional cocido en cazuela a fuego suave hasta quedar suelto y en su punto.';
+    } else if (single.id === 'ing_patata_montana') {
+      name = 'Patatas Asadas al Horno';
+      lore = 'Patatas de montaña horneadas lentamente hasta quedar tiernas por dentro y doradas por fuera.';
+    } else if (single.id === 'ing_queso_cabra') {
+      name = 'Queso Curado Gratinado';
+      lore = 'Queso curado gratinado al horno bajo golpe de calor hasta burbujear.';
+    } else if (single.id === 'ing_leche_fresca') {
+      name = 'Crema Tibia de Leche';
+      lore = 'Leche fresca trabajada a fuego lento en cazuela hasta lograr una crema suave.';
+    } else if (single.id === 'ing_masa_madre') {
+      name = 'Focaccia Artesana';
+      lore = 'Masa madre fermentada horneada a piedra viva hasta quedar crujiente.';
+    } else if (single.id === 'ing_harina_trigo') {
+      name = 'Crepes Sencillos';
+      lore = 'Masa ligera de trigo cocinada vuelta y vuelta en sartén caliente.';
+    } else if (single.id === 'ing_azucar') {
+      name = 'Caramelo Tostado Artesanal';
+      lore = 'Cristales de azúcar fundidos suavemente al calor hasta lograr un caramelo dorado aromático.';
+    } else if (single.id === 'ing_canela') {
+      name = 'Infusión Tostada de Canela';
+      lore = 'Ramas aromáticas de canela ligeramente tostadas al calor para liberar su fragancia dulce.';
+    } else if (single.id === 'ing_manzana_roja') {
+      name = 'Manzana Asada al Horno';
+      lore = 'Gajos de manzana horneados lentamente en su propio jugo dulce hasta dorar.';
+    } else if (single.id === 'ing_fresas_bosque') {
+      name = 'Fresas Maceradas';
+      lore = 'Fresas frescas partidas por la mitad y maceradas ligeramente en su propio néctar.';
+    } else if (single.id === 'ing_limon_dorado') {
+      name = 'Rodajas de Limón Confitado';
+      lore = 'Cítrico dorado cortado en rodajas limpias y confitado suavemente para realzar su aroma.';
+    } else if (single.id === 'ing_bayas_heladas') {
+      name = 'Compota de Arándanos y Moras';
+      lore = 'Bayas silvestres cocidas brevemente a fuego suave hasta obtener una compota brillante.';
+    } else if (single.id === 'ing_ajo_silvestre') {
+      name = 'Cabeza de Ajos Asados';
+      lore = 'Dientes de ajo asados lentamente hasta quedar dulces y untuosos al estilo tradicional.';
+    } else if (single.id === 'ing_hortalizas_huerto') {
+      name = 'Parrillada de Verduras de Huerta';
+      lore = 'Hortalizas frescas cortadas en láminas y marcadas a la plancha hasta dorar.';
+    } else if (single.id === 'ing_setas_cueva') {
+      name = 'Setas a la Plancha';
+      lore = 'Setas enteras marcadas a fuego fuerte sobre plancha caliente para concentrar su jugo.';
+    } else if (single.id === 'ing_mantequilla_salada') {
+      name = 'Mantequilla Dorada (Noisette)';
+      lore = 'Mantequilla salada fundida lentamente hasta adquirir un aroma tostado a avellana.';
+    } else if (single.id === 'ing_especias_dragon') {
+      name = 'Mojo Rojo de Pimentón';
+      lore = 'Aderezo tradicional picante trabajado en mortero con pimentón y guindilla.';
+    } else if (single.id === 'ing_sal_glacial') {
+      name = 'Salmuera Marina de Taberna';
+      lore = 'Cristales de sal marina disueltos en salmuera limpia para adobo y curado.';
+    } else if (single.id === 'ing_hierbas_bosque') {
+      name = 'Infusión Aromática de Hierbas';
+      lore = 'Ramillete de romero, tomillo y laurel infusionado en caliente para perfumar guisos.';
+    } else if (single.id === 'ing_pimienta_negra') {
+      name = 'Molienda Tostada de Pimienta';
+      lore = 'Granos de pimienta negra tostados brevemente en sartén seca y majados al momento.';
+    } else if (
+      single.category === 'carnes' ||
+      single.category === 'pescados' ||
+      single.id === 'ing_carne_devorador' ||
+      single.id === 'ing_orejas_goblin'
+    ) {
+      name = `${noun} a la Plancha`;
+      lore = `Preparación directa a la sartén: ${step}.`;
+    } else {
+      name = `Salteado Casero de ${noun}`;
+      lore = `Preparación sencilla en sartén caliente: ${step}.`;
+    }
+  } else if (sortedIds.length === 2 && sortedIds[0] === 'ing_ajo_silvestre' && sortedIds[1] === 'ing_pan_rustico') {
+    name = 'Sopas de Ajo';
+    lore = 'Caldo caliente tradicional de taberna con dientes de ajo dorado y rebanadas de pan rústico empapadas.';
+  } else if (sortedIds.length === 2 && sortedIds[0] === 'ing_huevos_corral' && sortedIds[1] === 'ing_patata_montana') {
+    name = 'Tortilla Española de Patatas';
+    lore = 'Clásico español de patatas pochadas a fuego suave mezcladas con huevo batido y cuajadas en sartén.';
+  } else if (sortedIds.length === 2 && sortedIds[0] === 'ing_especias_dragon' && sortedIds[1] === 'ing_patata_montana') {
+    name = 'Patatas Bravas';
+    lore = 'Dados de patata fritos en aceite caliente servidos con salsa brava picante de pimentón.';
+  } else if (sortedIds.length === 2 && sortedIds[0] === 'ing_ajo_silvestre' && sortedIds[1] === 'ing_pollo_calidad') {
+    name = 'Pollo al Ajillo';
+    lore = 'Trozos dorados de pollo de corral salteados en cazuela con abundante ajo laminado.';
+  } else if (sortedIds.length === 2 && sortedIds[0] === 'ing_ajo_silvestre' && sortedIds[1] === 'ing_setas_cueva') {
+    name = 'Setas al Ajillo';
+    lore = 'Tapa tradicional de setas frescas salteadas a fuego vivo con ajo dorado picado.';
+  } else if (sortedIds.length === 2 && sortedIds[0] === 'ing_ajo_silvestre' && sortedIds[1] === 'ing_cangrejo_cueva') {
+    name = 'Cangrejo al Ajillo';
+    lore = 'Carne de cangrejo salteada en cazuela de barro con láminas crujientes de ajo.';
+  } else if (sortedIds.length === 2 && sortedIds[0] === 'ing_ajo_silvestre' && sortedIds[1] === 'ing_trucha_arroyo') {
+    name = 'Trucha al Ajillo';
+    lore = 'Trucha fresca pasada por sartén con refrito dorado de láminas de ajo.';
+  } else if (sortedIds.length === 2 && sortedIds[0] === 'ing_carne_ahumada' && sortedIds[1] === 'ing_trucha_arroyo') {
+    name = 'Trucha a la Navarra';
+    lore = 'Receta tradicional navarra de trucha a la sartén rellena de lonchas sabrosas de carne curada.';
+  } else if (sortedIds.length === 2 && sortedIds[0] === 'ing_carne_ahumada' && sortedIds[1] === 'ing_harina_trigo') {
+    name = 'Croquetas de Jamón Curado';
+    lore = 'Bechamel dorada con taquitos de carne curada, boleada y frita hasta quedar crujiente.';
+  } else if (sortedIds.length === 2 && sortedIds[0] === 'ing_harina_trigo' && sortedIds[1] === 'ing_pollo_calidad') {
+    name = 'Croquetas Caseras de Pollo';
+    lore = 'Croquetas artesanas rellenas de pollo asado desmenuzado y rebozado crujiente.';
+  } else if (sortedIds.length === 2 && sortedIds[0] === 'ing_leche_fresca' && sortedIds[1] === 'ing_pan_rustico') {
+    name = 'Torrijas de Leche';
+    lore = 'Rebanadas de pan rústico empapadas en leche tibia y doradas en sartén al estilo tradicional.';
+  } else if (sortedIds.length === 2 && sortedIds[0] === 'ing_arroz_grano' && sortedIds[1] === 'ing_leche_fresca') {
+    name = 'Arroz con Leche';
+    lore = 'Postre español tradicional cocido muy despacio en leche entera hasta quedar cremoso.';
+  } else if (sortedIds.length === 2 && sortedIds[0] === 'ing_hortalizas_huerto' && sortedIds[1] === 'ing_pan_rustico') {
+    name = 'Pa amb Tomàquet';
+    lore = 'Rebanada de pan rústico tostada y untada con tomate maduro de huerta.';
+  } else if (sortedIds.length === 2 && sortedIds[0] === 'ing_ajo_silvestre' && sortedIds[1] === 'ing_huevos_corral') {
+    name = 'Alioli Tradicional';
+    lore = 'Salsa emulsionada clásica de ajo majado y yema de huevo hasta lograr textura espesa.';
+  } else if (sortedIds.length === 2 && sortedIds[0] === 'ing_carne_roja' && sortedIds[1] === 'ing_queso_cabra') {
+    name = 'Cachopo de Ternera y Queso';
+    lore = 'Filetes tiernos de ternera rellenos de queso curado fundente y dorados a la plancha.';
+  } else if (sortedIds.length === 2 && sortedIds[0] === 'ing_harina_trigo' && sortedIds[1] === 'ing_leche_fresca') {
+    name = 'Leche Frita Tradicional';
+    lore = 'Masa dulce cremosa de harina y leche cortada en porciones y dorada en sartén.';
+  } else {
+    const technique = selectRealWorldTechnique(ordered);
+    const remaining = technique.absorbedIngredientId
+      ? ordered.filter((ing) => ing.id !== technique.absorbedIngredientId)
+      : ordered;
+
+    const pMain = CULINARY_PROFILES[remaining[0]?.id ?? ordered[0].id];
+    const pSecond = remaining[1] ? CULINARY_PROFILES[remaining[1].id] : undefined;
+
+    name = pSecond
+      ? `${technique.titlePrefix} de ${pMain.noun} con ${pSecond.complement}`
+      : `${technique.titlePrefix} de ${pMain.noun}`;
+
+    const step0 =
+      CULINARY_PROFILES[ordered[0].id]?.prepStep ?? INGREDIENT_NAMES[ordered[0].id] ?? ordered[0].name;
+    const step1 =
+      CULINARY_PROFILES[ordered[1].id]?.prepStep ?? INGREDIENT_NAMES[ordered[1].id] ?? ordered[1].name;
+
+    lore = `${technique.methodIntro}: combina ${step0} con ${step1}.`;
+  }
+
+  const staticFallback = getPartialDishIcon(ordered);
+  const isSopasDeAjoPair =
+    sortedIds.length === 2 && sortedIds[0] === 'ing_ajo_silvestre' && sortedIds[1] === 'ing_pan_rustico';
+  const icon =
+    (ordered.length === 1 && ordered[0].category !== 'frutas') || isSopasDeAjoPair
+      ? staticFallback
+      : buildModularDishSrc(ordered, staticFallback, name, lore);
+
+  return {
+    id: `rec_${canonicalKey}`,
+    name,
+    icon,
+    rarity: computedBuff.rarity,
+    buffBadge: computedBuff.buffBadge,
+    buffDescription: computedBuff.buffDescription,
+    lore,
+    requiredCategories: ordered.map((i) => i.category),
+    specificIngredientIds: sortedIds,
+    shelfItemId: `food_${canonicalKey}`,
+  };
+}
+
