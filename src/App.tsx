@@ -157,10 +157,55 @@ const GameContent: React.FC = () => {
     navigateTo,
     previewSummonRarity,
     setPreviewSummonRarity,
+    recentXpNotice,
+    clearRecentXpNotice,
   } = useGame();
+  const [showStudioIntro, setShowStudioIntro] = useState(true);
+  const [isFadingStudioIntro, setIsFadingStudioIntro] = useState(false);
+  const hasFinishedIntroRef = useRef(false);
+  const studioIntroFadeTimerRef = useRef<number | null>(null);
+  const studioIntroVideoRef = useRef<HTMLVideoElement | null>(null);
   const [showTitleScreen, setShowTitleScreen] = useState(true);
   const [isClosingSummonPreview, setIsClosingSummonPreview] = useState(false);
   const previewCloseTimerRef = useRef<number | null>(null);
+
+  const finishStudioIntro = useCallback(() => {
+    if (hasFinishedIntroRef.current) return;
+    hasFinishedIntroRef.current = true;
+    setIsFadingStudioIntro(true);
+    studioIntroFadeTimerRef.current = window.setTimeout(() => {
+      studioIntroFadeTimerRef.current = null;
+      setShowStudioIntro(false);
+    }, 420);
+  }, []);
+
+  useEffect(() => {
+    if (!showStudioIntro) return;
+    const vid = studioIntroVideoRef.current;
+    if (vid) {
+      vid.currentTime = 0;
+      vid.play().catch(() => {
+        finishStudioIntro();
+      });
+    }
+    // El logo termina su animación sobre el segundo 5.8 y el resto del reel es pausa estática:
+    // cerramos automáticamente con un fundido limpio al terminar la animación.
+    const autoCloseTimer = window.setTimeout(() => {
+      finishStudioIntro();
+    }, 6400);
+    return () => {
+      window.clearTimeout(autoCloseTimer);
+    };
+  }, [showStudioIntro, finishStudioIntro]);
+
+  useEffect(() => {
+    return () => {
+      if (studioIntroFadeTimerRef.current !== null) {
+        window.clearTimeout(studioIntroFadeTimerRef.current);
+        studioIntroFadeTimerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (previewSummonRarity) {
@@ -219,12 +264,6 @@ const GameContent: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    // Attempt BGM init safely
-    try {
-      sound.initBGM('/assets/audio/blades_of_the_astral_gate.mp3');
-    } catch {
-      // Ignored if media is restricted
-    }
     const cancelWarmup = startBackgroundAssetWarmup();
     return () => {
       cancelWarmup();
@@ -232,6 +271,14 @@ const GameContent: React.FC = () => {
       clearTrackedTimers();
     };
   }, [clearTrackedTimers]);
+
+  // Safety guard: battle music ("Blades of the Astral Gate") must ONLY play during combat
+  useEffect(() => {
+    const bgmAllowedTabs = new Set(['combat', 'story', 'drinking_contest', 'door_breach']);
+    if (!bgmAllowedTabs.has(displayedTab)) {
+      sound.stopBGM();
+    }
+  }, [displayedTab]);
 
   useEffect(() => {
     if (currentTab === displayedTabRef.current && curtainPhaseRef.current === 'idle') {
@@ -489,6 +536,37 @@ const GameContent: React.FC = () => {
             <ItemSourceModal />
           </Suspense>
           <PlayGamesAchievementBanner />
+          {recentXpNotice && (
+            <div
+              onClick={clearRecentXpNotice}
+              className="absolute top-12 left-1/2 -translate-x-1/2 z-[125] w-[min(92%,340px)] cursor-pointer animate-in fade-in slide-in-from-top-2 duration-200"
+            >
+              <div className="mat-wood-dark border-2 border-[#E5A93B] rounded-xl px-3.5 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.75)] flex flex-col items-center text-center gap-1">
+                <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-amber-200">
+                  <span>✨ {recentXpNotice.label}</span>
+                  <span className="text-sky-300 font-mono">+{recentXpNotice.xpGained.toLocaleString()} XP</span>
+                </div>
+                {recentXpNotice.results.some((r) => r.leveledUp) ? (
+                  <div className="flex flex-wrap items-center justify-center gap-1">
+                    {recentXpNotice.results
+                      .filter((r) => r.leveledUp)
+                      .map((r) => (
+                        <span
+                          key={r.heroId}
+                          className="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/80 text-[10px] font-black text-yellow-200"
+                        >
+                          ★ {r.heroName}: Nv.{r.previousLevel} → Nv.{r.newLevel}
+                        </span>
+                      ))}
+                  </div>
+                ) : (
+                  <span className="text-[10px] text-stone-300 font-semibold">
+                    {recentXpNotice.results.map((r) => `${r.heroName} (Nv.${r.newLevel})`).slice(0, 4).join(' · ')}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
           <AppUpdateModal />
         </div>
 
@@ -502,6 +580,32 @@ const GameContent: React.FC = () => {
         {/* Dragon Broth: Shattered Timelines Initial Title & Loading Screen */}
         {showTitleScreen && (
           <TitleLoadingScreen onEnterGame={() => setShowTitleScreen(false)} />
+        )}
+
+        {/* Intro de estudio (Logo Sombrior Reel) automática antes de la pantalla de título */}
+        {showStudioIntro && (
+          <div
+            className={`absolute inset-0 z-[300] bg-black flex items-center justify-center overflow-hidden select-none transition-opacity duration-[420ms] ${
+              isFadingStudioIntro ? 'opacity-0 pointer-events-none' : 'opacity-100'
+            }`}
+          >
+            <video
+              ref={studioIntroVideoRef}
+              src="/assets/videos/sombrior_intro.mp4"
+              autoPlay
+              muted
+              playsInline
+              preload="auto"
+              onTimeUpdate={(e) => {
+                if (e.currentTarget.currentTime >= 6.2) {
+                  finishStudioIntro();
+                }
+              }}
+              onEnded={finishStudioIntro}
+              onError={finishStudioIntro}
+              className="w-full h-full object-cover pointer-events-none"
+            />
+          </div>
         )}
 
         {/* Vista previa aislada de tirada desde Opciones (sin alterar inventario, héroes ni recursos) */}

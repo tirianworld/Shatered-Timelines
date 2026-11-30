@@ -746,4 +746,11 @@ export const SPRITE_ANCHOR: Record<string, SpriteAnchor> = {
   '/assets/combat/mongraal_vfx_muzzle.webp': { c: 0.486, b: 0.986, hx: 0.482, hy: 0.17 },
   '/assets/combat/mongraal_vfx_bullet.webp': { c: 0.61, b: 0.979, hx: 0.656, hy: 0.172 },
   '/assets/combat/mongraal_vfx_bang.webp': { c: 0.401, b: 0.985, hx: 0.596, hy: 0.171 },
+  // === HÉROE JUGABLE: LYMEIR ===
+  '/assets/combat/lymeir_idle.webp': { c: 0.513, b: 0.98, hx: 0.499, hy: 0.21 },
+  '/assets/combat/lymeir_attack.webp': { c: 0.522, b: 0.979, hx: 0.543, hy: 0.202 },
+  '/assets/combat/lymeir_cast.webp': { c: 0.476, b: 0.981, hx: 0.558, hy: 0.209 },
+  '/assets/combat/lymeir_hurt.webp': { c: 0.587, b: 0.981, hx: 0.347, hy: 0.216 },
+  '/assets/heropage/arte_lymeir.webp': { c: 0.502, b: 0.985, hx: 0.495, hy: 0.206 },
+  '/assets/heropage/arte_lymeir_ult.webp': { c: 0.502, b: 0.985, hx: 0.495, hy: 0.206 },
 };

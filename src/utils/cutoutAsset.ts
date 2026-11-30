@@ -276,7 +276,8 @@ export const prepareCleanTrimmedSprite = (src: string): Promise<string> => {
           const hasLargeWhiteBody =
             lowerSrc.includes('pepe_loux') ||
             lowerSrc.includes('giovani') ||
-            lowerSrc.includes('edacorn');
+            lowerSrc.includes('edacorn') ||
+            lowerSrc.includes('lymeir');
 
           const seen = new Uint8Array(n);
           const compQueue = new Int32Array(n);

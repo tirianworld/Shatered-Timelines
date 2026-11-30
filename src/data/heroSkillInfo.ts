@@ -1362,6 +1362,84 @@ const COMBAT_SKILLS: Record<string, RawCombatSkillDef> = {
       },
     ],
   },
+  lymeir_saeta_farol: {
+    id: 'lymeir_saeta_farol',
+    baseName: 'Saeta del Farol',
+    iconKind: 'magic',
+    tiers: [
+      {
+        image: '/assets/skills/lymeir_saeta_farol_tier_1.webp',
+        damagePercent: 145,
+        title: 'Saeta del Farol I',
+        description: 'Dispara saetas de energía cian desde su varita tallada causando un 145% del ATQ de fuerza arcana.',
+      },
+      {
+        image: '/assets/skills/lymeir_saeta_farol_tier_2.webp',
+        damagePercent: 205,
+        title: 'Saeta del Farol II - Descarga Cian',
+        description: 'Ráfaga concentrada de rayos arcanos (205% ATQ) que perfora escudos y aplica Ruptura DEF durante 2 turnos.',
+      },
+      {
+        image: '/assets/skills/lymeir_saeta_farol_tier_3.webp',
+        damagePercent: 295,
+        title: 'Saeta del Farol III - Haz Astral',
+        description: 'Salva devastadora de proyectiles cian (295% ATQ) con Ruptura DEF II y Reducción ATQ durante 2 turnos.',
+      },
+    ],
+  },
+  lymeir_grimorio_tricolor: {
+    id: 'lymeir_grimorio_tricolor',
+    baseName: 'Grimorio de Tres Gemas',
+    iconKind: 'magic',
+    tiers: [
+      {
+        image: '/assets/skills/lymeir_grimorio_tricolor_tier_1.webp',
+        damagePercent: 155,
+        title: 'Grimorio de Tres Gemas I',
+        description: 'Desata runas esmeralda, ámbar y cian del grimorio causando un 155% del ATQ y reduciendo el ATQ rival 2 turnos.',
+      },
+      {
+        image: '/assets/skills/lymeir_grimorio_tricolor_tier_2.webp',
+        damagePercent: 225,
+        title: 'Grimorio de Tres Gemas II - Sello Tríade',
+        description: 'Vórtice de runas triples (225% ATQ) que aplica Ruptura DEF y Reducción ATQ durante 2 turnos.',
+      },
+      {
+        image: '/assets/skills/lymeir_grimorio_tricolor_tier_3.webp',
+        damagePercent: 320,
+        title: 'Grimorio de Tres Gemas III - Códice Arcano',
+        description: 'Invocación suprema del tomo sellado (320% ATQ) que aplica Ruptura DEF x2, Reducción ATQ y Aturdimiento (1T).',
+      },
+    ],
+  },
+  lymeir_luz_vigilante: {
+    id: 'lymeir_luz_vigilante',
+    baseName: 'Luz del Farol Vigilante',
+    iconKind: 'heal',
+    tiers: [
+      {
+        image: '/assets/skills/lymeir_luz_vigilante_tier_1.webp',
+        damagePercent: 0,
+        heal: 50,
+        title: 'Luz del Farol Vigilante I',
+        description: 'Alza el farol áureo restaurando 50 PV al instante y purificando 1 desventaja activa.',
+      },
+      {
+        image: '/assets/skills/lymeir_luz_vigilante_tier_2.webp',
+        damagePercent: 0,
+        heal: 100,
+        title: 'Luz del Farol Vigilante II - Llama Pura',
+        description: 'Resplandor dorado que restaura 100 PV, purifica todas las desventajas y otorga +25% ATQ (2T).',
+      },
+      {
+        image: '/assets/skills/lymeir_luz_vigilante_tier_3.webp',
+        damagePercent: 0,
+        heal: 190,
+        title: 'Luz del Farol Vigilante III - Faro Astral',
+        description: 'Faro dorado supremo que restaura 190 PV, purifica todas las desventajas y otorga +45% ATQ y Celeridad (2T).',
+      },
+    ],
+  },
 };
 
 interface UltimateMeta {
@@ -1475,6 +1553,12 @@ const HERO_ULTIMATES: Record<string, UltimateMeta> = {
     damagePercent: 350,
     description: 'Dispara una salva colosal de gran calibre causando un 350% del ATQ perforante y aplicando Ruptura DEF x2.',
   },
+  lymeir: {
+    title: 'Juicio del Farol Astral',
+    image: '/assets/skills/lymeir_ultimate.webp',
+    damagePercent: 335,
+    description: 'Abre el grimorio de tres gemas junto al farol encendido para desatar una tormenta de runas cian y llamas doradas causando un 335% del ATQ, aplicando Ruptura DEF (3 turnos) y purificando al lanzador.',
+  },
 };
 
 /**
@@ -1503,6 +1587,7 @@ const HERO_COMBAT_POOL: Record<string, string[]> = {
   arlem: ['arlem_fuego', 'arlem_curacion', 'arlem_rankup'],
   magordito: ['rayo_necrotico', 'drenar_maldiciones', 'fortalecer_marioneta'],
   midas_nina: ['midas_toque_dorado', 'midas_polvo_dorado', 'midas_espada_aurea'],
+  lymeir: ['lymeir_saeta_farol', 'lymeir_grimorio_tricolor', 'lymeir_luz_vigilante'],
 };
 
 const CANONICAL_ID_ALIAS: Record<string, string> = {

@@ -53,17 +53,13 @@ export const AppUpdateModal: React.FC = () => {
     }
   }, []);
 
-  // Automatic silent check 2.5s after app launch on Android
+  // Escuchar comprobaciones manuales desde Opciones (el chequeo automático al iniciar corre en la pantalla de título)
   useEffect(() => {
     if (!appUpdater.isAvailable()) return;
-    const timer = window.setTimeout(() => {
-      void runCheck(false);
-    }, 2500);
     const unsub = appUpdater.subscribeManualCheck(() => {
       void runCheck(true);
     });
     return () => {
-      window.clearTimeout(timer);
       unsub();
     };
   }, [runCheck]);

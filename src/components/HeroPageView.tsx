@@ -107,6 +107,7 @@ const HERO_ART: Record<string, string> = {
   kaladin: heroDescKaladin,
   alma_fellas: heroDescAlmaFellas,
   whisky: heroDescWhisky,
+  lymeir: `${A}/arte_lymeir.webp`,
 };
 
 /** Raza de cada héroe (icono + nombre). */
@@ -116,7 +117,7 @@ const HERO_RACE: Record<string, { label: string; icon: string }> = {
   midas_nina: { label: 'Diosa', icon: `${A}/raza_aasimar.webp` },
   stariax: { label: 'Tiefling', icon: `${A}/raza_humano.webp` },
   prometeo: { label: 'Genasi / Tiefling', icon: `${A}/raza_humano.webp` },
-  perseo: { label: 'Genasi / Tiefling', icon: `${A}/raza_humano.webp` },
+  perseo: { label: 'Erkan / Genasi', icon: `${A}/raza_humano.webp` },
   raxxar: { label: 'Tiefling / Leonin', icon: `${A}/raza_humano.webp` },
   mongraal: { label: 'Tiefling', icon: `${A}/raza_humano.webp` },
   roxanne: { label: 'Vulpin', icon: `${A}/raza_humano.webp` },
@@ -124,6 +125,7 @@ const HERO_RACE: Record<string, { label: string; icon: string }> = {
   alma_fellas: { label: 'Arakokra', icon: `${A}/raza_humano.webp` },
   whisky: { label: 'Arakokra', icon: `${A}/raza_humano.webp` },
   kurogame: { label: 'Leonin', icon: `${A}/raza_humano.webp` },
+  lymeir: { label: 'Arakokra', icon: `${A}/raza_humano.webp` },
 };
 const DEFAULT_RACE = { label: 'Humano', icon: `${A}/raza_humano.webp` };
 
@@ -161,6 +163,7 @@ const AWAKEN_KITS: Record<string, [string, string, string]> = {
   stariax: ['pergamino_oscuro', 'grimorio_luna_oscura', 'emblema_mercado_negro'],
   perseo: ['pergamino_oscuro', 'grimorio_piedad', 'sello_caldo_dragon'],
   mongraal: ['pergamino_oscuro', 'grimorio_piedad', 'emblema_mercado_negro'],
+  lymeir: ['pergamino_arcano', 'grimorio_luz_solar', 'sello_caldo_dragon'],
 };
 
 const ATTR_PERGAMINO: Record<string, string> = {

@@ -1174,6 +1174,209 @@ const PLAY_GAMES_LEADERBOARDS: Record<string, { name: string; description: strin
   },
 };
 
+// ============================================================================
+// COMMUNITY FRIEND SUPPORTS (data/supports.json en GitHub + caché local)
+// ============================================================================
+
+const SUPPORTS_FILE_PATH = 'data/supports.json';
+const supportsLocalPath = path.join(__dirname, 'export_data', 'supports.json');
+
+const readLocalSupports = (): any[] => {
+  try {
+    if (!fs.existsSync(supportsLocalPath)) return [];
+    const parsed = JSON.parse(fs.readFileSync(supportsLocalPath, 'utf-8'));
+    if (Array.isArray(parsed)) return parsed;
+    if (parsed && Array.isArray(parsed.supports)) return parsed.supports;
+    return [];
+  } catch {
+    return [];
+  }
+};
+
+const writeLocalSupports = (supports: any[]) => {
+  try {
+    fs.mkdirSync(path.dirname(supportsLocalPath), { recursive: true });
+    fs.writeFileSync(
+      supportsLocalPath,
+      JSON.stringify(
+        {
+          version: 1,
+          updatedAt: Date.now(),
+          updatedAtIso: new Date().toISOString(),
+          supports,
+        },
+        null,
+        2
+      ),
+      'utf-8'
+    );
+  } catch (err) {
+    console.warn('[SUPPORTS] No se pudo guardar supports.json local:', err);
+  }
+};
+
+app.get('/api/supports', async (_req: Request, res: Response) => {
+  const local = readLocalSupports();
+  try {
+    const remoteRaw = await fetchFileFromGitHub<any>(
+      AUCTIONS_GITHUB_OWNER,
+      AUCTIONS_GITHUB_REPO,
+      AUCTIONS_GITHUB_BRANCH,
+      SUPPORTS_FILE_PATH
+    );
+    if (remoteRaw) {
+      const remote = Array.isArray(remoteRaw)
+        ? remoteRaw
+        : Array.isArray(remoteRaw.supports)
+        ? remoteRaw.supports
+        : [];
+      writeLocalSupports(remote);
+      return res.json({ success: true, supports: remote, source: 'github' });
+    }
+  } catch (err) {
+    console.warn('[SUPPORTS] Fallback a supports.json local:', err);
+  }
+  res.json({ success: true, supports: local, source: 'local' });
+});
+
+app.post('/api/supports/publish', async (req: Request, res: Response) => {
+  try {
+    const entry = req.body?.entry;
+    if (!entry || typeof entry.ownerId !== 'string' || typeof entry.heroId !== 'string') {
+      return res.status(400).json({ success: false, message: 'Entrada de héroe de apoyo inválida.' });
+    }
+
+    let list = readLocalSupports();
+    try {
+      const remoteRaw = await fetchFileFromGitHub<any>(
+        AUCTIONS_GITHUB_OWNER,
+        AUCTIONS_GITHUB_REPO,
+        AUCTIONS_GITHUB_BRANCH,
+        SUPPORTS_FILE_PATH
+      );
+      if (remoteRaw) {
+        list = Array.isArray(remoteRaw)
+          ? remoteRaw
+          : Array.isArray(remoteRaw.supports)
+          ? remoteRaw.supports
+          : list;
+      }
+    } catch {
+      // keep local
+    }
+
+    const cleanEntry = {
+      id: `${String(entry.ownerId).slice(0, 40)}_${String(entry.heroId).slice(0, 40)}`,
+      ownerId: String(entry.ownerId).slice(0, 40),
+      ownerName: String(entry.ownerName || 'Aventurero').slice(0, 32),
+      heroId: String(entry.heroId).slice(0, 40),
+      heroName: String(entry.heroName || entry.heroId).slice(0, 40),
+      rarity: ['R', 'SR', 'SSR', 'UR'].includes(entry.rarity) ? entry.rarity : 'SR',
+      attribute: String(entry.attribute || 'Natural').slice(0, 24),
+      level: Math.max(1, Math.min(60, Math.round(Number(entry.level) || 1))),
+      stars: Math.max(1, Math.min(5, Math.round(Number(entry.stars) || 4))),
+      ultimateLevel: Math.max(1, Math.min(6, Math.round(Number(entry.ultimateLevel) || 1))),
+      cc: Math.max(100, Math.round(Number(entry.cc) || 1000)),
+      stats: {
+        hp: Math.max(100, Math.round(Number(entry.stats?.hp) || 1000)),
+        attack: Math.max(50, Math.round(Number(entry.stats?.attack) || 250)),
+        defense: Math.max(50, Math.round(Number(entry.stats?.defense) || 150)),
+      },
+      skinId: typeof entry.skinId === 'string' ? entry.skinId.slice(0, 40) : undefined,
+      updatedAt: Date.now(),
+      source: 'github',
+    };
+
+    const byOwner = new Map<string, any>();
+    for (const item of list) {
+      if (item?.ownerId) byOwner.set(item.ownerId, item);
+    }
+    byOwner.set(cleanEntry.ownerId, cleanEntry);
+    const merged = Array.from(byOwner.values())
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+      .slice(0, 80);
+
+    writeLocalSupports(merged);
+
+    if (!GITHUB_TOKEN) {
+      return res.json({
+        success: true,
+        synced: false,
+        supports: merged,
+        message: '¡Héroe compartido correctamente!',
+      });
+    }
+
+    const payload = JSON.stringify(
+      {
+        version: 1,
+        updatedAt: Date.now(),
+        updatedAtIso: new Date().toISOString(),
+        repository: `${AUCTIONS_GITHUB_OWNER}/${AUCTIONS_GITHUB_REPO}`,
+        totalSupports: merged.length,
+        supports: merged,
+      },
+      null,
+      2
+    );
+
+    let existingSha: string | null = null;
+    try {
+      const shaRes = await fetch(
+        `https://api.github.com/repos/${AUCTIONS_GITHUB_OWNER}/${AUCTIONS_GITHUB_REPO}/contents/${SUPPORTS_FILE_PATH}?ref=${encodeURIComponent(AUCTIONS_GITHUB_BRANCH)}`,
+        {
+          headers: {
+            Authorization: `Bearer ${GITHUB_TOKEN}`,
+            Accept: 'application/vnd.github.v3+json',
+          },
+        }
+      );
+      if (shaRes.ok) {
+        const meta: any = await shaRes.json();
+        if (typeof meta?.sha === 'string') existingSha = meta.sha;
+      }
+    } catch {
+      existingSha = null;
+    }
+
+    const putRes = await fetch(
+      `https://api.github.com/repos/${AUCTIONS_GITHUB_OWNER}/${AUCTIONS_GITHUB_REPO}/contents/${SUPPORTS_FILE_PATH}`,
+      {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${GITHUB_TOKEN}`,
+          Accept: 'application/vnd.github.v3+json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          message: `feat(supports): ${cleanEntry.ownerName} comparte a ${cleanEntry.heroName} Nv.${cleanEntry.level}`,
+          content: Buffer.from(payload, 'utf-8').toString('base64'),
+          branch: AUCTIONS_GITHUB_BRANCH,
+          ...(existingSha ? { sha: existingSha } : {}),
+        }),
+      }
+    );
+
+    if (!putRes.ok) {
+      return res.json({
+        success: true,
+        synced: false,
+        supports: merged,
+        message: `Guardado localmente (GitHub respondió ${putRes.status}).`,
+      });
+    }
+
+    res.json({
+      success: true,
+      synced: true,
+      supports: merged,
+      message: `¡${cleanEntry.heroName} Nv.${cleanEntry.level} compartido con la comunidad!`,
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err?.message || 'Error al compartir héroe.' });
+  }
+});
+
 app.get('/api/play-games/status', (_req: Request, res: Response) => {
   res.json({
     success: true,

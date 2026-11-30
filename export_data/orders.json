@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "updatedAt": 1795711258261,
-  "updatedAtIso": "2026-11-26T16:40:58.261Z",
+  "updatedAt": 1795712793312,
+  "updatedAtIso": "2026-11-26T17:06:33.312Z",
   "repository": "tirianworld/CddGachaDatos",
   "totalOrders": 1,
   "totalMembers": 1,
@@ -13,10 +13,10 @@
       "motto": "Por Sombrior!",
       "emblem": "cdd-emblem:shield:gold:swords",
       "buildingImage": "/assets/aistudio/image_6578a593.webp",
-      "level": 1,
-      "xp": 0,
-      "xpToNextLevel": 1000,
-      "totalPower": 25000,
+      "level": 4,
+      "xp": 170,
+      "xpToNextLevel": 2197,
+      "totalPower": 18500,
       "trophies": 1000,
       "minPlayGamesLevel": 1,
       "leaderGamerTag": "Invitado local",
@@ -25,10 +25,10 @@
           "playerId": "G:0000000000",
           "gamerTag": "Invitado local",
           "avatarUrl": "/assets/portraits/edacorn icono.webp",
-          "role": "Gran Maestre",
+          "role": "Iniciado",
           "playGamesLevel": 1,
-          "squadPower": 25000,
-          "contributionXp": 500,
+          "squadPower": 18500,
+          "contributionXp": 4180,
           "lastActive": "En línea"
         }
       ],
@@ -36,35 +36,210 @@
         {
           "id": "perk_gold",
           "name": "Tesoro de la Hermandad",
-          "level": 1,
+          "level": 5,
           "maxLevel": 5,
           "description": "Aumenta el oro ganado en patrullas y combates.",
           "icon": "gold",
           "bonusText": "+5% Ganancia de Oro Global",
-          "upgradeCostGold": 2000
+          "upgradeCostGold": 10125
         },
         {
           "id": "perk_xp",
           "name": "Vínculo de Sabiduría Astral",
-          "level": 1,
+          "level": 5,
           "maxLevel": 5,
           "description": "Incrementa la experiencia recibida por los héroes.",
           "icon": "xp",
           "bonusText": "+5% XP para Héroes",
-          "upgradeCostGold": 2500
+          "upgradeCostGold": 12657
         },
         {
           "id": "perk_attack",
           "name": "Temple de Escarcha",
-          "level": 1,
+          "level": 5,
           "maxLevel": 5,
           "description": "Otorga un bonus marcial de ataque a toda tu escuadra.",
           "icon": "attack",
           "bonusText": "+4% Ataque de Escuadra",
-          "upgradeCostGold": 3000
+          "upgradeCostGold": 15188
         }
       ],
       "activities": [
+        {
+          "id": "act_1795712791338",
+          "text": "Invitado local ha donado 5000 Oro (+400 XP de Orden, +750 Play Games XP).",
+          "time": "Ahora",
+          "type": "donation",
+          "icon": "donation"
+        },
+        {
+          "id": "act_1795712790003",
+          "text": "Invitado local ha donado 5000 Oro (+400 XP de Orden, +750 Play Games XP).",
+          "time": "Ahora",
+          "type": "donation",
+          "icon": "donation"
+        },
+        {
+          "id": "act_1795712587796",
+          "text": "Invitado local ha donado 5000 Oro (+400 XP de Orden, +750 Play Games XP).",
+          "time": "Ahora",
+          "type": "donation",
+          "icon": "donation"
+        },
+        {
+          "id": "act_1795712587498",
+          "text": "Invitado local ha donado 5000 Oro (+400 XP de Orden, +750 Play Games XP).",
+          "time": "Ahora",
+          "type": "donation",
+          "icon": "donation"
+        },
+        {
+          "id": "act_1795712587222",
+          "text": "Invitado local ha donado 5000 Oro (+400 XP de Orden, +750 Play Games XP).",
+          "time": "Ahora",
+          "type": "donation",
+          "icon": "donation"
+        },
+        {
+          "id": "act_1795712586912",
+          "text": "Invitado local ha donado 5000 Oro (+400 XP de Orden, +750 Play Games XP).",
+          "time": "Ahora",
+          "type": "donation",
+          "icon": "donation"
+        },
+        {
+          "id": "act_1795712581822",
+          "text": "Invitado local ha donado 5000 Oro (+400 XP de Orden, +750 Play Games XP).",
+          "time": "Ahora",
+          "type": "donation",
+          "icon": "donation"
+        },
+        {
+          "id": "act_1795712581544",
+          "text": "Invitado local ha donado 5000 Oro (+400 XP de Orden, +750 Play Games XP).",
+          "time": "Ahora",
+          "type": "donation",
+          "icon": "donation"
+        },
+        {
+          "id": "act_1795712581254",
+          "text": "Invitado local ha donado 5000 Oro (+400 XP de Orden, +750 Play Games XP).",
+          "time": "Ahora",
+          "type": "donation",
+          "icon": "donation"
+        },
+        {
+          "id": "act_1795712580955",
+          "text": "Invitado local ha donado 5000 Oro (+400 XP de Orden, +750 Play Games XP).",
+          "time": "Ahora",
+          "type": "donation",
+          "icon": "donation"
+        },
+        {
+          "id": "act_1795712578826",
+          "text": "Invitado local ha donado 1000 Oro (+80 XP de Orden, +150 Play Games XP).",
+          "time": "Ahora",
+          "type": "donation",
+          "icon": "donation"
+        },
+        {
+          "id": "act_1795712539662",
+          "text": "La bendición Tesoro de la Hermandad alcanzó el nivel 5. +5% Ganancia de Oro Global.",
+          "time": "Ahora",
+          "type": "achievement",
+          "icon": "order"
+        },
+        {
+          "id": "act_1795712539376",
+          "text": "La bendición Tesoro de la Hermandad alcanzó el nivel 4. +5% Ganancia de Oro Global.",
+          "time": "Ahora",
+          "type": "achievement",
+          "icon": "order"
+        },
+        {
+          "id": "act_1795712539100",
+          "text": "La bendición Tesoro de la Hermandad alcanzó el nivel 3. +5% Ganancia de Oro Global.",
+          "time": "Ahora",
+          "type": "achievement",
+          "icon": "order"
+        },
+        {
+          "id": "act_1795712538826",
+          "text": "La bendición Tesoro de la Hermandad alcanzó el nivel 2. +5% Ganancia de Oro Global.",
+          "time": "Ahora",
+          "type": "achievement",
+          "icon": "order"
+        },
+        {
+          "id": "act_1795712536837",
+          "text": "La bendición Temple de Escarcha alcanzó el nivel 5. +4% Ataque de Escuadra.",
+          "time": "Ahora",
+          "type": "achievement",
+          "icon": "order"
+        },
+        {
+          "id": "act_1795712536522",
+          "text": "La bendición Temple de Escarcha alcanzó el nivel 4. +4% Ataque de Escuadra.",
+          "time": "Ahora",
+          "type": "achievement",
+          "icon": "order"
+        },
+        {
+          "id": "act_1795712516642",
+          "text": "La bendición Vínculo de Sabiduría Astral alcanzó el nivel 5. +5% XP para Héroes.",
+          "time": "Ahora",
+          "type": "achievement",
+          "icon": "order"
+        },
+        {
+          "id": "act_1795712516363",
+          "text": "La bendición Vínculo de Sabiduría Astral alcanzó el nivel 4. +5% XP para Héroes.",
+          "time": "Ahora",
+          "type": "achievement",
+          "icon": "order"
+        },
+        {
+          "id": "act_1795712516093",
+          "text": "La bendición Vínculo de Sabiduría Astral alcanzó el nivel 3. +5% XP para Héroes.",
+          "time": "Ahora",
+          "type": "achievement",
+          "icon": "order"
+        },
+        {
+          "id": "act_1795712515794",
+          "text": "La bendición Vínculo de Sabiduría Astral alcanzó el nivel 2. +5% XP para Héroes.",
+          "time": "Ahora",
+          "type": "achievement",
+          "icon": "order"
+        },
+        {
+          "id": "act_1795712512659",
+          "text": "La bendición Temple de Escarcha alcanzó el nivel 3. +4% Ataque de Escuadra.",
+          "time": "Ahora",
+          "type": "achievement",
+          "icon": "order"
+        },
+        {
+          "id": "act_1795712510659",
+          "text": "La bendición Temple de Escarcha alcanzó el nivel 2. +4% Ataque de Escuadra.",
+          "time": "Ahora",
+          "type": "achievement",
+          "icon": "order"
+        },
+        {
+          "id": "act_1795711310695",
+          "text": "Invitado local se ha unido a la Orden.",
+          "time": "Ahora",
+          "type": "join",
+          "icon": "shield"
+        },
+        {
+          "id": "act_1795711302402",
+          "text": "Invitado local ha donado 1000 Oro (+80 XP de Orden, +150 Play Games XP).",
+          "time": "Ahora",
+          "type": "donation",
+          "icon": "donation"
+        },
         {
           "id": "act_1795711151507",
           "text": "La Orden Sombrior [DND] ha sido fundada oficialmente en la sede de Icespear.",
@@ -73,8 +248,8 @@
           "icon": "order"
         }
       ],
-      "githubSyncedAt": "2026-11-26T16:40:55.976Z",
-      "updatedAt": 1795711150719
+      "githubSyncedAt": "2026-11-26T17:06:33.312Z",
+      "updatedAt": 1795712793312
     }
   ]
 }

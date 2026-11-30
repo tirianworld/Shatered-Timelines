@@ -1,12 +1,12 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { Hero, SummonBanner, GachaEntry, PatrolMission, InventoryItem, EquipmentItem } from '../types/game';
-import { INITIAL_HEROES, STARTER_HERO_IDS, getHeroById } from '../data/heroesData';
+import { INITIAL_HEROES, STARTER_HERO_IDS, TEMPORARILY_DISABLED_HERO_IDS, getHeroById } from '../data/heroesData';
 import {
   NEW_PLAYER_EVENT_DAYS,
   NEW_PLAYER_EVENT_STEPS,
   NEW_PLAYER_HERO_CHOICES,
 } from '../data/newPlayerEventData';
-import { BANNERS, PATROLS, INITIAL_INVENTORY, INITIAL_EQUIPMENT, SHOP_ITEMS, GACHA_WEAPONS, LATENTES_BANNER_HERO_IDS, LATENTES_WEAPON_SHARE, TIEFLINGS_BANNER_HERO_IDS } from '../data/gameContent';
+import { BANNERS, PATROLS, INITIAL_INVENTORY, INITIAL_EQUIPMENT, SHOP_ITEMS, GACHA_WEAPONS, LATENTES_BANNER_HERO_IDS, LATENTES_WEAPON_SHARE, AVALON_BANNER_HERO_IDS, TIEFLINGS_BANNER_HERO_IDS, rollLatentesWeapon } from '../data/gameContent';
 import { DAILY_REWARDS } from '../data/dailyRewardsData';
 import { DAILY_PRESENTERS, DEFAULT_PRESENTER_ID } from '../data/dailyRewardPresenters';
 import { sound } from '../services/soundService';
@@ -69,6 +69,7 @@ export interface ShelfItem {
     attack?: number;
     defense?: number;
     hp?: number;
+    speed?: number;
     critRate?: number;
   };
   equipId?: string;
@@ -78,20 +79,19 @@ export interface ShelfItem {
 export const guessEquipmentType = (name: string, icon: string): EquipmentItem['type'] => {
   const text = `${name} ${icon}`.toLowerCase();
   if (/casco|yelmo|corona|capucha|sombrero|celada/.test(text)) return 'helmet';
-  if (/armadura|coraza|peto|pechera|cota|malla|t[uú]nica|escudo|faldar/.test(text)) return 'armor';
+  if (/armadura|coraza|peto|pechera|cota|malla|t[uú]nica|escudo|faldar|abrigo|piel|capa|manto/.test(text)) return 'armor';
   if (/anillo|sortija|sello/.test(text)) return 'ring';
   if (/amuleto|talism[aá]n|abalorio|colgante|collar|brazal|guante|pendiente/.test(text)) return 'accessory';
   return 'weapon';
 };
 
-/** Identifica si un objeto de estantería es un arma (no se apila: va de 1 en 1). */
+/** Identifica si un objeto de estantería es equipo individual (no se apila: cada pieza va por separado). */
 export const isWeaponShelfItem = (
   item: Pick<ShelfItem, 'id' | 'name' | 'category' | 'icon'>
 ): boolean => {
   if (item.category !== 'equipment') return false;
   const text = `${item.id || ''} ${item.name} ${item.icon || ''}`.toLowerCase();
-  if (/aceite|encantamiento/.test(text)) return false;
-  return guessEquipmentType(item.name, item.icon) === 'weapon';
+  return !/aceite|encantamiento/.test(text);
 };
 
 /** Identifica piezas de equipo mejorables desde el detalle del objeto. */
@@ -151,7 +151,12 @@ const unstackWeaponShelfItems = (rawItems: ShelfItem[]): ShelfItem[] => {
       const qty = Math.max(1, Math.floor(item.count || 1));
       const level = Math.max(1, item.level ?? 1);
       const baseStats =
-        item.stats && (item.stats.attack || item.stats.defense || item.stats.hp)
+        item.stats &&
+        (item.stats.attack ||
+          item.stats.defense ||
+          item.stats.hp ||
+          item.stats.speed ||
+          item.stats.critRate)
           ? { ...item.stats }
           : getDefaultEquipmentStats({ ...item, level });
 
@@ -191,6 +196,25 @@ export type PendingMissionLaunch = {
   missionId: string;
   destination: 'story' | 'combat' | 'drinking_contest' | 'door_breach';
   difficultyTier?: 1 | 2 | 3;
+};
+
+export type HeroXpGainResult = {
+  heroId: string;
+  heroName: string;
+  xpGained: number;
+  previousLevel: number;
+  newLevel: number;
+  leveledUp: boolean;
+  currentXp: number;
+  xpToNextLevel: number;
+};
+
+export type HeroXpNotice = {
+  id: number;
+  source: 'kill' | 'mission' | 'patrol' | 'item';
+  label: string;
+  xpGained: number;
+  results: HeroXpGainResult[];
 };
 
 export type PendingEquipmentUpgrade = {
@@ -341,6 +365,13 @@ interface GameContextType {
   setEntireTeamSupports: (heroIds: (string | null)[]) => void;
   summon: (bannerId: string, count: number) => { pulled: Hero[]; duplicates: number; bonusCoins: number; entries: GachaEntry[] };
   levelUpHero: (heroId: string) => boolean;
+  grantHeroXp: (
+    heroIds: string[],
+    xpAmount: number,
+    options?: { source?: 'kill' | 'mission' | 'patrol' | 'item'; label?: string; silent?: boolean }
+  ) => HeroXpGainResult[];
+  recentXpNotice: HeroXpNotice | null;
+  clearRecentXpNotice: () => void;
   startPatrol: (patrolId: string, heroIds: string[]) => boolean;
   claimPatrol: (patrolId: string) => boolean;
   equipHeroItem: (heroId: string, equipId: string) => void;
@@ -575,13 +606,37 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }));
     }
     // Rehydrate saved heroes ensuring all required fields (skills, stats, equipped) exist
-    const rehydrated = saved.map((h) => {
+    const rehydrated = saved
+      .filter((h) => h && !TEMPORARILY_DISABLED_HERO_IDS.has(h.id))
+      .map((h) => {
       const canonical = INITIAL_HEROES.find((ih) => ih.id === h.id) || INITIAL_HEROES[0];
       const mergedStats = {
         ...canonical.stats,
         ...(h.stats || {}),
       };
-      if ((h.level ?? 1) > 1 && mergedStats.defense === canonical.stats.defense) {
+      // Re-escala partidas guardadas antiguas de Mongraal (SR), Smurph Draco (R), Giovani (SR) y Lymeir (SR) preservando nivel y dupes
+      let adjustedStars = h.stars ?? canonical.stars;
+      const needsStatRescale =
+        (h.id === 'mongraal' &&
+          (h.rarity !== 'SR' || (mergedStats.speed === 122 && mergedStats.critDamage === 1.85))) ||
+        (h.id === 'smurph_draco' &&
+          (mergedStats.speed === 118 && mergedStats.critDamage === 1.75)) ||
+        (h.id === 'giovani' &&
+          (mergedStats.speed === 125 && mergedStats.critDamage === 1.75)) ||
+        (h.id === 'lymeir' &&
+          (h.rarity !== 'SR' || (mergedStats.speed === 124 && mergedStats.critDamage === 1.8)));
+      if (needsStatRescale) {
+        const lvlScale = Math.pow(1.08, Math.max(0, (h.level ?? 1) - 1));
+        const dupeScale = Math.pow(1.05, Math.max(0, h.dupes ?? 0));
+        mergedStats.maxHp = Math.round(canonical.stats.maxHp * lvlScale * dupeScale);
+        mergedStats.hp = mergedStats.maxHp;
+        mergedStats.attack = Math.round(canonical.stats.attack * lvlScale * dupeScale);
+        mergedStats.defense = Math.round(canonical.stats.defense * lvlScale);
+        mergedStats.speed = canonical.stats.speed;
+        mergedStats.critRate = canonical.stats.critRate;
+        mergedStats.critDamage = canonical.stats.critDamage;
+        adjustedStars = Math.min(6, canonical.stars + Math.max(0, h.dupes ?? 0));
+      } else if ((h.level ?? 1) > 1 && mergedStats.defense === canonical.stats.defense) {
         mergedStats.defense = Math.round(
           canonical.stats.defense * Math.pow(1.08, Math.max(0, (h.level ?? 1) - 1))
         );
@@ -589,10 +644,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return {
         ...canonical,
         ...h,
+        stars: adjustedStars,
         portrait: getHeroEffectivePortrait(canonical.id, canonical.portrait, equippedSkins),
         stats: mergedStats,
         skills:
-          h.id === 'magordito' || h.id === 'ragnavaldr' || h.id === 'kairon' || h.id === 'midas_nina' || h.id === 'stariax' || h.id === 'perseo' || h.id === 'mongraal'
+          h.id === 'magordito' || h.id === 'ragnavaldr' || h.id === 'kairon' || h.id === 'midas_nina' || h.id === 'stariax' || h.id === 'perseo' || h.id === 'mongraal' || h.id === 'lymeir'
             ? canonical.skills
             : Array.isArray(h.skills) && h.skills.length > 0
             ? h.skills
@@ -618,10 +674,24 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return [...rehydrated, ...missingHeroes];
   });
 
+  const heroesRef = useRef<Hero[]>(heroes);
+  heroesRef.current = heroes;
+  const [recentXpNotice, setRecentXpNotice] = useState<HeroXpNotice | null>(null);
+  const xpNoticeTimerRef = useRef<number | null>(null);
+  const clearRecentXpNotice = () => {
+    if (xpNoticeTimerRef.current !== null) {
+      window.clearTimeout(xpNoticeTimerRef.current);
+      xpNoticeTimerRef.current = null;
+    }
+    setRecentXpNotice(null);
+  };
+
   const [team, setTeam] = useState<(string | null)[]>(() => {
     const saved = safeGetJSON<unknown>(`${STORAGE_KEY}_team`, null);
     if (Array.isArray(saved) && saved.length === 4) {
-      return saved.map((id) => (typeof id === 'string' ? id : null));
+      return saved.map((id) =>
+        typeof id === 'string' && !TEMPORARILY_DISABLED_HERO_IDS.has(id) ? id : null
+      );
     }
     return ['edacorn', 'arlem_diaz', 'magordito', 'pepe_loux'];
   });
@@ -629,7 +699,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [teamSupports, setTeamSupports] = useState<(string | null)[]>(() => {
     const saved = safeGetJSON<unknown>(`${STORAGE_KEY}_team_supports`, null);
     if (Array.isArray(saved) && saved.length === 4) {
-      return saved.map((id) => (typeof id === 'string' ? id : null));
+      return saved.map((id) =>
+        typeof id === 'string' && !TEMPORARILY_DISABLED_HERO_IDS.has(id) ? id : null
+      );
     }
     return [null, null, null, null];
   });
@@ -1408,9 +1480,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const availablePool =
       banner.id === 'banner_latentes'
         ? INITIAL_HEROES.filter((h) => LATENTES_BANNER_HERO_IDS.has(h.id))
-        : banner.id === 'banner_tieflings'
-          ? INITIAL_HEROES.filter((h) => TIEFLINGS_BANNER_HERO_IDS.has(h.id))
-          : INITIAL_HEROES;
+        : banner.id === 'banner_avalon'
+          ? INITIAL_HEROES.filter((h) => AVALON_BANNER_HERO_IDS.has(h.id) || h.rarity === 'R')
+          : banner.id === 'banner_tieflings'
+            ? INITIAL_HEROES.filter((h) => TIEFLINGS_BANNER_HERO_IDS.has(h.id))
+            : INITIAL_HEROES;
     // El banner de latentes rellena las tiradas con armas raras.
     const weaponsEnabled = banner.id === 'banner_latentes';
 
@@ -1419,16 +1493,19 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const guaranteedSlot = count > 1 && i === count - 1;
 
       if (weaponsEnabled && !guaranteedSlot && Math.random() < LATENTES_WEAPON_SHARE) {
-        const weapon = GACHA_WEAPONS[Math.floor(Math.random() * GACHA_WEAPONS.length)];
+        const weapon = rollLatentesWeapon();
         entries.push({ kind: 'weapon', weapon });
         addShelfItem({
           id: weapon.id,
           name: weapon.name,
           icon: weapon.icon,
-          category: 'equipment',
+          category: weapon.category ?? 'equipment',
           rarity: weapon.rarity,
-          priceGold: weapon.rarity === 'SSR' ? 900 : 450,
-          description: 'Arma rara obtenida en el Banner de Latentes.',
+          priceGold: weapon.priceGold ?? (weapon.rarity === 'UR' ? 1500 : weapon.rarity === 'SSR' ? 900 : 450),
+          description: weapon.description ?? 'Reliquia rara obtenida en el Banner de Latentes.',
+          stats: weapon.stats,
+          effectType: weapon.effectType,
+          effectValue: weapon.effectValue,
         });
         continue;
       }
@@ -1512,9 +1589,176 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { pulled, duplicates, bonusCoins, entries };
   };
 
+  const MAX_HERO_LEVEL = 60;
+
+  const normalizeHeroXpId = (rawId: string): string => {
+    if (rawId === 'smurph') return 'smurph_draco';
+    if (rawId === 'arlem') return 'arlem_diaz';
+    if (rawId === 'chispo') return 'chispo_deez';
+    if (rawId === 'giovani_vazquez') return 'giovani';
+    return rawId;
+  };
+
+  const applyXpToHero = (
+    hero: Hero,
+    xpAmount: number
+  ): { updatedHero: Hero; result: HeroXpGainResult } => {
+    const cleanXp = Math.max(0, Math.round(xpAmount));
+    const prevLevel = Math.max(1, hero.level ?? 1);
+    let newLvl = prevLevel;
+    let newReq = Math.max(50, Math.round(hero.xpToNextLevel || 100));
+    let newXp = Math.max(0, Math.round(hero.currentXp || 0)) + cleanXp;
+
+    while (newXp >= newReq && newLvl < MAX_HERO_LEVEL) {
+      newXp -= newReq;
+      newLvl += 1;
+      newReq = Math.round(newReq * 1.25);
+    }
+    if (newLvl >= MAX_HERO_LEVEL) {
+      newLvl = MAX_HERO_LEVEL;
+      newXp = 0;
+    }
+
+    const levelsGained = newLvl - prevLevel;
+    const mult = levelsGained > 0 ? Math.pow(1.08, levelsGained) : 1;
+    const nextMaxHp = levelsGained > 0 ? Math.round(hero.stats.maxHp * mult) : hero.stats.maxHp;
+    const updatedHero: Hero = {
+      ...hero,
+      level: newLvl,
+      currentXp: newXp,
+      xpToNextLevel: newReq,
+      stats:
+        levelsGained > 0
+          ? {
+              ...hero.stats,
+              maxHp: nextMaxHp,
+              hp: nextMaxHp,
+              attack: Math.round(hero.stats.attack * mult),
+              defense: Math.round(hero.stats.defense * mult),
+              critRate: Math.min(0.95, hero.stats.critRate * mult),
+            }
+          : hero.stats,
+    };
+
+    return {
+      updatedHero,
+      result: {
+        heroId: hero.id,
+        heroName: hero.name,
+        xpGained: cleanXp,
+        previousLevel: prevLevel,
+        newLevel: newLvl,
+        leveledUp: levelsGained > 0,
+        currentXp: newXp,
+        xpToNextLevel: newReq,
+      },
+    };
+  };
+
+  const computeMissionXpReward = (
+    missionId: string,
+    stars: number,
+    difficulty: 1 | 2 | 3,
+    isReplay: boolean
+  ): number => {
+    let base = 160;
+    if (missionId === 'm22_cryovain_final' || missionId === 'midas_dungeon_boss_midas_poseida') {
+      base = 520;
+    } else if (
+      missionId.startsWith('midas_dungeon_boss_') ||
+      missionId.startsWith('midas_dungeon_rematch_') ||
+      missionId === 't2_c2_m1_ten_piedad' ||
+      missionId === 'evento_coliseo_suenos'
+    ) {
+      base = 420;
+    } else if (missionId.startsWith('t2_')) {
+      base = 340;
+    } else if (missionId.startsWith('midas_dungeon_n2_')) {
+      base = 300;
+    } else if (missionId.startsWith('midas_dungeon_')) {
+      base = 220;
+    } else {
+      const mNum = /^m(\d+)/i.exec(missionId);
+      if (mNum) {
+        const n = parseInt(mNum[1], 10);
+        if (n <= 4) base = 135 + n * 15;
+        else if (n <= 10) base = 185 + (n - 4) * 18;
+        else if (n <= 16) base = 270 + (n - 10) * 20;
+        else base = 360 + (n - 16) * 24;
+      }
+    }
+
+    const diffMult = difficulty === 3 ? 2.1 : difficulty === 2 ? 1.5 : 1.0;
+    const starMult = stars >= 3 ? 1.2 : stars === 2 ? 1.0 : 0.85;
+    const replayMult = isReplay ? 0.65 : 1.0;
+    return Math.max(40, Math.round(base * diffMult * starMult * replayMult));
+  };
+
+  const grantHeroXp = (
+    heroIds: string[],
+    xpAmount: number,
+    options?: { source?: 'kill' | 'mission' | 'patrol' | 'item'; label?: string; silent?: boolean }
+  ): HeroXpGainResult[] => {
+    const cleanXp = Math.max(0, Math.round(xpAmount));
+    if (cleanXp <= 0 || heroIds.length === 0) return [];
+
+    const targetNormIds = new Set(heroIds.map(normalizeHeroXpId));
+    const currentHeroes = heroesRef.current;
+    const results: HeroXpGainResult[] = [];
+    let anyChanged = false;
+    let highestLevelReached = 0;
+
+    const nextHeroes = currentHeroes.map((h) => {
+      if (!targetNormIds.has(normalizeHeroXpId(h.id))) return h;
+      const { updatedHero, result } = applyXpToHero(h, cleanXp);
+      anyChanged = true;
+      results.push(result);
+      if (result.newLevel > highestLevelReached) highestLevelReached = result.newLevel;
+      return updatedHero;
+    });
+
+    if (!anyChanged) return [];
+
+    heroesRef.current = nextHeroes;
+    setHeroes(nextHeroes);
+
+    if (highestLevelReached >= 10) playGames.unlockAchievement('ach_level_10');
+    if (highestLevelReached >= 25) playGames.unlockAchievement('ach_level_25');
+
+    const anyLeveledUp = results.some((r) => r.leveledUp);
+    const source = options?.source ?? 'kill';
+    if (!options?.silent && (anyLeveledUp || source === 'mission')) {
+      if (anyLeveledUp && source !== 'kill') {
+        sound.playSFX('upgrade');
+      }
+      if (xpNoticeTimerRef.current !== null) {
+        window.clearTimeout(xpNoticeTimerRef.current);
+      }
+      setRecentXpNotice({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        source,
+        label:
+          options?.label ??
+          (source === 'mission'
+            ? 'Misión completada'
+            : source === 'patrol'
+            ? 'Patrulla completada'
+            : 'Experiencia de combate'),
+        xpGained: cleanXp,
+        results,
+      });
+      xpNoticeTimerRef.current = window.setTimeout(() => {
+        setRecentXpNotice(null);
+        xpNoticeTimerRef.current = null;
+      }, anyLeveledUp ? 4200 : 3000);
+    }
+
+    return results;
+  };
+
   const levelUpHero = (heroId: string): boolean => {
     const hero = heroes.find((h) => h.id === heroId);
-    if (!hero) return false;
+    if (!hero || hero.level >= MAX_HERO_LEVEL) return false;
 
     // Cost scales with level
     const goldCost = hero.level * 150;
@@ -1530,10 +1774,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (nextLevel >= 10) playGames.unlockAchievement('ach_level_10');
     if (nextLevel >= 25) playGames.unlockAchievement('ach_level_25');
 
-    setHeroes((prev) =>
-      prev.map((h) => {
+    setHeroes((prev) => {
+      const updated = prev.map((h) => {
         if (h.id !== heroId) return h;
-        const newLvl = h.level + 1;
+        const newLvl = Math.min(MAX_HERO_LEVEL, h.level + 1);
         const statMult = 1.08;
         return {
           ...h,
@@ -1546,11 +1790,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             hp: Math.round(h.stats.maxHp * statMult),
             attack: Math.round(h.stats.attack * statMult),
             defense: Math.round(h.stats.defense * statMult),
-            critRate: h.stats.critRate * statMult,
+            critRate: Math.min(0.95, h.stats.critRate * statMult),
           },
         };
-      })
-    );
+      });
+      heroesRef.current = updated;
+      return updated;
+    });
     return true;
   };
 
@@ -1592,19 +1838,18 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSummonCrystals((prev) => clampCurrency(prev + patrol.rewards.crystals));
     setAstralShards((prev) => clampCurrency(prev + patrol.rewards.crystals));
 
-    // Free heroes
-    setHeroes((prev) =>
-      prev.map((h) => {
-        if (active.heroIds.includes(h.id)) {
-          return {
-            ...h,
-            inPatrol: false,
-            currentXp: h.currentXp + patrol.rewards.xp,
-          };
-        }
-        return h;
-      })
-    );
+    // Free heroes y otorgar XP de patrulla con subida de nivel real
+    setHeroes((prev) => {
+      const updated = prev.map((h) => (active.heroIds.includes(h.id) ? { ...h, inPatrol: false } : h));
+      heroesRef.current = updated;
+      return updated;
+    });
+    if (patrol.rewards.xp > 0) {
+      grantHeroXp(active.heroIds, patrol.rewards.xp, {
+        source: 'patrol',
+        label: `Patrulla: ${patrol.name}`,
+      });
+    }
 
     // Remove from active
     setActivePatrols((prev) => prev.filter((p) => p.patrolId !== patrolId));
@@ -1634,7 +1879,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       const level = Math.max(1, it.level ?? 1);
       const stats =
-        it.stats && (it.stats.attack || it.stats.defense || it.stats.hp)
+        it.stats && (it.stats.attack || it.stats.defense || it.stats.hp || it.stats.speed || it.stats.critRate)
           ? it.stats
           : getDefaultEquipmentStats({ ...it, level });
       fromShelf.push({
@@ -1704,7 +1949,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const hasStats =
       typeof current?.attack === 'number' ||
       typeof current?.defense === 'number' ||
-      typeof current?.hp === 'number';
+      typeof current?.hp === 'number' ||
+      typeof current?.speed === 'number' ||
+      typeof current?.critRate === 'number';
     const base = hasStats ? current : getDefaultEquipmentStats(fallbackItem);
     const scaleStat = (val: number | undefined, minStep: number) =>
       typeof val === 'number' && val > 0 ? Math.max(val + minStep, Math.round(val * 1.15)) : undefined;
@@ -1714,6 +1961,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       attack: scaleStat(base?.attack, 3),
       defense: scaleStat(base?.defense, 2),
       hp: scaleStat(base?.hp, 15),
+      speed:
+        typeof base?.speed === 'number' && base.speed > 0
+          ? Math.max(base.speed + 2, Math.round(base.speed * 1.08))
+          : undefined,
     };
   };
 
@@ -2000,34 +2251,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!item || item.count <= 0) return false;
 
     if (item.effect?.xpAmount && heroId) {
-      setHeroes((prev) =>
-        prev.map((h) => {
-          if (h.id !== heroId) return h;
-          const addedXp = item.effect!.xpAmount!;
-          let newXp = h.currentXp + addedXp;
-          let newLvl = h.level;
-          let newReq = h.xpToNextLevel;
-          while (newXp >= newReq) {
-            newXp -= newReq;
-            newLvl += 1;
-            newReq = Math.round(newReq * 1.25);
-          }
-          return {
-            ...h,
-            level: newLvl,
-            currentXp: newXp,
-            xpToNextLevel: newReq,
-            stats: {
-              ...h.stats,
-              attack: Math.round(h.stats.attack * Math.pow(1.08, newLvl - h.level)),
-              maxHp: Math.round(h.stats.maxHp * Math.pow(1.08, newLvl - h.level)),
-              hp: Math.round(h.stats.maxHp * Math.pow(1.08, newLvl - h.level)),
-              defense: Math.round(h.stats.defense * Math.pow(1.08, newLvl - h.level)),
-              critRate: h.stats.critRate * Math.pow(1.08, newLvl - h.level),
-            },
-          };
-        })
-      );
+      grantHeroXp([heroId], item.effect.xpAmount, {
+        source: 'item',
+        label: item.name,
+        silent: true,
+      });
       sound.playSFX('upgrade');
     }
 
@@ -2152,13 +2380,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           lName.includes('quesarito') ||
           lName.includes('comida') ||
           lName.includes('alimento') ||
-          lName.includes('tortilla')
+          lName.includes('tortilla') ||
+          lName.includes('estofado')
         ) {
           cat = 'food';
         } else if (lName.includes('carta') || lName.includes('baraja')) {
           cat = 'cards';
         } else if (
-          /anillo|medallon|marca|espada|daga|lanza|tridente|ropera|hacha|martillo|grimorio|arco|mandoble|casco|armadura|coraza/.test(
+          /anillo|medallon|marca|espada|daga|lanza|tridente|ropera|hacha|martillo|grimorio|arco|mandoble|casco|armadura|coraza|abrigo|piel/.test(
             lName
           )
         ) {
@@ -2180,7 +2409,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const rarity = itemToAdd.rarity || 'SR';
         const level = Math.max(1, itemToAdd.level ?? 1);
         const baseStats =
-          itemToAdd.stats && (itemToAdd.stats.attack || itemToAdd.stats.defense || itemToAdd.stats.hp)
+          itemToAdd.stats &&
+          (itemToAdd.stats.attack ||
+            itemToAdd.stats.defense ||
+            itemToAdd.stats.hp ||
+            itemToAdd.stats.speed ||
+            itemToAdd.stats.critRate)
             ? { ...itemToAdd.stats }
             : getDefaultEquipmentStats({
                 name: cleanName,
@@ -2253,24 +2487,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!item || item.count <= 0) return false;
 
     if (item.effectType === 'xp' && item.effectValue) {
-      const addedXp = item.effectValue;
-      setHeroes((prev) =>
-        prev.map((h) => {
-          let newXp = h.currentXp + addedXp;
-          let newLvl = h.level;
-          let newReq = h.xpToNextLevel;
-          while (newXp >= newReq) {
-            newXp -= newReq;
-            newLvl += 1;
-            newReq = Math.round(newReq * 1.25);
-          }
-          return {
-            ...h,
-            level: newLvl,
-            currentXp: newXp,
-            xpToNextLevel: newReq,
-          };
-        })
+      grantHeroXp(
+        heroesRef.current.map((h) => h.id),
+        item.effectValue,
+        { source: 'item', label: item.name }
       );
       sound.playSFX('upgrade');
     }
@@ -2706,6 +2926,35 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       : selectedCombatDifficulty === 3
       ? `${missionId}__hard`
       : missionId;
+    const isReplay =
+      !questProgress.allMissionsCompleted &&
+      questProgress.completedMissions.includes(progressMissionId);
+    const missionXp = computeMissionXpReward(
+      missionId,
+      stars,
+      selectedCombatDifficulty,
+      isReplay
+    );
+    const assignedPartyIds = team.filter((id): id is string => Boolean(id));
+    const missionTargetHeroIds = soloMissionHeroId
+      ? [soloMissionHeroId]
+      : missionId.startsWith('t2_')
+      ? (() => {
+          const albaIds = ['arlem_diaz', 'edacorn', 'midas_nina', 'stariax', 'lymeir'];
+          const assignedAlba = assignedPartyIds.filter((id) => albaIds.includes(id));
+          return assignedAlba.length > 0 ? assignedAlba : albaIds.filter((id) => heroesRef.current.some((h) => h.id === id));
+        })()
+      : assignedPartyIds.length > 0
+      ? assignedPartyIds
+      : heroesRef.current.slice(0, 4).map((h) => h.id);
+
+    if (missionTargetHeroIds.length > 0 && missionXp > 0) {
+      grantHeroXp(missionTargetHeroIds, missionXp, {
+        source: 'mission',
+        label: 'Misión completada',
+      });
+    }
+
     setQuestProgress((prev) => {
       const completed = prev.completedMissions.includes(progressMissionId)
         ? prev.completedMissions
@@ -3208,6 +3457,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setEntireTeamSupports,
         summon,
         levelUpHero,
+        grantHeroXp,
+        recentXpNotice,
+        clearRecentXpNotice,
         startPatrol,
         claimPatrol,
         equipHeroItem,

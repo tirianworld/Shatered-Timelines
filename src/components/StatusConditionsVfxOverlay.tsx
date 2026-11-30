@@ -31,6 +31,40 @@ export interface StatusConditionsVfxOverlayProps {
   persistent?: boolean;
 }
 
+/**
+ * Detecta si el sprite está espejado horizontalmente (CSS `scale: -s s` o `transform: scale(-s, s)`)
+ * recorriendo desde el `<img>` hasta el contenedor común con el overlay.
+ */
+function detectMirroredX(img: HTMLElement, stopAt: HTMLElement | null): boolean {
+  let sign = 1;
+  let el: HTMLElement | null = img;
+  const boundary = stopAt?.parentElement ?? null;
+  while (el && el !== boundary) {
+    const cs = window.getComputedStyle(el);
+    const scaleProp = (cs as unknown as { scale?: string }).scale;
+    if (scaleProp && scaleProp !== 'none') {
+      const first = parseFloat(scaleProp.trim().split(/\s+/)[0]);
+      if (Number.isFinite(first) && first < 0) sign *= -1;
+    }
+    const tf = cs.transform;
+    if (tf && tf !== 'none') {
+      const m2d = tf.match(/^matrix\(([^)]+)\)$/);
+      if (m2d) {
+        const a = parseFloat(m2d[1].split(',')[0]);
+        if (Number.isFinite(a) && a < 0) sign *= -1;
+      } else {
+        const m3d = tf.match(/^matrix3d\(([^)]+)\)$/);
+        if (m3d) {
+          const m11 = parseFloat(m3d[1].split(',')[0]);
+          if (Number.isFinite(m11) && m11 < 0) sign *= -1;
+        }
+      }
+    }
+    el = el.parentElement;
+  }
+  return sign < 0;
+}
+
 export const StatusConditionsVfxOverlay: React.FC<StatusConditionsVfxOverlayProps> = ({
   activeEffect,
   cueKey,
@@ -47,6 +81,11 @@ export const StatusConditionsVfxOverlay: React.FC<StatusConditionsVfxOverlayProp
   const [box, setBox] = useState<AuraAnchorBox>({
     hostW: 149,
     hostH: 256,
+    spriteLeft: 0,
+    spriteTop: 0,
+    spriteW: 149,
+    spriteH: 256,
+    mirrored: false,
     footX: 74.5,
     footY: 250,
     bodyBotY: 250,
@@ -84,10 +123,18 @@ export const StatusConditionsVfxOverlay: React.FC<StatusConditionsVfxOverlayProp
     const imgTop = (imgRect.top - hostRect.top) * invScaleY;
     const imgW = imgRect.width * invScaleX;
     const imgH = imgRect.height * invScaleY;
+    const mirrored = detectMirroredX(img, host);
 
-    const anchor = SPRITE_ANCHOR[spriteUrl] ?? { c: 0.5, b: 0.98, hx: 0.5, hy: 0.17 };
+    const rawAnchor = SPRITE_ANCHOR[spriteUrl] ?? { c: 0.5, b: 0.98, hx: 0.5, hy: 0.17 };
+    const anchor = mirrored
+      ? { ...rawAnchor, c: 1 - rawAnchor.c, hx: 1 - rawAnchor.hx }
+      : rawAnchor;
     const bounds = SPRITE_BOUNDS[spriteUrl];
-    const centerRatioX = bounds ? bounds.cx : (anchor.c + anchor.hx) * 0.5;
+    const centerRatioX = bounds
+      ? mirrored
+        ? 1 - bounds.cx
+        : bounds.cx
+      : (anchor.c + anchor.hx) * 0.5;
     const widthRatio = bounds ? bounds.w : 0.6;
     const crownRatioY = bounds ? bounds.headTopY : Math.max(0.02, anchor.hy - 0.1);
     const bodyBotRatioY = bounds ? bounds.bodyBotY : anchor.b;
@@ -102,7 +149,11 @@ export const StatusConditionsVfxOverlay: React.FC<StatusConditionsVfxOverlayProp
     const bodyH = Math.max(44, bodyBotY - crownY);
     const bodyW = Math.max(36, widthRatio * imgW);
     const contourPx: ReadonlyArray<readonly [number, number]> = bounds?.contour?.length
-      ? bounds.contour.map(([l, r]) => [imgLeft + l * imgW, imgLeft + r * imgW] as const)
+      ? bounds.contour.map(([l, r]) => {
+          const effL = mirrored ? 1 - r : l;
+          const effR = mirrored ? 1 - l : r;
+          return [imgLeft + effL * imgW, imgLeft + effR * imgW] as const;
+        })
       : Array.from({ length: 16 }, (_, i) => {
           const t = i / 15;
           const half = bodyW * (0.28 + 0.22 * Math.sin(Math.PI * t));
@@ -112,6 +163,11 @@ export const StatusConditionsVfxOverlay: React.FC<StatusConditionsVfxOverlayProp
     setBox({
       hostW: localHostW,
       hostH: localHostH,
+      spriteLeft: imgLeft,
+      spriteTop: imgTop,
+      spriteW: imgW,
+      spriteH: imgH,
+      mirrored,
       footX,
       footY,
       bodyBotY,
@@ -161,6 +217,8 @@ export const StatusConditionsVfxOverlay: React.FC<StatusConditionsVfxOverlayProp
         cueKey={cueKey}
         durationMs={durationMs}
         box={box}
+        spriteUrl={spriteUrl}
+        spriteImgRef={spriteImgRef}
         persistent={persistent}
       />
     </div>

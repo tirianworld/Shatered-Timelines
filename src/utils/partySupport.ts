@@ -50,6 +50,9 @@ const NAMED_SYNERGY_PAIRS: NamedSynergyPair[] = [
   { heroes: ['mongraal', 'kairon'], label: 'Plomo Pesado' },
   { heroes: ['mongraal', 'prometeo'], label: 'Cuernos y Pólvora' },
   { heroes: ['mongraal', 'perseo'], label: 'Pacto Tiefling' },
+  { heroes: ['lymeir', 'aeliana'], label: 'Códice del Consejo' },
+  { heroes: ['lymeir', 'whisky'], label: 'Plumas del Horizonte' },
+  { heroes: ['lymeir', 'kaladin'], label: 'Farol y Tempestad' },
 ];
 
 export interface SupportSynergyResult {

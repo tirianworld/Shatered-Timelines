@@ -71,6 +71,10 @@ import ultStariax from '../assets/images/hero_ult_stariax.png';
 import equipMongraal from '../assets/images/hero_equip_mongraal.png';
 import ultMongraal from '../assets/images/hero_ult_mongraal.png';
 
+import equipLymeir from '../assets/images/hero_equip_lymeir.png';
+import ultLymeir from '../assets/images/hero_ult_lymeir.png';
+import vfxLymeir from '../assets/images/vfx_np_lymeir.png';
+
 export type RosterBespokeChoreography =
   | 'sky_hammer_judgment'
   | 'glacier_claw_blitz'
@@ -713,6 +717,49 @@ export const HERO_BESPOKE_CINEMATICS: Record<string, HeroBespokeCinematicSpec> =
       whiteFlashSub: '#991b1b',
       whiteFlashNum: '#270903',
       whiteFlashShadow: '0 3px 0 rgba(251,146,60,0.54), 0 0 26px rgba(220,38,38,0.44)',
+    },
+  },
+
+  lymeir: {
+    heroId: 'lymeir',
+    stageAlt: 'Santuario astral del Consejo Omega bajo el fulgor del farol de Lymeir',
+    cutinTag: 'MAGO ARAKOKRA · GRIMORIO TRICOLOR',
+    truenameSubTag: 'FAROL DE TRES GEMAS',
+    barrageTag: 'JUICIO DEL FAROL ASTRAL',
+    damageLabel: 'DAÑO ARCANO',
+    choreography: 'shadow_feather_barrage',
+    backgroundImg: sanctumRevealBg,
+    bgFilter: 'hue-rotate(155deg) saturate(1.2) brightness(0.86)',
+    poseReady: equipLymeir,
+    poseUlt: ultLymeir,
+    poseAction: '/assets/combat/lymeir_cast.webp',
+    vfxSprite: vfxLymeir,
+    projectileSprite: '/assets/combat/lymeir_vfx_saeta.webp',
+    closeupObjectPosition: '50% 22%',
+    washCutin:
+      'radial-gradient(circle at 50% 42%, rgba(34,211,238,0.24) 0%, rgba(14,116,144,0.34) 56%, rgba(4,16,24,0.8) 100%)',
+    washSmashcut:
+      'radial-gradient(circle at 50% 42%, rgba(251,191,36,0.34) 0%, rgba(34,211,238,0.32) 52%, rgba(4,14,22,0.86) 100%)',
+    washBarrage:
+      'radial-gradient(circle at 68% 48%, rgba(34,211,238,0.28) 0%, rgba(251,191,36,0.22) 48%, rgba(4,14,22,0.74) 100%)',
+    colors: {
+      primary: '#22d3ee',
+      secondary: '#fbbf24',
+      accent: '#ecfeff',
+      deep: '#0e7490',
+      particleA: '#38bdf8',
+      particleB: '#fbbf24',
+      particleC: '#34d399',
+      smashBand:
+        'linear-gradient(90deg, transparent 0%, rgba(14,116,144,0.88) 26%, rgba(251,191,36,0.82) 64%, transparent 100%)',
+      whiteFlashGlow:
+        'radial-gradient(circle, rgba(34,211,238,0.32) 0%, rgba(251,191,36,0.16) 48%, transparent 72%)',
+      whiteFlashBar:
+        'linear-gradient(90deg, transparent 0%, #22d3ee 24%, #0e7490 50%, #fbbf24 76%, transparent 100%)',
+      whiteFlashTitle: '#0e7490',
+      whiteFlashSub: '#b45309',
+      whiteFlashNum: '#042f2e',
+      whiteFlashShadow: '0 3px 0 rgba(251,191,36,0.52), 0 0 26px rgba(34,211,238,0.44)',
     },
   },
 };

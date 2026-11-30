@@ -104,7 +104,7 @@ export const prefetchCoreViewChunks = () => {
             }
           ).requestIdleCallback(runNext, { timeout: 600 });
         } else {
-          window.setTimeout(runNext, 80);
+          globalThis.setTimeout(runNext, 80);
         }
       });
   };

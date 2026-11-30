@@ -96,12 +96,20 @@ export interface Hero {
 }
 
 
-/** Arma rara que puede salir en una tirada de gacha como relleno. */
+/** Arma, reliquia o consumible raro que puede salir en una tirada de gacha. */
 export interface GachaWeapon {
   id: string;
   name: string;
   icon: string;
   rarity: HeroRarity;
+  category?: 'equipment' | 'food';
+  equipType?: EquipmentItem['type'];
+  stats?: Partial<HeroStats>;
+  description?: string;
+  priceGold?: number;
+  effectType?: 'xp' | 'gold' | 'stat';
+  effectValue?: number;
+  dndDamageType?: import('./dndCombatDamage').DndDamageType;
 }
 
 /** Entrada de una tirada, en el orden en que se revela. */

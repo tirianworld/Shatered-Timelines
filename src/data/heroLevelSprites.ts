@@ -27,6 +27,7 @@ import heroLevelMidasNina from '../assets/images/hero_level_midas_nina.png';
 import heroLevelStariax from '../assets/images/hero_level_stariax.png';
 import heroLevelPerseo from '../assets/images/hero_level_perseo.png';
 import heroLevelMongraal from '../assets/images/hero_level_mongraal.png';
+import heroLevelLymeir from '../assets/images/hero_level_lymeir.png';
 
 export const HERO_LEVEL_ART: Record<string, string> = {
   arlem_diaz: heroLevelArlemDiaz,
@@ -58,4 +59,5 @@ export const HERO_LEVEL_ART: Record<string, string> = {
   stariax: heroLevelStariax,
   perseo: heroLevelPerseo,
   mongraal: heroLevelMongraal,
+  lymeir: heroLevelLymeir,
 };

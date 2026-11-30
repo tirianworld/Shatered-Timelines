@@ -27,6 +27,7 @@ export interface CombatConsumableDefinition {
   defMultiplier?: number;
   shieldHp?: number;
   immediateHeal?: number;
+  fullHealPercent?: number;
   regenPerTurn?: number;
   ultGaugeBonus?: number;
   critRateBonus?: number;
@@ -115,6 +116,23 @@ export function getCombatConsumableDefinition(
       purifyDebuffs: true,
       detailedEffect:
         'Banquete de 7DS Grand Cross: Esquiva con certeza total el siguiente golpe enemigo y purifica alteraciones.',
+    };
+  }
+
+  // Estofado de Catarina (100% Vida + Purifica + Regeneración)
+  if (norm.includes('catarina')) {
+    return {
+      id: 'latente_estofado_catarina',
+      name: 'Estofado de Catarina',
+      foodEffectTitle: '🍲 Estofado de Catarina (Cura 100% Vida & Purifica)',
+      foodEffectBadge: 'Cura 100% PV & Purifica',
+      foodBuffType: 'instant_heal',
+      fullHealPercent: 1,
+      immediateHeal: 120,
+      regenPerTurn: 18,
+      purifyDebuffs: true,
+      detailedEffect:
+        'Estofado legendario originario de Catarina: Restaura el 100% de la vida máxima del equipo, purifica alteraciones de estado y regenera vitalidad cada turno.',
     };
   }
 

@@ -585,4 +585,10 @@ export const SPRITE_POSE_SCALE: Record<string, number> = {
   '/assets/combat/mongraal_vfx_muzzle.webp': 0.987,
   '/assets/combat/mongraal_vfx_bullet.webp': 0.998,
   '/assets/combat/mongraal_vfx_bang.webp': 0.99,
+  '/assets/heropage/arte_lymeir.webp': 1.0,
+  '/assets/heropage/arte_lymeir_ult.webp': 1.0,
+  '/assets/combat/lymeir_idle.webp': 1.0,
+  '/assets/combat/lymeir_attack.webp': 1.0,
+  '/assets/combat/lymeir_cast.webp': 1.0,
+  '/assets/combat/lymeir_hurt.webp': 1.0,
 };

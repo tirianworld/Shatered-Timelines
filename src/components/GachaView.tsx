@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { useGame } from '../context/GameContext';
-import { GachaEntry, Hero } from '../types/game';
-import { BANNERS, GACHA_WEAPONS, LATENTES_BANNER_HERO_IDS, LATENTES_WEAPON_SHARE, TIEFLINGS_BANNER_HERO_IDS } from '../data/gameContent';
+import { GachaEntry, GachaWeapon, Hero } from '../types/game';
+import { BANNERS, GACHA_WEAPONS, LATENTES_BANNER_HERO_IDS, LATENTES_WEAPON_SHARE, AVALON_BANNER_HERO_IDS, TIEFLINGS_BANNER_HERO_IDS, getLatentesWeaponBannerShare } from '../data/gameContent';
 import { INITIAL_HEROES } from '../data/heroesData';
 import { CANONICAL_HEROES_LIST } from './HeroesView';
 import { sound } from '../services/soundService';
@@ -47,7 +47,7 @@ const TIEFLING_SPLASH_HOTSPOTS: { heroId: string; box: string }[] = [
   { heroId: 'prometeo', box: 'top-[11%] right-[1%] w-[44%] h-[28%]' },
   { heroId: 'stariax', box: 'top-[15%] left-[0%] w-[40%] h-[38%]' },
   { heroId: 'kairon', box: 'top-[34%] right-[0%] w-[35%] h-[34%]' },
-  { heroId: 'perseo', box: 'top-[37%] left-[12%] w-[56%] h-[38%]' },
+  { heroId: 'raxxar', box: 'top-[37%] left-[12%] w-[56%] h-[38%]' },
 ];
 
 /** Datos de raza, cartas de habilidad y pasiva exclusiva para la vista previa estilo 7DS. */
@@ -176,7 +176,7 @@ const HERO_PREVIEW_META: Record<
     },
   },
   perseo: {
-    race: 'Genasi / Tiefling',
+    race: 'Erkan / Genasi',
     skillCards: [
       '/assets/skills/perseo_proyectil_hielo_tier_1.webp',
       '/assets/skills/perseo_espada_hielo_tier_1.webp',
@@ -198,6 +198,19 @@ const HERO_PREVIEW_META: Record<
     exclusive: {
       name: 'Muerto uno, muerto dos...',
       description: 'Pistolero de pistola pesada: cada vez que mata a un enemigo acumula +18% de Daño y +12% de Defensa (máx. 60%) durante toda la batalla.',
+    },
+  },
+  lymeir: {
+    race: 'Arakokra',
+    skillCards: [
+      '/assets/skills/lymeir_saeta_farol_tier_1.webp',
+      '/assets/skills/lymeir_grimorio_tricolor_tier_1.webp',
+      '/assets/skills/lymeir_luz_vigilante_tier_1.webp',
+      '/assets/skills/lymeir_ultimate.webp',
+    ],
+    exclusive: {
+      name: 'Farol de las Tres Gemas',
+      description: 'Mago Arakokra Arcano: dispara saetas cian, invoca runas triples del grimorio y purifica desventajas con la llama dorada de su farol.',
     },
   },
 };
@@ -224,6 +237,7 @@ const HERO_SUMMON_SPRITE: Record<string, string> = {
   stariax: '/assets/aistudio/image_ca9b246a.png',
   perseo: '/assets/heropage/arte_perseo.webp',
   mongraal: MONGRAAL_IDLE_SPRITE_URL,
+  lymeir: '/assets/combat/lymeir_idle.webp',
 };
 
 /** Máscaras y haces luminosos de colores según la rareza estilo gacha 7DS / anime. */
@@ -996,6 +1010,7 @@ export const GachaView: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [revealKey, setRevealKey] = useState(0);
   const [inspectingHero, setInspectingHero] = useState<Hero | null>(null);
+  const [inspectingWeapon, setInspectingWeapon] = useState<GachaWeapon | null>(null);
   const [passiveModalHero, setPassiveModalHero] = useState<Hero | null>(null);
   const [skillModalState, setSkillModalState] = useState<{
     hero: Hero;
@@ -1018,9 +1033,11 @@ export const GachaView: React.FC = () => {
     const availablePool =
       currentBanner.id === 'banner_latentes'
         ? INITIAL_HEROES.filter((h) => LATENTES_BANNER_HERO_IDS.has(h.id))
-        : currentBanner.id === 'banner_tieflings'
-          ? INITIAL_HEROES.filter((h) => TIEFLINGS_BANNER_HERO_IDS.has(h.id))
-          : INITIAL_HEROES;
+        : currentBanner.id === 'banner_avalon'
+          ? INITIAL_HEROES.filter((h) => AVALON_BANNER_HERO_IDS.has(h.id) || h.rarity === 'R')
+          : currentBanner.id === 'banner_tieflings'
+            ? INITIAL_HEROES.filter((h) => TIEFLINGS_BANNER_HERO_IDS.has(h.id))
+            : INITIAL_HEROES;
 
     const weaponsEnabled = currentBanner.id === 'banner_latentes' && GACHA_WEAPONS.length > 0;
     const weaponTotalShare = weaponsEnabled ? LATENTES_WEAPON_SHARE : 0;
@@ -1093,16 +1110,22 @@ export const GachaView: React.FC = () => {
     });
 
     if (weaponsEnabled) {
-      const eachWeaponPct = (weaponTotalShare * 100) / GACHA_WEAPONS.length;
+      const rarityRank: Record<'UR' | 'SSR' | 'SR' | 'R', number> = { UR: 0, SSR: 1, SR: 2, R: 3 };
+      const sortedWeapons = [...GACHA_WEAPONS].sort((a, b) => {
+        const ra = rarityRank[a.rarity] ?? 9;
+        const rb = rarityRank[b.rarity] ?? 9;
+        if (ra !== rb) return ra - rb;
+        return a.name.localeCompare(b.name);
+      });
       sections.push({
         key: 'grade_weapons',
         badge: 'WEAPON',
-        title: 'Armamento de Latentes',
+        title: 'Reliquias y Armamento de Latentes',
         totalPct: weaponTotalShare * 100,
-        rows: GACHA_WEAPONS.map((weapon) => ({
+        rows: sortedWeapons.map((weapon) => ({
           entry: { kind: 'weapon' as const, weapon },
           label: `[${weapon.rarity}] ${weapon.name}`,
-          pct: eachWeaponPct,
+          pct: getLatentesWeaponBannerShare(weapon) * 100,
         })),
       });
     }
@@ -1346,7 +1369,9 @@ export const GachaView: React.FC = () => {
         >
           {currentBanner.id === 'banner_tieflings'
             ? 'Retirar héroes Tiefling SR-SSR.'
-            : 'Retirar héroes de grado R-UR.'}
+            : currentBanner.id === 'banner_avalon'
+              ? 'Retirar héroes de Ávalon (R-SR).'
+              : 'Retirar héroes de grado R-UR.'}
         </p>
 
         <p className="text-[11.5px] font-extrabold text-white drop-shadow-[0_2px_3px_rgba(0,0,0,0.98)]">
@@ -1569,7 +1594,11 @@ export const GachaView: React.FC = () => {
               const subtitleText =
                 entry.kind === 'hero'
                   ? `${entry.hero.title} · ${entry.hero.heroClass} · ${entry.hero.attribute}`
-                  : 'Armamento de Latentes';
+                  : entry.weapon.category === 'food'
+                    ? 'Consumible de Latentes'
+                    : entry.weapon.equipType && entry.weapon.equipType !== 'weapon'
+                      ? 'Reliquia de Latentes'
+                      : 'Armamento de Latentes';
               const isNew = activePull.isNewFlags[currentIndex];
               const isLastOfMulti =
                 activePull.entries.length > 1 && currentIndex === activePull.entries.length - 1;
@@ -1933,18 +1962,18 @@ export const GachaView: React.FC = () => {
                       {/* Carta con giro 3D y barrido luminoso de abajo hacia arriba (héroes y armas) */}
                       <div
                         onClick={(e) => {
+                          e.stopPropagation();
+                          sound.playSFX('click');
                           if (entry.kind === 'hero') {
-                            e.stopPropagation();
-                            sound.playSFX('click');
                             setInspectingHero(entry.hero);
+                          } else {
+                            setInspectingWeapon(entry.weapon);
                           }
                         }}
                         style={{
                           filter: `drop-shadow(${theme.glowShadow})`,
                         }}
-                        className={`relative w-[172px] ${
-                          entry.kind === 'hero' ? 'cursor-pointer hover:scale-[1.03] transition-transform' : ''
-                        }`}
+                        className="relative w-[172px] cursor-pointer hover:scale-[1.03] transition-transform"
                       >
                         <SanctumCardRevealStage
                           entry={entry}
@@ -1978,6 +2007,11 @@ export const GachaView: React.FC = () => {
                             "{entry.hero.quote}"
                           </p>
                         )}
+                        {entry.kind === 'weapon' && entry.weapon.description && (
+                          <p className="text-[11px] text-amber-100/90 pt-0.5 leading-snug drop-shadow-[0_1.5px_3px_rgba(0,0,0,1)]">
+                            {entry.weapon.description}
+                          </p>
+                        )}
                       </motion.div>
                     </div>
                   </div>
@@ -1986,20 +2020,22 @@ export const GachaView: React.FC = () => {
                   <div className="relative z-30 px-4 pb-5 pt-2 flex flex-col gap-2">
                     {activePull.entries.length === 1 ? (
                       <>
-                        {entry.kind === 'hero' && (
-                          <div className="flex justify-center">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                sound.playSFX('click');
+                        <div className="flex justify-center">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              sound.playSFX('click');
+                              if (entry.kind === 'hero') {
                                 setInspectingHero(entry.hero);
-                              }}
-                              className="px-3 py-1 text-[11px] font-bold text-[#ffd978] hover:text-amber-200 underline underline-offset-4 cursor-pointer"
-                            >
-                              Ver ficha de {entry.hero.name}
-                            </button>
-                          </div>
-                        )}
+                              } else {
+                                setInspectingWeapon(entry.weapon);
+                              }
+                            }}
+                            className="px-3 py-1 text-[11px] font-bold text-[#ffd978] hover:text-amber-200 underline underline-offset-4 cursor-pointer"
+                          >
+                            Ver ficha de {titleName}
+                          </button>
+                        </div>
                         <div className="grid grid-cols-2 gap-3">
                           <button
                             type="button"
@@ -2053,19 +2089,21 @@ export const GachaView: React.FC = () => {
                       </>
                     ) : (
                       <div className="flex items-center gap-2.5">
-                        {entry.kind === 'hero' && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              sound.playSFX('click');
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            sound.playSFX('click');
+                            if (entry.kind === 'hero') {
                               setInspectingHero(entry.hero);
-                            }}
-                            className="h-[44px] px-4 rounded-lg border-2 border-[#E5A93B] mat-wood-oak text-xs font-black uppercase tracking-wide text-[#F4E1C1] shadow-[0_3px_0_#160702] cursor-pointer hover:brightness-110 active:translate-y-0.5 transition-all shrink-0"
-                          >
-                            Ver ficha
-                          </button>
-                        )}
+                            } else {
+                              setInspectingWeapon(entry.weapon);
+                            }
+                          }}
+                          className="h-[44px] px-4 rounded-lg border-2 border-[#E5A93B] mat-wood-oak text-xs font-black uppercase tracking-wide text-[#F4E1C1] shadow-[0_3px_0_#160702] cursor-pointer hover:brightness-110 active:translate-y-0.5 transition-all shrink-0"
+                        >
+                          Ver ficha
+                        </button>
                         <button
                           type="button"
                           onClick={(e) => {
@@ -2141,14 +2179,14 @@ export const GachaView: React.FC = () => {
                           <div
                             key={`tray_slot_${idx}`}
                             onClick={() => {
+                              sound.playSFX('click');
                               if (entry.kind === 'hero') {
-                                sound.playSFX('click');
                                 setInspectingHero(entry.hero);
+                              } else {
+                                setInspectingWeapon(entry.weapon);
                               }
                             }}
-                            className={`relative flex flex-col items-center animate-gacha-fgo-spotlight ${
-                              entry.kind === 'hero' ? 'cursor-pointer hover:scale-[1.07] transition-transform' : ''
-                            }`}
+                            className="relative flex flex-col items-center animate-gacha-fgo-spotlight cursor-pointer hover:scale-[1.07] transition-transform"
                             style={{ animationDelay: `${idx * 45}ms` }}
                           >
                             {theme.isHighTier && (
@@ -2341,21 +2379,20 @@ export const GachaView: React.FC = () => {
                         {section.rows.map((row, idx) => {
                           const isHero = row.entry.kind === 'hero';
                           const hero = isHero && row.entry.kind === 'hero' ? row.entry.hero : null;
+                          const weapon = !isHero && row.entry.kind === 'weapon' ? row.entry.weapon : null;
                           return (
                             <div
                               key={`${section.key}_${idx}`}
                               onClick={() => {
+                                sound.playSFX('click');
+                                setSkillModalState(null);
                                 if (hero) {
-                                  sound.playSFX('click');
-                                  setSkillModalState(null);
                                   setInspectingHero(hero);
+                                } else if (weapon) {
+                                  setInspectingWeapon(weapon);
                                 }
                               }}
-                              className={`flex items-center justify-between gap-2 py-2 border-b border-[#a98452]/55 last:border-b-0 ${
-                                hero
-                                  ? 'cursor-pointer hover:bg-[#b58a4f]/20 active:bg-[#a67b40]/30 transition-colors rounded-[3px] px-1 -mx-1'
-                                  : 'px-1 -mx-1'
-                              }`}
+                              className="flex items-center justify-between gap-2 py-2 border-b border-[#a98452]/55 last:border-b-0 cursor-pointer hover:bg-[#b58a4f]/20 active:bg-[#a67b40]/30 transition-colors rounded-[3px] px-1 -mx-1"
                             >
                               <div className="flex items-center gap-2 min-w-0 flex-1">
                                 <div className="w-[44px] h-[44px] shrink-0">
@@ -2616,6 +2653,181 @@ export const GachaView: React.FC = () => {
                           />
                         </button>
                       </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })(),
+          document.getElementById('game-canvas') || document.body
+        )}
+
+      {/* =====================================================================
+          MODAL VISTA PREVIA DE RELIQUIA / OBJETO ESTILO PERGAMINO 7DS
+         ===================================================================== */}
+      {inspectingWeapon &&
+        createPortal(
+          (() => {
+            const w = inspectingWeapon;
+            const slotLabelMap: Record<string, string> = {
+              weapon: 'Armamento · Arma',
+              armor: 'Reliquia · Armadura',
+              helmet: 'Reliquia · Yelmo',
+              ring: 'Reliquia · Anillo',
+              accessory: 'Reliquia · Accesorio',
+            };
+            const typeLabel =
+              w.category === 'food'
+                ? 'Consumible · Banquete'
+                : (w.equipType && slotLabelMap[w.equipType]) || 'Reliquia de Latentes';
+            const usageSummary =
+              w.category === 'food'
+                ? 'Consumible dual: úsalo en combate desde la mochila o en el inventario.'
+                : 'Pieza equipable: equípala en tus héroes desde la pestaña Equipo y mejórala con oro.';
+            const ratePct = getLatentesWeaponBannerShare(w) * 100;
+            const closeWeaponPreview = () => {
+              sound.playSFX('click');
+              setInspectingWeapon(null);
+            };
+
+            return (
+              <div
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) closeWeaponPreview();
+                }}
+                className="absolute inset-0 z-[82] flex items-center justify-center bg-[#140A05]/80 px-2.5 py-6 select-none"
+              >
+                <div className="relative w-full max-w-[392px] h-[min(78%,515px)] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]">
+                  <img
+                    src="/assets/ui/rates_parchment_scroll.webp"
+                    alt=""
+                    aria-hidden="true"
+                    referrerPolicy="no-referrer"
+                    draggable={false}
+                    className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+                  />
+
+                  {/* Sello de lacre rojo X en esquina superior derecha */}
+                  <button
+                    type="button"
+                    onClick={closeWeaponPreview}
+                    aria-label="Cerrar vista previa del objeto"
+                    className="absolute top-[12.6%] right-[8.2%] z-20 w-9 h-9 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
+                  >
+                    <img
+                      src="/assets/ui/sello_cerrar.webp"
+                      alt="Cerrar"
+                      referrerPolicy="no-referrer"
+                      draggable={false}
+                      className="w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]"
+                    />
+                  </button>
+
+                  {/* Contenido contenido dentro del área plana del pergamino */}
+                  <div className="absolute inset-x-[9.4%] top-[13.2%] bottom-[13.2%] flex flex-col justify-between">
+                    {/* Bloque superior: icono con marco + categoría + nombre + rareza */}
+                    <div className="flex flex-col items-center text-center pt-0.5 shrink-0">
+                      <div className="w-[68px] h-[68px]">
+                        <HeroMenuIconCard entry={{ kind: 'weapon', weapon: w }} size="tray" />
+                      </div>
+
+                      <div className="mt-1.5 flex items-center justify-center gap-1.5">
+                        <RarityGradeBadge rarity={w.rarity} />
+                        <p className="text-[11.5px] font-extrabold text-[#6d3b14] leading-tight">
+                          [{typeLabel}]
+                        </p>
+                      </div>
+                      <h3 className="mt-0.5 text-[17px] font-black tracking-tight text-[#3e1a05] leading-tight">
+                        {w.name}
+                      </h3>
+
+                      <div className="mt-1 flex items-center justify-center gap-1 text-[10.5px] font-extrabold text-[#4d2208]">
+                        <svg viewBox="0 0 20 20" className="w-3 h-3 text-[#4d2208] shrink-0" fill="currentColor">
+                          <path d="M10 1.5L13.2 6.8L18.5 10L13.2 13.2L10 18.5L6.8 13.2L1.5 10L6.8 6.8L10 1.5ZM10 6.2A3.8 3.8 0 1 0 10 13.8A3.8 3.8 0 1 0 10 6.2Z" />
+                        </svg>
+                        <span>Probabilidad: {ratePct.toFixed(7)}%</span>
+                      </div>
+                    </div>
+
+                    {/* Bloque central: atributos / bonos + descripción completa */}
+                    <div className="my-1.5 pt-2 border-t border-[#a98452]/75 flex-1 min-h-0 flex flex-col justify-center gap-2 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                      {(w.stats || w.category === 'food') && (
+                        <div className="w-full px-2.5 py-1.5 rounded-[8px] mat-wood-dark bg-[#36190A] border-2 border-[#2A1407] shadow-[inset_0_1px_0_#592D15] flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1">
+                          {typeof w.stats?.attack === 'number' && w.stats.attack > 0 && (
+                            <span className="text-[10.5px] font-mono tabular-nums font-black text-[#FCA5A5]">
+                              ATQ +{w.stats.attack}
+                            </span>
+                          )}
+                          {typeof w.stats?.defense === 'number' && w.stats.defense > 0 && (
+                            <span className="text-[10.5px] font-mono tabular-nums font-black text-[#93C5FD]">
+                              DEF +{w.stats.defense}
+                            </span>
+                          )}
+                          {typeof w.stats?.hp === 'number' && w.stats.hp > 0 && (
+                            <span className="text-[10.5px] font-mono tabular-nums font-black text-[#86EFAC]">
+                              PV +{w.stats.hp}
+                            </span>
+                          )}
+                          {typeof w.stats?.speed === 'number' && w.stats.speed > 0 && (
+                            <span className="text-[10.5px] font-mono tabular-nums font-black text-[#FDBA74]">
+                              ENE +{w.stats.speed}
+                            </span>
+                          )}
+                          {typeof w.stats?.critRate === 'number' && w.stats.critRate > 0 && (
+                            <span className="text-[10.5px] font-mono tabular-nums font-black text-[#F9A8D4]">
+                              CRIT +{Math.round(w.stats.critRate * 100)}%
+                            </span>
+                          )}
+                          {w.category === 'food' && (
+                            <>
+                              <span className="text-[10.5px] font-mono tabular-nums font-black text-[#86EFAC]">
+                                CURA 100% PV
+                              </span>
+                              <span className="text-[10.5px] font-mono tabular-nums font-black text-[#FDE047]">
+                                PURIFICA
+                              </span>
+                              {w.effectValue && (
+                                <span className="text-[10.5px] font-mono tabular-nums font-black text-[#93C5FD]">
+                                  +{w.effectValue} EXP
+                                </span>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="rounded-[8px] border border-[#b48b53]/70 bg-[#e6c997]/70 px-3 py-2 shadow-[inset_0_1px_2px_rgba(62,26,5,0.12)]">
+                        <p className="text-[11px] font-extrabold text-[#4d2208] mb-0.5 leading-none">
+                          Efecto y pasiva
+                        </p>
+                        <p className="text-[11px] font-bold text-[#2b1405] leading-[1.38] text-left">
+                          {w.description || 'Objeto raro obtenido en el Banner de Latentes.'}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-center">
+                        <svg viewBox="0 0 120 10" className="w-28 h-2.5 text-[#8a6133]" fill="currentColor">
+                          <path d="M8 5h38l4-3 4 3h12l4-3 4 3h38v1H74l-4 3-4-3H54l-4 3-4-3H8V5z" opacity="0.72" />
+                          <circle cx="60" cy="5" r="2.2" />
+                        </svg>
+                      </div>
+                    </div>
+
+                    {/* Bloque inferior: cómo se usa + botón Aceptar */}
+                    <div className="shrink-0 flex flex-col items-center gap-2 pb-1">
+                      <p className="text-center text-[10px] font-extrabold text-[#3f1d08] leading-[1.3] max-w-[290px]">
+                        {usageSummary}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={closeWeaponPreview}
+                        className="relative z-10 w-[176px] h-[38px] rounded-lg border-2 border-[#103824] mat-emerald shadow-[0_3px_0_#103824] flex items-center justify-center cursor-pointer hover:brightness-110 active:translate-y-0.5 transition-all"
+                      >
+                        <EmeraldButtonOrnament />
+                        <span className="relative z-10 text-[13.5px] font-black tracking-wide text-white">
+                          Aceptar
+                        </span>
+                      </button>
                     </div>
                   </div>
                 </div>

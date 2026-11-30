@@ -41,7 +41,7 @@ export const CombatInventoryModal: React.FC<CombatInventoryModalProps> = ({
       l.includes('xp') ||
       /\bexp\b/.test(l) ||
       l.includes('experiencia') ||
-      l.includes('estofado') ||
+      (l.includes('estofado') && !l.includes('catarina')) ||
       Boolean((it as any).effect?.xpAmount)
     ) {
       return false;

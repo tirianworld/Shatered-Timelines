@@ -34,6 +34,7 @@ const PVP_HERO_CARD_POOL: Record<string, string[]> = {
   stariax: ['stariax_dagas_dobles', 'stariax_pirueta', 'stariax_escupitajo'],
   perseo: ['perseo_proyectil_hielo', 'perseo_espada_hielo', 'perseo_bola_hielo'],
   mongraal: ['mongraal_tiro_normal', 'mongraal_cargar_y_disparar'],
+  lymeir: ['lymeir_saeta_farol', 'lymeir_grimorio_tricolor', 'lymeir_luz_vigilante'],
 };
 
 const DEFAULT_POOL = ['rayo_necrotico', 'drenar_maldiciones', 'fortalecer_marioneta'];
@@ -55,6 +56,7 @@ const HERO_ULTIMATE_ART: Record<string, string> = {
   stariax: '/assets/skills/stariax_ultimate.webp',
   perseo: '/assets/skills/perseo_ultimate.webp',
   mongraal: MONGRAAL_CARD_IMAGES.ultimate,
+  lymeir: '/assets/skills/lymeir_ultimate.webp',
 };
 
 export const pvpUltimateArt = (heroId: string): string =>
@@ -141,6 +143,9 @@ const SKILL_CAST_SPRITE: Record<string, string> = {
   perseo_bola_hielo: '/assets/combat/perseo_cast.webp',
   mongraal_tiro_normal: '/assets/combat/mongraal_attack.webp',
   mongraal_cargar_y_disparar: '/assets/combat/mongraal_cast.webp',
+  lymeir_saeta_farol: '/assets/combat/lymeir_attack.webp',
+  lymeir_grimorio_tricolor: '/assets/combat/lymeir_cast.webp',
+  lymeir_luz_vigilante: '/assets/combat/lymeir_cast.webp',
 };
 
 /** Pose de casteo genérica de cada héroe (una sola para todas sus cartas). */
@@ -165,6 +170,7 @@ const HERO_CAST_SPRITE: Record<string, string> = {
   stariax: '/assets/combat/stariax_attack.webp',
   perseo: '/assets/combat/perseo_cast.webp',
   mongraal: '/assets/combat/mongraal_cast.webp',
+  lymeir: '/assets/combat/lymeir_cast.webp',
 };
 
 export const pvpSkillCastSprite = (heroId: string, skillId: string, skinId?: string | null): string | null => {

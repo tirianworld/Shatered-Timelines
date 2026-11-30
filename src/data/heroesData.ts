@@ -4,11 +4,20 @@ import { Hero } from '../types/game';
  * Héroes jugables desde el primer arranque de la partida.
  * El resto del elenco se desbloquea con el gacha, eventos o la historia.
  */
-export const STARTER_HERO_IDS = ['edacorn', 'arlem_diaz', 'magordito', 'pepe_loux', 'mongraal'];
+export const STARTER_HERO_IDS = ['edacorn', 'arlem_diaz', 'magordito', 'pepe_loux', 'mongraal', 'lymeir'];
+
+/** Héroes desactivados temporalmente del elenco jugable, gacha y guardado (sus datos/assets se conservan para reactivarlos fácilmente). */
+export const TEMPORARILY_DISABLED_HERO_IDS = new Set<string>([
+  'kurogame',
+  'gromock',
+  'widow',
+  'luminor',
+  'alma_fellas',
+]);
 
 export const getHeroById = (heroId: string): Hero | undefined => INITIAL_HEROES.find((h) => h.id === heroId);
 
-export const INITIAL_HEROES: Hero[] = [
+const ALL_HEROES_CATALOG: Hero[] = [
   {
     id: 'kairon',
     name: 'Kairon',
@@ -610,15 +619,15 @@ export const INITIAL_HEROES: Hero[] = [
     level: 1,
     currentXp: 0,
     xpToNextLevel: 100,
-    stars: 4,
+    stars: 3,
     stats: {
-      hp: 1140,
-      maxHp: 1140,
-      attack: 345,
-      defense: 165,
-      speed: 118,
-      critRate: 0.24,
-      critDamage: 1.75,
+      hp: 920,
+      maxHp: 920,
+      attack: 278,
+      defense: 136,
+      speed: 112,
+      critRate: 0.19,
+      critDamage: 1.6,
     },
     skills: [
       {
@@ -836,15 +845,15 @@ export const INITIAL_HEROES: Hero[] = [
     level: 1,
     currentXp: 0,
     xpToNextLevel: 100,
-    stars: 3,
+    stars: 4,
     stats: {
-      hp: 980,
-      maxHp: 980,
-      attack: 310,
-      defense: 160,
-      speed: 125,
-      critRate: 0.22,
-      critDamage: 1.75,
+      hp: 1120,
+      maxHp: 1120,
+      attack: 332,
+      defense: 174,
+      speed: 130,
+      critRate: 0.24,
+      critDamage: 1.78,
     },
     skills: [
       {
@@ -1568,29 +1577,29 @@ export const INITIAL_HEROES: Hero[] = [
     portrait: '/assets/portraits/perseo_icono.webp',
     backgroundArt: '/assets/heropage/arte_perseo.webp',
     quote: 'Cada corte sella tu sangre con hielo... y a la quinta carga, todo estalla.',
-    bio: 'Genasi y Tiefling Pícaro que canaliza el frío arcano. Cada ataque suyo acumula Cargas de Hielo en el enemigo; al alcanzar 5 cargas, detonan en una violenta explosión glacial (260% ATQ). Además conjura proyectiles, espada y bolas de hielo capaces de congelar orbes de definitiva y protegerse en cristal sólido.',
+    bio: 'Erkan y Genasi Pícaro que canaliza el frío arcano. Cada ataque suyo acumula Cargas de Hielo en el enemigo; al alcanzar 5 cargas, detonan en una violenta explosión glacial (260% ATQ). Además conjura proyectiles, espada y bolas de hielo capaces de congelar orbes de definitiva y protegerse en cristal sólido.',
     equipped: {},
   },
   {
     id: 'mongraal',
     name: 'Mongraal',
     title: 'Pistolero de Plomo Pesado',
-    rarity: 'SSR',
+    rarity: 'SR',
     heroClass: 'Gunslinger',
     attribute: 'Profano',
     alliance: 'Mercado Negro',
     level: 1,
     currentXp: 0,
     xpToNextLevel: 100,
-    stars: 5,
+    stars: 4,
     stats: {
-      hp: 1260,
-      maxHp: 1260,
-      attack: 355,
-      defense: 190,
-      speed: 122,
-      critRate: 0.25,
-      critDamage: 1.85,
+      hp: 1140,
+      maxHp: 1140,
+      attack: 315,
+      defense: 172,
+      speed: 114,
+      critRate: 0.21,
+      critDamage: 1.7,
     },
     skills: [
       {
@@ -1620,4 +1629,67 @@ export const INITIAL_HEROES: Hero[] = [
     bio: 'Tiefling pistolero armado con una imponente pistola pesada de gran calibre. Pasiva — Muerto uno, muerto dos...: cada vez que remata a un enemigo, acumula mejoras permanentes de Daño (+18% ATQ) y Defensa (+12% reducción de daño, máx. 60%) durante toda la batalla.',
     equipped: {},
   },
+  {
+    id: 'lymeir',
+    name: 'Lymeir',
+    title: 'Mago Arakokra del Farol',
+    rarity: 'SR',
+    heroClass: 'Mago',
+    attribute: 'Arcano',
+    alliance: 'Consejo Omega',
+    level: 1,
+    currentXp: 0,
+    xpToNextLevel: 100,
+    stars: 4,
+    stats: {
+      hp: 1020,
+      maxHp: 1020,
+      attack: 318,
+      defense: 152,
+      speed: 116,
+      critRate: 0.21,
+      critDamage: 1.7,
+    },
+    skills: [
+      {
+        id: 'lymeir_saeta_farol',
+        name: 'Saeta del Farol',
+        description: 'Dispara una ráfaga de saetas arcanas cian con su varita tallada que perforan defensas mágicas y marcan al rival.',
+        cooldown: 0,
+        damageMultiplier: 1.45,
+        targetType: 'single_enemy',
+        effectType: 'damage',
+        dndDamageType: 'force',
+      },
+      {
+        id: 'lymeir_grimorio_tricolor',
+        name: 'Grimorio de Tres Gemas',
+        description: 'Abre su tomo encadenado de tres gemas desatando runas arcanas elementales que quiebran la defensa y debilitan al enemigo.',
+        cooldown: 2,
+        damageMultiplier: 1.78,
+        targetType: 'single_enemy',
+        effectType: 'damage',
+        dndDamageType: 'radiant',
+      },
+      {
+        id: 'lymeir_luz_vigilante',
+        name: 'Luz del Farol Vigilante',
+        description: 'Alza su farol áureo purificando maldiciones del héroe, restaurando PV y otorgando celeridad arcana.',
+        cooldown: 3,
+        damageMultiplier: 0,
+        targetType: 'self',
+        effectType: 'heal',
+        dndDamageType: 'radiant',
+      },
+    ],
+    portrait: '/assets/portraits/lymeir_icono.webp',
+    backgroundArt: '/assets/heropage/arte_lymeir.webp',
+    quote: 'Tres gemas sellan el grimorio, y un solo farol basta para disipar la oscuridad.',
+    bio: 'Erudito mago arakokra de plumaje negro y ojos cian luminosos. Combate canalizando saetas arcanas desde su varita rúnica, conjurando sellos de su grimorio de tres gemas y elevando su farol dorado para purificar y sanar al equipo.',
+    equipped: {},
+  },
 ];
+
+export const INITIAL_HEROES: Hero[] = ALL_HEROES_CATALOG.filter(
+  (h) => !TEMPORARILY_DISABLED_HERO_IDS.has(h.id)
+);

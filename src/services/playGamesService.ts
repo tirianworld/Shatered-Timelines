@@ -258,7 +258,7 @@ class PlayGamesService {
       } catch (err: any) {
         this.profile.error = err?.message || 'Error consultando el SDK nativo de Play Games.';
         this.notifyProfile();
-        return { configured: false, message: this.profile.error };
+        return { configured: false, message: this.profile.error ?? '' };
       }
     }
 

@@ -9,6 +9,7 @@ import {
   getHeroEffectivePortrait,
   normalizeSkinHeroId,
 } from '../data/heroSkins';
+import { shouldFlipHeroSprite } from '../data/combatSpriteFacing';
 import {
 
   PVP_MAX_ORBS,
@@ -42,6 +43,7 @@ import { MidasNinaSkillVfxOverlay } from './MidasNinaSkillVfxOverlay';
 import { StariaxSkillVfxOverlay } from './StariaxSkillVfxOverlay';
 import { PerseoSkillVfxOverlay } from './PerseoSkillVfxOverlay';
 import { MongraalSkillVfxOverlay } from './MongraalSkillVfxOverlay';
+import { LymeirSkillVfxOverlay } from './LymeirSkillVfxOverlay';
 
 const PLAYER_ID_KEY = 'cdd_pvp_player_id';
 const RANK_KEY = 'cdd_pvp_rank_v1';
@@ -125,6 +127,7 @@ const PVP_BATTLE_SPRITES = new Set([
   'stariax',
   'perseo',
   'mongraal',
+  'lymeir',
 ]);
 
 /** Algunos héroes usan el sprite de combate de otro id, como en la historia. */
@@ -255,6 +258,8 @@ const skillVfxOverlay = (
       return <PerseoSkillVfxOverlay {...props} />;
     case 'mongraal':
       return <MongraalSkillVfxOverlay {...props} />;
+    case 'lymeir':
+      return <LymeirSkillVfxOverlay {...props} />;
     default:
       return null;
   }
@@ -671,12 +676,13 @@ export const PitArenaView: React.FC = () => {
         />
       );
     }
+    const flipX = shouldFlipHeroSprite(url, mirrored ? 'left' : 'right');
     return (
       <img
         src={url}
         alt={hero?.heroName}
         className="h-[176px] object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.85)]"
-        style={mirrored ? { transform: 'scaleX(-1)' } : undefined}
+        style={flipX ? { transform: 'scaleX(-1)' } : undefined}
       />
     );
   };
@@ -817,7 +823,12 @@ export const PitArenaView: React.FC = () => {
     const attack = foeHero?.attackSpriteUrl || '';
     const thumb = foeHero?.portraitUrl || sprite;
     let alive = true;
-    Promise.all([mirrorTexture(sprite), mirrorTexture(attack), mirrorTexture(thumb)]).then(([s, a, t]) => {
+    const faceLeft = (u: string) => {
+      if (!u) return Promise.resolve('');
+      if (u.includes('/assets/portraits/')) return mirrorTexture(u);
+      return shouldFlipHeroSprite(u, 'left') ? mirrorTexture(u) : Promise.resolve(u);
+    };
+    Promise.all([faceLeft(sprite), faceLeft(attack), faceLeft(thumb)]).then(([s, a, t]) => {
       if (!alive) return;
       setFoeArt({ sprite: s || sprite, attack: a || s, thumb: t || s });
     });

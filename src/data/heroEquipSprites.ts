@@ -27,6 +27,7 @@ import heroEquipMidasNina from '../assets/images/hero_equip_midas_nina.png';
 import heroEquipStariax from '../assets/images/hero_equip_stariax.png';
 import heroEquipPerseo from '../assets/images/hero_equip_perseo.png';
 import heroEquipMongraal from '../assets/images/hero_equip_mongraal.png';
+import heroEquipLymeir from '../assets/images/hero_equip_lymeir.png';
 
 export const HERO_EQUIP_ART: Record<string, string> = {
   arlem_diaz: heroEquipArlemDiaz,
@@ -58,4 +59,5 @@ export const HERO_EQUIP_ART: Record<string, string> = {
   stariax: heroEquipStariax,
   perseo: heroEquipPerseo,
   mongraal: heroEquipMongraal,
+  lymeir: heroEquipLymeir,
 };

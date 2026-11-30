@@ -29,7 +29,7 @@ export const HERO_PASSIVES: Record<string, HeroPassiveSpec> = {
     id: 'mongraal',
     name: 'Muerto uno, muerto dos...',
     race: 'Tiefling',
-    origin: 'Kaliria',
+    origin: 'Ávalon',
     group: 'Caldo de Dragón',
     scope: 'ALL',
     shortSummary: 'Por cada aliado Tiefling +6 % ATQ y +10 % PS máx.; al eliminar rivales acumula +18 % ATQ y +12 % Defensa (máx. 60 %).',
@@ -150,8 +150,8 @@ export const HERO_PASSIVES: Record<string, HeroPassiveSpec> = {
   perseo: {
     id: 'perseo',
     name: 'Pícaro Glacial',
-    race: 'Genasi / Tiefling',
-    origin: 'Kaliria',
+    race: 'Erkan / Genasi',
+    origin: 'Ávalon',
     group: 'Caldo de Dragón',
     scope: 'ALL',
     shortSummary: 'Acumula Cargas de Hielo (explota a 5 por 260 % ATQ), congela orbes de definitiva y protege a aliados Tiefling.',
@@ -213,6 +213,7 @@ export const HERO_PASSIVES: Record<string, HeroPassiveSpec> = {
     id: 'stariax',
     name: 'Frenesí de Dagas del Abismo',
     race: 'Tiefling',
+    origin: 'Ávalon',
     group: 'Mercado Negro',
     scope: 'ALL',
     shortSummary: 'Aumenta Daño Crítico por aliado Tiefling/Mercado Negro, ignora defensa con Pirueta y reduce defensa con Escupitajo.',
@@ -1705,6 +1706,38 @@ export const HERO_PASSIVES: Record<string, HeroPassiveSpec> = {
     ],
     glossary: [
       { term: 'Escudo del Eclipse', detail: 'Barrera dracónica reactiva frente a impactos críticos.' },
+    ],
+  },
+
+  lymeir: {
+    id: 'lymeir',
+    name: 'Farol de las Tres Gemas',
+    race: 'Arakokra',
+    group: 'Consejo Omega',
+    scope: 'ALL',
+    shortSummary: 'Potencia el daño Arcano por cada aliado Arakokra o Arcano y amplifica la purificación del farol.',
+    clauses: [
+      [
+        n('Por '),
+        g('cada aliado Arakokra'),
+        n(' o de atributo '),
+        c('Arcano'),
+        n(' en el equipo, el '),
+        c('ATQ y daño de habilidades'),
+        n(' de Lymeir aumentan un '),
+        g('8 %'),
+        n('.'),
+      ],
+      [
+        n('Al lanzar '),
+        c('Luz del Farol Vigilante'),
+        n(', purifica maldiciones activas y otorga '),
+        c('Celeridad Arcana'),
+        n(' para el siguiente turno.'),
+      ],
+    ],
+    glossary: [
+      { term: 'Farol Vigilante', detail: 'Llama áurea que disipa desventajas y revitaliza al portador.' },
     ],
   },
 };

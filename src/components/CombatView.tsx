@@ -47,12 +47,24 @@ import { buildEnemyDossier } from '../data/enemyDossier';
 import { launchConfetti } from '../utils/confetti';
 import { getCombatSlotSupportBonus } from '../utils/partySupport';
 import {
+  getHeroEquippedBonusStats,
+  hasEquippedRelic,
+  findPartyHeroWithRelic,
+  shouldSuppressLifeRing,
+} from '../utils/equippedRelics';
+import {
   ALL_ARLEM_SKIN_COMBAT_URLS,
   ALL_EDACORN_SKIN_COMBAT_URLS,
   getArlemCombatSprite,
   getEdacornCombatSprite,
   getHeroEffectivePortrait,
 } from '../data/heroSkins';
+import {
+  HERO_IDLE_BLINK_MAP,
+  HERO_IDLE_EXPRESSION_MAP,
+  shouldFlipEnemySprite,
+  shouldFlipHeroSprite,
+} from '../data/combatSpriteFacing';
 import {
   Trophy,
   Sparkles,
@@ -95,6 +107,7 @@ import { MidasNinaSkillVfxOverlay } from './MidasNinaSkillVfxOverlay';
 import { StariaxSkillVfxOverlay } from './StariaxSkillVfxOverlay';
 import { PerseoSkillVfxOverlay } from './PerseoSkillVfxOverlay';
 import { MongraalSkillVfxOverlay } from './MongraalSkillVfxOverlay';
+import { LymeirSkillVfxOverlay } from './LymeirSkillVfxOverlay';
 import {
   MONGRAAL_CARD_IMAGES,
   MONGRAAL_PORTRAIT_URL,
@@ -196,7 +209,6 @@ export interface SkillDefinition {
 }
 
 // Habilidades cuerpo a cuerpo que desplazan al héroe hacia el enemigo al atacar.
-// Los ataques a distancia (escupitajo, disparos, proyectiles, hechizos) y buffs se quedan en su sitio.
 const MELEE_STEP_SKILLS = new Set<string>([
   'stariax_dagas_dobles',
   'stariax_pirueta',
@@ -215,6 +227,39 @@ const MELEE_STEP_SKILLS = new Set<string>([
   'pepe_remo',
   'arlem_fuego',
   'fortalecer_marioneta',
+]);
+
+// Habilidades a distancia de canalización / drenaje / lanzamiento hacia delante (pequeño paso adelante).
+const RANGED_FORWARD_SKILLS = new Set<string>([
+  'drenar_maldiciones',
+  'dios_oscuro',
+  'rayo_necrotico',
+  'cataclismo_astral',
+  'chispo_castigo_divino',
+  'giovani_tomo',
+  'barled_fuego_feerico',
+  'roxanne_velada',
+  'midas_polvo_dorado',
+  'lymeir_grimorio_tricolor',
+  'raxxar_lanza',
+  'ragnavaldr_cuchillo_hielo',
+]);
+
+// Habilidades a distancia con retroceso (disparos, proyectiles, alientos, escupitajo: pequeño paso atrás por culatazo).
+const RANGED_RECOIL_SKILLS = new Set<string>([
+  'mongraal_tiro_normal',
+  'mongraal_cargar_y_disparar',
+  'kairon_tiro_doble',
+  'kairon_disparo_dual',
+  'prometeo_fire_bolt',
+  'prometeo_bola_fuego',
+  'perseo_proyectil_hielo',
+  'perseo_bola_hielo',
+  'smurph_bolas_fuego',
+  'smurph_aliento_rayo',
+  'giovani_plumas',
+  'stariax_escupitajo',
+  'lymeir_saeta_farol',
 ]);
 
 // Magordito's Combat Deck: Authentic Gacha RPG Skills with Electric Cyan VFX & Tactical Buffs/Debuffs
@@ -2777,6 +2822,155 @@ export const SKILL_DEFINITIONS: Record<string, SkillDefinition> = {
       },
     },
   },
+  // --- LYMEIR'S COMBAT DECK (MAGO ARAKOKRA DEL FAROL) ---
+  lymeir_saeta_farol: {
+    id: 'lymeir_saeta_farol',
+    name: 'Saeta del Farol',
+    type: 'magic',
+    sfx: 'zap',
+    dndDamageType: 'force',
+    tiers: {
+      1: {
+        tier: 1,
+        frameName: 'Bronce',
+        image: '/assets/skills/lymeir_saeta_farol_tier_1.webp',
+        damagePercent: 145,
+        title: 'Saeta del Farol I',
+        description: '✨ [SAETA ARCANO]: Dispara saetas cian con su varita rúnica causando 145% ATQ de daño arcano directo.',
+        gachaEffectBadge: '✨ Saeta Arcana • 145% ATQ',
+        gachaEffectsApplied: [],
+        dndDamageType: 'force',
+      },
+      2: {
+        tier: 2,
+        frameName: 'Plata',
+        image: '/assets/skills/lymeir_saeta_farol_tier_2.webp',
+        damagePercent: 205,
+        title: 'Saeta del Farol II - Descarga Cian',
+        description: '✨ [DESCARGA CIAN]: Ráfaga concentrada de saetas arcanas (205% ATQ) que perfora la defensa enemiga (2T).',
+        gachaEffectBadge: '✨ Descarga Cian • 205% ATQ + Ruptura DEF (2T)',
+        gachaEffectsApplied: [
+          { type: 'def_break', duration: 2, stacks: 1, target: 'enemy' },
+        ],
+        dndDamageType: 'force',
+      },
+      3: {
+        tier: 3,
+        frameName: 'Oro',
+        image: '/assets/skills/lymeir_saeta_farol_tier_3.webp',
+        damagePercent: 295,
+        title: 'Saeta del Farol III - Haz Astral',
+        description: '✨ [HAZ ASTRAL]: Salva suprema de saetas cian (295% ATQ) con Ruptura DEF II y Reducción ATQ (2T).',
+        gachaEffectBadge: '✨ Haz Astral • 295% ATQ + Ruptura DEF II + ATK Down',
+        gachaEffectsApplied: [
+          { type: 'def_break', duration: 2, stacks: 2, target: 'enemy' },
+          { type: 'atk_down', duration: 2, stacks: 1, target: 'enemy' },
+        ],
+        dndDamageType: 'force',
+      },
+    },
+  },
+  lymeir_grimorio_tricolor: {
+    id: 'lymeir_grimorio_tricolor',
+    name: 'Grimorio de Tres Gemas',
+    type: 'magic',
+    sfx: 'spell',
+    dndDamageType: 'radiant',
+    tiers: {
+      1: {
+        tier: 1,
+        frameName: 'Bronce',
+        image: '/assets/skills/lymeir_grimorio_tricolor_tier_1.webp',
+        damagePercent: 155,
+        title: 'Grimorio de Tres Gemas I',
+        description: '📖 [TRES GEMAS I]: Invoca runas esmeralda, ámbar y cian (155% ATQ) debilitando el ataque rival durante 2 turnos.',
+        gachaEffectBadge: '📖 Runas Tríade • 155% ATQ + ATK Down (2T)',
+        gachaEffectsApplied: [
+          { type: 'atk_down', duration: 2, stacks: 1, target: 'enemy' },
+        ],
+        dndDamageType: 'radiant',
+      },
+      2: {
+        tier: 2,
+        frameName: 'Plata',
+        image: '/assets/skills/lymeir_grimorio_tricolor_tier_2.webp',
+        damagePercent: 225,
+        title: 'Grimorio de Tres Gemas II - Sello Tríade',
+        description: '📖 [TRES GEMAS II]: Vórtice de runas triples (225% ATQ) que quiebra la defensa y reduce el ataque enemigo.',
+        gachaEffectBadge: '📖 Sello Tríade • 225% ATQ + Ruptura DEF + ATK Down',
+        gachaEffectsApplied: [
+          { type: 'def_break', duration: 2, stacks: 1, target: 'enemy' },
+          { type: 'atk_down', duration: 2, stacks: 1, target: 'enemy' },
+        ],
+        dndDamageType: 'radiant',
+      },
+      3: {
+        tier: 3,
+        frameName: 'Oro',
+        image: '/assets/skills/lymeir_grimorio_tricolor_tier_3.webp',
+        damagePercent: 320,
+        title: 'Grimorio de Tres Gemas III - Códice Arcano',
+        description: '📖 [CÓDICE ARCANO]: Sello supremo de las tres gemas (320% ATQ) con Ruptura DEF II, ATK Down y Aturdimiento (1T).',
+        gachaEffectBadge: '📖 Códice Arcano • 320% ATQ + Ruptura DEF II + Aturdimiento',
+        gachaEffectsApplied: [
+          { type: 'def_break', duration: 3, stacks: 2, target: 'enemy' },
+          { type: 'atk_down', duration: 2, stacks: 2, target: 'enemy' },
+          { type: 'stun', duration: 1, stacks: 1, target: 'enemy' },
+        ],
+        dndDamageType: 'radiant',
+      },
+    },
+  },
+  lymeir_luz_vigilante: {
+    id: 'lymeir_luz_vigilante',
+    name: 'Luz del Farol Vigilante',
+    type: 'buff',
+    sfx: 'chime',
+    dndDamageType: 'radiant',
+    tiers: {
+      1: {
+        tier: 1,
+        frameName: 'Bronce',
+        image: '/assets/skills/lymeir_luz_vigilante_tier_1.webp',
+        damagePercent: 0,
+        heal: 50,
+        title: 'Luz del Farol Vigilante I',
+        description: '🏮 [FAROL VIGILANTE I]: Alza el farol áureo restaurando 50 PV al instante y purificando 1 desventaja.',
+        gachaEffectBadge: '🏮 Farol Vigilante • +50 PV + Purifica 1 Debuff',
+        gachaEffectsApplied: [],
+        dndDamageType: 'radiant',
+      },
+      2: {
+        tier: 2,
+        frameName: 'Plata',
+        image: '/assets/skills/lymeir_luz_vigilante_tier_2.webp',
+        damagePercent: 0,
+        heal: 100,
+        title: 'Luz del Farol Vigilante II - Llama Pura',
+        description: '🏮 [FAROL VIGILANTE II]: Restaura 100 PV, purifica todas las desventajas y otorga +25% ATQ durante 2 turnos.',
+        gachaEffectBadge: '🏮 Llama Pura • +100 PV + Purifica Todo + ATK Up',
+        gachaEffectsApplied: [
+          { type: 'atk_buff', duration: 2, stacks: 1, target: 'hero' },
+        ],
+        dndDamageType: 'radiant',
+      },
+      3: {
+        tier: 3,
+        frameName: 'Oro',
+        image: '/assets/skills/lymeir_luz_vigilante_tier_3.webp',
+        damagePercent: 0,
+        heal: 190,
+        title: 'Luz del Farol Vigilante III - Faro Astral',
+        description: '🏮 [FARO ASTRAL]: Restaura 190 PV, purifica todas las desventajas y otorga +45% ATQ y Celeridad (2T).',
+        gachaEffectBadge: '🏮 Faro Astral • +190 PV + Purifica Todo + ATK Up II + Celeridad',
+        gachaEffectsApplied: [
+          { type: 'atk_buff', duration: 2, stacks: 2, target: 'hero' },
+          { type: 'haste', duration: 2, stacks: 1, target: 'hero' },
+        ],
+        dndDamageType: 'radiant',
+      },
+    },
+  },
 };
 
 export interface ActiveCombatCard {
@@ -2857,7 +3051,10 @@ export type CombatVfxType =
   | 'perseo_espada_hielo'
   | 'perseo_bola_hielo'
   | 'mongraal_tiro_normal'
-  | 'mongraal_cargar_y_disparar';
+  | 'mongraal_cargar_y_disparar'
+  | 'lymeir_saeta_farol'
+  | 'lymeir_grimorio_tricolor'
+  | 'lymeir_luz_vigilante';
 
 export interface CombatVfxState {
   type: CombatVfxType;
@@ -10432,9 +10629,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     selectedCombatMissionId,
     setSelectedCombatMissionId,
     selectedCombatDifficulty,
+    soloMissionHeroId,
     questProgress,
     isMissionCompleted,
     completeQuestMission,
+    grantHeroXp,
     restoreQuestChapterCheckpoint,
     setActiveQuestChapter,
     activeQuestChapter,
@@ -10544,6 +10743,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     crystals: 0,
     items: [],
   });
+  const [sessionXpGained, setSessionXpGained] = useState<number>(0);
+  const [sessionLevelUps, setSessionLevelUps] = useState<
+    Record<string, { heroName: string; from: number; to: number }>
+  >({});
+  const xpAwardedEnemyUidsRef = useRef<Set<string>>(new Set());
 
   // Mantiene la pantalla de resultados abierta al completar una misión.
   const [isMissionVictory, setIsMissionVictory] = useState(false);
@@ -11006,14 +11210,21 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     });
   }, []);
 
+  const getEquippedHeroObj = (targetHeroId?: string) => {
+    const heroId = normalizeCombatHeroId(targetHeroId ?? activeCombatHeroIdRef.current);
+    return heroes.find((hero) => normalizeCombatHeroId(hero.id) === heroId) ?? null;
+  };
+
   // ATQ efectivo del héroe activo (o de un héroe concreto, p. ej. Raxxar al contraatacar).
   const getActiveHeroAttack = (targetHeroId?: string): number => {
     const heroId = normalizeCombatHeroId(targetHeroId ?? activeCombatHeroIdRef.current);
     const currentHero = heroes.find((hero) => normalizeCombatHeroId(hero.id) === heroId);
     const supportBonus = getCombatSlotSupportBonus(heroId, team, teamSupports, heroes);
+    const equipBonus = getHeroEquippedBonusStats(currentHero);
     let baseAttack =
       Math.max(0, currentHero?.stats?.attack ?? getHeroById(heroId)?.stats?.attack ?? 0) +
-      (supportBonus?.attackBonus ?? 0);
+      (supportBonus?.attackBonus ?? 0) +
+      equipBonus.attack;
     if (heroId === 'mongraal' && mongraalKillStacksRef.current > 0) {
       baseAttack = Math.round(baseAttack * (1 + mongraalKillStacksRef.current * 0.18));
     }
@@ -11026,9 +11237,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     const heroId = normalizeCombatHeroId(targetHeroId ?? activeCombatHeroIdRef.current);
     const currentHero = heroes.find((hero) => normalizeCombatHeroId(hero.id) === heroId);
     const supportBonus = getCombatSlotSupportBonus(heroId, team, teamSupports, heroes);
+    const equipBonus = getHeroEquippedBonusStats(currentHero);
     let baseDefense =
       Math.max(0, currentHero?.stats?.defense ?? getHeroById(heroId)?.stats?.defense ?? 150) +
-      (supportBonus?.defenseBonus ?? 0);
+      (supportBonus?.defenseBonus ?? 0) +
+      equipBonus.defense;
     if (heroId === 'mongraal' && mongraalKillStacksRef.current > 0) {
       baseDefense = Math.round(
         baseDefense * (1 + Math.min(0.6, mongraalKillStacksRef.current * 0.12))
@@ -11051,26 +11264,225 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       : rawIds.slice(0, 4);
   }, [team, isTome2Combat]);
 
-  // Vida compartida del grupo: la barra es una sola para todos, pero su máximo sale de sumar
-  // el 75 % de la vida máxima de cada héroe del equipo (h1×0.75 + h2×0.75 + h3×0.75 + h4×0.75).
-  const MAX_HERO_HP = useMemo(() => {
-    if (pvp) return Math.max(1, pvp.heroMaxHp);
-    const total = assignedCombatHeroIds.reduce((sum, heroId) => {
-      const hero = heroes.find((h) => h.id === heroId) ?? getHeroById(heroId);
-      const supportHp = getCombatSlotSupportBonus(heroId, team, teamSupports, heroes)?.hpBonus ?? 0;
-      return sum + (hero?.stats?.maxHp ?? 0) + supportHp;
-    }, 0);
-    // Sin equipo asignado se mantiene la base de siempre para no dejar la partida con 1 HP.
-    if (total <= 0) return 100;
-    const goldRunHpScale =
-      selectedCombatMissionId && isGoldRunMission(selectedCombatMissionId)
-        ? goldRunMaxHpMultiplier(loadGoldRun().boons)
-        : 1;
-    return Math.max(1, Math.round(total * 0.75 * goldRunHpScale));
-  }, [assignedCombatHeroIds, team, teamSupports, heroes, pvp?.heroMaxHp, selectedCombatMissionId]);
-  const [heroHp, setHeroHp] = useState<number>(MAX_HERO_HP);
-  const heroHpRef = useRef<number>(MAX_HERO_HP);
+  // Selección del héroe activo y lista de integrantes del equipo en combate
+  const defaultHeroId = useMemo(() => {
+    if (selectedCombatMissionId === 'm3_cuevas_rojo') return 'edacorn';
+    if (isTome2Combat) {
+      const firstT2Assigned = team.find(
+        (h) => h && (ALBA_DORADA_HERO_IDS as readonly string[]).includes(h)
+      );
+      return firstT2Assigned || 'prometeo';
+    }
+    const firstAssigned = team.find((h) => h !== null && h !== undefined);
+    return firstAssigned || 'pepe_loux';
+  }, [selectedCombatMissionId, team, isTome2Combat]);
+
+  const partyHeroesList = useMemo(() => {
+    const rawAssigned = team.filter((id): id is string => Boolean(id));
+    if (isTome2Combat) {
+      const t2Unique = Array.from(
+        new Set(
+          rawAssigned.filter((id) => (ALBA_DORADA_HERO_IDS as readonly string[]).includes(id))
+        )
+      );
+      return t2Unique.length >= 1 ? t2Unique : [...DEFAULT_ALBA_DORADA_PARTY];
+    }
+    const unique = Array.from(new Set(rawAssigned));
+    if (unique.length >= 2) {
+      return unique;
+    }
+    return ['smurph_draco', 'roxanne', 'magordito', 'kairon', 'ragnavaldr', 'chispo_deez', 'giovani', 'prometeo', 'perseo', 'edacorn', 'pepe_loux', 'arlem_diaz'];
+  }, [team, isTome2Combat]);
+
+  const [activeCombatHeroId, setActiveCombatHeroId] = useState<string>(defaultHeroId);
+  const activeCombatHeroIdRef = useRef<string>(defaultHeroId);
+  activeCombatHeroIdRef.current = activeCombatHeroId;
+
+  // 5-Orb Ultimate Move Gauge (propio por cada héroe del equipo)
+  const MAX_ULTIMATE_ORBS = 5;
+
+  // Vida máxima individual de cada héroe (sus stats + apoyo + equipo + bonos de expedición)
+  const getHeroIndividualMaxHp = useCallback(
+    (rawHeroId: string): number => {
+      if (pvp) return Math.max(1, pvp.heroMaxHp);
+      const normId = normalizeCombatHeroId(rawHeroId);
+      const hero =
+        heroes.find((h) => h.id === rawHeroId || normalizeCombatHeroId(h.id) === normId) ??
+        getHeroById(rawHeroId) ??
+        getHeroById(normId);
+      const supportHp =
+        (getCombatSlotSupportBonus(rawHeroId, team, teamSupports, heroes) ??
+          getCombatSlotSupportBonus(normId, team, teamSupports, heroes))?.hpBonus ?? 0;
+      const equipHp = getHeroEquippedBonusStats(hero).hp;
+      const baseHp = (hero?.stats?.maxHp ?? 0) + supportHp + equipHp;
+      if (baseHp <= 0) return 1000;
+      const goldRunHpScale =
+        selectedCombatMissionId && isGoldRunMission(selectedCombatMissionId)
+          ? goldRunMaxHpMultiplier(loadGoldRun().boons)
+          : 1;
+      return Math.max(1, Math.round(baseHp * goldRunHpScale));
+    },
+    [heroes, team, teamSupports, pvp?.heroMaxHp, selectedCombatMissionId]
+  );
+
+  // La barra de vida y los orbes mostrados en el HUD corresponden siempre al héroe activo
+  const MAX_HERO_HP = useMemo(
+    () => getHeroIndividualMaxHp(activeCombatHeroId),
+    [getHeroIndividualMaxHp, activeCombatHeroId]
+  );
   const heroMaxHp = MAX_HERO_HP;
+
+  const heroHpByIdRef = useRef<Record<string, number>>({});
+  const [heroHpById, setHeroHpById] = useState<Record<string, number>>({});
+  const heroOrbsByIdRef = useRef<Record<string, number>>({});
+  const [heroOrbsById, setHeroOrbsById] = useState<Record<string, number>>({});
+
+  const getHeroStoredHp = useCallback(
+    (rawHeroId: string): number => {
+      const key = normalizeCombatHeroId(rawHeroId);
+      const stored = heroHpByIdRef.current[key];
+      if (typeof stored === 'number' && !Number.isNaN(stored)) return stored;
+      return getHeroIndividualMaxHp(rawHeroId);
+    },
+    [getHeroIndividualMaxHp]
+  );
+
+  const getHeroStoredOrbs = useCallback((rawHeroId: string): number => {
+    const key = normalizeCombatHeroId(rawHeroId);
+    const stored = heroOrbsByIdRef.current[key];
+    if (typeof stored === 'number' && !Number.isNaN(stored)) return stored;
+    return 0;
+  }, []);
+
+  const [heroHp, setHeroHpState] = useState<number>(MAX_HERO_HP);
+  const heroHpRef = useRef<number>(MAX_HERO_HP);
+  const [ultimateOrbs, setUltimateOrbsState] = useState<number>(0);
+  const ultimateOrbsRef = useRef<number>(0);
+
+  const setHeroHp = useCallback(
+    (updater: number | ((prev: number) => number)) => {
+      const activeKey = normalizeCombatHeroId(activeCombatHeroIdRef.current);
+      const activeMax = getHeroIndividualMaxHp(activeCombatHeroIdRef.current);
+      const prevVal = heroHpRef.current;
+      const rawNext = typeof updater === 'function' ? updater(prevVal) : updater;
+      const clamped = Math.max(0, Math.min(activeMax, Math.round(rawNext)));
+      heroHpRef.current = clamped;
+      heroHpByIdRef.current[activeKey] = clamped;
+      setHeroHpById((prev) => (prev[activeKey] === clamped ? prev : { ...prev, [activeKey]: clamped }));
+      setHeroHpState(clamped);
+    },
+    [getHeroIndividualMaxHp]
+  );
+
+  const setUltimateOrbs = useCallback(
+    (updater: number | ((prev: number) => number)) => {
+      const activeKey = normalizeCombatHeroId(activeCombatHeroIdRef.current);
+      const prevVal = ultimateOrbsRef.current;
+      const rawNext = typeof updater === 'function' ? updater(prevVal) : updater;
+      const clamped = Math.max(0, Math.min(MAX_ULTIMATE_ORBS, Math.round(rawNext)));
+      ultimateOrbsRef.current = clamped;
+      heroOrbsByIdRef.current[activeKey] = clamped;
+      setHeroOrbsById((prev) =>
+        prev[activeKey] === clamped ? prev : { ...prev, [activeKey]: clamped }
+      );
+      setUltimateOrbsState(clamped);
+    },
+    []
+  );
+
+  const resetAllPartyVitals = useCallback(
+    (hpPct: number = 1, startOrbs: number | null = 0, activeOverrideId?: string) => {
+      const nextHpMap: Record<string, number> = {};
+      const nextOrbsMap: Record<string, number> =
+        startOrbs === null ? { ...heroOrbsByIdRef.current } : {};
+      const idsToInit = Array.from(
+        new Set([...partyHeroesList, activeOverrideId ?? activeCombatHeroIdRef.current])
+      );
+      idsToInit.forEach((hId) => {
+        const key = normalizeCombatHeroId(hId);
+        const hMax = getHeroIndividualMaxHp(hId);
+        nextHpMap[key] = Math.max(1, Math.round(hMax * Math.max(0.05, Math.min(1, hpPct))));
+        if (startOrbs !== null) {
+          nextOrbsMap[key] = Math.max(0, Math.min(MAX_ULTIMATE_ORBS, Math.round(startOrbs)));
+        } else if (typeof nextOrbsMap[key] !== 'number') {
+          nextOrbsMap[key] = 0;
+        }
+      });
+      heroHpByIdRef.current = nextHpMap;
+      setHeroHpById(nextHpMap);
+      heroOrbsByIdRef.current = nextOrbsMap;
+      setHeroOrbsById(nextOrbsMap);
+
+      const targetId = activeOverrideId ?? activeCombatHeroIdRef.current;
+      const targetKey = normalizeCombatHeroId(targetId);
+      const activeHpVal = nextHpMap[targetKey] ?? getHeroIndividualMaxHp(targetId);
+      const activeOrbsVal = nextOrbsMap[targetKey] ?? 0;
+      heroHpRef.current = activeHpVal;
+      setHeroHpState(activeHpVal);
+      ultimateOrbsRef.current = activeOrbsVal;
+      setUltimateOrbsState(activeOrbsVal);
+    },
+    [partyHeroesList, getHeroIndividualMaxHp]
+  );
+
+  const beastRingUsedRef = useRef<boolean>(false);
+
+  const tryTriggerBeastRingRevive = (): boolean => {
+    if (beastRingUsedRef.current) return false;
+    // Si todavía quedan otros héroes vivos en el equipo, reservamos el Anillo de Bestia para el último héroe en pie.
+    const activeKey = normalizeCombatHeroId(activeCombatHeroIdRef.current);
+    const hasAnotherAlive = partyHeroesList.some(
+      (id) => normalizeCombatHeroId(id) !== activeKey && getHeroStoredHp(id) > 0
+    );
+    if (hasAnotherAlive) return false;
+    const beastHolder = findPartyHeroWithRelic(
+      heroes,
+      assignedCombatHeroIds,
+      'latente_anillo_bestia',
+      normalizeCombatHeroId
+    );
+    if (!beastHolder) return false;
+    beastRingUsedRef.current = true;
+    const activeMax = getHeroIndividualMaxHp(activeCombatHeroIdRef.current);
+    const reviveHp = Math.max(1, Math.round(activeMax * 0.35));
+    heroHpRef.current = reviveHp;
+    setHeroHp(reviveHp);
+    setIsHeroAshDissolving(false);
+    setHeroAnimation('idle');
+    applyHeroRuneCharge('atk_down', 1);
+    setHeroConditions((prev) =>
+      stackGachaEffect(prev, 'atk_down', 2, 1, 1, 'Desventaja de Bestia').updatedEffects
+    );
+    setHeroStatusTrigger((prev) => prev + 1);
+    sound.playSFX('powerup');
+    setScreenFlash('gold');
+    window.setTimeout(() => setScreenFlash(null), 320);
+    spawnFloating(
+      `💍 +${reviveHp} PV`,
+      false,
+      true,
+      3,
+      true,
+      undefined,
+      'radiant',
+      '🐺 ANILLO DE BESTIA: RESURRECCIÓN',
+      '#f59e0b'
+    );
+    setDndProcBanner({
+      text: `🐺 ¡ANILLO DE BESTIA! ${beastHolder.name.toUpperCase()} RESUCITA AL EQUIPO CON ${reviveHp} PV (-ATK TEMPORAL)`,
+      color: '#f59e0b',
+      icon: '🐺',
+    });
+    window.setTimeout(() => setDndProcBanner(null), 3200);
+    queueStatusNotification({
+      icon: '🐺',
+      title: 'Resurrección: Anillo de Bestia',
+      detail: `${beastHolder.name} activa el Anillo de Bestia: el equipo revive con ${reviveHp} PV (35%), sufriendo ATK Down durante 2 turnos.`,
+      target: 'hero',
+      isBuff: true,
+    });
+    return true;
+  };
 
   // Defensa compartida del equipo para el escudo de Midas: suma el 25 % de la Defensa
   // de todos los héroes del equipo (d1×0.25 + d2×0.25 + d3×0.25 + d4×0.25).
@@ -11497,40 +11909,6 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     });
   }, []);
 
-  // Active Hero Selection: Defaults to mission hero or first non-null member in user's team preset
-  const defaultHeroId = useMemo(() => {
-    if (selectedCombatMissionId === 'm3_cuevas_rojo') return 'edacorn';
-    if (isTome2Combat) {
-      const firstT2Assigned = team.find(
-        (h) => h && (ALBA_DORADA_HERO_IDS as readonly string[]).includes(h)
-      );
-      return firstT2Assigned || 'prometeo';
-    }
-    const firstAssigned = team.find((h) => h !== null && h !== undefined);
-    return firstAssigned || 'pepe_loux';
-  }, [selectedCombatMissionId, team, isTome2Combat]);
-
-  const partyHeroesList = useMemo(() => {
-    const rawAssigned = team.filter((id): id is string => Boolean(id));
-    if (isTome2Combat) {
-      const t2Unique = Array.from(
-        new Set(
-          rawAssigned.filter((id) => (ALBA_DORADA_HERO_IDS as readonly string[]).includes(id))
-        )
-      );
-      return t2Unique.length >= 1 ? t2Unique : [...DEFAULT_ALBA_DORADA_PARTY];
-    }
-    const unique = Array.from(new Set(rawAssigned));
-    if (unique.length >= 2) {
-      return unique;
-    }
-    return ['smurph_draco', 'roxanne', 'magordito', 'kairon', 'ragnavaldr', 'chispo_deez', 'giovani', 'prometeo', 'perseo', 'edacorn', 'pepe_loux', 'arlem_diaz'];
-  }, [team, isTome2Combat]);
-
-  const [activeCombatHeroId, setActiveCombatHeroId] = useState<string>(defaultHeroId);
-  const activeCombatHeroIdRef = useRef<string>(defaultHeroId);
-  activeCombatHeroIdRef.current = activeCombatHeroId;
-
   // Persistent Hand per Hero: Each hero has their own exclusive deck and hand in combat.
   // Midas carries the exact card layout (and active hero) between expedition rooms.
   const heroHandsRef = useRef<Record<string, ActiveCombatCard[]>>({});
@@ -11540,6 +11918,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   useEffect(() => {
     setActiveCombatHeroId(defaultHeroId);
     activeCombatHeroIdRef.current = defaultHeroId;
+    const nextHp = getHeroStoredHp(defaultHeroId);
+    const nextOrbs = getHeroStoredOrbs(defaultHeroId);
+    heroHpRef.current = nextHp;
+    setHeroHpState(nextHp);
+    ultimateOrbsRef.current = nextOrbs;
+    setUltimateOrbsState(nextOrbs);
   }, [defaultHeroId]);
 
   const isSmurphCombat = activeCombatHeroId === 'smurph_draco' || activeCombatHeroId === 'smurph';
@@ -11603,6 +11987,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const isMidasNinaCombat = activeCombatHeroId === 'midas_nina';
   const isStariaxCombat = activeCombatHeroId === 'stariax';
   const isMongraalCombat = activeCombatHeroId === 'mongraal';
+  const isLymeirCombat = activeCombatHeroId === 'lymeir';
   const isMagorditoCombat =
     activeCombatHeroId === 'magordito' ||
     (!isSmurphCombat &&
@@ -11612,6 +11997,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       !isMidasNinaCombat &&
       !isStariaxCombat &&
       !isMongraalCombat &&
+      !isLymeirCombat &&
       !isEdacornCombat &&
       !isPepeCombat &&
       !isArlemCombat &&
@@ -11628,6 +12014,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const [edacornStrikePose, setEdacornStrikePose] = useState<boolean>(false);
 
   const getHeroName = (): string => {
+    if (isLymeirCombat) return 'Lymeir';
     if (isMongraalCombat) return 'Mongraal';
     if (isPerseoCombat) return 'Perseo';
     if (isStariaxCombat) return 'Stariax';
@@ -11648,6 +12035,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   };
 
   const getHeroSplashartUrl = (): string => {
+    if (isLymeirCombat) return '/assets/portraits/lymeir_icono.webp';
     if (isMongraalCombat) return MONGRAAL_PORTRAIT_URL;
     if (isPerseoCombat) return '/assets/portraits/perseo_icono.webp';
     if (isStariaxCombat) return '/assets/portraits/stariax_icono.webp';
@@ -11673,6 +12061,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
   const getHeroUltimateCardImage = (heroId: string): string => {
     switch (heroId) {
+      case 'lymeir':
+        return '/assets/skills/lymeir_ultimate.webp';
       case 'mongraal':
         return MONGRAAL_CARD_IMAGES.ultimate;
       case 'stariax':
@@ -11716,6 +12106,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   };
 
   const getHeroCardPool = useCallback((heroId: string): string[] => {
+    if (heroId === 'lymeir') {
+      return ['lymeir_saeta_farol', 'lymeir_grimorio_tricolor', 'lymeir_luz_vigilante'];
+    }
     if (heroId === 'mongraal') {
       return ['mongraal_tiro_normal', 'mongraal_cargar_y_disparar'];
     }
@@ -11824,6 +12217,67 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     return fresh;
   }, [getHeroCardPool, createInitialHandForHero]);
 
+  const getDisplayNameForHeroId = (heroId: string): string =>
+    heroId === 'smurph_draco' || heroId === 'smurph'
+      ? 'Smurph Draco'
+      : heroId === 'roxanne'
+      ? 'Roxanne'
+      : heroId === 'ragnavaldr'
+      ? 'Ragnavaldr'
+      : heroId === 'kairon'
+      ? 'Kairon'
+      : heroId === 'chispo_deez' || heroId === 'chispo'
+      ? 'Chispo Deez'
+      : heroId === 'giovani' || heroId === 'giovani_vazquez'
+      ? 'Giovani Vázquez'
+      : heroId === 'prometeo'
+      ? 'Prometeo'
+      : heroId === 'perseo'
+      ? 'Perseo'
+      : heroId === 'pepe_loux'
+      ? 'Pepe Loux'
+      : heroId === 'arlem' || heroId === 'arlem_diaz'
+      ? 'Arlem Díaz'
+      : heroId === 'edacorn'
+      ? 'Edacorn'
+      : heroId === 'midas_nina'
+      ? 'Midas Niña'
+      : heroId === 'stariax'
+      ? 'Stariax'
+      : heroId === 'mongraal'
+      ? 'Mongraal'
+      : heroId === 'lymeir'
+      ? 'Lymeir'
+      : heroId === 'raxxar'
+      ? 'Raxxar'
+      : 'Magordito';
+
+  const syncHandWithHeroOrbs = (
+    cards: ActiveCombatCard[],
+    orbsForHero: number,
+    heroId: string
+  ): ActiveCombatCard[] => {
+    const ceiling = Math.max(0, MAX_ULTIMATE_ORBS - frozenUltOrbsRef.current);
+    const hasUlt = cards.some((c) => c.skillId === 'cataclismo_astral');
+    if (orbsForHero < ceiling) {
+      return hasUlt ? cards.filter((c) => c.skillId !== 'cataclismo_astral') : cards;
+    }
+    if (!hasUlt && orbsForHero >= MAX_ULTIMATE_ORBS) {
+      const ultCard: ActiveCombatCard = {
+        instanceId: `ult_${heroId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        skillId: 'cataclismo_astral',
+        tier: 3,
+      };
+      if (cards.length >= 4) {
+        const next = [...cards];
+        next[3] = ultCard;
+        return next;
+      }
+      return [...cards, ultCard];
+    }
+    return cards;
+  };
+
   const handleSwitchActiveHero = (newHeroId: string) => {
     if (pvp) {
       if (!pvp.myTurn) {
@@ -11834,62 +12288,126 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       return;
     }
     if (newHeroId === activeCombatHeroId || battleState !== 'idle') return;
+    // Impedir cambiar a un héroe que ya ha caído en combate (0 PV)
+    if (getHeroStoredHp(newHeroId) <= 0) {
+      sound.playSFX('hurt');
+      return;
+    }
     sound.playSFX('powerup');
-    
-    // 1. Save current active hero's hand into persistent memory
+
+    // 1. Guardar mano, vida y orbes de definitiva del héroe saliente
+    const prevKey = normalizeCombatHeroId(activeCombatHeroIdRef.current);
     heroHandsRef.current[activeCombatHeroId] = handRef.current;
-    
-    // 2. Fetch or create new hero's exclusive hand
-    const nextHand = getOrCreateHeroHand(newHeroId);
+    heroHpByIdRef.current[prevKey] = heroHpRef.current;
+    heroOrbsByIdRef.current[prevKey] = ultimateOrbsRef.current;
+
+    // 2. Recuperar vida, orbes y mano exclusivas del héroe entrante
+    const nextHp = getHeroStoredHp(newHeroId);
+    const nextOrbs = getHeroStoredOrbs(newHeroId);
+    const rawNextHand = getOrCreateHeroHand(newHeroId);
+    const nextHand = syncHandWithHeroOrbs(rawNextHand, nextOrbs, newHeroId);
     heroHandsRef.current[newHeroId] = nextHand;
-    
-    // 3. Switch active hero state & hand state
+
+    // 3. Aplicar héroe activo + barra de vida + orbes de ulti + mano del héroe seleccionado
     setActiveCombatHeroId(newHeroId);
     activeCombatHeroIdRef.current = newHeroId;
+    heroHpRef.current = nextHp;
+    setHeroHpState(nextHp);
+    ultimateOrbsRef.current = nextOrbs;
+    setUltimateOrbsState(nextOrbs);
     setHand(nextHand);
+    handRef.current = nextHand;
 
-    const targetName =
-      newHeroId === 'smurph_draco' || newHeroId === 'smurph'
-        ? 'Smurph Draco'
-        : newHeroId === 'roxanne'
-        ? 'Roxanne'
-        : newHeroId === 'ragnavaldr'
-        ? 'Ragnavaldr'
-        : newHeroId === 'kairon'
-        ? 'Kairon'
-        : newHeroId === 'chispo_deez' || newHeroId === 'chispo'
-        ? 'Chispo Deez'
-        : newHeroId === 'giovani' || newHeroId === 'giovani_vazquez'
-        ? 'Giovani Vázquez'
-        : newHeroId === 'prometeo'
-        ? 'Prometeo'
-        : newHeroId === 'perseo'
-        ? 'Perseo'
-        : newHeroId === 'pepe_loux'
-        ? 'Pepe Loux'
-        : newHeroId === 'arlem' || newHeroId === 'arlem_diaz'
-        ? 'Arlem Díaz'
-        : newHeroId === 'edacorn'
-        ? 'Edacorn'
-        : newHeroId === 'midas_nina'
-        ? 'Midas Niña'
-        : newHeroId === 'stariax'
-        ? 'Stariax'
-        : newHeroId === 'mongraal'
-        ? 'Mongraal'
-        : newHeroId === 'raxxar'
-        ? 'Raxxar'
-        : 'Magordito';
+    const targetName = getDisplayNameForHeroId(newHeroId);
     queueStatusNotification({
       icon: '🛡️',
       title: `¡${targetName} entra al combate!`,
-      detail: `Mostrando baraja y habilidades exclusivas de ${targetName}.`,
+      detail: `Mostrando baraja, vida y orbes propios de ${targetName}.`,
       target: 'hero',
       isBuff: true,
     });
   };
 
+  /**
+   * Cuando el héroe activo cae a 0 PV:
+   * - Si queda algún otro compañero vivo en el equipo, entra automáticamente al relevo con su propia vida y orbes.
+   * - Solo si todos los héroes del equipo han caído se dispara la derrota del combate.
+   */
+  const resolveHeroFallOrDefeat = () => {
+    const fallenId = activeCombatHeroIdRef.current;
+    const fallenKey = normalizeCombatHeroId(fallenId);
+    heroHandsRef.current[fallenId] = handRef.current;
+    heroHpByIdRef.current[fallenKey] = 0;
+    heroOrbsByIdRef.current[fallenKey] = 0;
+    setHeroHpById((prev) => ({ ...prev, [fallenKey]: 0 }));
+    setHeroOrbsById((prev) => ({ ...prev, [fallenKey]: 0 }));
+
+    if (!pvp) {
+      const nextAliveHeroId = partyHeroesList.find(
+        (id) => normalizeCombatHeroId(id) !== fallenKey && getHeroStoredHp(id) > 0
+      );
+      if (nextAliveHeroId) {
+        const nextHp = getHeroStoredHp(nextAliveHeroId);
+        const nextOrbs = getHeroStoredOrbs(nextAliveHeroId);
+        const rawNextHand = getOrCreateHeroHand(nextAliveHeroId);
+        const nextHand = syncHandWithHeroOrbs(rawNextHand, nextOrbs, nextAliveHeroId);
+        heroHandsRef.current[nextAliveHeroId] = nextHand;
+
+        if (airPrisonHeroRef.current?.heroId === fallenKey) {
+          airPrisonHeroRef.current = null;
+          setAirPrisonHero(null);
+        }
+        setActiveCombatHeroId(nextAliveHeroId);
+        activeCombatHeroIdRef.current = nextAliveHeroId;
+        heroHpRef.current = nextHp;
+        setHeroHpState(nextHp);
+        ultimateOrbsRef.current = nextOrbs;
+        setUltimateOrbsState(nextOrbs);
+        setHand(nextHand);
+        handRef.current = nextHand;
+        setIsHeroAshDissolving(false);
+        setHeroAnimation('idle');
+        setBattleState('idle');
+        sound.playSFX('powerup');
+
+        const fallenName = getDisplayNameForHeroId(fallenId);
+        const nextName = getDisplayNameForHeroId(nextAliveHeroId);
+        setDndProcBanner({
+          text: `☠️ ${fallenName.toUpperCase()} HA CAÍDO · ¡${nextName.toUpperCase()} TOMA EL RELEVO!`,
+          color: '#f59e0b',
+          icon: '⚔️',
+        });
+        window.setTimeout(() => setDndProcBanner(null), 2600);
+        return;
+      }
+    }
+
+    runDeathsRef.current += 1;
+    setBattleState('defeat');
+    sound.playSFX('defeat');
+  };
+
   const getHeroSpriteUrl = (): string => {
+    if (isLymeirCombat) {
+      if (heroAnimation === 'hit' || isHeroHitShaking) {
+        return '/assets/combat/lymeir_hurt.webp';
+      }
+      if (heroCastSkill) {
+        switch (heroCastSkill) {
+          case 'lymeir_grimorio_tricolor':
+          case 'lymeir_luz_vigilante':
+            return '/assets/combat/lymeir_cast.webp';
+          case 'lymeir_saeta_farol':
+          default:
+            return '/assets/combat/lymeir_attack.webp';
+        }
+      }
+      if (heroAnimation === 'lunge' || tier3Cinematic || isUltimateCinematicActive) {
+        return '/assets/combat/lymeir_attack.webp';
+      }
+      return '/assets/combat/lymeir_idle.webp';
+    }
+
     if (isMongraalCombat) {
       if (heroAnimation === 'hit' || isHeroHitShaking) {
         return '/assets/combat/mongraal_hurt.webp';
@@ -12335,7 +12853,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     if (!hostRect.width || !hostRect.height) return DEFAULT_ENEMY_FRAME;
     const rect = (img ?? wrapper).getBoundingClientRect();
     const imgSrc = img?.getAttribute('src') ?? '';
-    const isMirroredSprite = imgSrc.includes('midas_poseida_p2');
+    const isMirroredSprite = shouldFlipEnemySprite(imgSrc, 'left');
     const rawAnchor = SPRITE_ANCHOR[imgSrc] ?? { c: 0.5, b: 1, hx: 0.5, hy: 0.15 };
     const anchor = isMirroredSprite
       ? {
@@ -12544,12 +13062,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     }
     if (imgSrc.includes('midas_poseida_p2')) {
       if (imgSrc.includes('attack')) {
-        return { ...base, tipFx: 0.79, tipFy: 0.66, tip2Fx: 0.1, tip2Fy: 0.56 };
+        return { ...base, tipFx: 0.21, tipFy: 0.66, tip2Fx: 0.9, tip2Fy: 0.56 };
       }
       if (imgSrc.includes('skill')) {
-        return { ...base, tipFx: 0.1, tipFy: 0.34, tip2Fx: 0.86, tip2Fy: 0.28 };
+        return { ...base, tipFx: 0.9, tipFy: 0.34, tip2Fx: 0.14, tip2Fy: 0.28 };
       }
-      return { ...base, tipFx: 0.84, tipFy: 0.58, tip2Fx: 0.12, tip2Fy: 0.52 };
+      return { ...base, tipFx: 0.16, tipFy: 0.58, tip2Fx: 0.88, tip2Fy: 0.52 };
     }
     if (imgSrc.includes('midas_poseida_p3')) {
       if (imgSrc.includes('skill')) {
@@ -12573,9 +13091,16 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       return { ...base, tipFx: 0.12, tipFy: 0.41 };
     }
     // Punta del arma medida sobre el alfa del sprite (aún puede estar cargándose).
-    const tipSide = MIRRORED_WEAPON_TIP_ENEMIES.some((id) => imgSrc.includes(id)) ? 'right' : 'left';
+    // Si el sprite enemigo se espejó horizontalmente para mirar a la izquierda, su arma delantera
+    // está en el borde derecho del arte original y se refleja en X (1 - fx) al pasar a pantalla.
+    const tipSide =
+      isMirroredSprite || MIRRORED_WEAPON_TIP_ENEMIES.some((id) => imgSrc.includes(id))
+        ? 'right'
+        : 'left';
     const tip = getSpriteWeaponTip(imgSrc, tipSide);
-    return tip ? { ...base, tipFx: tip.fx, tipFy: tip.fy } : base;
+    return tip
+      ? { ...base, tipFx: isMirroredSprite ? 1 - tip.fx : tip.fx, tipFy: tip.fy }
+      : base;
   };
 
   /** Escala base del héroe por complexión: no depende de la pose ni del arma. */
@@ -12593,8 +13118,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     if (isArlemCombat) return 0.825 * bossScaleMul; // Arlem: un 10% más grande que el resto de humanos
     if (isEdacornCombat) return 0.825 * bossScaleMul; // Edacorn: un 10% más grande que el resto de humanos
     if (isPrometeoCombat || isPerseoCombat || isMongraalCombat) return 0.8625 * bossScaleMul; // Tieflings (Prometeo, Perseo, Mongraal)
-    if (isKaironCombat || isRoxanneCombat || isGiovaniCombat || isStariaxCombat) {
-      return 0.75 * bossScaleMul; // héroes humanos o de talla humana: 25% más pequeños
+    if (isKaironCombat || isRoxanneCombat || isGiovaniCombat || isStariaxCombat || isLymeirCombat) {
+      return 0.75 * bossScaleMul; // héroes humanos o de talla humana / Arakokra: 25% más pequeños
     }
     return 1 * bossScaleMul;
   };
@@ -12616,8 +13141,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const getHeroSpriteTranslate = (): string => {
     const url = getHeroSpriteUrl();
     const scale = getHeroSpriteRenderScale();
+    const isMirrored = shouldFlipHeroSprite(url, 'right');
     const anchor = SPRITE_ANCHOR[url] ?? { c: 0.5, b: 1 };
-    const dx = (0.5 - anchor.c) * scale * 100;
+    const effectiveC = isMirrored ? 1 - anchor.c : anchor.c;
+    const dx = (0.5 - effectiveC) * scale * 100;
     const dy = (1 - anchor.b) * scale * 100;
     // La propiedad CSS `translate` usa "x y", no translateX()/translateY().
     return `${dx.toFixed(3)}% ${dy.toFixed(3)}%`;
@@ -12626,14 +13153,19 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   /**
    * Escala del sprite del héroe. Se aplica con la propiedad CSS `scale`, que NO está en la
    * transición: al cambiar de pose el tamaño cambia de golpe y nunca se ve un zoom animado.
+   * Si el arte original mira a la izquierda, se espeja en X (`-s s`) para mirar al enemigo (derecha).
    */
-  const getHeroSpriteScale = (): string => String(getHeroSpriteRenderScale());
+  const getHeroSpriteScale = (): string => {
+    const url = getHeroSpriteUrl();
+    const s = getHeroSpriteRenderScale();
+    return shouldFlipHeroSprite(url, 'right') ? `${-s} ${s}` : String(s);
+  };
 
-  /** Transformación del sprite enemigo: siempre apoyado en el centro de su sombra. */
+  /** Transformación del sprite enemigo: siempre apoyado en el centro de su sombra y mirando al héroe (izquierda). */
   const getEnemySpriteTransform = (enemy: ChamberEnemyState): string => {
     const url = getEnemySpriteUrl(enemy);
     const s = getEnemyStateSpriteScale(enemy.spriteUrl, url);
-    const isMirrored = enemy.configId === 'midas_poseida_boss_p2';
+    const isMirrored = shouldFlipEnemySprite(url, 'left');
     return `${getSpriteAnchorTransform(url, s, isMirrored)} ${isMirrored ? `scale(${-s}, ${s})` : `scale(${s})`}`;
   };
 
@@ -12973,6 +13505,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     resetJunglaCombatState(true);
     setAirPrisonHero(null);
     airPrisonHeroRef.current = null;
+    beastRingUsedRef.current = false;
 
     const initFloor = getInitialFloor();
     setCurrentFloor(initFloor);
@@ -12981,14 +13514,16 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     setActiveEnemies(initialEnemies);
     setSelectedEnemyIdx(0);
     setAccumulatedLoot({ gold: 0, crystals: 0, items: [] });
-    // Expedición roguelite: se entra con la vida y los orbes de la sala anterior.
+    setSessionXpGained(0);
+    setSessionLevelUps({});
+    xpAwardedEnemyUidsRef.current.clear();
+    // Expedición roguelite: cada héroe arranca con su propia vida y orbes (o los de la sala anterior en Midas).
     const runAtStart =
       selectedCombatMissionId && isGoldRunMission(selectedCombatMissionId) ? loadGoldRun() : null;
-    const startHp = runAtStart
-      ? Math.max(1, Math.round(MAX_HERO_HP * Math.max(0.05, runAtStart.hpPct)))
-      : MAX_HERO_HP;
-    heroHpRef.current = startHp;
-    setHeroHp(startHp);
+    const initHpPct = runAtStart ? Math.max(0.05, runAtStart.hpPct) : 1;
+    const initOrbs = runAtStart
+      ? Math.min(MAX_ULTIMATE_ORBS, runAtStart.orbs + goldRunStartOrbs(runAtStart.boons))
+      : 0;
     goldenShieldHpRef.current = 0;
     goldenShieldMaxHpRef.current = 0;
     setGoldenShieldHp(0);
@@ -12996,11 +13531,6 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     raxxarInfernalCounterRef.current = null;
     pendingRaxxarCounterRef.current = null;
     setRaxxarInfernalCounter(null);
-    if (runAtStart) {
-      setUltimateOrbs(
-        Math.min(MAX_ULTIMATE_ORBS, runAtStart.orbs + goldRunStartOrbs(runAtStart.boons))
-      );
-    }
     setBattleState('idle');
     setWaveClearBanner(null);
     setIsEdacornStealthed(false);
@@ -13032,6 +13562,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         : activeCombatHeroIdRef.current;
     setActiveCombatHeroId(restoredHeroId);
     activeCombatHeroIdRef.current = restoredHeroId;
+    resetAllPartyVitals(initHpPct, initOrbs, restoredHeroId);
     const savedActiveHand = savedRunDecks?.hands?.[restoredHeroId];
     let initHeroHand: ActiveCombatCard[];
     if (savedActiveHand?.length) {
@@ -13871,6 +14402,43 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   };
 
   const [heroConditions, setHeroConditions] = useState<ActiveGachaEffect[]>([]);
+  const lifeRingSuppressedAmountRef = useRef<number>(0);
+  useEffect(() => {
+    if (battleState === 'victory' || battleState === 'defeat') return;
+    const activeHero = getEquippedHeroObj(activeCombatHeroId);
+    const suppressed = shouldSuppressLifeRing(heroConditions);
+    const ringBonusRaw =
+      getHeroEquippedBonusStats(activeHero).hp -
+      getHeroEquippedBonusStats(activeHero, { suppressLifeRing: true }).hp;
+    const ringPenaltyHp = Math.round(ringBonusRaw * 0.75);
+
+    if (suppressed && ringPenaltyHp > 0 && lifeRingSuppressedAmountRef.current === 0) {
+      lifeRingSuppressedAmountRef.current = ringPenaltyHp;
+      const nextHp = Math.max(1, heroHpRef.current - ringPenaltyHp);
+      heroHpRef.current = nextHp;
+      setHeroHp(nextHp);
+      queueStatusNotification({
+        icon: '💍',
+        title: 'Anillo de Vida Disipado',
+        detail: `Efecto antimagia/silencio activo: -${ringPenaltyHp} PV temporales hasta que desaparezca.`,
+        target: 'hero',
+        isBuff: false,
+      });
+    } else if ((!suppressed || ringPenaltyHp === 0) && lifeRingSuppressedAmountRef.current > 0) {
+      const restoreAmt = lifeRingSuppressedAmountRef.current;
+      lifeRingSuppressedAmountRef.current = 0;
+      const nextHp = Math.min(MAX_HERO_HP, heroHpRef.current + restoreAmt);
+      heroHpRef.current = nextHp;
+      setHeroHp(nextHp);
+      queueStatusNotification({
+        icon: '💍',
+        title: 'Anillo de Vida Restaurado',
+        detail: `La zona antimagia cesó: +${restoreAmt} PV restaurados.`,
+        target: 'hero',
+        isBuff: true,
+      });
+    }
+  }, [heroConditions, activeCombatHeroId, heroes, battleState, MAX_HERO_HP]);
   /** Turnos que le quedan al veneno drenante del Centinela Gólem del Pantano (roba 1 orbe por turno). */
   const orbDrainTurnsRef = useRef(0);
   // Escarcha de Cryovain: progreso independiente por héroe, incluso al cambiar de personaje.
@@ -14959,15 +15527,177 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     },
   };
 
-  /** Cura al héroe y, durante la Fase 3 de Midas, refleja el 50 % de la curación en la Valquiria Áurea. */
-  const applyHeroHeal = (rawHealAmount: number): number => {
+  // Paleta de magia por héroe para iluminar trazos de retratos (curación) y filtro animado de cartas (rank-up)
+  interface HeroMagicTheme {
+    primary: string;
+    secondary: string;
+    glow: string;
+    softBg: string;
+  }
+  const getHeroMagicTheme = (rawHeroId: string, skillId?: string): HeroMagicTheme => {
+    const id = normalizeCombatHeroId(rawHeroId);
+    if (skillId === 'arlem_rankup') {
+      return {
+        primary: '#fbbf24',
+        secondary: '#34d399',
+        glow: 'rgba(251,191,36,0.95)',
+        softBg: 'rgba(251,191,36,0.22)',
+      };
+    }
+    if (id === 'arlem_diaz' || id === 'arlem') {
+      return {
+        primary: '#34d399',
+        secondary: '#fde047',
+        glow: 'rgba(52,211,153,0.95)',
+        softBg: 'rgba(52,211,153,0.22)',
+      };
+    }
+    if (id === 'roxanne') {
+      return {
+        primary: '#f472b6',
+        secondary: '#fbcfe8',
+        glow: 'rgba(244,114,182,0.95)',
+        softBg: 'rgba(244,114,182,0.24)',
+      };
+    }
+    if (id === 'barled') {
+      return skillId === 'barled_inspiracion'
+        ? {
+            primary: '#a78bfa',
+            secondary: '#38bdf8',
+            glow: 'rgba(167,139,250,0.95)',
+            softBg: 'rgba(167,139,250,0.24)',
+          }
+        : {
+            primary: '#2dd4bf',
+            secondary: '#fde047',
+            glow: 'rgba(45,212,191,0.95)',
+            softBg: 'rgba(45,212,191,0.22)',
+          };
+    }
+    if (id === 'chispo_deez' || id === 'chispo') {
+      return {
+        primary: '#facc15',
+        secondary: '#fef08a',
+        glow: 'rgba(250,204,21,0.95)',
+        softBg: 'rgba(250,204,21,0.24)',
+      };
+    }
+    if (id === 'lymeir') {
+      return {
+        primary: '#38bdf8',
+        secondary: '#fde047',
+        glow: 'rgba(56,189,248,0.95)',
+        softBg: 'rgba(56,189,248,0.24)',
+      };
+    }
+    if (id === 'midas_nina') {
+      return {
+        primary: '#fbbf24',
+        secondary: '#fef3c7',
+        glow: 'rgba(251,191,36,0.95)',
+        softBg: 'rgba(251,191,36,0.24)',
+      };
+    }
+    if (id === 'magordito') {
+      return {
+        primary: '#10b981',
+        secondary: '#a855f7',
+        glow: 'rgba(16,185,129,0.95)',
+        softBg: 'rgba(16,185,129,0.22)',
+      };
+    }
+    return {
+      primary: '#38bdf8',
+      secondary: '#bae6fd',
+      glow: 'rgba(56,189,248,0.92)',
+      softBg: 'rgba(56,189,248,0.22)',
+    };
+  };
+
+  const HEAL_TARGETABLE_SKILLS = new Set<string>([
+    'arlem_curacion',
+    'barled_curacion',
+    'chispo_luz_divina',
+    'chispo_alas',
+    'lymeir_luz_vigilante',
+    'midas_polvo_dorado',
+  ]);
+  const RANKUP_TARGETABLE_SKILLS = new Set<string>([
+    'arlem_rankup',
+    'roxanne_inspiracion',
+    'barled_inspiracion',
+  ]);
+
+  const getRankUpPickCount = (skillId: string, tier: 1 | 2 | 3): number => {
+    if (skillId === 'arlem_rankup') {
+      return tier === 3 ? 4 : tier === 2 ? 3 : 2;
+    }
+    return tier === 3 ? 4 : tier === 2 ? 2 : 1;
+  };
+
+  const [pendingHealTarget, setPendingHealTarget] = useState<{
+    card: ActiveCombatCard;
+    cardIndex: number;
+    casterHeroId: string;
+    magic: HeroMagicTheme;
+  } | null>(null);
+
+  const [pendingRankUp, setPendingRankUp] = useState<{
+    card: ActiveCombatCard;
+    cardIndex: number;
+    casterHeroId: string;
+    picksRemaining: number;
+    picksTotal: number;
+    picksUsed: number;
+    magic: HeroMagicTheme;
+  } | null>(null);
+
+  const [rankUpBurstCardId, setRankUpBurstCardId] = useState<string | null>(null);
+  const [portraitHealFlash, setPortraitHealFlash] = useState<{
+    heroKey: string;
+    amount: number;
+    color: string;
+  } | null>(null);
+  const activeHealTargetRef = useRef<string | null>(null);
+
+  // Limpiar modos de selección si cambia el estado del combate
+  useEffect(() => {
+    if (battleState !== 'idle') {
+      setPendingHealTarget(null);
+      setPendingRankUp(null);
+    }
+  }, [battleState]);
+
+  /** Cura al héroe objetivo (o al activo por defecto) y, durante la Fase 3 de Midas, refleja el 50 % en la Valquiria Áurea. */
+  const applyHeroHeal = (rawHealAmount: number, explicitTargetHeroId?: string): number => {
     const cleanHeal = Math.max(0, Math.round(rawHealAmount));
     if (cleanHeal <= 0) return 0;
-    const prevHp = heroHpRef.current;
-    const nextHp = Math.min(heroMaxHp, prevHp + cleanHeal);
+    const targetId = explicitTargetHeroId ?? activeHealTargetRef.current ?? activeCombatHeroIdRef.current;
+    const targetKey = normalizeCombatHeroId(targetId);
+    const activeKey = normalizeCombatHeroId(activeCombatHeroIdRef.current);
+    const targetMax = getHeroIndividualMaxHp(targetId);
+    const prevHp = targetKey === activeKey ? heroHpRef.current : getHeroStoredHp(targetId);
+    const nextHp = Math.min(targetMax, prevHp + cleanHeal);
     const actualHealed = Math.max(0, nextHp - prevHp);
-    heroHpRef.current = nextHp;
-    setHeroHp(nextHp);
+
+    heroHpByIdRef.current[targetKey] = nextHp;
+    setHeroHpById((prev) => (prev[targetKey] === nextHp ? prev : { ...prev, [targetKey]: nextHp }));
+    if (targetKey === activeKey) {
+      heroHpRef.current = nextHp;
+      setHeroHpState(nextHp);
+    }
+    if (actualHealed > 0 || cleanHeal > 0) {
+      const healColor = getHeroMagicTheme(activeCombatHeroIdRef.current).primary;
+      setPortraitHealFlash({
+        heroKey: targetKey,
+        amount: actualHealed > 0 ? actualHealed : cleanHeal,
+        color: healColor,
+      });
+      window.setTimeout(() => {
+        setPortraitHealFlash((cur) => (cur?.heroKey === targetKey ? null : cur));
+      }, 1200);
+    }
 
     if (actualHealed > 0) {
       const midasP3 = activeEnemiesRef.current.find(
@@ -15009,8 +15739,6 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     return actualHealed;
   };
 
-  // 5-Orb Ultimate Move Gauge
-  const MAX_ULTIMATE_ORBS = 5;
   // Escudero Gólem Nórdico: cada carga de escarcha congela un orbe de definitiva hasta acabar la misión.
   const [frozenUltOrbs, setFrozenUltOrbs] = useState(0);
   const frozenUltOrbsRef = useRef(0);
@@ -15181,8 +15909,6 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     selectedCombatDifficulty,
     partyAttackHpScale,
   ]);
-  const [ultimateOrbs, setUltimateOrbs] = useState<number>(0);
-
   // ---- Modo PvP: la UI y las reglas son las de la campaña; el estado lo manda el servidor ----
   const pvpStatusToEffects = (list: PvpCombatStatusView[] | undefined): ActiveGachaEffect[] => {
     let out: ActiveGachaEffect[] = [];
@@ -15367,6 +16093,334 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       ultimateCinematicTimersRef.current = [];
     };
   }, []);
+
+  // Parpadeo natural en pose idle de combate (capa GPU pre-decodificada, sin cambiar `src` para 0 glitches)
+  const [isHeroIdleBlinking, setIsHeroIdleBlinking] = useState<boolean>(false);
+  const [heroBlinkReadyUrl, setHeroBlinkReadyUrl] = useState<string | null>(null);
+  const activeHeroBaseSpriteUrl = getHeroSpriteUrl();
+  const activeHeroBlinkUrl = HERO_IDLE_BLINK_MAP[activeHeroBaseSpriteUrl] ?? null;
+  const isHeroBlinkReady = Boolean(activeHeroBlinkUrl && heroBlinkReadyUrl === activeHeroBlinkUrl);
+  const canHeroIdleBlink = Boolean(
+    activeHeroBlinkUrl &&
+      isHeroBlinkReady &&
+      heroAnimation === 'idle' &&
+      !isHeroHitShaking &&
+      !isHeroAshDissolving &&
+      !isUltimateCinematicActive &&
+      !isSmurphAirborne &&
+      heroHp > 0
+  );
+
+  useEffect(() => {
+    if (!activeHeroBlinkUrl) {
+      setHeroBlinkReadyUrl(null);
+      return;
+    }
+    let alive = true;
+    const img = new Image();
+    img.src = activeHeroBlinkUrl;
+    const markReady = () => {
+      if (alive) setHeroBlinkReadyUrl(activeHeroBlinkUrl);
+    };
+    if (typeof img.decode === 'function') {
+      img.decode().then(markReady).catch(() => {
+        if (img.complete && img.naturalWidth > 0) markReady();
+      });
+    } else if (img.complete && img.naturalWidth > 0) {
+      markReady();
+    } else {
+      img.addEventListener('load', markReady, { once: true });
+    }
+    return () => {
+      alive = false;
+      img.removeEventListener('load', markReady);
+    };
+  }, [activeHeroBlinkUrl]);
+
+  useEffect(() => {
+    if (!canHeroIdleBlink) {
+      setIsHeroIdleBlinking(false);
+      return;
+    }
+    let cancelled = false;
+    const timers: number[] = [];
+    const scheduleTimer = (fn: () => void, ms: number) => {
+      const id = window.setTimeout(() => {
+        if (!cancelled) fn();
+      }, ms);
+      timers.push(id);
+    };
+
+    const scheduleNextBlink = () => {
+      const waitMs = 2200 + Math.round(Math.random() * 2600);
+      scheduleTimer(() => {
+        setIsHeroIdleBlinking(true);
+        scheduleTimer(() => {
+          setIsHeroIdleBlinking(false);
+          if (Math.random() < 0.22) {
+            // Doble parpadeo orgánico ocasional
+            scheduleTimer(() => {
+              setIsHeroIdleBlinking(true);
+              scheduleTimer(() => {
+                setIsHeroIdleBlinking(false);
+                scheduleNextBlink();
+              }, 115);
+            }, 110);
+          } else {
+            scheduleNextBlink();
+          }
+        }, 130);
+      }, waitMs);
+    };
+
+    scheduleNextBlink();
+    return () => {
+      cancelled = true;
+      timers.forEach((id) => window.clearTimeout(id));
+      setIsHeroIdleBlinking(false);
+    };
+  }, [canHeroIdleBlink, activeHeroBlinkUrl]);
+
+  const showHeroIdleBlink = Boolean(isHeroIdleBlinking && canHeroIdleBlink && activeHeroBlinkUrl);
+
+  // Micro-expresiones faciales reactivas al desarrollo del combate (parches faciales transparentes pre-decodificados, 0 glitches)
+  type HeroIdleExpression = 'neutral' | 'focus' | 'strained' | 'expr';
+  const [heroIdleExpression, setHeroIdleExpression] = useState<HeroIdleExpression>('neutral');
+  const [heroExprImpulse, setHeroExprImpulse] = useState<HeroIdleExpression | null>(null);
+  const [heroExprReadyKey, setHeroExprReadyKey] = useState<string | null>(null);
+  const activeHeroExpressions = HERO_IDLE_EXPRESSION_MAP[activeHeroBaseSpriteUrl] ?? null;
+  const isHeroExprReady = Boolean(activeHeroExpressions && heroExprReadyKey === activeHeroBaseSpriteUrl);
+
+  const heroHpRatio = heroMaxHp > 0 ? Math.max(0, Math.min(1, heroHp / heroMaxHp)) : 1;
+  const enemyTeamMaxHp = activeEnemies.reduce((sum, e) => sum + Math.max(1, e.maxHp || 1), 0);
+  const enemyTeamHp = activeEnemies.reduce((sum, e) => sum + Math.max(0, e.hp || 0), 0);
+  const enemyTeamHpRatio =
+    enemyTeamMaxHp > 0
+      ? Math.max(0, Math.min(1, enemyTeamHp / enemyTeamMaxHp))
+      : enemyMaxHp > 0
+      ? Math.max(0, Math.min(1, enemyHp / enemyMaxHp))
+      : 1;
+  const hpAdvantage = heroHpRatio - enemyTeamHpRatio;
+  const heroBuffCount = heroConditions.filter((c) => c.isBuff).length;
+  const heroDebuffCount =
+    heroConditions.filter((c) => !c.isBuff).length +
+    (activeHeroFrostStacks > 0 ? 1 : 0) +
+    (activeHeroFireStacks > 0 ? 1 : 0) +
+    (activeHeroThunderStacks > 0 ? 1 : 0) +
+    (activeHeroInsectVenomStacks > 0 ? 1 : 0) +
+    (isCurrentHeroAirPrisoned ? 1 : 0);
+  const enemyDebuffCount = enemyConditions.filter((c) => !c.isBuff).length;
+  const isHeroUltReady = ultimateOrbs >= MAX_ULTIMATE_ORBS;
+  const isEnemyUltDanger = activeEnemies.some((e) => e.hp > 0 && e.ultimateOrbs >= 4);
+  const isHeroCritical =
+    heroHpRatio <= 0.32 ||
+    (heroHpRatio <= 0.45 && heroDebuffCount >= 2) ||
+    isCurrentHeroAirPrisoned ||
+    Boolean(isPerseoCombat && isPerseoSelfFrozen);
+  const isHeroUnderPressure =
+    battleState === 'enemy_acting' ||
+    isEnemyUltDanger ||
+    heroDebuffCount >= 1 ||
+    hpAdvantage <= -0.14 ||
+    (currentEnemy.isBoss && heroHpRatio <= 0.65);
+  const isHeroWinning =
+    battleState === 'victory' ||
+    enemyTeamHp <= 0 ||
+    hpAdvantage >= 0.16 ||
+    (enemyTeamHpRatio <= 0.38 && heroHpRatio >= 0.45) ||
+    (isHeroUltReady && heroHpRatio >= 0.48 && !isEnemyUltDanger) ||
+    (heroBuffCount >= 1 && heroDebuffCount === 0 && heroHpRatio >= 0.6);
+
+  // Estado anímico dominante según cómo va el combate:
+  // 'victory' -> confiado | 'critical' -> apuro/desgaste | 'pressure' -> concentrado/alerta | 'advantage' -> confiado | 'even' -> sereno
+  const heroCombatMood: 'victory' | 'critical' | 'pressure' | 'advantage' | 'even' =
+    battleState === 'victory' || enemyTeamHp <= 0
+      ? 'victory'
+      : isHeroCritical
+      ? 'critical'
+      : isHeroUnderPressure
+      ? 'pressure'
+      : isHeroWinning
+      ? 'advantage'
+      : 'even';
+
+  const canHeroIdleExpress = Boolean(
+    activeHeroExpressions &&
+      isHeroExprReady &&
+      heroAnimation === 'idle' &&
+      !isHeroHitShaking &&
+      !isHeroAshDissolving &&
+      !isUltimateCinematicActive &&
+      !isSmurphAirborne &&
+      heroHp > 0
+  );
+
+  useEffect(() => {
+    if (!activeHeroExpressions) {
+      setHeroExprReadyKey(null);
+      return;
+    }
+    let alive = true;
+    const urls = [
+      activeHeroExpressions.focus,
+      activeHeroExpressions.strained,
+      activeHeroExpressions.expr,
+    ];
+    const decodeOne = (url: string) =>
+      new Promise<void>((resolve) => {
+        const img = new Image();
+        img.src = url;
+        if (typeof img.decode === 'function') {
+          img.decode().then(() => resolve()).catch(() => resolve());
+        } else if (img.complete && img.naturalWidth > 0) {
+          resolve();
+        } else {
+          img.addEventListener('load', () => resolve(), { once: true });
+          img.addEventListener('error', () => resolve(), { once: true });
+        }
+      });
+    Promise.all(urls.map(decodeOne)).then(() => {
+      if (alive) setHeroExprReadyKey(activeHeroBaseSpriteUrl);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [activeHeroBaseSpriteUrl, activeHeroExpressions]);
+
+  // Reacción inmediata al recibir un golpe (tensión / apuro)
+  const prevHeroHitKeyForExprRef = useRef<number>(heroHitKey);
+  useEffect(() => {
+    if (heroHitKey === prevHeroHitKeyForExprRef.current) return;
+    prevHeroHitKeyForExprRef.current = heroHitKey;
+    const reaction: HeroIdleExpression =
+      heroHpRatio <= 0.42 || heroDebuffCount >= 2 ? 'strained' : 'focus';
+    setHeroExprImpulse(reaction);
+    const id = window.setTimeout(() => setHeroExprImpulse(null), 2200);
+    return () => window.clearTimeout(id);
+  }, [heroHitKey]);
+
+  // Reacción inmediata al conectar un golpe sobre el enemigo (gesto confiado si el combate va bien, o firme si está apurado)
+  const prevEnemyHitKeyForExprRef = useRef<number>(enemyHitKey);
+  useEffect(() => {
+    if (enemyHitKey === prevEnemyHitKeyForExprRef.current) return;
+    prevEnemyHitKeyForExprRef.current = enemyHitKey;
+    const reaction: HeroIdleExpression =
+      heroHpRatio > 0.36 && (enemyTeamHpRatio <= 0.48 || hpAdvantage >= 0.04 || enemyDebuffCount > 0 || heroBuffCount > 0)
+        ? 'expr'
+        : 'focus';
+    setHeroExprImpulse(reaction);
+    const id = window.setTimeout(() => setHeroExprImpulse(null), 1900);
+    return () => window.clearTimeout(id);
+  }, [enemyHitKey]);
+
+  useEffect(() => {
+    if (!canHeroIdleExpress) {
+      setHeroIdleExpression('neutral');
+      return;
+    }
+    if (heroExprImpulse) {
+      setHeroIdleExpression(heroExprImpulse);
+      return;
+    }
+    if (heroCombatMood === 'victory') {
+      setHeroIdleExpression('expr');
+      return;
+    }
+    // En turno enemigo o con definitiva enemiga inminente mantiene tensión constante
+    if (battleState === 'enemy_acting' || isEnemyUltDanger) {
+      setHeroIdleExpression(isHeroCritical || heroHpRatio <= 0.4 ? 'strained' : 'focus');
+      return;
+    }
+
+    let cancelled = false;
+    const timers: number[] = [];
+    const scheduleTimer = (fn: () => void, ms: number) => {
+      const id = window.setTimeout(() => {
+        if (!cancelled) fn();
+      }, ms);
+      timers.push(id);
+    };
+
+    if (heroCombatMood === 'critical') {
+      // Vida crítica: mantiene rostro en apuro y aprieta brevemente a 'focus' (espíritu de lucha)
+      setHeroIdleExpression('strained');
+      const loopCritical = () => {
+        scheduleTimer(() => {
+          setHeroIdleExpression('focus');
+          scheduleTimer(() => {
+            setHeroIdleExpression('strained');
+            loopCritical();
+          }, 1400 + Math.round(Math.random() * 900));
+        }, 3200 + Math.round(Math.random() * 2000));
+      };
+      loopCritical();
+    } else if (heroCombatMood === 'pressure') {
+      // Bajo presión (debuffs, desventaja o jefe duro): predomina 'focus' con breves respiros a 'neutral'
+      setHeroIdleExpression('focus');
+      const loopPressure = () => {
+        scheduleTimer(() => {
+          setHeroIdleExpression('neutral');
+          scheduleTimer(() => {
+            setHeroIdleExpression('focus');
+            loopPressure();
+          }, 1100 + Math.round(Math.random() * 800));
+        }, 3000 + Math.round(Math.random() * 1800));
+      };
+      loopPressure();
+    } else if (heroCombatMood === 'advantage') {
+      // En ventaja (enemigo herido, bufos activos o definitiva lista): predomina 'expr' con breves pausas a 'neutral'
+      setHeroIdleExpression('expr');
+      const loopAdvantage = () => {
+        scheduleTimer(() => {
+          setHeroIdleExpression('neutral');
+          scheduleTimer(() => {
+            setHeroIdleExpression('expr');
+            loopAdvantage();
+          }, 1200 + Math.round(Math.random() * 900));
+        }, 3000 + Math.round(Math.random() * 2000));
+      };
+      loopAdvantage();
+    } else {
+      // Combate parejo: sereno ('neutral') con micro-gestos coherentes (jefe/desventaja leve -> focus; ligera ventaja -> expr)
+      setHeroIdleExpression('neutral');
+      const loopEven = () => {
+        scheduleTimer(() => {
+          const microExpr: HeroIdleExpression =
+            currentEnemy.isBoss || hpAdvantage < -0.04
+              ? 'focus'
+              : hpAdvantage > 0.04 || heroBuffCount > 0
+              ? 'expr'
+              : Math.random() < 0.55
+              ? 'focus'
+              : 'expr';
+          setHeroIdleExpression(microExpr);
+          scheduleTimer(() => {
+            setHeroIdleExpression('neutral');
+            loopEven();
+          }, 1600 + Math.round(Math.random() * 900));
+        }, 2800 + Math.round(Math.random() * 2000));
+      };
+      loopEven();
+    }
+
+    return () => {
+      cancelled = true;
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, [
+    canHeroIdleExpress,
+    heroExprImpulse,
+    heroCombatMood,
+    battleState,
+    isEnemyUltDanger,
+    isHeroCritical,
+    currentEnemy.isBoss,
+    activeHeroBaseSpriteUrl,
+  ]);
+
+  const showHeroFocusExpr = Boolean(canHeroIdleExpress && heroIdleExpression === 'focus');
+  const showHeroStrainedExpr = Boolean(canHeroIdleExpress && heroIdleExpression === 'strained');
+  const showHeroAliveExpr = Boolean(canHeroIdleExpress && heroIdleExpression === 'expr');
   const [isEnemyUltimateCinematic, setIsEnemyUltimateCinematic] = useState<boolean>(false);
   // Fate/Grand Order (FGO) Noble Phantasm Animated States
   const [fgoPhase, setFgoPhase] = useState<FgoCinematicPhase>('none');
@@ -15584,6 +16638,110 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     // No-op: notification banner removed
   }, []);
 
+  // Otorgar XP a los héroes del equipo cada vez que cae un enemigo en combate
+  const grantHeroXpRef = useRef(grantHeroXp);
+  grantHeroXpRef.current = grantHeroXp;
+  useEffect(() => {
+    if (pvp) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      const newlySlain = activeEnemies.filter(
+        (enemy) => enemy.hp <= 0 && !xpAwardedEnemyUidsRef.current.has(enemy.uid)
+      );
+      if (newlySlain.length === 0) return;
+
+      let totalKillXp = 0;
+      const diffMult =
+        selectedCombatDifficulty === 3 ? 2.0 : selectedCombatDifficulty === 2 ? 1.45 : 1.0;
+      const foodMult =
+        activeFoodBuffRef.current?.goldXpMultiplier && activeFoodBuffRef.current.goldXpMultiplier > 1
+          ? activeFoodBuffRef.current.goldXpMultiplier
+          : 1;
+
+      newlySlain.forEach((enemy) => {
+        xpAwardedEnemyUidsRef.current.add(enemy.uid);
+        const baseKillXp = enemy.isBoss ? 135 : enemy.isSemiboss ? 78 : 38;
+        const floorBonus = Math.max(0, currentFloor - 1) * 8;
+        const hpBonus = Math.round(Math.min(180, (enemy.maxHp || 0) / 85));
+        const phaseMult = enemy.hasPhaseTwo ? 0.5 : 1.0;
+        totalKillXp += Math.max(
+          15,
+          Math.round((baseKillXp + floorBonus + hpBonus) * diffMult * phaseMult * foodMult)
+        );
+      });
+
+      if (totalKillXp <= 0) return;
+
+      const assignedTeamIds = team.filter((id): id is string => Boolean(id));
+      const xpTargetHeroIds = soloMissionHeroId
+        ? [soloMissionHeroId]
+        : isTome2Combat
+        ? partyHeroesList
+        : assignedTeamIds.length > 0
+        ? Array.from(new Set([...assignedTeamIds, activeCombatHeroIdRef.current]))
+        : [activeCombatHeroIdRef.current];
+
+      const results = grantHeroXpRef.current(xpTargetHeroIds, totalKillXp, {
+        source: 'kill',
+        label: newlySlain.length === 1 ? newlySlain[0].name : `${newlySlain.length} enemigos`,
+        silent: true,
+      });
+
+      if (results.length === 0) return;
+
+      setSessionXpGained((prev) => prev + totalKillXp);
+      spawnFloating(
+        `+${totalKillXp} XP`,
+        false,
+        true,
+        1,
+        false,
+        undefined,
+        'radiant',
+        '✨ EXP',
+        '#38bdf8'
+      );
+
+      const leveled = results.filter((r) => r.leveledUp);
+      if (leveled.length > 0) {
+        sound.playSFX('upgrade');
+        setSessionLevelUps((prev) => {
+          const next = { ...prev };
+          leveled.forEach((r) => {
+            const existing = next[r.heroId];
+            next[r.heroId] = {
+              heroName: r.heroName,
+              from: existing ? existing.from : r.previousLevel,
+              to: r.newLevel,
+            };
+          });
+          return next;
+        });
+        leveled.forEach((r, idx) => {
+          window.setTimeout(() => {
+            spawnFloating(
+              `★ NIVEL ${r.newLevel}!`,
+              false,
+              true,
+              3,
+              false,
+              undefined,
+              'radiant',
+              `⬆ ${r.heroName.toUpperCase()}`,
+              '#facc15'
+            );
+          }, 180 + idx * 240);
+        });
+      }
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [activeEnemies, pvp, currentFloor, selectedCombatDifficulty, team, soloMissionHeroId, isTome2Combat, partyHeroesList, spawnFloating]);
+
   // Expedición de la Mazmorra de Midas: se guarda con la vida y los orbes con los que vas.
   const goldRunMissionActive = Boolean(
     selectedCombatMissionId && isGoldRunMission(selectedCombatMissionId)
@@ -15795,8 +16953,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         return { stolenByBoss: true, bossName: 'Caudillo Gorrak' };
       }
 
-      // 1. Immediate Heal (Ramen, Potions, etc.) — escalado a la vida compartida
-      if (def.immediateHeal && !heroCannotHeal()) {
+      // 1. Immediate Heal (Estofado de Catarina 100%, Ramen, Potions, etc.)
+      if (def.fullHealPercent && !heroCannotHeal()) {
+        const healed = Math.max(1, Math.round(heroMaxHp * def.fullHealPercent));
+        applyHeroHeal(healed);
+        spawnFloating(`+${healed}`, false, true, 3, false, undefined, 'radiant', '🍲 ESTOFADO DE CATARINA', '#f59e0b');
+      } else if (def.immediateHeal && !heroCannotHeal()) {
         const healed = Math.round(def.immediateHeal * HP_DAMAGE_SCALE);
         applyHeroHeal(healed);
         spawnFloating(`+${healed}`, false, true);
@@ -15949,11 +17111,22 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       }
       const roomHeal = goldRunRoomHealPct(boons);
       if (roomHeal > 0) {
-        heroHpRef.current = Math.min(
-          MAX_HERO_HP,
-          Math.round(heroHpRef.current + MAX_HERO_HP * roomHeal)
-        );
-        setHeroHp(heroHpRef.current);
+        // Cura proporcionalmente a cada héroe vivo del equipo según su propia vida máxima
+        const updatedMap = { ...heroHpByIdRef.current };
+        partyHeroesList.forEach((hId) => {
+          const key = normalizeCombatHeroId(hId);
+          const cur = getHeroStoredHp(hId);
+          if (cur > 0) {
+            const hMax = getHeroIndividualMaxHp(hId);
+            updatedMap[key] = Math.min(hMax, Math.round(cur + hMax * roomHeal));
+          }
+        });
+        heroHpByIdRef.current = updatedMap;
+        setHeroHpById(updatedMap);
+        const activeKey = normalizeCombatHeroId(activeCombatHeroIdRef.current);
+        const healedActive = updatedMap[activeKey] ?? heroHpRef.current;
+        heroHpRef.current = healedActive;
+        setHeroHpState(healedActive);
       }
     }
     if (floorNumber > bestFloor) {
@@ -16065,8 +17238,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     });
 
     setAccumulatedLoot({ gold: 0, crystals: 0, items: [] });
-    heroHpRef.current = MAX_HERO_HP;
-    setHeroHp(MAX_HERO_HP);
+    resetAllPartyVitals(1, 0);
     goldenShieldHpRef.current = 0;
     goldenShieldMaxHpRef.current = 0;
     setGoldenShieldHp(0);
@@ -16080,6 +17252,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     clearHeroRuneCharge();
     setAirPrisonHero(null);
     airPrisonHeroRef.current = null;
+    beastRingUsedRef.current = false;
     setUltimateOrbs(0);
     resetCryovainCombatState(true);
     resetIgnivraxCombatState(true);
@@ -16115,8 +17288,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       isAshDissolving: false,
     }));
 
-    heroHpRef.current = MAX_HERO_HP;
-    setHeroHp(MAX_HERO_HP);
+    resetAllPartyVitals(1, null);
     goldenShieldHpRef.current = 0;
     goldenShieldMaxHpRef.current = 0;
     setGoldenShieldHp(0);
@@ -16130,6 +17302,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     resetSavanaCombatState(true);
     setAirPrisonHero(null);
     airPrisonHeroRef.current = null;
+    beastRingUsedRef.current = false;
     // La mano se vacía antes: `startChamber` la rellena con cartas nuevas.
     setHand([]);
     startChamber(currentFloor, enemiesSnapshot);
@@ -16140,8 +17313,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
   const handleRetryBossFight = () => {
     sound.playSFX('click');
-    heroHpRef.current = MAX_HERO_HP;
-    setHeroHp(MAX_HERO_HP);
+    resetAllPartyVitals(1, 0);
     goldenShieldHpRef.current = 0;
     goldenShieldMaxHpRef.current = 0;
     setGoldenShieldHp(0);
@@ -16155,6 +17327,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     clearHeroRuneCharge();
     setAirPrisonHero(null);
     airPrisonHeroRef.current = null;
+    beastRingUsedRef.current = false;
     setHand([]);
     setUltimateOrbs(0);
     resetIgnivraxCombatState(true);
@@ -16504,16 +17677,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           });
           triggerHeroHitReaction('poison');
           sound.playSFX('hurt');
-          if (currentHp <= 0) {
+          if (currentHp <= 0 && !tryTriggerBeastRingRevive()) {
             setIsHeroAshDissolving(true);
             setHeroAnimation('dead');
             sound.playSFX('necrotic');
             setTimeout(() => {
               setIsHeroAshDissolving(false);
               setHeroAnimation('idle');
-              runDeathsRef.current += 1;
-              setBattleState('defeat');
-              sound.playSFX('defeat');
+              resolveHeroFallOrDefeat();
             }, 2200);
           }
         }
@@ -16598,16 +17769,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         triggerHeroHitReaction('piercing');
         sound.playSFX('hurt');
 
-        if (afterBleedHp <= 0) {
+        if (afterBleedHp <= 0 && !tryTriggerBeastRingRevive()) {
           setIsHeroAshDissolving(true);
           setHeroAnimation('dead');
           sound.playSFX('necrotic');
           setTimeout(() => {
             setIsHeroAshDissolving(false);
             setHeroAnimation('idle');
-            runDeathsRef.current += 1;
-            setBattleState('defeat');
-            sound.playSFX('defeat');
+            resolveHeroFallOrDefeat();
           }, 2200);
         }
       }
@@ -16667,16 +17836,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         triggerHeroHitReaction('fire');
         sound.playSFX('hurt');
 
-        if (afterFireHp <= 0) {
+        if (afterFireHp <= 0 && !tryTriggerBeastRingRevive()) {
           setIsHeroAshDissolving(true);
           setHeroAnimation('dead');
           sound.playSFX('necrotic');
           setTimeout(() => {
             setIsHeroAshDissolving(false);
             setHeroAnimation('idle');
-            runDeathsRef.current += 1;
-            setBattleState('defeat');
-            sound.playSFX('defeat');
+            resolveHeroFallOrDefeat();
           }, 2200);
         }
       }
@@ -16713,16 +17880,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         triggerHeroHitReaction('poison');
         sound.playSFX('hurt');
 
-        if (afterVenomHp <= 0) {
+        if (afterVenomHp <= 0 && !tryTriggerBeastRingRevive()) {
           setIsHeroAshDissolving(true);
           setHeroAnimation('dead');
           sound.playSFX('necrotic');
           setTimeout(() => {
             setIsHeroAshDissolving(false);
             setHeroAnimation('idle');
-            runDeathsRef.current += 1;
-            setBattleState('defeat');
-            sound.playSFX('defeat');
+            resolveHeroFallOrDefeat();
           }, 2200);
         }
       }
@@ -20437,7 +21602,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           }, Math.min(720, stepIntervalMs - 50));
           midasP3TurnTimersRef.current.push(morphClearId);
 
-          if (nextHeroHp <= 0) {
+          if (nextHeroHp <= 0 && !tryTriggerBeastRingRevive()) {
             sequenceAborted = true;
             setBarraconAttackPose('normal');
             setActiveEnemies((prev) =>
@@ -20450,9 +21615,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               setDndProcBanner(null);
               setIsHeroAshDissolving(false);
               setHeroAnimation('idle');
-              runDeathsRef.current += 1;
-              setBattleState('defeat');
-              sound.playSFX('defeat');
+              resolveHeroFallOrDefeat();
             }, 2200);
             midasP3TurnTimersRef.current.push(defeatId);
           }
@@ -20569,14 +21732,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         setIsBanditCopyingSkill(false);
         setHeroAnimation('idle');
         setScreenShake('none');
-        if (heroHpRef.current <= 0) {
+        if (heroHpRef.current <= 0 && !tryTriggerBeastRingRevive()) {
           setIsHeroAshDissolving(true);
           setHeroAnimation('dead');
           setTimeout(() => {
             setIsHeroAshDissolving(false);
-            runDeathsRef.current += 1;
-            setBattleState('defeat');
-            sound.playSFX('defeat');
+            resolveHeroFallOrDefeat();
           }, 1200);
           return;
         }
@@ -20720,16 +21881,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         });
         window.setTimeout(() => setActiveEnemyAttackVisual(null), 420);
 
-        if (afterNukeHp <= 0) {
+        if (afterNukeHp <= 0 && !tryTriggerBeastRingRevive()) {
           setIsHeroAshDissolving(true);
           setHeroAnimation('dead');
           sound.playSFX('necrotic');
           window.setTimeout(() => {
             setIsHeroAshDissolving(false);
             setHeroAnimation('idle');
-            runDeathsRef.current += 1;
-            setBattleState('defeat');
-            sound.playSFX('defeat');
+            resolveHeroFallOrDefeat();
           }, 2200);
           return;
         }
@@ -21349,6 +22508,21 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           setActiveFoodBuff((prev) => (prev ? { ...prev, evadeNextHit: false } : null));
           return true;
         }
+        if (
+          hasEquippedRelic(getEquippedHeroObj(), 'latente_casco_penetrador') &&
+          !heroConditionsRef.current.some((c) => c.type === 'frozen') &&
+          Math.random() < 0.12
+        ) {
+          queueStatusNotification({
+            icon: '🪖',
+            title: 'Reflejos del Penetrador',
+            detail: `${getHeroName()} esquivó el golpe gracias al Casco del Penetrador`,
+            target: 'hero',
+            isBuff: true,
+          });
+          sound.playSFX('miss');
+          return true;
+        }
         return false;
       };
 
@@ -21380,7 +22554,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             : e
         );
 
-        if (heroHpRef.current <= 0) {
+        if (heroHpRef.current <= 0 && !tryTriggerBeastRingRevive()) {
           setIgnivraxCameraMode('idle');
           setIsHeroAshDissolving(true);
           setHeroAnimation('dead');
@@ -21388,9 +22562,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           const tDefeat = window.setTimeout(() => {
             setIsHeroAshDissolving(false);
             setHeroAnimation('idle');
-            runDeathsRef.current += 1;
-            setBattleState('defeat');
-            sound.playSFX('defeat');
+            resolveHeroFallOrDefeat();
           }, 2200);
           ignivraxTimersRef.current.push(tDefeat);
           return;
@@ -21603,9 +22775,18 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             finishIgnivraxTurn(false, 'grounded');
             return;
           }
-          const slamDmg = computeIgnivraxScaledDamage(28, 38);
-          const died = applyIgnivraxHitToHero(slamDmg, 'bludgeoning', '🌋 ¡CRÁTER SÍSMICO!', '#fbbf24');
-          if (!died) {
+          const hasEmbeddedRingSlamImmunity = hasEquippedRelic(
+            getEquippedHeroObj(),
+            'latente_anillo_incrustado'
+          );
+          const slamDmg = hasEmbeddedRingSlamImmunity ? 0 : computeIgnivraxScaledDamage(28, 38);
+          const died = hasEmbeddedRingSlamImmunity
+            ? false
+            : applyIgnivraxHitToHero(slamDmg, 'bludgeoning', '🌋 ¡CRÁTER SÍSMICO!', '#fbbf24');
+          if (hasEmbeddedRingSlamImmunity) {
+            spawnFloating('💍 CAÍDA ANULADA', false, true, 1, false, undefined, 'force', 'ANILLO DEL INCRUSTADO', '#38bdf8');
+          }
+          if (!died && !hasEquippedRelic(getEquippedHeroObj(), 'latente_anillo_agarre')) {
             applyHeroRuneCharge('atk_down', 1);
             setHeroConditions((prev) =>
               stackGachaEffect(prev, 'atk_down', 2, 1, 1, 'Onda de Choque').updatedEffects
@@ -21981,16 +23162,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         }, 120);
         aranaTimersRef.current.push(tJumpBackUp);
 
-        if (heroHpRef.current <= 0) {
+        if (heroHpRef.current <= 0 && !tryTriggerBeastRingRevive()) {
           setIsHeroAshDissolving(true);
           setHeroAnimation('dead');
           sound.playSFX('necrotic');
           const tDefeat = window.setTimeout(() => {
             setIsHeroAshDissolving(false);
             setHeroAnimation('idle');
-            runDeathsRef.current += 1;
-            setBattleState('defeat');
-            sound.playSFX('defeat');
+            resolveHeroFallOrDefeat();
           }, 2200);
           aranaTimersRef.current.push(tDefeat);
           return;
@@ -22044,6 +23223,21 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           });
           sound.playSFX('miss');
           setActiveFoodBuff((prev) => (prev ? { ...prev, evadeNextHit: false } : null));
+          return true;
+        }
+        if (
+          hasEquippedRelic(getEquippedHeroObj(), 'latente_casco_penetrador') &&
+          !heroConditionsRef.current.some((c) => c.type === 'frozen') &&
+          Math.random() < 0.12
+        ) {
+          queueStatusNotification({
+            icon: '🪖',
+            title: 'Reflejos del Penetrador',
+            detail: `${getHeroName()} esquivó el golpe gracias al Casco del Penetrador`,
+            target: 'hero',
+            isBuff: true,
+          });
+          sound.playSFX('miss');
           return true;
         }
         return false;
@@ -22216,7 +23410,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         }
         const dmg2 = computeAranaScaledDamage(13, 19);
         const died = applyAranaHitToHero(dmg2, 'slashing', '⚔️ BARRIDO 2/2', '#fb923c');
-        if (!died) {
+        if (!died && !hasEquippedRelic(getEquippedHeroObj(), 'latente_anillo_agarre')) {
           applyHeroRuneCharge('atk_down', 1);
           setHeroConditions((prev) =>
             stackGachaEffect(prev, 'atk_down', 2, 1, 1, 'Barrido Aplastante').updatedEffects
@@ -22436,6 +23630,21 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           setActiveFoodBuff((prev) => (prev ? { ...prev, evadeNextHit: false } : null));
           return true;
         }
+        if (
+          hasEquippedRelic(getEquippedHeroObj(), 'latente_casco_penetrador') &&
+          !heroConditionsRef.current.some((c) => c.type === 'frozen') &&
+          Math.random() < 0.12
+        ) {
+          queueStatusNotification({
+            icon: '🪖',
+            title: 'Reflejos del Penetrador',
+            detail: `${getHeroName()} esquivó el golpe gracias al Casco del Penetrador`,
+            target: 'hero',
+            isBuff: true,
+          });
+          sound.playSFX('miss');
+          return true;
+        }
         return false;
       };
 
@@ -22456,16 +23665,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             : e
         );
 
-        if (heroHpRef.current <= 0) {
+        if (heroHpRef.current <= 0 && !tryTriggerBeastRingRevive()) {
           setIsHeroAshDissolving(true);
           setHeroAnimation('dead');
           sound.playSFX('necrotic');
           const tDefeat = window.setTimeout(() => {
             setIsHeroAshDissolving(false);
             setHeroAnimation('idle');
-            runDeathsRef.current += 1;
-            setBattleState('defeat');
-            sound.playSFX('defeat');
+            resolveHeroFallOrDefeat();
           }, 2200);
           tenPiedadTimersRef.current.push(tDefeat);
           return;
@@ -22498,7 +23705,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             if (!checkHeroPassiveEvasion()) {
               const dmg = computeTenPiedadDamage(34, 44);
               const died = applyTenPiedadHit(dmg, 'slashing', '💥 BARRIDO COLOSAL', '#ef4444');
-              if (!died) {
+              if (!died && !hasEquippedRelic(getEquippedHeroObj(), 'latente_anillo_agarre')) {
                 applyHeroRuneCharge('atk_down', 1);
                 setHeroConditions((prev) =>
                   stackGachaEffect(prev, 'atk_down', 2, 1, 2, 'Barrido Aplastante').updatedEffects
@@ -23545,6 +24752,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       // Check hero dodge (frozen targets cannot dodge)
       const hasteHero = heroConditions.find((c) => c.type === 'haste');
       const isHeroFrozen = heroConditions.some((c) => c.type === 'frozen');
+      const activeRelicHero = getEquippedHeroObj();
+      const hasPenetratorHelm = hasEquippedRelic(activeRelicHero, 'latente_casco_penetrador');
+      const hasBisonCoat = hasEquippedRelic(activeRelicHero, 'latente_abrigo_bisonte');
+      const hasGripRing = hasEquippedRelic(activeRelicHero, 'latente_anillo_agarre');
+      const hasEmbeddedRing = hasEquippedRelic(activeRelicHero, 'latente_anillo_incrustado');
+
       if (hasteHero && !isHeroFrozen && Math.random() < 0.25) {
         queueStatusNotification({
           icon: '💨',
@@ -23553,6 +24766,19 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           target: 'hero',
           isBuff: true,
         });
+        setActiveEnemyAttackVisual(null);
+        completeEnemyStrikeStep(450);
+        return;
+      }
+      if (hasPenetratorHelm && !isHeroFrozen && Math.random() < 0.12) {
+        queueStatusNotification({
+          icon: '🪖',
+          title: 'Reflejos del Penetrador',
+          detail: `${getHeroName()} esquivó el ataque gracias al Casco del Penetrador`,
+          target: 'hero',
+          isBuff: true,
+        });
+        sound.playSFX('miss');
         setActiveEnemyAttackVisual(null);
         completeEnemyStrikeStep(450);
         return;
@@ -23661,11 +24887,27 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       }
 
       // Daño elemental de Hielo (Cold): +25% daño por fragmentación glacial si el héroe ya sufre escarcha o congelación
-      if (
+      // Abrigo de Piel de Bisonte: reduce 50% el daño de Frío y vuelve al portador inmune a Escarcha/Congelación
+      if (enemyDndType === 'cold' && hasBisonCoat) {
+        dmg = Math.max(1, Math.round(dmg * 0.5));
+      } else if (
         enemyDndType === 'cold' &&
         heroConditions.some((c) => c.type === 'chilled' || c.type === 'chill' || c.type === 'frozen')
       ) {
         dmg = Math.round(dmg * 1.25);
+      }
+
+      // Anillo del Incrustado: +10% daño recibido, pero anula daño por caídas, derribos y vórtices aéreos
+      if (hasEmbeddedRing) {
+        const skillLabel = `${typeof skillObj.name === 'string' ? skillObj.name : ''} ${typeof skillObj.desc === 'string' ? skillObj.desc : ''}`.toLowerCase();
+        const isFallOrVortexAttack =
+          (isElementalAire && aireAttackKind === 'prision') ||
+          /ca[ií]da|derrib|v[oó]rtice|prisi[oó]n de aire|aplast|altura/.test(skillLabel);
+        if (isFallOrVortexAttack) {
+          dmg = 0;
+        } else if (dmg > 0) {
+          dmg = Math.round(dmg * 1.1);
+        }
       }
 
       // Ignivrax: +20% daño por combustión abrasadora si el héroe ya sufre quemadura
@@ -23680,6 +24922,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       // Cryovain acumula escarcha sobre el héroe que recibe el impacto. A 3 cargas queda
       // congelado y pierde su siguiente turno; la carga se conserva al cambiar de héroe.
       if (
+        !hasBisonCoat &&
         (actingEnemy.configId === 'cryovain_boss' || actingEnemy.configId === 'lobo_tundra') &&
         enemyDndType === 'cold' &&
         dmg > 0
@@ -24290,56 +25533,74 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           });
         }
       } else if (isElementalAire && aireAttackKind === 'prision') {
-        const trappedId = normalizeCombatHeroId(activeCombatHeroIdRef.current);
-        const trapDuration = partyHeroesList.length > 1 ? 3 : 2;
-        const nextPrison = { heroId: trappedId, turnsRemaining: trapDuration };
-        airPrisonHeroRef.current = nextPrison;
-        setAirPrisonHero(nextPrison);
-        applyHeroRuneCharge('wind', trapDuration, trappedId, 'set');
-        setAirPrisonVfxKey((prev) => prev + 1);
-        sound.playSFX('debuff');
-        // Si solo hay un héroe disponible en la formación, el turno avanza solo con aturdimiento temporal para evitar bloqueo.
-        if (partyHeroesList.length <= 1) {
-          setHeroConditions((prev) => {
-            const res = stackGachaEffect(
-              prev,
-              'stun',
-              2,
-              1,
-              1,
-              'Prisión de Vórtice Etéreo'
-            );
-            return res.updatedEffects;
+        if (hasEmbeddedRing) {
+          queueStatusNotification({
+            icon: '💍',
+            title: 'Anillo del Incrustado',
+            detail: `${getHeroName()} absorbe el vórtice aéreo sin sufrir daño ni quedar inmovilizado.`,
+            target: 'hero',
+            isBuff: true,
           });
-          setHeroStatusTrigger((prev) => prev + 1);
+        } else {
+          const trappedId = normalizeCombatHeroId(activeCombatHeroIdRef.current);
+          const trapDuration = partyHeroesList.length > 1 ? 3 : 2;
+          const nextPrison = { heroId: trappedId, turnsRemaining: trapDuration };
+          airPrisonHeroRef.current = nextPrison;
+          setAirPrisonHero(nextPrison);
+          applyHeroRuneCharge('wind', trapDuration, trappedId, 'set');
+          setAirPrisonVfxKey((prev) => prev + 1);
+          sound.playSFX('debuff');
+          // Si solo hay un héroe disponible en la formación, el turno avanza solo con aturdimiento temporal para evitar bloqueo.
+          if (partyHeroesList.length <= 1) {
+            setHeroConditions((prev) => {
+              const res = stackGachaEffect(
+                prev,
+                'stun',
+                2,
+                1,
+                1,
+                'Prisión de Vórtice Etéreo'
+              );
+              return res.updatedEffects;
+            });
+            setHeroStatusTrigger((prev) => prev + 1);
+          }
+          setDndProcBanner({
+            text: `🌪️ ¡${getHeroName().toUpperCase()} INMOVILIZADO EN PRISIÓN DE AIRE!`,
+            color: '#38bdf8',
+            icon: '🌪️',
+          });
+          setTimeout(() => setDndProcBanner(null), 2800);
+          queueStatusNotification({
+            icon: '🌪️',
+            title: '¡Inmovilizado por Aire!',
+            detail:
+              partyHeroesList.length > 1
+                ? `${getHeroName()} ha quedado atrapado en un vórtice. ¡Cambia a otro héroe arriba a la derecha!`
+                : `${getHeroName()} ha quedado atrapado en un vórtice durante 1 turno.`,
+            target: 'hero',
+            isBuff: false,
+          });
         }
-        setDndProcBanner({
-          text: `🌪️ ¡${getHeroName().toUpperCase()} INMOVILIZADO EN PRISIÓN DE AIRE!`,
-          color: '#38bdf8',
-          icon: '🌪️',
-        });
-        setTimeout(() => setDndProcBanner(null), 2800);
-        queueStatusNotification({
-          icon: '🌪️',
-          title: '¡Inmovilizado por Aire!',
-          detail:
-            partyHeroesList.length > 1
-              ? `${getHeroName()} ha quedado atrapado en un vórtice. ¡Cambia a otro héroe arriba a la derecha!`
-              : `${getHeroName()} ha quedado atrapado en un vórtice durante 1 turno.`,
-          target: 'hero',
-          isBuff: false,
-        });
       } else if (skill.condition || enemyDndType === 'cold') {
         sound.playSFX('debuff');
         const cond = skill.condition;
-        if (cond) {
+        const condTypeLower = (cond?.type || '').toLowerCase();
+        const isBlockedCold =
+          hasBisonCoat &&
+          (condTypeLower === 'chill' || condTypeLower === 'chilled' || condTypeLower === 'frozen');
+        const isBlockedGrip =
+          hasGripRing &&
+          (condTypeLower === 'atk_down' || condTypeLower === 'frightened');
+
+        if (cond && !isBlockedCold && !isBlockedGrip) {
           applyHeroRuneCharge(cond.type, cond.stacks || 1);
-        } else if (enemyDndType === 'cold') {
+        } else if (enemyDndType === 'cold' && !hasBisonCoat) {
           applyHeroRuneCharge('cold', 1);
         }
         setHeroConditions((prev) => {
           let nextEffects = prev;
-          if (enemyDndType === 'cold') {
+          if (enemyDndType === 'cold' && !hasBisonCoat) {
             nextEffects = stackGachaEffect(
               nextEffects,
               'chilled',
@@ -24349,7 +25610,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               'Escarcha Gélida'
             ).updatedEffects;
           }
-          if (cond) {
+          if (cond && !isBlockedCold && !isBlockedGrip) {
             nextEffects = stackGachaEffect(
               nextEffects,
               cond.type,
@@ -24380,14 +25641,16 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 1,
                 'Bilis y Seda Corrosiva'
               ).updatedEffects;
-              nextEffects = stackGachaEffect(
-                nextEffects,
-                'atk_down',
-                2,
-                1,
-                1,
-                'Esporas Nacáradas'
-              ).updatedEffects;
+              if (!hasGripRing) {
+                nextEffects = stackGachaEffect(
+                  nextEffects,
+                  'atk_down',
+                  2,
+                  1,
+                  1,
+                  'Esporas Nacáradas'
+                ).updatedEffects;
+              }
             }
           }
           return nextEffects;
@@ -24435,16 +25698,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         setActiveEnemyAttackVisual(null);
       }, 350);
 
-      if (nextHp <= 0) {
+      if (nextHp <= 0 && !tryTriggerBeastRingRevive()) {
         setIsHeroAshDissolving(true);
         setHeroAnimation('dead');
         sound.playSFX('necrotic');
         setTimeout(() => {
           setIsHeroAshDissolving(false);
           setHeroAnimation('idle');
-          runDeathsRef.current += 1;
-          setBattleState('defeat');
-          sound.playSFX('defeat');
+          resolveHeroFallOrDefeat();
         }, 2200);
         return;
       }
@@ -24506,16 +25767,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               '#38bdf8'
             );
             window.setTimeout(() => setActiveEnemyAttackVisual(null), 320);
-            if (afterStormHp <= 0) {
+            if (afterStormHp <= 0 && !tryTriggerBeastRingRevive()) {
               setIsHeroAshDissolving(true);
               setHeroAnimation('dead');
               sound.playSFX('necrotic');
               window.setTimeout(() => {
                 setIsHeroAshDissolving(false);
                 setHeroAnimation('idle');
-                runDeathsRef.current += 1;
-                setBattleState('defeat');
-                sound.playSFX('defeat');
+                resolveHeroFallOrDefeat();
               }, 2200);
               return;
             }
@@ -25241,8 +26500,204 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     executeUltimateMove();
   };
 
+  // Finaliza una habilidad de Rank-Up interactivo tras mejorar las cartas elegidas (incluso en otros héroes)
+  const finalizeRankUpSkill = (
+    rk: {
+      card: ActiveCombatCard;
+      cardIndex: number;
+      casterHeroId: string;
+      picksRemaining: number;
+      picksTotal: number;
+      picksUsed: number;
+      magic: HeroMagicTheme;
+    }
+  ) => {
+    setPendingRankUp(null);
+
+    // 1. Guardar la mano del héroe actualmente en pantalla y volver al lanzador del Rank-Up
+    const curId = activeCombatHeroIdRef.current;
+    const curKey = normalizeCombatHeroId(curId);
+    heroHandsRef.current[curId] = handRef.current;
+    heroHpByIdRef.current[curKey] = heroHpRef.current;
+    heroOrbsByIdRef.current[curKey] = ultimateOrbsRef.current;
+
+    const casterId = rk.casterHeroId;
+    const casterHandRaw =
+      normalizeCombatHeroId(curId) === normalizeCombatHeroId(casterId)
+        ? handRef.current
+        : getOrCreateHeroHand(casterId);
+    const casterHandAfterConsume = casterHandRaw.filter((c) => c.instanceId !== rk.card.instanceId);
+    heroHandsRef.current[casterId] = casterHandAfterConsume;
+
+    if (normalizeCombatHeroId(curId) !== normalizeCombatHeroId(casterId)) {
+      const casterHp = getHeroStoredHp(casterId);
+      const casterOrbs = getHeroStoredOrbs(casterId);
+      setActiveCombatHeroId(casterId);
+      activeCombatHeroIdRef.current = casterId;
+      heroHpRef.current = casterHp;
+      setHeroHpState(casterHp);
+      ultimateOrbsRef.current = casterOrbs;
+      setUltimateOrbsState(casterOrbs);
+    }
+    handRef.current = casterHandAfterConsume;
+    setHand(casterHandAfterConsume);
+
+    // 2. Efectos secundarios propios de cada skill de Rank-Up (bufos / orbe extra)
+    if (rk.card.skillId === 'arlem_rankup') {
+      if (rk.card.tier >= 2) {
+        setHeroConditions((prev) =>
+          stackGachaEffect(prev, 'atk_buff', 2, 1, 3, 'Crescendo de Arlem').updatedEffects
+        );
+      }
+      if (rk.card.tier >= 3) {
+        addUltimateOrb(1, null);
+      }
+    }
+
+    // 3. Cargar orbe estándar al lanzador, animar el cast y pasar al turno enemigo
+    addUltimateOrb(1);
+    const combatVoice = getCombatVoice(rk.card.skillId, casterId);
+    sound.playCombatSFX(combatVoice.sfx, { rate: combatVoice.rate, volume: combatVoice.volume });
+    sound.playSFX('powerup');
+    setBattleState('player_acting');
+    setActiveVfx({ type: rk.card.skillId as CombatVfxType, tier: rk.card.tier });
+    setHeroCastSkill(rk.card.skillId);
+    setHeroAnimation('lunge');
+
+    window.setTimeout(() => {
+      setActiveVfx({ type: 'none', tier: 1 });
+      setHeroCastSkill(null);
+      setHeroAnimation('idle');
+      executeEnemyTurn();
+    }, 640);
+  };
+
+  // Comprueba si queda alguna carta mejorable (< Rango 3) en cualquier héroe vivo del equipo
+  const hasAnyUpgradeableCardAcrossParty = (
+    casterHeroId: string,
+    rankUpCardInstanceId: string,
+    overrideActiveHand?: ActiveCombatCard[]
+  ): boolean => {
+    const activeId = activeCombatHeroIdRef.current;
+    const activeKey = normalizeCombatHeroId(activeId);
+    const casterKey = normalizeCombatHeroId(casterHeroId);
+    return partyHeroesList.some((hId) => {
+      if (getHeroStoredHp(hId) <= 0) return false;
+      const hKey = normalizeCombatHeroId(hId);
+      const cards =
+        hKey === activeKey
+          ? overrideActiveHand ?? handRef.current
+          : heroHandsRef.current[hId];
+      // Si aún no hemos abierto la mano de ese compañero, se generarán cartas Tier 1 mejorables al cambiar
+      if (!cards || cards.length === 0) return true;
+      return cards.some(
+        (c) =>
+          c.tier < 3 &&
+          c.skillId !== 'cataclismo_astral' &&
+          !(hKey === casterKey && c.instanceId === rankUpCardInstanceId)
+      );
+    });
+  };
+
+  // Pulsa una carta preparada para subir de rango durante pendingRankUp
+  const handlePickCardForRankUp = (slotIdx: number) => {
+    if (!pendingRankUp || battleState !== 'idle') return;
+    const picked = handRef.current[slotIdx];
+    if (!picked) return;
+
+    const isSelfRankCard =
+      normalizeCombatHeroId(activeCombatHeroIdRef.current) ===
+        normalizeCombatHeroId(pendingRankUp.casterHeroId) &&
+      picked.instanceId === pendingRankUp.card.instanceId;
+
+    if (isSelfRankCard) {
+      if (pendingRankUp.picksUsed === 0) {
+        sound.playSFX('click');
+        setPendingRankUp(null);
+      } else {
+        const rk = pendingRankUp;
+        setPendingRankUp(null);
+        finalizeRankUpSkill(rk);
+      }
+      return;
+    }
+
+    if (picked.skillId === 'cataclismo_astral' || picked.tier >= 3) {
+      sound.playSFX('hurt');
+      return;
+    }
+
+    const nextTier = Math.min(3, picked.tier + 1) as 1 | 2 | 3;
+    const nextHand = handRef.current.map((c, idx) =>
+      idx === slotIdx ? { ...c, tier: nextTier } : c
+    );
+    heroHandsRef.current[activeCombatHeroIdRef.current] = nextHand;
+    handRef.current = nextHand;
+    setHand(nextHand);
+
+    sound.playSFX('powerup');
+    setRankUpBurstCardId(picked.instanceId);
+    window.setTimeout(() => {
+      setRankUpBurstCardId((cur) => (cur === picked.instanceId ? null : cur));
+    }, 620);
+
+    spawnFloating(
+      `▲ RANGO ${nextTier}`,
+      false,
+      true,
+      nextTier,
+      false,
+      undefined,
+      'radiant',
+      `✨ ${getDisplayNameForHeroId(activeCombatHeroIdRef.current).toUpperCase()}`,
+      pendingRankUp.magic.primary
+    );
+
+    const nextRemaining = pendingRankUp.picksRemaining - 1;
+    const nextUsed = pendingRankUp.picksUsed + 1;
+    const updatedState = {
+      ...pendingRankUp,
+      picksRemaining: nextRemaining,
+      picksUsed: nextUsed,
+    };
+
+    const stillHasTargets =
+      nextRemaining > 0 &&
+      hasAnyUpgradeableCardAcrossParty(
+        pendingRankUp.casterHeroId,
+        pendingRankUp.card.instanceId,
+        nextHand
+      );
+
+    if (!stillHasTargets) {
+      setPendingRankUp(null);
+      window.setTimeout(() => {
+        finalizeRankUpSkill(updatedState);
+      }, 360);
+    } else {
+      setPendingRankUp(updatedState);
+    }
+  };
+
+  // Confirma a qué héroe del equipo curar tras tocar su retrato iluminado
+  const handleConfirmHealTarget = (targetHeroId: string) => {
+    if (!pendingHealTarget || battleState !== 'idle') return;
+    if (getHeroStoredHp(targetHeroId) <= 0) {
+      sound.playSFX('hurt');
+      return;
+    }
+    const { card, cardIndex } = pendingHealTarget;
+    setPendingHealTarget(null);
+    playCard(card, cardIndex, targetHeroId, true);
+  };
+
   // Execute playing a card: Card disappears immediately, hero attacks, enemy takes damage, enemy counter-attacks, then hand refills!
-  const playCard = (card: ActiveCombatCard, cardIndex: number) => {
+  const playCard = (
+    card: ActiveCombatCard,
+    cardIndex: number,
+    healTargetHeroId?: string,
+    skipInteractivePrompt: boolean = false
+  ) => {
     if (pvp) {
       // En los Pozos la carta la resuelve el servidor con las mismas reglas de la campaña.
       if (!pvp.myTurn) {
@@ -25261,12 +26716,73 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         sound.playSFX('drain');
         return;
       }
+      setPendingHealTarget(null);
+      setPendingRankUp(null);
       executeUltimateMove();
       return;
     }
 
     const skillDef = SKILL_DEFINITIONS[card.skillId];
     if (!skillDef) return;
+
+    // Selección interactiva de aliado para habilidades de curación (ilumina los retratos del equipo con la magia del héroe)
+    if (!skipInteractivePrompt && HEAL_TARGETABLE_SKILLS.has(card.skillId) && !healTargetHeroId) {
+      const alivePartyIds = partyHeroesList.filter((hId) => getHeroStoredHp(hId) > 0);
+      if (alivePartyIds.length > 1) {
+        if (pendingHealTarget && pendingHealTarget.card.instanceId === card.instanceId) {
+          sound.playSFX('click');
+          setPendingHealTarget(null);
+          return;
+        }
+        sound.playSFX('chime');
+        setPendingRankUp(null);
+        setPendingHealTarget({
+          card,
+          cardIndex,
+          casterHeroId: activeCombatHeroIdRef.current,
+          magic: getHeroMagicTheme(activeCombatHeroIdRef.current, card.skillId),
+        });
+        return;
+      }
+    }
+
+    // Selección interactiva de cartas para habilidades de Rank-Up (cartas brillan con magia del héroe y puedes cambiar de héroe)
+    if (!skipInteractivePrompt && RANKUP_TARGETABLE_SKILLS.has(card.skillId)) {
+      if (pendingRankUp && pendingRankUp.card.instanceId === card.instanceId) {
+        if (pendingRankUp.picksUsed === 0) {
+          sound.playSFX('click');
+          setPendingRankUp(null);
+        }
+        return;
+      }
+      const totalPicks = getRankUpPickCount(card.skillId, card.tier);
+      const hasTargets = hasAnyUpgradeableCardAcrossParty(
+        activeCombatHeroIdRef.current,
+        card.instanceId
+      );
+      if (hasTargets) {
+        sound.playSFX('chime');
+        setPendingHealTarget(null);
+        setPendingRankUp({
+          card,
+          cardIndex,
+          casterHeroId: activeCombatHeroIdRef.current,
+          picksRemaining: totalPicks,
+          picksTotal: totalPicks,
+          picksUsed: 0,
+          magic: getHeroMagicTheme(activeCombatHeroIdRef.current, card.skillId),
+        });
+        return;
+      }
+    }
+
+    const resolvedHealTargetId = healTargetHeroId ?? activeCombatHeroIdRef.current;
+    const isHealingTeammate =
+      normalizeCombatHeroId(resolvedHealTargetId) !==
+      normalizeCombatHeroId(activeCombatHeroIdRef.current);
+    const healTargetName = getDisplayNameForHeroId(resolvedHealTargetId);
+    const targetHpScale = getHeroIndividualMaxHp(resolvedHealTargetId) / 100;
+    activeHealTargetRef.current = resolvedHealTargetId;
 
     // Efecto de sonido propio de este ataque y de este personaje
     const combatVoice = getCombatVoice(card.skillId, activeCombatHeroId);
@@ -25440,19 +26956,31 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         isBuff: false,
       });
     } else if (card.skillId === 'arlem_curacion') {
-      // Arlem Solo Curación: restauración pura de PV
+      // Arlem Solo Curación: restauración pura de PV al aliado elegido
       sound.playSFX('powerup');
-      const healAmount = Math.round((card.tier === 3 ? 180 : card.tier === 2 ? 90 : 45) * HP_DAMAGE_SCALE);
-      applyHeroHeal(healAmount);
-      spawnFloating(`+${healAmount}`, false, true, card.tier, false, undefined, 'radiant', '💚 SANACIÓN PURA', '#10b981');
+      const healAmount = Math.round((card.tier === 3 ? 180 : card.tier === 2 ? 90 : 45) * targetHpScale);
+      applyHeroHeal(healAmount, resolvedHealTargetId);
+      spawnFloating(
+        `+${healAmount}`,
+        false,
+        true,
+        card.tier,
+        false,
+        undefined,
+        'radiant',
+        isHealingTeammate ? `💚 ${healTargetName.toUpperCase()}` : '💚 SANACIÓN PURA',
+        '#10b981'
+      );
       if (card.tier >= 2) {
-        setHeroConditions((prev) => prev.filter((c) => c.isBuff));
-        clearHeroRuneCharge(activeCombatHeroIdRef.current);
+        if (!isHealingTeammate) {
+          setHeroConditions((prev) => prev.filter((c) => c.isBuff));
+        }
+        clearHeroRuneCharge(resolvedHealTargetId);
       }
       queueStatusNotification({
         icon: '💚',
         title: 'Curación Serena',
-        detail: `Arlem restaura ${healAmount} PV${card.tier >= 2 ? ' y purifica debuffs' : ''}.`,
+        detail: `Arlem restaura ${healAmount} PV a ${healTargetName}${card.tier >= 2 ? ' y purifica debuffs' : ''}.`,
         target: 'hero',
         isBuff: true,
       });
@@ -25490,11 +27018,21 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       // Chispo Luz Divina: Baña de luz divina a Chispo y sus aliados (+DEF, +ATK, sanación y barrera sagrada)
       sound.playSFX('powerup');
       const shieldAmount = Math.round((card.tier === 3 ? 140 : card.tier === 2 ? 70 : 0) * HP_DAMAGE_SCALE);
-      const healAmount = Math.round((card.tier === 3 ? 90 : card.tier === 2 ? 45 : 20) * HP_DAMAGE_SCALE);
+      const healAmount = Math.round((card.tier === 3 ? 90 : card.tier === 2 ? 45 : 20) * targetHpScale);
       if (shieldAmount > 0) setFoodShieldHp((prev) => prev + shieldAmount);
       if (healAmount > 0) {
-        applyHeroHeal(healAmount);
-        spawnFloating(`+${healAmount}`, false, true, card.tier, false, undefined, 'radiant', 'LUZ SAGRADA', '#10b981');
+        applyHeroHeal(healAmount, resolvedHealTargetId);
+        spawnFloating(
+          `+${healAmount}`,
+          false,
+          true,
+          card.tier,
+          false,
+          undefined,
+          'radiant',
+          isHealingTeammate ? `✨ ${healTargetName.toUpperCase()}` : 'LUZ SAGRADA',
+          '#10b981'
+        );
       }
       setHeroConditions((prev) => {
         let updated = stackGachaEffect(prev, 'atk_buff', card.tier >= 3 ? 3 : 2, card.tier, 3, 'Luz Divina').updatedEffects;
@@ -25554,11 +27092,21 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       // Chispo Égida Alada (Legacy fallback)
       sound.playSFX('powerup');
       const shieldAmount = Math.round((card.tier === 3 ? 120 : card.tier === 2 ? 60 : 0) * HP_DAMAGE_SCALE);
-      const healAmount = Math.round((card.tier === 3 ? 50 : card.tier === 2 ? 25 : 0) * HP_DAMAGE_SCALE);
+      const healAmount = Math.round((card.tier === 3 ? 50 : card.tier === 2 ? 25 : 0) * targetHpScale);
       if (shieldAmount > 0) setFoodShieldHp((prev) => prev + shieldAmount);
       if (healAmount > 0) {
-        applyHeroHeal(healAmount);
-        spawnFloating(`+${healAmount}`, false, true, card.tier, false, undefined, 'radiant', 'SANACIÓN', '#10b981');
+        applyHeroHeal(healAmount, resolvedHealTargetId);
+        spawnFloating(
+          `+${healAmount}`,
+          false,
+          true,
+          card.tier,
+          false,
+          undefined,
+          'radiant',
+          isHealingTeammate ? `✨ ${healTargetName.toUpperCase()}` : 'SANACIÓN',
+          '#10b981'
+        );
       }
       setHeroConditions((prev) => {
         let updated = stackGachaEffect(prev, 'atk_buff', card.tier >= 3 ? 3 : 2, card.tier, 3, 'Égida Alada').updatedEffects;
@@ -25993,6 +27541,71 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         target: 'enemy',
         isBuff: false,
       });
+    } else if (card.skillId === 'lymeir_saeta_farol') {
+      sound.playSFX('laser');
+      if (card.tier >= 2) sound.playSFX('critical');
+      queueStatusNotification({
+        icon: '✨',
+        title: 'Saeta del Farol',
+        detail: 'Lymeir canaliza saetas arcanas cian desde su varita rúnica.',
+        target: 'enemy',
+        isBuff: false,
+      });
+    } else if (card.skillId === 'lymeir_grimorio_tricolor') {
+      sound.playSFX('powerup');
+      if (card.tier >= 2) sound.playSFX('critical');
+      queueStatusNotification({
+        icon: '📖',
+        title: 'Grimorio de Tres Gemas',
+        detail: 'Lymeir abre su tomo sellado desatando runas esmeralda, ámbar y cian contra el objetivo.',
+        target: 'enemy',
+        isBuff: false,
+      });
+    } else if (card.skillId === 'lymeir_luz_vigilante') {
+      sound.playSFX('chime');
+      const maxCleanse = card.tier >= 2 ? 99 : 1;
+      let removedCount = 0;
+      const nextHeroConds = heroConditionsRef.current.filter((cond) => {
+        if (cond.isBuff) return true;
+        if (removedCount < maxCleanse) {
+          removedCount += 1;
+          return false;
+        }
+        return true;
+      });
+      let updatedHeroConds = nextHeroConds;
+      if (card.tier >= 2) {
+        updatedHeroConds = stackGachaEffect(
+          updatedHeroConds,
+          'atk_buff',
+          2,
+          card.tier === 3 ? 2 : 1,
+          3,
+          'Faro Arcano'
+        ).updatedEffects;
+      }
+      if (card.tier === 3) {
+        updatedHeroConds = stackGachaEffect(
+          updatedHeroConds,
+          'haste',
+          2,
+          1,
+          3,
+          'Celeridad del Farol'
+        ).updatedEffects;
+      }
+      heroConditionsRef.current = updatedHeroConds;
+      setHeroConditions(updatedHeroConds);
+      if (card.tier >= 2) {
+        clearHeroRuneCharge(activeCombatHeroIdRef.current);
+      }
+      queueStatusNotification({
+        icon: '🏮',
+        title: 'Luz del Farol Vigilante',
+        detail: `Lymeir alza su farol áureo${removedCount > 0 ? `, purifica ${removedCount} desventaja${removedCount === 1 ? '' : 's'}` : ''} y revitaliza al equipo.`,
+        target: 'hero',
+        isBuff: true,
+      });
     }
 
     // 1. CARD DISAPPEARS IMMEDIATELY FROM HAND (if not already handled by rankup)!
@@ -26013,9 +27626,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     setHeroCastSkill(card.skillId);
     setHeroAnimation('lunge');
 
-    // Check Gacha Blind Miss Chance (45% miss rate)
+    // Check Gacha Blind Miss Chance (45% miss rate, bypassed by Arco Corrupto)
     const heroBlinded = heroConditions.find((c) => c.type === 'blind' || c.type === 'blinded');
-    const attackMissed = heroBlinded && Math.random() < 0.45;
+    const hasCorruptBow = hasEquippedRelic(getEquippedHeroObj(), 'latente_arco_corrupto');
+    const attackMissed = !hasCorruptBow && Boolean(heroBlinded) && Math.random() < 0.45;
 
     // 3. Impact on Enemy at 220ms (Exact moment hit lands: Screen shake, Whiteout, Damage & Reactions)
     setTimeout(() => {
@@ -26072,7 +27686,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         ? 'red'
         : card.skillId === 'smurph_bolas_fuego' || card.skillId === 'stariax_dagas_dobles' || card.skillId === 'mongraal_tiro_normal'
         ? 'red'
-        : card.skillId === 'smurph_aliento_rayo' || card.skillId === 'smurph_aterrizaje_heroico' || card.skillId === 'stariax_escupitajo' || card.skillId === 'perseo_proyectil_hielo' || card.skillId === 'perseo_espada_hielo' || card.skillId === 'perseo_bola_hielo'
+        : card.skillId === 'smurph_aliento_rayo' || card.skillId === 'smurph_aterrizaje_heroico' || card.skillId === 'stariax_escupitajo' || card.skillId === 'perseo_proyectil_hielo' || card.skillId === 'perseo_espada_hielo' || card.skillId === 'perseo_bola_hielo' || card.skillId === 'lymeir_saeta_farol' || card.skillId === 'lymeir_grimorio_tricolor'
         ? 'cyan'
         : card.skillId === 'stariax_pirueta'
         ? 'purple'
@@ -26087,19 +27701,41 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           card.skillId === 'midas_toque_dorado' ||
           card.skillId === 'midas_polvo_dorado' ||
           card.skillId === 'midas_espada_aurea' ||
-          card.skillId === 'mongraal_cargar_y_disparar'
+          card.skillId === 'mongraal_cargar_y_disparar' ||
+          card.skillId === 'lymeir_luz_vigilante'
         ? 'gold'
         : 'cyan';
       setScreenFlash(flashColor);
       setTimeout(() => setScreenFlash(null), isUltimate ? 350 : card.tier === 3 ? 240 : 180);
 
-      // Midas Niña Polvo Dorado: habilidad pura de purificación + curación (sin golpear al enemigo con 0 daño)
-      if (card.skillId === 'midas_polvo_dorado') {
-        const dustHeal = Math.round((tierInfo.heal || 0) * HP_DAMAGE_SCALE);
+      // Midas Niña Polvo Dorado / Lymeir Farol Vigilante / Barled Curación: curación dirigida al aliado elegido
+      if (
+        card.skillId === 'midas_polvo_dorado' ||
+        card.skillId === 'lymeir_luz_vigilante' ||
+        card.skillId === 'barled_curacion'
+      ) {
+        const dustHeal = Math.round((tierInfo.heal || 0) * targetHpScale);
         if (dustHeal > 0) {
-          applyHeroHeal(dustHeal);
-          spawnFloating(`+${dustHeal}`, false, true, card.tier, false, undefined, 'radiant', '✨ POLVO DORADO', '#10b981');
+          applyHeroHeal(dustHeal, resolvedHealTargetId);
+          spawnFloating(
+            `+${dustHeal}`,
+            false,
+            true,
+            card.tier,
+            false,
+            undefined,
+            'radiant',
+            isHealingTeammate
+              ? `💚 ${healTargetName.toUpperCase()}`
+              : card.skillId === 'lymeir_luz_vigilante'
+              ? '🏮 FAROL VIGILANTE'
+              : card.skillId === 'barled_curacion'
+              ? '🎶 MELODÍA SANADORA'
+              : '✨ POLVO DORADO',
+            '#10b981'
+          );
         }
+        activeHealTargetRef.current = null;
         setTimeout(() => {
           setActiveVfx({ type: 'none', tier: 1 });
           setHeroCastSkill(null);
@@ -26136,6 +27772,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           (selectedCombatDifficulty === 3 ? 1 / 1.4 : selectedCombatDifficulty === 2 ? 1 / 1.2 : 1)
       );
       let isCrit = card.tier === 3;
+      const equipCritBonus = getHeroEquippedBonusStats(activeCombatHeroObj).critRate;
+      if (!isCrit && equipCritBonus > 0 && Math.random() < equipCritBonus) {
+        isCrit = true;
+      }
 
       // Active Food Buff: ATK Multiplier (Hamburguesa / Furia / McBites)
       if (activeFoodBuff?.atkMultiplier) {
@@ -26378,10 +28018,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         foodLifesteal = Math.max(3, Math.round(finalCalculatedDamage * activeFoodBuff.lifestealRate));
       }
       // El heal base de la habilidad está escrito para 100 PV; el lifesteal ya sale del daño real.
-      const totalHeal = Math.round((tierInfo.heal || 0) * HP_DAMAGE_SCALE) + (dndEval.lifestealHealed || 0) + foodLifesteal;
+      const totalHeal = Math.round((tierInfo.heal || 0) * targetHpScale) + (dndEval.lifestealHealed || 0) + foodLifesteal;
       if (totalHeal > 0) {
         setTimeout(() => {
-          applyHeroHeal(totalHeal);
+          applyHeroHeal(totalHeal, resolvedHealTargetId);
+          activeHealTargetRef.current = null;
           spawnFloating(
             `+${totalHeal}`,
             false,
@@ -26390,10 +28031,16 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             false,
             undefined,
             dndEval.lifestealHealed ? 'necrotic' : undefined,
-            dndEval.lifestealHealed ? '💀 ROBO DE VIDA' : '💚 CURACIÓN',
+            dndEval.lifestealHealed
+              ? '💀 ROBO DE VIDA'
+              : isHealingTeammate
+              ? `💚 ${healTargetName.toUpperCase()}`
+              : '💚 CURACIÓN',
             dndEval.lifestealHealed ? '#a855f7' : '#10b981'
           );
         }, 350);
+      } else {
+        activeHealTargetRef.current = null;
       }
 
       // Handle bonus orbs (Force Arcane Damage)
@@ -27120,6 +28767,26 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const handlePointerDown = (index: number, e: React.PointerEvent<HTMLDivElement>) => {
     if (battleState !== 'idle' || aliveEnemies.length === 0) return;
 
+    // Modo selección de cartas para Rank-Up: pulsar cualquier carta elegible la sube de nivel
+    if (pendingRankUp) {
+      e.preventDefault();
+      e.stopPropagation();
+      handlePickCardForRankUp(index);
+      return;
+    }
+
+    // Modo selección de objetivo para curación: pulsar retratos arriba; tocar la misma carta cancela
+    if (pendingHealTarget) {
+      e.preventDefault();
+      e.stopPropagation();
+      const clickedCard = handRef.current[index];
+      if (clickedCard && clickedCard.instanceId === pendingHealTarget.card.instanceId) {
+        sound.playSFX('click');
+        setPendingHealTarget(null);
+      }
+      return;
+    }
+
     // CC check: Stun, Paralyze, or Air Prison immobilize the hero completely
     const isTrappedByAirPrison =
       Boolean(airPrisonHeroRef.current) &&
@@ -27617,6 +29284,111 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           animation: combineReadyHop 0.65s cubic-bezier(0.28, 0.84, 0.42, 1) infinite !important;
         }
 
+        /* 3b. Magic Portrait Ring Pulse (Curación / Rank-Up: trazo iluminado del color de la magia del héroe) */
+        @keyframes magicPortraitRingPulse {
+          0%, 100% {
+            box-shadow: 0 0 0 2px var(--magic-primary, #38bdf8), 0 0 10px var(--magic-glow, rgba(56,189,248,0.92)), 0 0 18px var(--magic-glow, rgba(56,189,248,0.75));
+            filter: brightness(1.06);
+          }
+          50% {
+            box-shadow: 0 0 0 3px var(--magic-secondary, #bae6fd), 0 0 16px var(--magic-glow, rgba(56,189,248,1)), 0 0 28px var(--magic-glow, rgba(56,189,248,0.92));
+            filter: brightness(1.22);
+          }
+        }
+        .anim-magic-portrait-ring {
+          animation: magicPortraitRingPulse 1.15s ease-in-out infinite;
+        }
+
+        /* 3c. Rank-Up Ready Card Animation (Brillando, flotando y con filtro animado de la magia del héroe) */
+        @keyframes rankUpCardReady {
+          0%, 100% {
+            transform: translateY(-4px) scale(1.03);
+            filter: brightness(1.1) saturate(1.18) drop-shadow(0 0 8px var(--magic-glow, rgba(56,189,248,0.9))) drop-shadow(0 0 16px var(--magic-primary, #38bdf8));
+          }
+          50% {
+            transform: translateY(-10px) scale(1.08);
+            filter: brightness(1.28) saturate(1.38) drop-shadow(0 0 14px var(--magic-glow, rgba(56,189,248,1))) drop-shadow(0 0 26px var(--magic-secondary, #bae6fd));
+          }
+        }
+        .anim-rankup-ready {
+          animation: rankUpCardReady 1.25s ease-in-out infinite !important;
+        }
+
+        @keyframes rankUpMagicFilterShift {
+          0%, 100% {
+            opacity: 0.42;
+            background-position: 0% 50%;
+          }
+          50% {
+            opacity: 0.72;
+            background-position: 100% 50%;
+          }
+        }
+        .anim-rankup-magic-filter {
+          background-size: 220% 220%;
+          animation: rankUpMagicFilterShift 1.6s ease-in-out infinite;
+        }
+
+        @keyframes rankUpMagicSweep {
+          0% {
+            transform: translateX(-140%) skewX(-22deg);
+            opacity: 0;
+          }
+          20% {
+            opacity: 0.9;
+          }
+          75% {
+            opacity: 0.85;
+          }
+          100% {
+            transform: translateX(185%) skewX(-22deg);
+            opacity: 0;
+          }
+        }
+        .anim-rankup-magic-sweep {
+          animation: rankUpMagicSweep 1.55s ease-in-out infinite;
+        }
+
+        @keyframes rankUpBurstPop {
+          0% {
+            transform: scale(1) translateY(0px);
+            filter: brightness(1.2);
+          }
+          35% {
+            transform: scale(1.22) translateY(-14px);
+            filter: brightness(1.7) drop-shadow(0 0 22px var(--magic-glow, rgba(250,204,21,1)));
+          }
+          100% {
+            transform: scale(1) translateY(0px);
+            filter: brightness(1);
+          }
+        }
+        .anim-rankup-burst {
+          animation: rankUpBurstPop 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+        }
+
+        @keyframes portraitHealFloatUp {
+          0% {
+            opacity: 0;
+            transform: translate(-50%, 4px) scale(0.8);
+          }
+          20% {
+            opacity: 1;
+            transform: translate(-50%, -6px) scale(1.1);
+          }
+          80% {
+            opacity: 1;
+            transform: translate(-50%, -14px) scale(1);
+          }
+          100% {
+            opacity: 0;
+            transform: translate(-50%, -22px) scale(0.95);
+          }
+        }
+        .anim-portrait-heal-float {
+          animation: portraitHealFloatUp 1.15s ease-out forwards;
+        }
+
         /* 4. Cartoon Combination Squash & Stretch Impact Burst (Vibrant, high-contrast, no whiteout) */
         @keyframes cartoonCombineImpact {
           0% {
@@ -27790,12 +29562,30 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           100% { transform: scale(1.5) rotate(260deg); opacity: 0; }
         }
 
-        /* Paso adelante del héroe hacia el enemigo al atacar */
+        /* Paso adelante del héroe hacia el enemigo al atacar cuerpo a cuerpo */
         @keyframes heroAttackStep {
           0% { transform: translate3d(0px, 0px, 0px); }
           14% { transform: translate3d(-7px, 1px, 0px); }
           44% { transform: translate3d(84px, -3px, 0px); }
           56% { transform: translate3d(86px, 0px, 0px); }
+          100% { transform: translate3d(0px, 0px, 0px); }
+        }
+
+        /* Pequeño paso adelante para habilidades a distancia de canalización / drenaje (p. ej. Drenar Maldiciones) */
+        @keyframes heroRangedForwardStep {
+          0% { transform: translate3d(0px, 0px, 0px); }
+          16% { transform: translate3d(-5px, 1px, 0px); }
+          46% { transform: translate3d(28px, -2px, 0px); }
+          64% { transform: translate3d(25px, 0px, 0px); }
+          100% { transform: translate3d(0px, 0px, 0px); }
+        }
+
+        /* Pequeño retroceso hacia atrás por culatazo en disparos, proyectiles y alientos a distancia */
+        @keyframes heroRangedRecoilStep {
+          0% { transform: translate3d(0px, 0px, 0px); }
+          16% { transform: translate3d(6px, -1px, 0px); }
+          42% { transform: translate3d(-22px, 1px, 0px); }
+          62% { transform: translate3d(-18px, 0px, 0px); }
           100% { transform: translate3d(0px, 0px, 0px); }
         }
 
@@ -29820,9 +31610,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             heroAnimation === 'lunge' &&
             !isHeroHitShaking &&
             !isSmurphAirborne &&
-            !isSmurphLandingAction &&
-            (!heroCastSkill || MELEE_STEP_SKILLS.has(heroCastSkill))
-              ? 'animate-[heroAttackStep_0.5s_cubic-bezier(0.22,0.9,0.3,1)_both]'
+            !isSmurphLandingAction
+              ? !heroCastSkill || MELEE_STEP_SKILLS.has(heroCastSkill)
+                ? 'animate-[heroAttackStep_0.5s_cubic-bezier(0.22,0.9,0.3,1)_both]'
+                : RANGED_FORWARD_SKILLS.has(heroCastSkill)
+                ? 'animate-[heroRangedForwardStep_0.48s_cubic-bezier(0.22,0.9,0.3,1)_both]'
+                : RANGED_RECOIL_SKILLS.has(heroCastSkill)
+                ? 'animate-[heroRangedRecoilStep_0.46s_cubic-bezier(0.22,0.9,0.3,1)_both]'
+                : ''
               : ''
           }`}
         >
@@ -29889,34 +31684,23 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               </div>
             )}
 
-            {/* Perseo Self-Freeze Crystalline Barrier Indicator */}
+            {/* Perseo Self-Freeze Indicator (el cristal se dibuja como delineado del sprite en el filter del <img>) */}
             {isPerseoCombat && isPerseoSelfFrozen && (
-              <>
-                <div className="absolute -top-11 left-1/2 -translate-x-1/2 pointer-events-none z-30 flex flex-col items-center whitespace-nowrap">
-                  <SevenDsStatusCallout
-                    id="perseo-self-freeze"
-                    text="AUTO-CONGELADO"
-                    subText="0 DAÑO · INMUNE PRÓXIMO TURNO"
-                    statusKey="frozen"
-                    effect="ice"
-                    fontSize={16}
-                    tiltDeg={-2}
-                  />
-                </div>
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-[-4%] pointer-events-none z-[19] rounded-[36%] border-2 border-cyan-300/75"
-                  style={{
-                    background:
-                      'linear-gradient(145deg, rgba(224,242,254,0.42), rgba(56,189,248,0.22) 48%, rgba(14,165,233,0.44))',
-                    boxShadow:
-                      'inset 0 0 28px rgba(186,230,253,0.88), 0 0 22px rgba(56,189,248,0.75)',
-                  }}
+              <div className="absolute -top-11 left-1/2 -translate-x-1/2 pointer-events-none z-30 flex flex-col items-center whitespace-nowrap">
+                <SevenDsStatusCallout
+                  id="perseo-self-freeze"
+                  text="AUTO-CONGELADO"
+                  subText="0 DAÑO · INMUNE PRÓXIMO TURNO"
+                  statusKey="frozen"
+                  effect="ice"
+                  fontSize={16}
+                  tiltDeg={-2}
                 />
-              </>
+              </div>
             )}
 
-            {/* Escarcha / Fuego / Trueno / Explosiones visuales ligadas al cuerpo del héroe escaladas igual que su sprite */}
+            {/* Explosiones visuales ligadas al cuerpo del héroe escaladas igual que su sprite
+                (las acumulaciones de escarcha/fuego/trueno se renderizan como delineado exacto del sprite) */}
             <div
               aria-hidden="true"
               className="absolute inset-0 pointer-events-none"
@@ -29925,33 +31709,6 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 transformOrigin: 'bottom center',
               }}
             >
-              {activeHeroFrostStacks > 0 && (
-                <div
-                  className={`absolute inset-[-3%] pointer-events-none z-[18] rounded-[42%] ${isCurrentHeroFrostFrozen ? 'combat-frost-frozen' : 'combat-frost-building'}`}
-                  style={{
-                    opacity: activeHeroFrostStacks / 3,
-                    background: isCurrentHeroFrostFrozen
-                      ? 'linear-gradient(135deg, rgba(224,242,254,0.58), rgba(56,189,248,0.28) 45%, rgba(186,230,253,0.52))'
-                      : 'radial-gradient(ellipse at bottom, rgba(125,211,252,0.34), transparent 68%)',
-                    boxShadow: isCurrentHeroFrostFrozen
-                      ? 'inset 0 0 34px rgba(186,230,253,0.9), 0 0 24px rgba(56,189,248,0.7)'
-                      : 'inset 0 -8px 22px rgba(56,189,248,0.55)',
-                    backdropFilter: isCurrentHeroFrostFrozen ? 'saturate(0.55) brightness(1.22)' : 'none',
-                  }}
-                >
-                  {isCurrentHeroFrostFrozen && <span className="absolute inset-0 rounded-[42%] border-[3px] border-sky-100/70 animate-pulse" />}
-                </div>
-              )}
-              {activeHeroFireStacks > 0 && (
-                <div
-                  className="absolute inset-[-4%] pointer-events-none z-[18] rounded-[42%]"
-                  style={{
-                    opacity: activeHeroFireStacks / 5,
-                    background: 'radial-gradient(ellipse at bottom, rgba(249,115,22,0.38), transparent 68%)',
-                    boxShadow: 'inset 0 -8px 22px rgba(249,115,22,0.58)',
-                  }}
-                />
-              )}
               {isHeroFireExploding && (
                 <div
                   key={`hero-fire-explosion-${heroFireExplosionKey}`}
@@ -29967,16 +31724,6 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   />
                   <div className="absolute inset-4 rounded-full border-4 border-amber-200/95 shadow-[0_0_32px_rgba(249,115,22,0.95)] animate-ping" />
                 </div>
-              )}
-              {activeHeroThunderStacks > 0 && (
-                <div
-                  className="absolute inset-[-4%] pointer-events-none z-[18] rounded-[42%]"
-                  style={{
-                    opacity: activeHeroThunderStacks / 4,
-                    background: 'radial-gradient(ellipse at bottom, rgba(34,211,238,0.36), transparent 68%)',
-                    boxShadow: 'inset 0 -8px 22px rgba(56,189,248,0.58)',
-                  }}
-                />
               )}
               {isHeroThunderBursting && (
                 <div
@@ -30006,9 +31753,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               )}
             </div>
 
-            <img
-              ref={heroSpriteImgRef}
-              key="hero-sprite-img"
+            <span
+              key="hero-sprite-stage"
               style={{
                 translate: getHeroSpriteTranslate(),
                 scale: getHeroSpriteScale(),
@@ -30016,27 +31762,45 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   heroAnimation === 'lunge' && heroCastSkill === 'stariax_pirueta'
                     ? '50% 48%'
                     : 'bottom center',
-                ...getBreathVars(getHeroSpriteUrl()),
-                // Acento del ataque: el héroe empuja hacia el enemigo (que está a su derecha).
-                ...({ '--atk-lunge': '5px' } as React.CSSProperties),
+                ...getBreathVars(activeHeroBaseSpriteUrl),
+                // Acento del ataque: empuja hacia delante o hacia atrás (retroceso) según el tipo de habilidad.
+                // Si el sprite está espejado en X (`scale: -s s`), invertimos el signo local para mantener la dirección en pantalla.
+                ...({
+                  '--atk-lunge': (() => {
+                    const isRecoil = Boolean(heroCastSkill && RANGED_RECOIL_SKILLS.has(heroCastSkill));
+                    const screenPx = isRecoil ? -4 : 5;
+                    const localPx = shouldFlipHeroSprite(activeHeroBaseSpriteUrl, 'right') ? -screenPx : screenPx;
+                    return `${localPx}px`;
+                  })(),
+                } as React.CSSProperties),
                 filter: [
                   !isHeroHitShaking && !isHeroAshDissolving ? heroStatusShaderFilter : '',
                   mongraalGunShaderTier > 0 && !isHeroHitShaking && !isHeroAshDissolving
                     ? `url(#mongraal-hero-shader-t${mongraalGunShaderTier})`
                     : '',
-                  activeHeroFrostStacks >= 3
-                    ? 'saturate(0.45) brightness(1.28) contrast(1.08) drop-shadow(0 0 18px rgba(186,230,253,0.95))'
+                  !isHeroHitShaking && !isHeroAshDissolving && isPerseoCombat && isPerseoSelfFrozen
+                    ? 'url(#status-sprite-frozen)'
+                    : activeHeroFrostStacks >= 3
+                    ? 'url(#status-sprite-frozen)'
                     : activeHeroFrostStacks > 0
-                    ? `saturate(${1 - activeHeroFrostStacks * 0.12}) drop-shadow(0 0 ${activeHeroFrostStacks * 5}px rgba(56,189,248,0.7))`
+                    ? `saturate(${1 - activeHeroFrostStacks * 0.1}) drop-shadow(0 0 ${2 + activeHeroFrostStacks * 1.5}px rgba(224,242,254,0.92)) drop-shadow(0 0 ${4 + activeHeroFrostStacks * 2.5}px rgba(56,189,248,0.82))`
+                    : '',
+                  !isHeroHitShaking && !isHeroAshDissolving && activeHeroFireStacks >= 3
+                    ? 'url(#status-sprite-burn)'
+                    : activeHeroFireStacks > 0
+                    ? `drop-shadow(0 0 ${2 + activeHeroFireStacks * 1.2}px rgba(254,240,138,0.9)) drop-shadow(0 0 ${4 + activeHeroFireStacks * 2.2}px rgba(249,115,22,0.86))`
+                    : '',
+                  !isHeroHitShaking && !isHeroAshDissolving && activeHeroThunderStacks >= 3
+                    ? 'url(#status-sprite-paralyze)'
+                    : activeHeroThunderStacks > 0
+                    ? `drop-shadow(0 0 ${2 + activeHeroThunderStacks * 1.2}px rgba(250,204,21,0.92)) drop-shadow(0 0 ${4 + activeHeroThunderStacks * 2.2}px rgba(37,99,235,0.86))`
                     : '',
                   activeHeroInsectVenomStacks > 0
-                    ? `drop-shadow(0 0 ${Math.min(18, 6 + activeHeroInsectVenomStacks * 3)}px rgba(34,197,94,0.75))`
+                    ? `drop-shadow(0 0 2px rgba(134,239,172,0.92)) drop-shadow(0 0 ${Math.min(14, 4 + activeHeroInsectVenomStacks * 2.5)}px rgba(34,197,94,0.85))`
                     : '',
                 ].filter(Boolean).join(' ') || undefined,
               }}
-              src={getHeroSpriteUrl()}
-              alt={getHeroName()}
-              className={`relative h-full w-auto shrink-0 max-w-none max-h-[256px] object-contain pointer-events-none z-10 transition-[opacity,filter] duration-200 ${
+              className={`relative inline-flex h-full w-auto shrink-0 max-w-none max-h-[256px] items-end justify-center pointer-events-none z-10 transition-[opacity,filter] duration-200 ${
                 isHeroAshDissolving
                   ? 'animate-[spriteDefeatFade_1.2s_ease-out_forwards]'
                   : isHeroHitShaking
@@ -30065,7 +31829,70 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                     : 'combat-sprite-attack'
                   : ''
               }`}
-            />
+            >
+              <img
+                ref={heroSpriteImgRef}
+                key="hero-sprite-img"
+                src={activeHeroBaseSpriteUrl}
+                alt={getHeroName()}
+                decoding="sync"
+                style={{ opacity: showHeroIdleBlink ? 0 : 1 }}
+                className="relative h-full w-auto shrink-0 max-w-none max-h-[256px] object-contain pointer-events-none"
+              />
+              {activeHeroExpressions && (
+                <>
+                  <img
+                    key={`hero-sprite-focus-${activeHeroExpressions.focus}`}
+                    src={activeHeroExpressions.focus}
+                    alt=""
+                    aria-hidden="true"
+                    decoding="sync"
+                    style={{ opacity: showHeroFocusExpr ? 1 : 0 }}
+                    className="absolute inset-0 h-full w-full object-contain pointer-events-none transition-opacity duration-200 ease-in-out"
+                  />
+                  <img
+                    key={`hero-sprite-strained-${activeHeroExpressions.strained}`}
+                    src={activeHeroExpressions.strained}
+                    alt=""
+                    aria-hidden="true"
+                    decoding="sync"
+                    style={{ opacity: showHeroStrainedExpr ? 1 : 0 }}
+                    className="absolute inset-0 h-full w-full object-contain pointer-events-none transition-opacity duration-200 ease-in-out"
+                  />
+                  <img
+                    key={`hero-sprite-expr-${activeHeroExpressions.expr}`}
+                    src={activeHeroExpressions.expr}
+                    alt=""
+                    aria-hidden="true"
+                    decoding="sync"
+                    style={{ opacity: showHeroAliveExpr ? 1 : 0 }}
+                    className="absolute inset-0 h-full w-full object-contain pointer-events-none transition-opacity duration-200 ease-in-out"
+                  />
+                </>
+              )}
+              {activeHeroBlinkUrl && (
+                <img
+                  key={`hero-sprite-blink-${activeHeroBlinkUrl}`}
+                  src={activeHeroBlinkUrl}
+                  alt=""
+                  aria-hidden="true"
+                  decoding="sync"
+                  onLoad={(e) => {
+                    const el = e.currentTarget;
+                    const targetUrl = activeHeroBlinkUrl;
+                    if (typeof el.decode === 'function') {
+                      el.decode()
+                        .then(() => setHeroBlinkReadyUrl(targetUrl))
+                        .catch(() => setHeroBlinkReadyUrl(targetUrl));
+                    } else {
+                      setHeroBlinkReadyUrl(targetUrl);
+                    }
+                  }}
+                  style={{ opacity: showHeroIdleBlink ? 1 : 0 }}
+                  className="absolute inset-0 h-full w-full object-contain pointer-events-none"
+                />
+              )}
+            </span>
 
             {/* Elemental de Aire: Prisión de Vórtice Etéreo adaptada al contorno real del sprite */}
             {isCurrentHeroAirPrisoned && airPrisonHero && (
@@ -30103,7 +31930,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 }}
               >
                 <img
-                  src={getHeroSpriteUrl()}
+                  src={activeHeroBaseSpriteUrl}
                   alt=""
                   aria-hidden
                   style={{
@@ -30114,7 +31941,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                         ? '50% 48%'
                         : 'bottom center',
                     ...getBreathVars(getHeroSpriteUrl()),
-                    ...({ '--atk-lunge': '5px' } as React.CSSProperties),
+                    ...({
+                      '--atk-lunge': shouldFlipHeroSprite(getHeroSpriteUrl(), 'right') ? '-5px' : '5px',
+                    } as React.CSSProperties),
                     filter: [
                       'sepia(1)',
                       'hue-rotate(288deg)',
@@ -30148,7 +31977,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             {mongraalGunShaderTier > 0 && !isHeroHitShaking && !isHeroAshDissolving && (
               <div className="absolute inset-0 flex items-end justify-center pointer-events-none z-20">
                 <img
-                  src={getHeroSpriteUrl()}
+                  src={activeHeroBaseSpriteUrl}
                   alt=""
                   aria-hidden
                   referrerPolicy="no-referrer"
@@ -30157,7 +31986,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                     scale: getHeroSpriteScale(),
                     transformOrigin: 'bottom center',
                     ...getBreathVars(getHeroSpriteUrl()),
-                    ...({ '--atk-lunge': '5px' } as React.CSSProperties),
+                    ...({
+                      '--atk-lunge': shouldFlipHeroSprite(getHeroSpriteUrl(), 'right') ? '-5px' : '5px',
+                    } as React.CSSProperties),
                     filter: 'url(#mongraal-hero-oversprite-shader)',
                     opacity: mongraalGunShaderTier === 3 ? 0.85 : mongraalGunShaderTier === 2 ? 0.68 : 0.5,
                     mixBlendMode: 'screen',
@@ -30355,6 +32186,17 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         {/* MONGRAAL SKILL VFX OVERLAY */}
         {isMongraalCombat && (
           <MongraalSkillVfxOverlay
+            enemyFrame={enemyVfxFrame}
+            heroFrame={heroVfxFrame}
+            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
+            tier={activeVfx.tier}
+            vfxKey={magorditoVfxKey}
+          />
+        )}
+
+        {/* LYMEIR SKILL VFX OVERLAY */}
+        {isLymeirCombat && (
+          <LymeirSkillVfxOverlay
             enemyFrame={enemyVfxFrame}
             heroFrame={heroVfxFrame}
             skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
@@ -30972,6 +32814,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                       key={`enemy-arana-single-${targetEnemy.uid}`}
                       src={getEnemySpriteUrl(targetEnemy)}
                       style={{
+                        scale: shouldFlipEnemySprite(getEnemySpriteUrl(targetEnemy), 'left') ? '-1 1' : undefined,
                         ...(!isEnemyHitShaking && !targetEnemy.isAshDissolving
                           ? effectiveEnemyStatusFilter
                             ? { filter: effectiveEnemyStatusFilter }
@@ -31783,7 +33626,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                             targetEnemy.isBoss || targetEnemy.isSemiboss ? 1.5 : 1,
                           ),
                           // Acento del ataque: el enemigo empuja hacia el héroe (que está a su izquierda).
-                          ...({ '--atk-lunge': '-6px' } as React.CSSProperties),
+                          // Si el contenedor está espejado en X (`scale(-s, s)`), invertimos el signo local para empujar a la izquierda en pantalla.
+                          ...({
+                            '--atk-lunge': shouldFlipEnemySprite(enemySpriteUrl, 'left') ? '6px' : '-6px',
+                          } as React.CSSProperties),
                           filter:
                             !isEnemyHitShaking && !targetEnemy.isAshDissolving
                               ? effectiveEnemyStatusFilter
@@ -32380,7 +34226,22 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               </div>
               <div className="mt-2 text-[10px] text-stone-300 font-mono">
                 Botín acumulado: 🪙 +{accumulatedLoot.gold.toLocaleString()} • 💎 +{accumulatedLoot.crystals}
+                {sessionXpGained > 0 && (
+                  <span className="text-sky-300 font-black"> • ✨ +{sessionXpGained.toLocaleString()} XP</span>
+                )}
               </div>
+              {Object.keys(sessionLevelUps).length > 0 && (
+                <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1.5">
+                  {Object.entries(sessionLevelUps).map(([hId, lv]) => (
+                    <span
+                      key={hId}
+                      className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-300/70 text-[10px] font-black text-amber-200"
+                    >
+                      ★ {lv.heroName}: Nv.{lv.from} → Nv.{lv.to}
+                    </span>
+                  ))}
+                </div>
+              )}
               {selectedCombatMissionId === 'midas_dungeon_boss_devorador' && (
                 <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] mat-wood-dark border-2 border-[#C084FC] text-purple-100 text-[11px] font-black shadow-[0_2px_0_#160702]">
                   <img
@@ -32656,127 +34517,214 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           </div>
         )}
 
-        {/* Party Switcher: Quick swap between party heroes */}
-        <div className="absolute -top-7 right-8 flex items-center gap-1.5 z-40">
-          {partyHeroesList.map((heroId) => {
-            const isActive =
-              activeCombatHeroId === heroId ||
-              (heroId === 'smurph' && activeCombatHeroId === 'smurph_draco') ||
-              (heroId === 'smurph_draco' && activeCombatHeroId === 'smurph') ||
-              (heroId === 'arlem' && activeCombatHeroId === 'arlem_diaz') ||
-              (heroId === 'arlem_diaz' && activeCombatHeroId === 'arlem');
-            const heroPortrait =
-              heroId === 'smurph_draco' || heroId === 'smurph'
-                ? '/assets/portraits/smurph_draco.webp'
-                : heroId === 'roxanne'
-                ? '/assets/portraits/roxanne.webp'
-                : heroId === 'ragnavaldr'
-                ? '/assets/portraits/ragnavaldr.webp'
-                : heroId === 'barled'
-                ? '/assets/portraits/barled.webp'
-                : heroId === 'raxxar'
-                ? '/assets/portraits/raxxar.webp'
-                : heroId === 'kairon'
-                ? '/assets/portraits/kairon.webp'
-                : heroId === 'chispo_deez' || heroId === 'chispo'
-                ? '/assets/portraits/chispo_deez_icono.webp'
-                : heroId === 'giovani' || heroId === 'giovani_vazquez'
-                ? '/assets/portraits/giovani_vazquez_icono.webp'
-                : heroId === 'prometeo'
-                ? '/assets/portraits/prometeo.webp'
-                : heroId === 'perseo'
-                ? '/assets/portraits/perseo_icono.webp'
-                : heroId === 'pepe_loux'
-                ? '/assets/portraits/pepe_loux.webp'
-                : heroId === 'arlem' || heroId === 'arlem_diaz'
-                ? getHeroEffectivePortrait('arlem_diaz', '/assets/portraits/arlem_diaz_icono.webp', equippedSkins)
-                : heroId === 'edacorn'
-                ? getHeroEffectivePortrait('edacorn', '/assets/portraits/edacorn_icono.webp', equippedSkins)
-                : heroId === 'midas_nina'
-                ? '/assets/portraits/midas_nina_icono.webp'
-                : heroId === 'stariax'
-                ? '/assets/portraits/stariax_icono.webp'
-                : heroId === 'mongraal'
-                ? MONGRAAL_PORTRAIT_URL
-                : '/assets/portraits/magordito.webp';
-            const heroLabel =
-              heroId === 'smurph_draco' || heroId === 'smurph'
-                ? 'Smurph Draco'
-                : heroId === 'roxanne'
-                ? 'Roxanne'
-                : heroId === 'ragnavaldr'
-                ? 'Ragnavaldr'
-                : heroId === 'barled'
-                ? 'Barled'
-                : heroId === 'raxxar'
-                ? 'Raxxar'
-                : heroId === 'kairon'
-                ? 'Kairon'
-                : heroId === 'chispo_deez' || heroId === 'chispo'
-                ? 'Chispo Deez'
-                : heroId === 'giovani' || heroId === 'giovani_vazquez'
-                ? 'Giovani Vázquez'
-                : heroId === 'prometeo'
-                ? 'Prometeo'
-                : heroId === 'perseo'
-                ? 'Perseo'
-                : heroId === 'pepe_loux'
-                ? 'Pepe Loux'
-                : heroId === 'arlem' || heroId === 'arlem_diaz'
-                ? 'Arlem Díaz'
-                : heroId === 'edacorn'
-                ? 'Edacorn'
-                : heroId === 'midas_nina'
-                ? 'Midas Niña'
-                : heroId === 'stariax'
-                ? 'Stariax'
-                : heroId === 'mongraal'
-                ? 'Mongraal'
-                : 'Magordito';
-            const isHeroInAirPrison =
-              Boolean(airPrisonHero) &&
-              airPrisonHero!.turnsRemaining > 0 &&
-              normalizeCombatHeroId(heroId) === airPrisonHero!.heroId;
-            const heroVenomCount = insectVenomStacksByHero[normalizeCombatHeroId(heroId)] ?? 0;
-            return (
-              <button
-                key={heroId}
-                onClick={() => handleSwitchActiveHero(heroId)}
-                disabled={battleState !== 'idle'}
-                title={
-                  isHeroInAirPrison
-                    ? `${heroLabel} (Inmovilizado por aire)`
-                    : heroVenomCount > 0
-                    ? `${heroLabel} (Envenenado x${heroVenomCount}: -${getInsectVenomAtkPenaltyPct(heroVenomCount)}% ATQ)`
-                    : heroLabel
-                }
-                className={`relative w-6 h-6 rounded-full overflow-hidden border-2 transition-all cursor-pointer ${
-                  isHeroInAirPrison
-                    ? 'border-cyan-400 ring-2 ring-cyan-300/80'
-                    : heroVenomCount > 0
-                    ? isActive
-                      ? 'border-emerald-400 scale-120 ring-2 ring-[#22c55e]'
-                      : 'border-emerald-500/85 opacity-90 hover:opacity-100 hover:scale-110'
-                    : isActive
-                    ? 'border-yellow-400 scale-120 ring-2 ring-[#FACC15]'
-                    : 'border-stone-600 opacity-60 hover:opacity-100 hover:scale-110'
-                }`}
-              >
-                <img src={heroPortrait} alt={heroLabel} className="w-full h-full object-cover" />
-                {isHeroInAirPrison && (
-                  <span className="absolute inset-0 bg-cyan-950/75 flex items-center justify-center text-[10px] leading-none pointer-events-none">
-                    🌪️
-                  </span>
-                )}
-                {!isHeroInAirPrison && heroVenomCount > 0 && (
-                  <span className="absolute bottom-0 right-0 px-0.5 rounded-tl bg-emerald-950/90 text-emerald-300 text-[7px] font-black leading-none pointer-events-none">
-                    ☣{heroVenomCount}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        {/* Party Switcher: Quick swap between party heroes + interactive Heal / Rank-Up targeting */}
+        {(() => {
+          const activeMagicSelection = pendingHealTarget ?? pendingRankUp;
+          const activeMagic = activeMagicSelection?.magic ?? null;
+          return (
+            <div className="absolute -top-7 right-8 flex items-center gap-1.5 z-40">
+              {partyHeroesList.map((heroId) => {
+                const isActive =
+                  activeCombatHeroId === heroId ||
+                  (heroId === 'smurph' && activeCombatHeroId === 'smurph_draco') ||
+                  (heroId === 'smurph_draco' && activeCombatHeroId === 'smurph') ||
+                  (heroId === 'arlem' && activeCombatHeroId === 'arlem_diaz') ||
+                  (heroId === 'arlem_diaz' && activeCombatHeroId === 'arlem');
+                const heroPortrait =
+                  heroId === 'smurph_draco' || heroId === 'smurph'
+                    ? '/assets/portraits/smurph_draco.webp'
+                    : heroId === 'roxanne'
+                    ? '/assets/portraits/roxanne.webp'
+                    : heroId === 'ragnavaldr'
+                    ? '/assets/portraits/ragnavaldr.webp'
+                    : heroId === 'barled'
+                    ? '/assets/portraits/barled.webp'
+                    : heroId === 'raxxar'
+                    ? '/assets/portraits/raxxar.webp'
+                    : heroId === 'kairon'
+                    ? '/assets/portraits/kairon.webp'
+                    : heroId === 'chispo_deez' || heroId === 'chispo'
+                    ? '/assets/portraits/chispo_deez_icono.webp'
+                    : heroId === 'giovani' || heroId === 'giovani_vazquez'
+                    ? '/assets/portraits/giovani_vazquez_icono.webp'
+                    : heroId === 'prometeo'
+                    ? '/assets/portraits/prometeo.webp'
+                    : heroId === 'perseo'
+                    ? '/assets/portraits/perseo_icono.webp'
+                    : heroId === 'pepe_loux'
+                    ? '/assets/portraits/pepe_loux.webp'
+                    : heroId === 'arlem' || heroId === 'arlem_diaz'
+                    ? getHeroEffectivePortrait('arlem_diaz', '/assets/portraits/arlem_diaz_icono.webp', equippedSkins)
+                    : heroId === 'edacorn'
+                    ? getHeroEffectivePortrait('edacorn', '/assets/portraits/edacorn_icono.webp', equippedSkins)
+                    : heroId === 'midas_nina'
+                    ? '/assets/portraits/midas_nina_icono.webp'
+                    : heroId === 'stariax'
+                    ? '/assets/portraits/stariax_icono.webp'
+                    : heroId === 'mongraal'
+                    ? MONGRAAL_PORTRAIT_URL
+                    : heroId === 'lymeir'
+                    ? '/assets/portraits/lymeir_icono.webp'
+                    : '/assets/portraits/magordito.webp';
+                const heroLabel =
+                  heroId === 'smurph_draco' || heroId === 'smurph'
+                    ? 'Smurph Draco'
+                    : heroId === 'roxanne'
+                    ? 'Roxanne'
+                    : heroId === 'ragnavaldr'
+                    ? 'Ragnavaldr'
+                    : heroId === 'barled'
+                    ? 'Barled'
+                    : heroId === 'raxxar'
+                    ? 'Raxxar'
+                    : heroId === 'kairon'
+                    ? 'Kairon'
+                    : heroId === 'chispo_deez' || heroId === 'chispo'
+                    ? 'Chispo Deez'
+                    : heroId === 'giovani' || heroId === 'giovani_vazquez'
+                    ? 'Giovani Vázquez'
+                    : heroId === 'prometeo'
+                    ? 'Prometeo'
+                    : heroId === 'perseo'
+                    ? 'Perseo'
+                    : heroId === 'pepe_loux'
+                    ? 'Pepe Loux'
+                    : heroId === 'arlem' || heroId === 'arlem_diaz'
+                    ? 'Arlem Díaz'
+                    : heroId === 'edacorn'
+                    ? 'Edacorn'
+                    : heroId === 'midas_nina'
+                    ? 'Midas Niña'
+                    : heroId === 'stariax'
+                    ? 'Stariax'
+                    : heroId === 'mongraal'
+                    ? 'Mongraal'
+                    : heroId === 'lymeir'
+                    ? 'Lymeir'
+                    : 'Magordito';
+                const heroNormKey = normalizeCombatHeroId(heroId);
+                const isHeroInAirPrison =
+                  Boolean(airPrisonHero) &&
+                  airPrisonHero!.turnsRemaining > 0 &&
+                  heroNormKey === airPrisonHero!.heroId;
+                const heroVenomCount = insectVenomStacksByHero[heroNormKey] ?? 0;
+                const portraitHeroMaxHp = getHeroIndividualMaxHp(heroId);
+                const portraitHeroHp = isActive
+                  ? heroHp
+                  : typeof heroHpById[heroNormKey] === 'number'
+                  ? heroHpById[heroNormKey]
+                  : portraitHeroMaxHp;
+                const portraitHeroOrbs = isActive
+                  ? ultimateOrbs
+                  : typeof heroOrbsById[heroNormKey] === 'number'
+                  ? heroOrbsById[heroNormKey]
+                  : 0;
+                const isHeroDefeated = portraitHeroHp <= 0;
+                const isMagicLit = Boolean(activeMagic) && !isHeroDefeated;
+                const isHealedNow = portraitHealFlash?.heroKey === heroNormKey;
+                const magicPortraitStyle: React.CSSProperties | undefined = isMagicLit && activeMagic
+                  ? ({
+                      borderColor: activeMagic.primary,
+                      '--magic-primary': activeMagic.primary,
+                      '--magic-secondary': activeMagic.secondary,
+                      '--magic-glow': activeMagic.glow,
+                    } as React.CSSProperties)
+                  : undefined;
+
+                return (
+                  <div key={heroId} className="relative">
+                    <button
+                      onClick={() => {
+                        if (pendingHealTarget) {
+                          handleConfirmHealTarget(heroId);
+                        } else {
+                          handleSwitchActiveHero(heroId);
+                        }
+                      }}
+                      disabled={battleState !== 'idle' || isHeroDefeated}
+                      style={magicPortraitStyle}
+                      title={
+                        isHeroDefeated
+                          ? `${heroLabel} (Caído · 0/${portraitHeroMaxHp} PV)`
+                          : pendingHealTarget
+                          ? `Curar a ${heroLabel} (${portraitHeroHp}/${portraitHeroMaxHp} PV)`
+                          : pendingRankUp
+                          ? `Ver cartas de ${heroLabel} para subir de rango (${portraitHeroHp}/${portraitHeroMaxHp} PV)`
+                          : isHeroInAirPrison
+                          ? `${heroLabel} (Inmovilizado · ${portraitHeroHp}/${portraitHeroMaxHp} PV · ${portraitHeroOrbs}/5 orbes)`
+                          : heroVenomCount > 0
+                          ? `${heroLabel} (Envenenado x${heroVenomCount} · ${portraitHeroHp}/${portraitHeroMaxHp} PV · ${portraitHeroOrbs}/5 orbes)`
+                          : `${heroLabel} · ${portraitHeroHp}/${portraitHeroMaxHp} PV · ${portraitHeroOrbs}/5 orbes`
+                      }
+                      className={`relative w-6 h-6 rounded-full overflow-hidden border-2 transition-all ${
+                        isHeroDefeated
+                          ? 'border-stone-700 opacity-40 grayscale cursor-not-allowed'
+                          : isMagicLit
+                          ? `${
+                              isActive ? 'scale-120' : 'scale-110 hover:scale-125'
+                            } opacity-100 cursor-pointer anim-magic-portrait-ring`
+                          : isHeroInAirPrison
+                          ? 'border-cyan-400 ring-2 ring-cyan-300/80 cursor-pointer'
+                          : heroVenomCount > 0
+                          ? isActive
+                            ? 'border-emerald-400 scale-120 ring-2 ring-[#22c55e] cursor-pointer'
+                            : 'border-emerald-500/85 opacity-90 hover:opacity-100 hover:scale-110 cursor-pointer'
+                          : isActive
+                          ? 'border-yellow-400 scale-120 ring-2 ring-[#FACC15] cursor-pointer'
+                          : 'border-stone-600 opacity-60 hover:opacity-100 hover:scale-110 cursor-pointer'
+                      }`}
+                    >
+                      <img src={heroPortrait} alt={heroLabel} className="w-full h-full object-cover" />
+                      {/* Máscara circular suave del filtro mágico sobre el retrato cuando espera objetivo */}
+                      {isMagicLit && activeMagic && (
+                        <span
+                          className="pointer-events-none absolute inset-0 rounded-full overflow-hidden"
+                          style={{
+                            boxShadow: `inset 0 0 8px ${activeMagic.glow}`,
+                            mixBlendMode: 'screen',
+                          }}
+                        >
+                          <span
+                            className="absolute inset-0 anim-rankup-magic-filter"
+                            style={{
+                              backgroundImage: `linear-gradient(135deg, transparent 10%, ${activeMagic.primary}75 50%, ${activeMagic.secondary}80 85%, transparent 100%)`,
+                            }}
+                          />
+                        </span>
+                      )}
+                      {isHeroDefeated && (
+                        <span className="absolute inset-0 bg-black/65 flex items-center justify-center text-[10px] leading-none pointer-events-none">
+                          ☠️
+                        </span>
+                      )}
+                      {!isHeroDefeated && isHeroInAirPrison && (
+                        <span className="absolute inset-0 bg-cyan-950/75 flex items-center justify-center text-[10px] leading-none pointer-events-none">
+                          🌪️
+                        </span>
+                      )}
+                      {!isHeroDefeated && !isHeroInAirPrison && heroVenomCount > 0 && (
+                        <span className="absolute bottom-0 right-0 px-0.5 rounded-tl bg-emerald-950/90 text-emerald-300 text-[7px] font-black leading-none pointer-events-none">
+                          ☣{heroVenomCount}
+                        </span>
+                      )}
+                    </button>
+                    {isHealedNow && portraitHealFlash && (
+                      <span
+                        className="absolute -top-4 left-1/2 pointer-events-none z-50 text-[10px] font-black whitespace-nowrap anim-portrait-heal-float"
+                        style={{
+                          color: portraitHealFlash.color,
+                          textShadow: `0 1px 4px rgba(0,0,0,0.95), 0 0 10px ${portraitHealFlash.color}`,
+                        }}
+                      >
+                        +{portraitHealFlash.amount}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })()}
 
         {/* Hero Portrait: marco azulado que contiene el retrato, junto a los orbes de ulti y la barra de vida */}
         <div className="relative w-[54px] h-[54px] shrink-0 z-30 pointer-events-none">
@@ -33061,9 +35009,57 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               hand[dragIndex]?.tier === card.tier &&
               card.tier < 3;
 
+            // Modo selección de Rank-Up: cartas preparadas para subir de nivel brillan con filtro animado de la magia del héroe
+            const isRankUpMode = Boolean(pendingRankUp);
+            const isSelfRankCard =
+              Boolean(pendingRankUp) &&
+              normalizeCombatHeroId(activeCombatHeroId) ===
+                normalizeCombatHeroId(pendingRankUp!.casterHeroId) &&
+              card.instanceId === pendingRankUp!.card.instanceId;
+            const isRankUpEligible =
+              isRankUpMode &&
+              !isSelfRankCard &&
+              card.tier < 3 &&
+              card.skillId !== 'cataclismo_astral';
+            const isRankUpBurst = rankUpBurstCardId === card.instanceId;
+            const isSelectedHealCard =
+              Boolean(pendingHealTarget) &&
+              card.instanceId === pendingHealTarget!.card.instanceId;
+            const cardMagic = pendingRankUp?.magic ?? (isSelectedHealCard ? pendingHealTarget?.magic : null);
+            const cardSpriteUrl =
+              card.skillId === 'cataclismo_astral'
+                ? getHeroUltimateCardImage(activeCombatHeroId)
+                : tierInfo?.image ?? '';
+            const cardMaskStyle: React.CSSProperties | undefined = cardSpriteUrl
+              ? {
+                  maskImage: `url("${cardSpriteUrl}")`,
+                  WebkitMaskImage: `url("${cardSpriteUrl}")`,
+                  maskSize: 'contain',
+                  WebkitMaskSize: 'contain',
+                  maskPosition: 'center',
+                  WebkitMaskPosition: 'center',
+                  maskRepeat: 'no-repeat',
+                  WebkitMaskRepeat: 'no-repeat',
+                }
+              : undefined;
+            const cardMagicStyle: React.CSSProperties | undefined =
+              (isRankUpEligible || isRankUpBurst || isSelfRankCard || isSelectedHealCard) && cardMagic
+                ? ({
+                    '--magic-primary': cardMagic.primary,
+                    '--magic-secondary': cardMagic.secondary,
+                    '--magic-glow': cardMagic.glow,
+                    '--magic-soft-bg': cardMagic.softBg,
+                    ...((isSelfRankCard || isSelectedHealCard) && !isRankUpEligible
+                      ? {
+                          filter: `brightness(1.16) drop-shadow(0 0 10px ${cardMagic.glow}) drop-shadow(0 0 20px ${cardMagic.primary})`,
+                        }
+                      : {}),
+                  } as React.CSSProperties)
+                : undefined;
+
             // Idle animation class applied when cards are resting in hand
             const idleClass =
-              dragIndex === null && !isMergeTarget && !isMergeSource
+              dragIndex === null && !isMergeTarget && !isMergeSource && !isRankUpEligible && !isRankUpBurst
                 ? `anim-idle-${idx % 4}`
                 : '';
 
@@ -33075,9 +35071,24 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 }}
                 data-card-slot={idx}
                 onPointerDown={(e) => handlePointerDown(idx, e)}
-                className={`relative w-[80px] sm:w-[86px] aspect-[3/4.4] shrink-0 rounded-lg overflow-visible flex flex-col items-center justify-center cursor-grab active:cursor-grabbing select-none touch-none card-slot-spring ${idleClass} ${
+                style={cardMagicStyle}
+                className={`relative w-[80px] sm:w-[86px] aspect-[3/4.4] shrink-0 rounded-lg overflow-visible flex flex-col items-center justify-center ${
+                  isRankUpEligible || isSelfRankCard || isSelectedHealCard
+                    ? 'cursor-pointer'
+                    : isRankUpMode || pendingHealTarget
+                    ? 'cursor-default'
+                    : 'cursor-grab active:cursor-grabbing'
+                } select-none touch-none card-slot-spring ${idleClass} ${
                   isBeingDragged
                     ? 'opacity-30 scale-95'
+                    : isRankUpBurst
+                    ? 'anim-rankup-burst z-50'
+                    : isRankUpEligible
+                    ? 'anim-rankup-ready z-30 hover:scale-110 active:scale-95'
+                    : isSelfRankCard || isSelectedHealCard
+                    ? 'scale-105 -translate-y-1.5 z-20'
+                    : isRankUpMode
+                    ? 'opacity-45 saturate-50 scale-95'
                     : isMergeSource
                     ? 'anim-merge-pull-right z-50'
                     : isMergeTarget && mergeAnim?.phase === 'attract'
@@ -33093,6 +35104,44 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               >
                 {/* High-Contrast Professional Card (Solo el Sprite transparente) */}
                 {renderCardContent(card)}
+
+                {/* Efecto máscara animado del color de la magia recortado a la silueta exacta de la carta */}
+                {isRankUpEligible && cardMagic && cardMaskStyle && (
+                  <div
+                    className="pointer-events-none absolute inset-0 z-20"
+                    style={{ ...cardMaskStyle, mixBlendMode: 'screen' }}
+                  >
+                    {/* Filtro cromático animado de la magia del héroe sobre la propia carta */}
+                    <div
+                      className="absolute inset-0 anim-rankup-magic-filter"
+                      style={{
+                        backgroundImage: `linear-gradient(135deg, ${cardMagic.softBg} 0%, ${cardMagic.primary}99 45%, ${cardMagic.secondary}a8 65%, ${cardMagic.softBg} 100%)`,
+                      }}
+                    />
+                    {/* Barrido luminoso diagonal animado recortado por la silueta */}
+                    <div
+                      className="absolute -inset-y-4 w-1/2 anim-rankup-magic-sweep"
+                      style={{
+                        background: `linear-gradient(90deg, transparent 0%, ${cardMagic.secondary}eb 50%, transparent 100%)`,
+                      }}
+                    />
+                  </div>
+                )}
+
+                {/* Brillo enmascarado sutil sobre la carta activa de curación o rank-up mientras espera objetivo */}
+                {(isSelfRankCard || isSelectedHealCard) && cardMagic && cardMaskStyle && (
+                  <div
+                    className="pointer-events-none absolute inset-0 z-20"
+                    style={{ ...cardMaskStyle, mixBlendMode: 'screen' }}
+                  >
+                    <div
+                      className="absolute inset-0 anim-rankup-magic-filter"
+                      style={{
+                        backgroundImage: `linear-gradient(135deg, transparent 15%, ${cardMagic.primary}66 50%, ${cardMagic.secondary}77 85%, transparent 100%)`,
+                      }}
+                    />
+                  </div>
+                )}
               </div>
             );
           })}
@@ -33199,6 +35248,24 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             '/assets/skills/mongraal_cargar_y_disparar_tier_1.webp',
             '/assets/skills/mongraal_cargar_y_disparar_tier_2.webp',
             '/assets/skills/mongraal_cargar_y_disparar_tier_3.webp',
+            '/assets/portraits/lymeir_icono.webp',
+            '/assets/combat/lymeir_idle.webp',
+            '/assets/combat/lymeir_attack.webp',
+            '/assets/combat/lymeir_cast.webp',
+            '/assets/combat/lymeir_hurt.webp',
+            '/assets/combat/lymeir_vfx_saeta.webp',
+            '/assets/combat/lymeir_vfx_runas.webp',
+            '/assets/combat/lymeir_vfx_farol.webp',
+            '/assets/skills/lymeir_ultimate.webp',
+            '/assets/skills/lymeir_saeta_farol_tier_1.webp',
+            '/assets/skills/lymeir_saeta_farol_tier_2.webp',
+            '/assets/skills/lymeir_saeta_farol_tier_3.webp',
+            '/assets/skills/lymeir_grimorio_tricolor_tier_1.webp',
+            '/assets/skills/lymeir_grimorio_tricolor_tier_2.webp',
+            '/assets/skills/lymeir_grimorio_tricolor_tier_3.webp',
+            '/assets/skills/lymeir_luz_vigilante_tier_1.webp',
+            '/assets/skills/lymeir_luz_vigilante_tier_2.webp',
+            '/assets/skills/lymeir_luz_vigilante_tier_3.webp',
           ].map((src) => (
             <img key={src} src={src} alt="" loading="eager" decoding="sync" referrerPolicy="no-referrer" />
           ))}
@@ -33349,6 +35416,23 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   <span>Cristales</span>
                 </div>
               </div>
+              {sessionXpGained > 0 && (
+                <div className="flex items-center justify-center gap-1.5 mat-wood-oak p-1.5 rounded-md border border-[#1d4e74] text-xs font-mono font-black text-sky-300">
+                  <span>✨ +{sessionXpGained.toLocaleString()} XP de Héroes</span>
+                </div>
+              )}
+              {Object.keys(sessionLevelUps).length > 0 && (
+                <div className="flex flex-wrap items-center justify-center gap-1">
+                  {Object.entries(sessionLevelUps).map(([hId, lv]) => (
+                    <span
+                      key={hId}
+                      className="px-2 py-0.5 rounded-md bg-amber-950/80 border border-amber-400/70 text-[10px] font-black text-amber-200"
+                    >
+                      ★ {lv.heroName} Nv.{lv.from} → Nv.{lv.to}
+                    </span>
+                  ))}
+                </div>
+              )}
               {accumulatedLoot.items.length > 0 && (
                 <div className="flex flex-col gap-1 mt-1">
                   {accumulatedLoot.items.slice(0, 3).map((it, idx) => (

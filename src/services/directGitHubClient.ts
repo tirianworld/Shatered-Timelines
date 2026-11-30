@@ -33,6 +33,7 @@ export const DIRECT_GITHUB_TOKEN = String(
 
 const ORDERS_FILE_PATH = 'data/orders.json';
 const AUCTIONS_FILE_PATH = 'data/auctions.json';
+const SUPPORTS_FILE_PATH = 'data/supports.json';
 const MAX_ORDER_MEMBERS = 30;
 
 export const shouldUseDirectGitHub = (): boolean => {
@@ -328,7 +329,7 @@ export const directJoinOrder = async (orderId: string, member: ClanMember) => {
         id: `act_${now}`,
         text: `${cleanMember.gamerTag} se ha unido a la Orden.`,
         time: 'Ahora',
-        type: 'join',
+        type: 'join' as const,
         icon: 'shield',
       },
       ...(order.activities || []),
@@ -396,7 +397,7 @@ export const directLeaveOrder = async (orderId: string, playerId: string, gamerT
         id: `act_${now}`,
         text: `${cleanTag} ha abandonado la Orden.`,
         time: 'Ahora',
-        type: 'join',
+        type: 'join' as const,
         icon: 'shield',
       },
       ...(order.activities || []),
@@ -725,5 +726,118 @@ export const directUploadAsset = async (
     githubUrl: json?.content?.download_url || DIRECT_GITHUB_REPO_URL,
     filename,
     message: 'Asset subido a GitHub.',
+  };
+};
+
+// ============================================================================
+// COMMUNITY FRIEND SUPPORTS (data/supports.json)
+// ============================================================================
+
+export interface DirectCommunitySupportEntry {
+  id: string;
+  ownerId: string;
+  ownerName: string;
+  heroId: string;
+  heroName: string;
+  rarity: 'R' | 'SR' | 'SSR' | 'UR';
+  attribute: string;
+  level: number;
+  stars: number;
+  ultimateLevel: number;
+  cc: number;
+  stats: {
+    hp: number;
+    attack: number;
+    defense: number;
+  };
+  skinId?: string;
+  updatedAt: number;
+  source?: 'github' | 'guest';
+  greeting?: string;
+}
+
+const normalizeSupportsList = (raw: any): DirectCommunitySupportEntry[] => {
+  if (Array.isArray(raw)) return raw;
+  if (raw && Array.isArray(raw.supports)) return raw.supports;
+  return [];
+};
+
+export const directLoadCommunitySupports = async (): Promise<{
+  supports: DirectCommunitySupportEntry[];
+  source: 'github' | 'local';
+}> => {
+  try {
+    if (DIRECT_GITHUB_TOKEN) {
+      const { data } = await readJsonFile<any>(SUPPORTS_FILE_PATH);
+      if (data) {
+        return { supports: normalizeSupportsList(data), source: 'github' };
+      }
+    }
+    const rawUrl = `https://raw.githubusercontent.com/${DIRECT_GITHUB_OWNER}/${DIRECT_GITHUB_REPO}/${DIRECT_GITHUB_BRANCH}/${SUPPORTS_FILE_PATH}?t=${Date.now()}`;
+    const res = await fetch(rawUrl, { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      return { supports: normalizeSupportsList(data), source: 'github' };
+    }
+  } catch {
+    // Fallback to empty/local cache handled by caller
+  }
+  return { supports: [], source: 'local' };
+};
+
+export const directPublishCommunitySupport = async (
+  entry: DirectCommunitySupportEntry
+): Promise<{
+  synced: boolean;
+  supports: DirectCommunitySupportEntry[];
+  sha: string | null;
+  url: string;
+  message: string;
+}> => {
+  const existing = await readJsonFile<any>(SUPPORTS_FILE_PATH).catch(() => ({
+    data: null,
+    sha: null,
+    htmlUrl: null,
+  }));
+  const currentList = normalizeSupportsList(existing.data);
+  const byOwnerHero = new Map<string, DirectCommunitySupportEntry>();
+  for (const item of currentList) {
+    if (item?.id) byOwnerHero.set(item.id, item);
+  }
+  byOwnerHero.set(entry.id, { ...entry, source: 'github', updatedAt: Date.now() });
+  const merged = Array.from(byOwnerHero.values())
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+    .slice(0, 80);
+
+  if (!DIRECT_GITHUB_TOKEN) {
+    return {
+      synced: false,
+      supports: merged,
+      sha: null,
+      url: DIRECT_GITHUB_REPO_URL,
+      message: 'Héroe compartido localmente.',
+    };
+  }
+
+  const payload = {
+    version: 1,
+    updatedAt: Date.now(),
+    updatedAtIso: new Date().toISOString(),
+    repository: `${DIRECT_GITHUB_OWNER}/${DIRECT_GITHUB_REPO}`,
+    totalSupports: merged.length,
+    supports: merged,
+  };
+  const commit = await writeJsonFile(
+    SUPPORTS_FILE_PATH,
+    payload,
+    `feat(supports): ${entry.ownerName} comparte a ${entry.heroName} Nv.${entry.level}`,
+    existing.sha
+  );
+  return {
+    synced: commit.synced,
+    supports: merged,
+    sha: commit.sha,
+    url: commit.url,
+    message: commit.message,
   };
 };

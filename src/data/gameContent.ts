@@ -1,16 +1,134 @@
-import { SummonBanner, PatrolMission, InventoryItem, EquipmentItem } from '../types/game';
+import { SummonBanner, PatrolMission, InventoryItem, EquipmentItem, GachaWeapon } from '../types/game';
 
-/** Armas raras que rellenan las tiradas del banner de latentes. */
-export const GACHA_WEAPONS: { id: string; name: string; icon: string; rarity: 'R' | 'SR' | 'SSR' | 'UR' }[] = [
-  { id: 'arma_espada_hierro', name: 'Espada de Hierro', icon: '/assets/aistudio/image_5889f1da.webp', rarity: 'SR' },
-  { id: 'arma_ropera_hierro', name: 'Ropera de Hierro', icon: '/assets/aistudio/image_17a979ba.webp', rarity: 'SR' },
-  { id: 'arma_lanza_hierro', name: 'Lanza de Hierro', icon: '/assets/aistudio/lanza_de_hierro_basica_app_bf1dd7a4.webp', rarity: 'SR' },
-  { id: 'arma_dagas_plata', name: 'Dagas de Plata', icon: '/assets/items/dagas_plata.webp', rarity: 'SR' },
-  { id: 'arma_tridente_plata', name: 'Tridente de Plata', icon: '/assets/aistudio/tridente_de_plata_b2da1515.webp', rarity: 'SSR' },
-  { id: 'arma_dagas_oro', name: 'Dagas de Oro', icon: '/assets/items/dagas_oro.webp', rarity: 'SSR' },
-  { id: 'arma_dagas_electrum', name: 'Dagas de Electrum', icon: '/assets/items/dagas_electrum.webp', rarity: 'SSR' },
-  { id: 'arma_espada_loux', name: 'Espada de Loux', icon: '/assets/items/ESPADA LOUX.webp', rarity: 'SSR' },
+/** Reliquias, armas y consumibles raros del banner de Latentes. */
+export const GACHA_WEAPONS: GachaWeapon[] = [
+  {
+    id: 'latente_abrigo_bisonte',
+    name: 'Abrigo de Piel de Bisonte',
+    icon: '/assets/items/abrigo_piel_bisonte.webp',
+    rarity: 'SR',
+    category: 'equipment',
+    equipType: 'armor',
+    stats: { hp: 180, defense: 32 },
+    priceGold: 520,
+    description:
+      'Abrigo grueso que otorga resistencia al frío extremo (-50% daño de Frío e inmunidad a Escarcha y Congelación).',
+  },
+  {
+    id: 'latente_casco_penetrador',
+    name: 'Casco del Penetrador',
+    icon: '/assets/items/casco_del_penetrador.webp',
+    rarity: 'SSR',
+    category: 'equipment',
+    equipType: 'helmet',
+    stats: { hp: 220, defense: 38, speed: 35 },
+    priceGold: 950,
+    description:
+      'Yelmo plateado de Boletaria (+35 Energía). Sus reflejos de combate otorgan un 12% de probabilidad de esquivar ataques enemigos.',
+  },
+  {
+    id: 'latente_arco_corrupto',
+    name: 'Arco Corrupto',
+    icon: '/assets/items/arco_corrupto.webp',
+    rarity: 'SSR',
+    category: 'equipment',
+    equipType: 'weapon',
+    stats: { attack: 68, critRate: 0.14 },
+    dndDamageType: 'piercing',
+    priceGold: 980,
+    description:
+      'Arco que perteneció a Oolan (+68 ATQ, +14% Crítico). Afina la puntería para que tus ataques nunca fallen incluso bajo ceguera.',
+  },
+  {
+    id: 'latente_anillo_vida',
+    name: 'Anillo de Vida',
+    icon: '/assets/items/anillo_de_vida.webp',
+    rarity: 'SR',
+    category: 'equipment',
+    equipType: 'ring',
+    stats: { hp: 180, defense: 12 },
+    priceGold: 500,
+    description:
+      'Anillo comprado en Drangleic (+180 PV, +12 DEF). Su vitalidad extra desaparece temporalmente si el portador sufre silencio o antimagia.',
+  },
+  {
+    id: 'latente_anillo_agarre',
+    name: 'Anillo de Agarre',
+    icon: '/assets/items/anillo_de_agarre.webp',
+    rarity: 'SR',
+    category: 'equipment',
+    equipType: 'ring',
+    stats: { attack: 26, defense: 16 },
+    priceGold: 500,
+    description:
+      'Anillo tallado en piedra oscura (+26 ATQ, +16 DEF). Evita los efectos de desarme y bloquea reducciones de ataque infligidas por enemigos.',
+  },
+  {
+    id: 'latente_anillo_bestia',
+    name: 'Anillo de Bestia',
+    icon: '/assets/items/anillo_de_bestia.webp',
+    rarity: 'UR',
+    category: 'equipment',
+    equipType: 'ring',
+    stats: { attack: 34, hp: 120 },
+    priceGold: 1500,
+    description:
+      'Anillo de hierro mordido por bestias. Una vez por combate resucita al equipo con un 35% de PV al caer derrotado, aplicando ATK Down temporal.',
+  },
+  {
+    id: 'latente_anillo_incrustado',
+    name: 'Anillo del Incrustado',
+    icon: '/assets/items/anillo_del_incrustado.webp',
+    rarity: 'SR',
+    category: 'equipment',
+    equipType: 'ring',
+    stats: { attack: 38, speed: 22 },
+    priceGold: 540,
+    description:
+      'Reliquia (+38 ATQ, +22 Energía): Aumenta un 10% el daño recibido, pero anula por completo el daño y aturdimiento por caídas o vórtices aéreos.',
+  },
+  {
+    id: 'latente_estofado_catarina',
+    name: 'Estofado de Catarina',
+    icon: '/assets/items/estofado_de_catarina.webp',
+    rarity: 'SSR',
+    category: 'food',
+    priceGold: 850,
+    effectType: 'xp',
+    effectValue: 1500,
+    description:
+      'Estofado originario de Catarina. En combate cura el 100% de la vida máxima y purifica debuffs; fuera de combate otorga +1.500 EXP al equipo.',
+  },
 ];
+
+/** Pesos relativos por rareza dentro del pool de ítems de Latentes (más rara = menor probabilidad; UR ≈ 0.025%). */
+export const LATENTES_WEAPON_RARITY_WEIGHTS: Record<'R' | 'SR' | 'SSR' | 'UR', number> = {
+  R: 1200,
+  SR: 600,
+  SSR: 60,
+  UR: 1,
+};
+
+export function getLatentesWeaponWeight(weapon: Pick<GachaWeapon, 'rarity'>): number {
+  return LATENTES_WEAPON_RARITY_WEIGHTS[weapon.rarity] ?? 1;
+}
+
+export function getLatentesWeaponBannerShare(weapon: Pick<GachaWeapon, 'rarity'>): number {
+  const totalWeight = GACHA_WEAPONS.reduce((sum, w) => sum + getLatentesWeaponWeight(w), 0);
+  if (totalWeight <= 0) return 0;
+  return LATENTES_WEAPON_SHARE * (getLatentesWeaponWeight(weapon) / totalWeight);
+}
+
+export function rollLatentesWeapon(): GachaWeapon {
+  const totalWeight = GACHA_WEAPONS.reduce((sum, w) => sum + getLatentesWeaponWeight(w), 0);
+  if (totalWeight <= 0) return GACHA_WEAPONS[0];
+  let cursor = Math.random() * totalWeight;
+  for (const weapon of GACHA_WEAPONS) {
+    cursor -= getLatentesWeaponWeight(weapon);
+    if (cursor <= 0) return weapon;
+  }
+  return GACHA_WEAPONS[GACHA_WEAPONS.length - 1];
+}
 /** Tiquet estilo 7DS Grand Cross para el banner de Tieflings. */
 export const TIEFLING_TICKET_ICON = '/src/assets/images/tiefling_summon_ticket_1795453128043.jpg';
 
@@ -24,8 +142,15 @@ export const LATENTES_BANNER_HERO_IDS = new Set<string>([
   'kairon',
   'barled',
   'smurph_draco',
-  'alma_fellas',
   'roxanne',
+]);
+
+/** Héroes destacados disponibles en el banner de Héroes de Ávalon (junto a todos los héroes R). */
+export const AVALON_BANNER_HERO_IDS = new Set<string>([
+  'pepe_loux',
+  'stariax',
+  'mongraal',
+  'perseo',
 ]);
 
 /** Héroes Tieflings disponibles en el banner especial por tiquets. */
@@ -33,7 +158,6 @@ export const TIEFLINGS_BANNER_HERO_IDS = new Set<string>([
   'mongraal',
   'kairon',
   'prometeo',
-  'perseo',
   'stariax',
   'raxxar',
 ]);
@@ -46,7 +170,7 @@ export const BANNERS: SummonBanner[] = [
     id: 'banner_latentes',
     name: 'Latentes',
     subtitle: 'Los que aún no han despertado',
-    description: 'Mongraal, Prometeo, Perseo, Raxxar, Ragnavaldr, Kairon, Barled, Smurph Draco, Alma Fellas y Roxanne disponibles en Latentes. Las tiradas x10 rellenan con armas raras y cierran siempre con un héroe asegurado.',
+    description: 'Mongraal, Prometeo, Perseo, Raxxar, Ragnavaldr, Kairon, Barled, Smurph Draco y Roxanne disponibles en Latentes. Las tiradas x10 incluyen reliquias únicas y Estofado de Catarina, cerrando siempre con un héroe asegurado.',
     featuredHeroIds: ['mongraal', 'kairon', 'prometeo', 'perseo', 'ragnavaldr', 'raxxar', 'barled', 'smurph_draco'],
     costSingle: 100,
     costMulti: 900,
@@ -63,25 +187,25 @@ export const BANNERS: SummonBanner[] = [
     id: 'banner_avalon',
     name: 'Héroes de Ávalon',
     subtitle: 'Guardianes bajo el Árbol Áureo',
-    description: 'Estandarte de Héroes de Ávalon. Invoca campeones de grado R a UR bajo la luz del Árbol Áureo, con héroe asegurado en cada tirada x10.',
-    featuredHeroIds: ['el_baron', 'arthorius', 'aeliana', 'magordito', 'widow', 'gromock', 'stariax'],
+    description: 'Estandarte de Héroes de Ávalon. Invoca a Pepe Loux, Stariax, Mongraal y Perseo junto a todos los héroes de grado R, con héroe asegurado en cada tirada x10.',
+    featuredHeroIds: ['mongraal', 'pepe_loux', 'stariax', 'perseo'],
     costSingle: 100,
     costMulti: 900,
     currencyType: 'diamonds',
     bannerImage: '/assets/aistudio/image_8cb9934b.png',
     dropRates: {
-      UR: 0.03,
-      SSR: 0.12,
-      SR: 0.35,
-      R: 0.5,
+      UR: 0,
+      SSR: 0,
+      SR: 0.45,
+      R: 0.55,
     },
   },
   {
     id: 'banner_tieflings',
     name: 'Sangre Infernal: Tieflings',
     subtitle: 'Herederos de la llama y el abismo',
-    description: 'Invoca exclusivamente a los campeones Tiefling (Mongraal, Kairon, Prometeo, Perseo, Stariax y Raxxar) utilizando Tiquets Tiefling. Cada tirada x10 garantiza un héroe destacado.',
-    featuredHeroIds: ['mongraal', 'kairon', 'prometeo', 'perseo', 'stariax', 'raxxar'],
+    description: 'Invoca exclusivamente a los campeones Tiefling (Mongraal, Kairon, Prometeo, Stariax y Raxxar) utilizando Tiquets Tiefling. Cada tirada x10 garantiza un héroe destacado.',
+    featuredHeroIds: ['mongraal', 'kairon', 'prometeo', 'stariax', 'raxxar'],
     costSingle: 1,
     costMulti: 10,
     currencyType: 'tickets',

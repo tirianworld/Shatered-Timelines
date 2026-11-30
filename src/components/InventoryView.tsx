@@ -747,7 +747,9 @@ export const InventoryView: React.FC = () => {
             activeSelectedItem.stats &&
             (activeSelectedItem.stats.attack ||
               activeSelectedItem.stats.defense ||
-              activeSelectedItem.stats.hp)
+              activeSelectedItem.stats.hp ||
+              activeSelectedItem.stats.speed ||
+              activeSelectedItem.stats.critRate)
               ? activeSelectedItem.stats
               : isUpgradable
                 ? getDefaultEquipmentStats({ ...activeSelectedItem, level: currentLevel })
@@ -925,6 +927,16 @@ export const InventoryView: React.FC = () => {
                       {typeof currentStats.hp === 'number' && (
                         <span className="text-[10px] font-mono tabular-nums font-black text-[#86EFAC]">
                           PV +{currentStats.hp}
+                        </span>
+                      )}
+                      {typeof currentStats.speed === 'number' && currentStats.speed > 0 && (
+                        <span className="text-[10px] font-mono tabular-nums font-black text-[#FDBA74]">
+                          ENE +{currentStats.speed}
+                        </span>
+                      )}
+                      {typeof currentStats.critRate === 'number' && currentStats.critRate > 0 && (
+                        <span className="text-[10px] font-mono tabular-nums font-black text-[#F9A8D4]">
+                          CRIT +{Math.round(currentStats.critRate * 100)}%
                         </span>
                       )}
                     </div>

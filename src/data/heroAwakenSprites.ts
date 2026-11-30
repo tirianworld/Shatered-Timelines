@@ -27,6 +27,7 @@ import heroAwakenMidasNina from '../assets/images/hero_awaken_midas_nina.png';
 import heroAwakenStariax from '../assets/images/hero_awaken_stariax.png';
 import heroAwakenPerseo from '../assets/images/hero_awaken_perseo.png';
 import heroAwakenMongraal from '../assets/images/hero_awaken_mongraal.png';
+import heroAwakenLymeir from '../assets/images/hero_awaken_lymeir.png';
 
 export const HERO_AWAKEN_ART: Record<string, string> = {
   arlem_diaz: heroAwakenArlemDiaz,
@@ -58,4 +59,5 @@ export const HERO_AWAKEN_ART: Record<string, string> = {
   stariax: heroAwakenStariax,
   perseo: heroAwakenPerseo,
   mongraal: heroAwakenMongraal,
+  lymeir: heroAwakenLymeir,
 };

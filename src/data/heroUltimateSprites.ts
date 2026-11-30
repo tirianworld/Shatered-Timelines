@@ -27,6 +27,7 @@ import heroUltMidasNina from '../assets/images/hero_ult_midas_nina.png';
 import heroUltStariax from '../assets/images/hero_ult_stariax.png';
 import heroUltPerseo from '../assets/images/hero_ult_perseo.png';
 import heroUltMongraal from '../assets/images/hero_ult_mongraal.png';
+import heroUltLymeir from '../assets/images/hero_ult_lymeir.png';
 
 export const HERO_ULTIMATE_ART: Record<string, string> = {
   arlem_diaz: heroUltArlemDiaz,
@@ -58,6 +59,7 @@ export const HERO_ULTIMATE_ART: Record<string, string> = {
   stariax: heroUltStariax,
   perseo: heroUltPerseo,
   mongraal: heroUltMongraal,
+  lymeir: heroUltLymeir,
 };
 
 export const HERO_ULTIMATE_GLOW_CLASS: Record<string, string> = {
@@ -90,6 +92,7 @@ export const HERO_ULTIMATE_GLOW_CLASS: Record<string, string> = {
   stariax: 'hero-ki-crimson',
   perseo: 'hero-ki-ice',
   mongraal: 'hero-ki-fire',
+  lymeir: 'hero-ki-cyan-gold',
 };
 
 export const HERO_ULTIMATE_LEVITATING = new Set<string>([

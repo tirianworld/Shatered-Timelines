@@ -19,9 +19,6 @@ export const Navbar: React.FC = () => {
   const handleToggleSound = () => {
     const muted = sound.toggleMute();
     setIsMuted(muted);
-    if (!muted) {
-      sound.playBGM();
-    }
   };
 
   const navItems = [

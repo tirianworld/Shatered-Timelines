@@ -12,6 +12,7 @@ import {
   type HeroVfxFrame,
 } from '../utils/heroVfxFrame';
 import React, { useEffect, useRef, useState } from 'react';
+import { SevenDsStatusCallout } from './SevenDsDamageOverlay';
 
 export interface PerseoSkillVfxOverlayProps {
   skillType: string | null;
@@ -463,7 +464,7 @@ export const PerseoSkillVfxOverlay: React.FC<PerseoSkillVfxOverlayProps> = ({
       ? 'url(#perseo-cartoon-t2-shader)'
       : 'url(#perseo-cartoon-t1-shader)';
 
-  const comicBadge = getSkillComicBadge(skillType, tier);
+  const comicBadge = getSkillStatusCallout(skillType, tier);
 
   return (
     <>

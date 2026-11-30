@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
 import { Zap, Shield, Sparkles, BookOpen, Lock, Search, X, ArrowUpDown, Scale } from 'lucide-react';
-import { INITIAL_HEROES } from '../data/heroesData';
+import { INITIAL_HEROES, TEMPORARILY_DISABLED_HERO_IDS } from '../data/heroesData';
 import { HeroCleanAura, CleanVFXStatus } from './CleanHeroVisualEffects';
 import { DND_DAMAGE_TYPES_REGISTRY, DndDamageType, DND_DAMAGE_TYPES_LIST } from '../types/dndCombatDamage';
 import { DND_DAMAGE_ICONS } from '../data/dndDamageIcons';
@@ -43,6 +43,7 @@ const HERO_RELIGION_MAP: Record<string, string> = {
   magordito: 'Seguidores de la Luna Oscura',
   giovani: 'Seguidores de la Luna Oscura',
   alma_fellas: 'Seguidores de la Luna Oscura',
+  lymeir: 'Seguidores de la Luna Oscura',
   // Culto a los Dragones (dorado)
   arlem_diaz: 'Culto a los Dragones',
   smurph_draco: 'Culto a los Dragones',
@@ -104,6 +105,7 @@ const HERO_ORGANIZATION_MAP: Record<string, string> = {
   aeliana: 'Consejo Omega',
   kaladin: 'Consejo Omega',
   whisky: 'Consejo Omega',
+  lymeir: 'Consejo Omega',
   // Mercado Negro
   el_baron: 'Mercado Negro',
   giovani: 'Mercado Negro',
@@ -354,7 +356,7 @@ export interface CanonicalHeroItem {
 /** Filtro sepia para retratos, marcos y orbes de los héroes bloqueados. */
 const LOCKED_TINT = 'sepia saturate-[0.45] brightness-[0.78] contrast-[0.95]';
 
-export const CANONICAL_HEROES_LIST: CanonicalHeroItem[] = [
+const RAW_CANONICAL_HEROES_LIST: CanonicalHeroItem[] = [
   // --- ROW 1 (5 heroes - Matching image_582628df.webp) ---
   {
     id: 'edacorn',
@@ -464,10 +466,10 @@ export const CANONICAL_HEROES_LIST: CanonicalHeroItem[] = [
     frame: '/assets/ui/marco_sr.webp',
     orb: '/assets/items/atributo OSCURO.webp',
     level: 1,
-    hp: 980,
-    attack: 310,
-    defense: 160,
-    cc: 1267,
+    hp: 1120,
+    attack: 332,
+    defense: 174,
+    cc: 1445,
     bio: 'Astuto explorador con pico rapaz y manto violeta, maestro de los trucos de sombras y emboscadas.',
   },
   {
@@ -594,10 +596,10 @@ export const CANONICAL_HEROES_LIST: CanonicalHeroItem[] = [
     frame: '/assets/ui/marco_r.webp',
     orb: '/assets/items/atributo arcano.webp',
     level: 1,
-    hp: 1140,
-    attack: 345,
-    defense: 165,
-    cc: 1420,
+    hp: 920,
+    attack: 278,
+    defense: 136,
+    cc: 1185,
     bio: 'Hechicero dracónico de escamas azul cobalto y alas imponentes. Domina el arte del vuelo sigiloso con aterrizajes demoledores de superhéroe, la invocación de bolas de fuego dracónicas y la exhalación de devastadores relámpagos por sus fauces.',
   },
 
@@ -728,25 +730,45 @@ export const CANONICAL_HEROES_LIST: CanonicalHeroItem[] = [
     attack: 348,
     defense: 195,
     cc: 1495,
-    bio: 'Genasi y Tiefling Pícaro glacial: cada ataque acumula Cargas de Hielo que explotan al llegar a 5 (260% ATQ). Conjura proyectiles, una espada glacial y bolas de hielo para congelar orbes de definitiva rivales y congelarse a sí mismo para recibir 0 daño en el próximo turno enemigo.',
+    bio: 'Erkan y Genasi Pícaro glacial: cada ataque acumula Cargas de Hielo que explotan al llegar a 5 (260% ATQ). Conjura proyectiles, una espada glacial y bolas de hielo para congelar orbes de definitiva rivales y congelarse a sí mismo para recibir 0 daño en el próximo turno enemigo.',
   },
   {
     id: 'mongraal',
     name: 'Mongraal',
     title: 'Pistolero de Plomo Pesado',
-    rarity: 'SSR',
+    rarity: 'SR',
     attribute: 'Profano',
     portrait: MONGRAAL_PORTRAIT_URL,
-    frame: '/assets/ui/marco_ssr.webp',
+    frame: '/assets/ui/marco_sr.webp',
     orb: '/assets/items/atributo OSCURO.webp',
     level: 1,
-    hp: 1260,
-    attack: 355,
-    defense: 190,
-    cc: 1605,
+    hp: 1140,
+    attack: 315,
+    defense: 172,
+    cc: 1435,
     bio: 'Tiefling pistolero armado con una imponente pistola pesada de gran calibre. Pasiva — Muerto uno, muerto dos...: al eliminar a un enemigo acumula +18% ATQ y +12% Defensa (máx. 60%). Sus ataques son Tiro Normal y Cargar y Disparar.',
   },
+  {
+    id: 'lymeir',
+    name: 'Lymeir',
+    title: 'Mago Arakokra del Farol',
+    rarity: 'SR',
+    attribute: 'Arcano',
+    portrait: '/assets/portraits/lymeir_icono.webp',
+    frame: '/assets/ui/marco_sr.webp',
+    orb: '/assets/items/atributo arcano.webp',
+    level: 1,
+    hp: 1020,
+    attack: 318,
+    defense: 152,
+    cc: 1380,
+    bio: 'Erudito mago arakokra de plumaje negro y ojos cian luminosos. Dispara saetas arcanas con su varita, desata runas desde su grimorio de tres gemas y purifica al equipo con la luz dorada de su farol vigilante.',
+  },
 ];
+
+export const CANONICAL_HEROES_LIST: CanonicalHeroItem[] = RAW_CANONICAL_HEROES_LIST.filter(
+  (h) => !TEMPORARILY_DISABLED_HERO_IDS.has(h.id)
+);
 
 export const HeroesView: React.FC = () => {
   const {
@@ -758,6 +780,11 @@ export const HeroesView: React.FC = () => {
   } = useGame();
 
   // Solo los héroes desbloqueados son jugables; el resto se muestra bloqueado.
+  const ownedHeroMap = useMemo(() => {
+    const m = new Map<string, (typeof ownedHeroes)[number]>();
+    ownedHeroes.forEach((h) => m.set(h.id, h));
+    return m;
+  }, [ownedHeroes]);
   const ownedHeroIds = useMemo(() => new Set(ownedHeroes.map((h) => h.id)), [ownedHeroes]);
 
   const [activeFilterId, setActiveFilterId] = useState<string>('cc');
@@ -860,7 +887,22 @@ export const HeroesView: React.FC = () => {
 
   // Filter and optionally sort while keeping unlocked heroes ahead of locked ones
   const sortedHeroes = useMemo(() => {
-    let list = [...CANONICAL_HEROES_LIST];
+    let list = CANONICAL_HEROES_LIST.map((base) => {
+      const live = ownedHeroMap.get(base.id);
+      if (!live) return base;
+      const liveHp = Math.round(live.stats.maxHp);
+      const liveAtk = Math.round(live.stats.attack);
+      const liveDef = Math.round(live.stats.defense);
+      const liveCc = Math.round(liveHp * 0.4 + liveAtk * 2.2 + liveDef * 1.8 + (live.level - 1) * 40);
+      return {
+        ...base,
+        level: live.level,
+        hp: liveHp,
+        attack: liveAtk,
+        defense: liveDef,
+        cc: Math.max(base.cc, liveCc),
+      };
+    });
 
     if (filterRarity.length > 0) {
       list = list.filter((h) => filterRarity.includes(h.rarity));
@@ -916,6 +958,7 @@ export const HeroesView: React.FC = () => {
     sortField,
     sortDir,
     ownedHeroIds,
+    ownedHeroMap,
   ]);
 
   const handleToggleTeam = (heroId: string) => {
@@ -1240,6 +1283,13 @@ export const HeroesView: React.FC = () => {
                         }`}
                       />
 
+                      {/* Nivel actual del héroe cuando ha subido de nivel */}
+                      {!isLocked && hero.level > 1 && (
+                        <span className="absolute top-[2px] left-[2px] z-20 rounded-[3px] bg-[#160a04]/90 border border-[#d69e2e]/75 px-1 py-[0.5px] text-[7px] font-black leading-none text-[#fde68a] pointer-events-none shadow">
+                          Nv.{hero.level}
+                        </span>
+                      )}
+
                       {/* Candado de héroe bloqueado */}
                       {isLocked && (
                         <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
@@ -1363,6 +1413,30 @@ export const HeroesView: React.FC = () => {
                     {selectedHero.attribute}
                   </span>
                 </div>
+                {(() => {
+                  const live = ownedHeroMap.get(selectedHero.id);
+                  if (!live) return null;
+                  const isMax = live.level >= 60;
+                  const pct = isMax
+                    ? 100
+                    : Math.min(100, Math.round(((live.currentXp || 0) / Math.max(1, live.xpToNextLevel || 100)) * 100));
+                  return (
+                    <div className="w-full max-w-[220px] mt-1.5">
+                      <div className="flex items-center justify-between text-[9px] font-black text-[#5a250a] mb-0.5 font-mono">
+                        <span>EXP</span>
+                        <span>
+                          {isMax ? 'MÁX' : `${Math.round(live.currentXp || 0)} / ${Math.round(live.xpToNextLevel || 100)}`}
+                        </span>
+                      </div>
+                      <div className="w-full h-2 rounded-full bg-[#3b1c06]/80 border border-[#8A5A2B] overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-amber-300 transition-all duration-300"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* SELECTOR INTERACTIVO DE ESTADO DINÁMICO (Partículas sutiles) */}
                 <div className="w-full mt-2.5 flex flex-col items-center mat-parchment-inset p-2 rounded-lg border-2 border-[#8A5A2B]">

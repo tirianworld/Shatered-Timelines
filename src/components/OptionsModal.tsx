@@ -72,9 +72,6 @@ export const OptionsModal: React.FC = () => {
   const handleToggleSound = () => {
     const muted = sound.toggleMute();
     setIsMuted(muted);
-    if (!muted) {
-      sound.playBGM();
-    }
   };
 
   const handleSaveName = (e: React.FormEvent) => {

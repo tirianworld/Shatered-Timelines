@@ -7,8 +7,8 @@ android {
         applicationId "com.cddgacha.icespear"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2030509
-        versionName "2.3.5.7"
+        versionCode 2030510
+        versionName "2.3.5.8"
         buildConfigField "long", "APK_BUILD_TIME_MS", "${System.currentTimeMillis()}L"
         buildConfigField "String", "DRIVE_UPDATE_FOLDER_ID", "\"1wt3JAA3cdWFwULGn8j8yUvK_t0Y8Mr4G\""
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

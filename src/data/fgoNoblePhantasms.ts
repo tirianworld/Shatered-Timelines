@@ -816,6 +816,22 @@ export const FGO_NOBLE_PHANTASMS: Record<string, FgoNoblePhantasmConfig> = {
     dndDamageType: 'piercing',
     palette: PALETTE_BALLISTIC_LEAD,
   },
+  lymeir: {
+    heroId: 'lymeir',
+    heroName: 'Lymeir',
+    servantClass: 'CASTER',
+    npType: 'ARTS',
+    npClassification: 'ANTI-EJÉRCITO',
+    trueName: 'Juicio del Farol Astral',
+    epithet: 'Grimorio de Tres Gemas',
+    chant: '«Tres gemas despiertan el sello antiguo... ¡Que la llama del farol dicte sentencia!»',
+    choreography: 'astral_cataclysm',
+    cutinStyle: 'vertical_pillar',
+    stageLayout: 'sky_descent',
+    hitWeights: [0.12, 0.16, 0.20, 0.24, 0.28],
+    dndDamageType: 'force',
+    palette: PALETTE_ARLEM_TURQUOISE_GOLD,
+  },
 };
 
 export function resolveFgoCanonicalHeroId(heroId: string): string {

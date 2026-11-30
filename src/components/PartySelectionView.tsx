@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
-import { Plus, Sparkles } from 'lucide-react';
+import { Plus, Sparkles, RefreshCw, Upload, Users, X, Star, Check } from 'lucide-react';
 import { CANONICAL_HEROES_LIST, CanonicalHeroItem } from './HeroesView';
 import { getHeroLuck, getDrinkingDifficultyFromLuck } from '../utils/heroLuck';
 import {
@@ -9,6 +9,17 @@ import {
   getSupportSynergy,
 } from '../utils/partySupport';
 import { getHeroEffectivePortrait } from '../data/heroSkins';
+import { TEMPORARILY_DISABLED_HERO_IDS } from '../data/heroesData';
+import { getHeroPartyPose } from '../data/heroPartyPoses';
+import {
+  buildSupportEntryFromHero,
+  getOrCreatePlayerSupportUid,
+  loadCommunitySupports,
+  publishMySupportHero,
+  type CommunitySupportEntry,
+} from '../services/githubSupportService';
+
+const STORAGE_FRIEND_SUPPORT_KEY = 'cdd_gacha_v2_selected_friend_support_v1';
 
 const STORAGE_PARTIES_KEY = 'cdd_gacha_v2_party_presets_v4';
 const STORAGE_T2_PARTIES_KEY = 'cdd_gacha_v2_t2_party_presets_v1';
@@ -43,6 +54,7 @@ interface PartySelectionViewProps {
 
 export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose: _onClose }) => {
   const {
+    playerName,
     team,
     setEntireTeam,
     teamSupports,
@@ -99,11 +111,21 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
           if (isTome2Mission) {
             return parsed.map((slotList) =>
               Array.isArray(slotList)
-                ? slotList.map((id) => (typeof id === 'string' && albaDoradaSet.has(id) ? id : null))
+                ? slotList.map((id) =>
+                    typeof id === 'string' && albaDoradaSet.has(id) && !TEMPORARILY_DISABLED_HERO_IDS.has(id)
+                      ? id
+                      : null
+                  )
                 : [null, null, null, null]
             );
           }
-          return parsed;
+          return parsed.map((slotList) =>
+            Array.isArray(slotList)
+              ? slotList.map((id) =>
+                  typeof id === 'string' && !TEMPORARILY_DISABLED_HERO_IDS.has(id) ? id : null
+                )
+              : [null, null, null, null]
+          );
         }
       }
     } catch {
@@ -120,8 +142,8 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
       ];
     }
 
-    // Default: Party 1 initialized with current team (or Gromock if empty), others empty
-    const defaultParty1 = team.length === 4 ? [...team] : ['gromock', null, null, null];
+    // Default: Party 1 initialized with current team (or Edacorn if empty), others empty
+    const defaultParty1 = team.length === 4 ? [...team] : ['edacorn', null, null, null];
     return [
       defaultParty1,
       [null, null, null, null],
@@ -141,7 +163,7 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
           return parsed.map((slotList) => {
             if (!Array.isArray(slotList)) return [null, null, null, null];
             return slotList.slice(0, 4).map((id) => {
-              if (typeof id !== 'string') return null;
+              if (typeof id !== 'string' || TEMPORARILY_DISABLED_HERO_IDS.has(id)) return null;
               if (isTome2Mission) return albaDoradaSet.has(id) ? id : null;
               return id;
             });
@@ -161,6 +183,148 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
 
   const [activePreset, setActivePreset] = useState<number>(0);
   const [selectionTarget, setSelectionTarget] = useState<SelectionTarget>(null);
+  const [soloPickerOpen, setSoloPickerOpen] = useState<boolean>(false);
+  const [pickerSourceTab, setPickerSourceTab] = useState<'own' | 'community'>('own');
+  const [communitySupports, setCommunitySupports] = useState<CommunitySupportEntry[]>([]);
+  const [communitySource, setCommunitySource] = useState<'github' | 'local'>('local');
+  const [communityGithubCount, setCommunityGithubCount] = useState<number>(0);
+  const [isLoadingCommunity, setIsLoadingCommunity] = useState<boolean>(false);
+  const [communityAttrFilter, setCommunityAttrFilter] = useState<string>('ALL');
+  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+  const [isSharingHero, setIsSharingHero] = useState<boolean>(false);
+  const [selectedFriendSupport, setSelectedFriendSupport] = useState<CommunitySupportEntry | null>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_FRIEND_SUPPORT_KEY);
+      return raw ? (JSON.parse(raw) as CommunitySupportEntry) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const playerSupportUid = useMemo(() => getOrCreatePlayerSupportUid(), []);
+
+  const refreshCommunitySupports = useCallback(async () => {
+    setIsLoadingCommunity(true);
+    try {
+      const res = await loadCommunitySupports(playerSupportUid);
+      setCommunitySupports(res.entries);
+      setCommunitySource(res.source);
+      setCommunityGithubCount(res.githubCount);
+    } finally {
+      setIsLoadingCommunity(false);
+    }
+  }, [playerSupportUid]);
+
+  useEffect(() => {
+    refreshCommunitySupports();
+  }, [refreshCommunitySupports]);
+
+  const handleSelectFriendSupport = (entry: CommunitySupportEntry) => {
+    sound.playSFX('coin');
+    if (selectedFriendSupport?.id === entry.id) {
+      setSelectedFriendSupport(null);
+      try {
+        localStorage.removeItem(STORAGE_FRIEND_SUPPORT_KEY);
+      } catch {
+        // ignore
+      }
+      return;
+    }
+    setSelectedFriendSupport(entry);
+    try {
+      localStorage.setItem(STORAGE_FRIEND_SUPPORT_KEY, JSON.stringify(entry));
+    } catch {
+      // ignore
+    }
+
+    // Si el usuario tiene una casilla abierta en el menú de asignación, asigna también este héroe aliado ahí
+    if (selectionTarget?.type === 'main') {
+      const targetIdx = selectionTarget.slotIdx;
+      const newParties = parties.map((p, pIdx) => {
+        if (pIdx !== activePreset) return p;
+        const nextSlots = p.map((id) => (id === entry.heroId ? null : id));
+        nextSlots[targetIdx] = entry.heroId;
+        return nextSlots;
+      });
+      saveAndSyncAll(newParties, supportPresets);
+      setSelectionTarget(null);
+    } else if (selectionTarget?.type === 'support') {
+      const targetIdx = selectionTarget.slotIdx;
+      const mainId = currentSlots[targetIdx];
+      if (mainId && mainId !== entry.heroId) {
+        const newSupports = supportPresets.map((supList, pIdx) => {
+          if (pIdx !== activePreset) return supList;
+          const nextSup = supList.map((id) => (id === entry.heroId ? null : id));
+          nextSup[targetIdx] = entry.heroId;
+          return nextSup;
+        });
+        saveAndSyncAll(parties, newSupports);
+        setSelectionTarget(null);
+      }
+    }
+  };
+
+  const handlePublishMyLeadHero = async () => {
+    const leadId = currentSlots.find((id): id is string => Boolean(id)) ?? ownedHeroes[0]?.id;
+    const leadHero = leadId ? ownedHeroById.get(leadId) ?? ownedHeroes[0] : ownedHeroes[0];
+    if (!leadHero || isSharingHero) return;
+    sound.playSFX('powerup');
+    setIsSharingHero(true);
+    setShareFeedback(null);
+    try {
+      const entry = buildSupportEntryFromHero(
+        leadHero,
+        playerSupportUid,
+        playerName || 'Aventurero',
+        equippedSkins[leadHero.id]
+      );
+      const res = await publishMySupportHero(entry);
+      setShareFeedback(res.message);
+      await refreshCommunitySupports();
+      window.setTimeout(() => setShareFeedback(null), 3500);
+    } finally {
+      setIsSharingHero(false);
+    }
+  };
+
+  const getHeroLiveMeta = (heroId: string, canonical: CanonicalHeroItem) => {
+    const friendMatch =
+      selectedFriendSupport && selectedFriendSupport.heroId === heroId ? selectedFriendSupport : null;
+    const owned = ownedHeroById.get(heroId);
+    if (friendMatch && !owned) {
+      return {
+        level: friendMatch.level,
+        stars: friendMatch.stars,
+        cc: friendMatch.cc,
+        isFriend: true,
+        ownerName: friendMatch.ownerName,
+      };
+    }
+    const level = owned?.level ?? canonical.level ?? 1;
+    const stars = Math.min(5, Math.max(1, owned?.stars ?? (canonical.rarity === 'SSR' ? 5 : canonical.rarity === 'SR' ? 4 : 3)));
+    const hp = owned ? Math.round(owned.stats.maxHp) : canonical.hp;
+    const atk = owned ? Math.round(owned.stats.attack) : canonical.attack;
+    const def = owned ? Math.round(owned.stats.defense) : canonical.defense;
+    const cc = Math.max(
+      canonical.cc,
+      Math.round(hp * 0.4 + atk * 2.2 + def * 1.8 + (level - 1) * 45 + stars * 100)
+    );
+    return {
+      level,
+      stars,
+      cc,
+      isFriend: Boolean(friendMatch),
+      ownerName: friendMatch?.ownerName ?? null,
+    };
+  };
+
+  const filteredCommunitySupports = useMemo(() => {
+    const list = isTome2Mission
+      ? communitySupports.filter((e) => albaDoradaSet.has(e.heroId))
+      : communitySupports;
+    if (communityAttrFilter === 'ALL') return list;
+    return list.filter((e) => e.attribute.toLowerCase() === communityAttrFilter.toLowerCase());
+  }, [communitySupports, communityAttrFilter, isTome2Mission, albaDoradaSet]);
 
   const sanitizePresetSupports = (
     mainSlots: (string | null)[],
@@ -171,7 +335,8 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
       const mainId = mainSlots[idx];
       const supId = rawSupports[idx] ?? null;
       if (!mainId || !supId) return null;
-      const isAllowed = isTome2Mission ? albaDoradaSet.has(supId) : ownedHeroIds.has(supId);
+      const isFriendHero = selectedFriendSupport?.heroId === supId;
+      const isAllowed = isFriendHero || (isTome2Mission ? albaDoradaSet.has(supId) : ownedHeroIds.has(supId));
       if (!isAllowed || usedIds.has(supId)) return null;
       usedIds.add(supId);
       return supId;
@@ -200,6 +365,15 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
   // Current active 4-hero slots & 4 support slots
   const currentSlots = parties[activePreset] || [null, null, null, null];
   const currentSupports = supportPresets[activePreset] || [null, null, null, null];
+
+  const totalPartyCc = useMemo(() => {
+    return currentSlots.reduce((sum, heroId) => {
+      if (!heroId) return sum;
+      const canonical = CANONICAL_HEROES_LIST.find((h) => h.id === heroId);
+      if (!canonical) return sum;
+      return sum + getHeroLiveMeta(heroId, canonical).cc;
+    }, 0);
+  }, [currentSlots, ownedHeroById, selectedFriendSupport]);
 
   // Save parties + supports to localStorage and sync active preset with GameContext
   const saveAndSyncAll = (
@@ -532,20 +706,29 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
       {/* 2. TOP SECTION: SOLO CHAMPION SLOT OR 2x2 PARTY SLOTS */}
       {isSingleHeroMission ? (
         <div className="relative z-10 mx-4 mt-1 mb-1.5 shrink-0">
-          <div className="relative w-full rounded-[12px] overflow-hidden p-3 mat-wood-oak bg-[#4A2511] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#7C4623,0_4px_0_#160702]">
+          <div
+            onClick={() => {
+              sound.playSFX('click');
+              setSoloPickerOpen((prev) => !prev);
+            }}
+            className="relative w-full rounded-[12px] overflow-hidden p-3 mat-wood-oak bg-[#4A2511] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#7C4623,0_4px_0_#160702] cursor-pointer"
+          >
             {selectedSoloCanonical ? (
               <div className="flex items-center gap-3">
                 <div className="relative w-24 aspect-[480/653] shrink-0">
                   <div className="absolute inset-x-[8%] top-[7%] bottom-[17%] bg-[#14262c] overflow-hidden">
                     <img
-                      src={getHeroEffectivePortrait(
+                      src={getHeroPartyPose(
                         selectedSoloCanonical.id,
-                        selectedSoloCanonical.portrait,
-                        equippedSkins
+                        getHeroEffectivePortrait(
+                          selectedSoloCanonical.id,
+                          selectedSoloCanonical.portrait,
+                          equippedSkins
+                        )
                       )}
                       alt={selectedSoloCanonical.name}
                       referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover object-top select-none pointer-events-none"
+                      className="w-full h-full object-contain object-bottom pt-1 select-none pointer-events-none"
                     />
                   </div>
                   <img
@@ -615,13 +798,15 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
           </div>
         </div>
       ) : (
-        <div className="relative z-10 mx-6 sm:mx-7 mt-1 mb-1.5 shrink-0">
-          <div className="grid grid-cols-2 gap-2.5 w-full">
+        /* 4 Ranuras en 2 filas de 2 (~1.5x respecto al tamaño compacto, manteniendo el borde superior en mt-1) */
+        <div className="relative z-10 mx-4 mt-1 mb-1.5 shrink-0">
+          <div className="grid grid-cols-2 gap-2 w-full max-w-[276px] mx-auto">
             {[0, 1, 2, 3].map((slotIdx) => {
               const heroId = currentSlots[slotIdx];
               const hero = heroId
                 ? CANONICAL_HEROES_LIST.find((h) => h.id === heroId) ?? null
                 : null;
+              const heroMeta = hero && heroId ? getHeroLiveMeta(heroId, hero) : null;
               const supportId = currentSupports[slotIdx];
               const supportHero = supportId
                 ? CANONICAL_HEROES_LIST.find((h) => h.id === supportId) ?? null
@@ -643,13 +828,13 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
                   onClick={() => handleSlotClick(slotIdx)}
                   className={`relative aspect-[480/580] cursor-pointer transition-all duration-150 ${
                     isMainSelected
-                      ? 'scale-[1.03] drop-shadow-[0_4px_0_#160702] ring-2 ring-[#F5C542] rounded-xl'
+                      ? 'scale-[1.03] drop-shadow-[0_0_10px_rgba(250,204,21,0.75)]'
                       : isSupportSelected
-                      ? 'scale-[1.02] drop-shadow-[0_4px_0_#160702] ring-2 ring-[#38BDF8] rounded-xl'
-                      : 'hover:scale-[1.015] drop-shadow-[0_4px_0_#160702]'
+                      ? 'scale-[1.03] drop-shadow-[0_0_10px_rgba(56,189,248,0.75)]'
+                      : 'hover:scale-[1.02] drop-shadow-[0_4px_0_#160702]'
                   }`}
                 >
-                  {/* Masked Main Hero Portrait Layer (cannot bleed into support box or frame border) */}
+                  {/* Masked Main Hero Vertical Pose Layer */}
                   <div
                     style={{
                       maskImage: 'url(/assets/items/party_slot_main_mask.webp)',
@@ -663,50 +848,75 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
                   >
                     <div
                       className={`absolute inset-x-[9%] top-[6.8%] bottom-[16.5%] overflow-hidden ${
-                        isMainSelected ? 'ring-2 ring-amber-400' : ''
-                      } ${hero ? 'bg-[#14262c]' : 'bg-[#122228]/95'}`}
+                        hero ? 'bg-[#14262c]' : 'bg-[#122228]/95'
+                      }`}
                     >
                       {hero ? (
                         <img
-                          src={getHeroEffectivePortrait(hero.id, hero.portrait, equippedSkins)}
+                          src={getHeroPartyPose(
+                            hero.id,
+                            getHeroEffectivePortrait(hero.id, hero.portrait, equippedSkins)
+                          )}
                           alt={hero.name}
                           referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover object-top select-none pointer-events-none"
+                          className="w-full h-full object-contain object-bottom scale-[1.06] pt-1 select-none pointer-events-none"
                         />
                       ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center pt-[24%]">
-                          <div className="relative w-9 h-9 flex items-center justify-center">
+                        <div className="w-full h-full flex flex-col items-center justify-center pt-[22%]">
+                          <div className="relative w-7 h-7 flex items-center justify-center">
                             <img
                               src="/assets/items/party_preset_seal.webp"
                               alt=""
                               referrerPolicy="no-referrer"
                               className="absolute inset-0 w-full h-full object-contain opacity-45 pointer-events-none"
                             />
-                            <span className="relative z-10 text-amber-200/55 font-serif font-black text-xs select-none">
+                            <span className="relative z-10 text-amber-200/60 font-serif font-black text-[10px] select-none">
                               {slotIdx + 1}
                             </span>
                           </div>
-                          {isMainSelected && (
-                            <span className="text-[9px] font-bold text-amber-300 mt-1 animate-pulse tracking-wide">
-                              Elige héroe
-                            </span>
-                          )}
                         </div>
                       )}
 
-                      {/* Compact Support Stat Transfer Indicator (Bottom-Left inside portrait window) */}
-                      {supportBonus && (
+                      {/* Nivel del héroe (esquina superior derecha del retrato) */}
+                      {hero && heroMeta && (
+                        <div className="absolute top-[3px] right-[3px] z-20 px-1.5 py-[1px] rounded-[4px] bg-[#140a04]/90 border border-[#E5A93B]/80 pointer-events-none shadow">
+                          <span className="text-[8px] font-mono font-black text-[#FDE68A] leading-none block tabular-nums">
+                            Nv.{heroMeta.level}
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Estrellas del héroe (parte inferior sobre el cartel de nombre) */}
+                      {hero && heroMeta && (
+                        <div className="absolute inset-x-0 bottom-[1px] z-20 flex items-center justify-center gap-[1px] bg-gradient-to-t from-black/80 via-black/45 to-transparent py-[1.5px] pointer-events-none">
+                          {Array.from({ length: heroMeta.stars }).map((_, sIdx) => (
+                            <Star
+                              key={sIdx}
+                              className="w-[8.5px] h-[8.5px] fill-[#FACC15] text-[#92400E] drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]"
+                            />
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Etiqueta Aliado si este slot usa el héroe de otro jugador */}
+                      {hero && heroMeta?.isFriend && (
+                        <div className="absolute bottom-[14px] left-[3px] z-20 px-1 py-[0.5px] rounded-[3px] bg-sky-600/95 border border-sky-200/80 pointer-events-none">
+                          <span className="text-[6.5px] font-black uppercase text-white leading-none block">
+                            ALIADO
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Compact Support Stat Transfer Indicator */}
+                      {supportBonus && !heroMeta?.isFriend && (
                         <div
-                          className={`absolute bottom-1 left-1 z-20 px-1 py-0.5 rounded-[4px] border flex items-center gap-0.5 pointer-events-none shadow ${
+                          className={`absolute bottom-[14px] left-[3px] z-20 px-1 py-[0.5px] rounded-[4px] border flex items-center gap-0.5 pointer-events-none shadow ${
                             supportBonus.hasSynergy
                               ? 'bg-[#2a1605]/90 border-amber-400 text-amber-200'
                               : 'bg-[#0b1b24]/90 border-sky-400/75 text-sky-200'
                           }`}
                         >
-                          {supportBonus.hasSynergy && (
-                            <Sparkles className="w-2.5 h-2.5 text-amber-300 shrink-0" />
-                          )}
-                          <span className="text-[8.5px] font-black leading-none font-mono tabular-nums">
+                          <span className="text-[7.5px] font-black leading-none font-mono tabular-nums">
                             +{supportBonus.transferPct}%
                           </span>
                         </div>
@@ -714,7 +924,7 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
                     </div>
                   </div>
 
-                  {/* Masked Square Top-Left Support Portrait Layer (strictly clipped to the 1:1 square cutout) */}
+                  {/* Masked Square Top-Left Support Portrait Layer */}
                   <div
                     style={{
                       maskImage: 'url(/assets/items/party_slot_support_mask.webp)',
@@ -751,7 +961,7 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
                       ) : (
                         <div className="flex flex-col items-center justify-center leading-none">
                           <Plus
-                            className={`w-3 h-3 stroke-[2.6] ${
+                            className={`w-2.5 h-2.5 stroke-[2.8] ${
                               isSupportSelected
                                 ? 'text-amber-300 animate-pulse'
                                 : hero
@@ -759,15 +969,9 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
                                 : 'text-stone-500'
                             }`}
                           />
-                          {hero && (
-                            <span className="text-[6px] font-black tracking-tight text-amber-200/80 uppercase">
-                              SUP
-                            </span>
-                          )}
                         </div>
                       )}
 
-                      {/* Active Selection / Synergy Highlight inside the carved square support window */}
                       {(isSupportSelected || supportBonus?.hasSynergy) && (
                         <div
                           className={`absolute inset-0 pointer-events-none ${
@@ -780,7 +984,7 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
                     </div>
                   </div>
 
-                  {/* Unified Carved Wood & Brass Frame Overlay (Main + Integrated Square Support Cutout + Parchment Nameplate) */}
+                  {/* Unified Carved Wood & Brass Frame Overlay */}
                   <img
                     src="/assets/items/party_slot_frame_integrated.webp"
                     alt=""
@@ -788,10 +992,10 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
                     className="absolute inset-0 w-full h-full object-fill pointer-events-none z-20"
                   />
 
-                  {/* Synergy Badge tucked cleanly on the bottom-right corner of the square support cutout */}
+                  {/* Synergy Sparkle */}
                   {supportHero && supportBonus?.hasSynergy && (
-                    <span className="absolute left-[29.5%] top-[23%] z-30 w-3.5 h-3.5 rounded-[4px] mat-brass border border-[#2A1407] text-[#230e03] flex items-center justify-center shadow-[0_1px_0_#160702] pointer-events-none">
-                      <Sparkles className="w-2.5 h-2.5 stroke-[2.5]" />
+                    <span className="absolute left-[28.5%] top-[22%] z-30 w-2.5 h-2.5 rounded-[3px] mat-brass border border-[#2A1407] text-[#230e03] flex items-center justify-center shadow pointer-events-none">
+                      <Sparkles className="w-1.5 h-1.5 stroke-[2.5]" />
                     </span>
                   )}
 
@@ -800,21 +1004,19 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
                     type="button"
                     onClick={(e) => handleSupportBoxClick(e, slotIdx)}
                     aria-label={hero ? `Asignar Support a ${hero.name}` : 'Ranura de Support'}
-                    className="absolute left-[9.5%] top-[6.5%] w-[28%] h-[23.5%] z-30 cursor-pointer bg-transparent"
+                    className="absolute left-[8%] top-[5%] w-[32%] h-[26%] z-30 cursor-pointer bg-transparent"
                     title={
                       !hero
                         ? 'Asigna primero un héroe principal'
                         : supportHero && supportBonus
-                        ? `Support: ${supportHero.name} (+${supportBonus.hpBonus} PV, +${supportBonus.attackBonus} ATQ, +${supportBonus.defenseBonus} DEF${
-                            supportBonus.synergyLabel ? ` · Sinergia: ${supportBonus.synergyLabel}` : ''
-                          })`
+                        ? `Support: ${supportHero.name} (+${supportBonus.hpBonus} PV, +${supportBonus.attackBonus} ATQ, +${supportBonus.defenseBonus} DEF)`
                         : `Asignar Support a ${hero.name}`
                     }
                   />
 
                   {/* Hero Name Centered Inside Bottom Parchment Plaque */}
-                  <div className="absolute inset-x-[21%] bottom-[4.8%] h-[11%] flex items-center justify-center z-30 pointer-events-none">
-                    <span className="text-[10px] font-black text-[#2a1106] font-serif tracking-wide truncate leading-none">
+                  <div className="absolute inset-x-[17%] bottom-[4.6%] h-[11%] flex items-center justify-center z-30 pointer-events-none">
+                    <span className="text-[9px] font-black text-[#2a1106] font-serif tracking-tight truncate leading-none">
                       {hero ? hero.name : `Ranura ${slotIdx + 1}`}
                     </span>
                   </div>
@@ -825,50 +1027,44 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
         </div>
       )}
 
-      {/* COMPACT SUPPORT & SYNERGY INFO STRIP (Visible when inspecting/assigning a slot) */}
-      {activeInspectInfo && (
-        <div className="relative z-10 mx-5 mb-1 px-2.5 py-1.5 rounded-[8px] mat-wood-oak bg-[#4A2511] border-2 border-[#2A1407] shadow-[0_2px_0_#160702] flex items-center justify-between gap-2 shrink-0">
-          <div className="min-w-0 flex-1">
-            {activeInspectInfo.bonus && activeInspectInfo.supportCanonical ? (
-              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                <span className="text-[10px] font-serif font-black text-[#FDE68A] truncate">
-                  {activeInspectInfo.supportCanonical.name} → {activeInspectInfo.mainCanonical.name}
-                </span>
-                {activeInspectInfo.bonus.hasSynergy && activeInspectInfo.bonus.synergyLabel ? (
-                  <span className="inline-flex items-center gap-0.5 text-[9px] font-black text-[#240F04] mat-brass bg-[#E5A93B] border border-[#2A1407] rounded px-1 py-0.5 leading-none">
-                    <Sparkles className="w-2.5 h-2.5 shrink-0" />
-                    {activeInspectInfo.bonus.synergyLabel} ({activeInspectInfo.bonus.transferPct}%)
-                  </span>
-                ) : (
-                  <span className="text-[9px] font-bold text-[#7DD3FC] leading-none">
-                    Support ({activeInspectInfo.bonus.transferPct}%)
-                  </span>
-                )}
-                <span className="text-[9.5px] font-mono font-bold text-[#6EE7B7] tabular-nums">
-                  +{activeInspectInfo.bonus.hpBonus} PV · +{activeInspectInfo.bonus.attackBonus} ATQ · +{activeInspectInfo.bonus.defenseBonus} DEF
-                </span>
-              </div>
-            ) : (
-              <p className="text-[10px] font-bold text-[#F5DEB3] truncate">
-                Support para <span className="text-[#FDE68A]">{activeInspectInfo.mainCanonical.name}</span>: elige abajo (+10% stats · <span className="text-[#FDE68A]">✦ +20% Sinergia</span>)
-              </p>
-            )}
-          </div>
-          {activeInspectInfo.supportCanonical && (
+      {/* 3. PANEL DE ASIGNACIÓN (Siempre visible por defecto con pestañas Mis Héroes / Otros Usuarios) */}
+      <div className="relative z-10 flex-1 min-h-0 mx-4 mb-2 flex flex-col">
+        {/* Cabecera con pestañas Mis Héroes / Otros Usuarios */}
+        {!isSingleHeroMission && (
+          <div className="flex items-center gap-1 mb-1 px-1 shrink-0">
             <button
               type="button"
-              onClick={() => handleRemoveSupport(activeInspectInfo.slotIdx)}
-              className="shrink-0 px-2 py-0.5 rounded-[6px] mat-crimson bg-[#B93829] hover:bg-[#CE4130] border-2 border-[#2A0B07] text-[9.5px] font-serif font-black text-white shadow-[0_2px_0_#160702] active:translate-y-0.5 cursor-pointer"
+              onClick={() => {
+                sound.playSFX('click');
+                setPickerSourceTab('own');
+              }}
+              className={`px-2.5 py-1 rounded-t-lg border-2 border-b-0 text-[10px] font-serif font-black tracking-wide transition-colors cursor-pointer ${
+                pickerSourceTab === 'own'
+                  ? 'mat-brass bg-[#E5A93B] border-[#2A1407] text-[#240F04]'
+                  : 'mat-wood-dark bg-[#2c1307] border-[#2A1407] text-amber-200/80 hover:text-amber-100'
+              }`}
             >
-              Quitar
+              Mis Héroes
             </button>
-          )}
-        </div>
-      )}
+            <button
+              type="button"
+              onClick={() => {
+                sound.playSFX('click');
+                setPickerSourceTab('community');
+              }}
+              className={`px-2.5 py-1 rounded-t-lg border-2 border-b-0 text-[10px] font-serif font-black tracking-wide flex items-center gap-1 transition-colors cursor-pointer ${
+                pickerSourceTab === 'community'
+                  ? 'mat-brass bg-[#E5A93B] border-[#2A1407] text-[#240F04]'
+                  : 'mat-wood-dark bg-[#2c1307] border-[#2A1407] text-sky-200/90 hover:text-sky-100'
+              }`}
+            >
+              <Users className="w-3 h-3" />
+              <span>Otros Usuarios</span>
+            </button>
+          </div>
+        )}
 
-      {/* 3. BOTTOM SECTION: 5-COLUMN HERO CARDS GRID IN CARVED WOOD ROSTER PANEL */}
-      <div className="relative z-10 flex-1 min-h-0 mx-5 mb-2 flex flex-col">
-        <div className="relative w-full h-full px-4 py-3.5 flex flex-col min-h-0 drop-shadow-[0_8px_18px_rgba(0,0,0,0.85)]">
+        <div className="relative w-full flex-1 min-h-0 px-3.5 py-3 flex flex-col drop-shadow-[0_8px_18px_rgba(0,0,0,0.85)]">
           {/* Carved Wood & Brass-Riveted Tray Frame */}
           <img
             src="/assets/items/party_roster_panel.webp"
@@ -877,126 +1073,223 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
             className="absolute inset-0 w-full h-full object-fill pointer-events-none z-0"
           />
 
-          {/* Scrollable Hero Cards Area */}
-          <div className="relative z-10 flex-1 w-full overflow-y-auto no-scrollbar pt-0.5">
-            <div className="grid grid-cols-5 gap-1 sm:gap-1.5 pb-1.5">
-              {CANONICAL_HEROES_LIST.filter((h) =>
-                isTome2Mission ? albaDoradaSet.has(h.id) : ownedHeroIds.has(h.id)
-              ).map((hero) => {
-                const inSupportTeam = !isSingleHeroMission && currentSupports.includes(hero.id);
-                const heroObj = ownedHeroById.get(hero.id);
-                const heroLuckValue = getHeroLuck(heroObj);
-
-                const targetMainIdForSupport =
-                  !isSingleHeroMission && selectionTarget?.type === 'support'
-                    ? currentSlots[selectionTarget.slotIdx]
-                    : null;
-                const isSelfTargetInSupportMode =
-                  Boolean(targetMainIdForSupport) && targetMainIdForSupport === hero.id;
-                const synergyPreview = targetMainIdForSupport
-                  ? getSupportSynergy(targetMainIdForSupport, hero.id)
-                  : null;
-
-                return (
-                  <div
-                    key={hero.id}
-                    onClick={() => {
-                      if (isSingleHeroMission) {
-                        sound.playSFX('coin');
-                        setSelectedSoloHeroId(hero.id);
-                      } else {
-                        handleHeroGridClick(hero);
-                      }
-                    }}
-                    className={`relative aspect-square transition-transform duration-100 select-none ${
-                      isSelfTargetInSupportMode
-                        ? 'opacity-40 cursor-not-allowed'
-                        : 'cursor-pointer active:scale-95 hover:scale-105'
-                    } ${
-                      inSupportTeam
-                        ? 'ring-2 ring-sky-400 rounded-lg scale-[0.98]'
-                        : synergyPreview?.hasSynergy
-                        ? 'ring-2 ring-amber-400/90 rounded-lg'
-                        : ''
-                    }`}
-                    title={
-                      isSingleHeroMission
-                        ? `${hero.name} · Suerte ${heroLuckValue}`
-                        : synergyPreview?.hasSynergy
-                        ? `${hero.name} · Sinergia: ${synergyPreview.label} (+20%)`
-                        : `${hero.name} (${hero.rarity} - ${hero.attribute})`
-                    }
-                  >
-                    {/* Hero Portrait contained neatly inside the frame */}
-                    <div
-                      className={`absolute inset-[2.5px] rounded-[4px] overflow-hidden flex items-center justify-center ${
-                        hero.rarity === 'SSR'
-                          ? 'bg-7ds-ssr'
-                          : hero.rarity === 'R'
-                          ? 'bg-7ds-r'
-                          : 'bg-7ds-sr'
-                      }`}
-                    >
-                      <img
-                        src={getHeroEffectivePortrait(hero.id, hero.portrait, equippedSkins)}
-                        alt={hero.name}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover object-center"
-                      />
-                    </div>
-
-                    {/* Authentic Overlaid Rarity Frame PNG */}
-                    <img
-                      src={hero.frame}
-                      alt={hero.rarity}
-                      referrerPolicy="no-referrer"
-                      className="absolute inset-0 w-full h-full object-contain pointer-events-none z-10"
-                    />
-
-                    {/* Top-Right Element Bead Orb */}
-                    <img
-                      src={hero.orb}
-                      alt={hero.attribute}
-                      referrerPolicy="no-referrer"
-                      className="absolute top-0 right-0 w-[30%] h-[30%] object-contain z-20 pointer-events-none drop-shadow"
-                    />
-
-                    {/* Luck Badge in Solo Drinking Contest Mode */}
-                    {isSingleHeroMission && (
-                      <div className="absolute inset-x-0.5 bottom-0.5 z-20 rounded bg-black/85 border border-amber-700/60 px-1 py-0.5 flex items-center justify-center gap-0.5 pointer-events-none">
+          {!isSingleHeroMission && pickerSourceTab === 'community' ? (
+            /* PESTAÑA OTROS USUARIOS: solo las tarjetas verticales de héroes con marco de madera */
+            <div className="relative z-10 flex-1 w-full overflow-y-auto no-scrollbar pt-0.5">
+                <div className="grid grid-cols-3 gap-1.5 pb-1.5">
+                  {filteredCommunitySupports.map((entry) => {
+                    const canonical = CANONICAL_HEROES_LIST.find((h) => h.id === entry.heroId);
+                    if (!canonical) return null;
+                    const isPicked = selectedFriendSupport?.id === entry.id;
+                    return (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        onClick={() => handleSelectFriendSupport(entry)}
+                        className={`relative aspect-[480/653] transition-transform active:scale-95 cursor-pointer ${
+                          isPicked
+                            ? 'scale-[1.03] drop-shadow-[0_0_12px_rgba(250,204,21,0.75)]'
+                            : 'hover:scale-[1.02] drop-shadow-[0_4px_0_#160702]'
+                        }`}
+                      >
+                        {/* Ventana interior del retrato vertical */}
+                        <div
+                          className="absolute inset-x-[8%] top-[7%] bottom-[17%] overflow-hidden"
+                          style={{
+                            background:
+                              entry.rarity === 'SSR'
+                                ? 'linear-gradient(180deg, #43230a 0%, #201106 60%, #100803 100%)'
+                                : 'linear-gradient(180deg, #1b2833 0%, #101920 65%, #0a0f14 100%)',
+                          }}
+                        >
+                          <img
+                            src={getHeroPartyPose(entry.heroId, canonical.portrait)}
+                            alt={entry.heroName}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-contain object-bottom pt-2 pb-4 pointer-events-none select-none drop-shadow-[0_4px_8px_rgba(0,0,0,0.8)]"
+                          />
+                          <div className="absolute inset-x-1 top-1 z-10 flex items-center justify-between pointer-events-none">
+                            <span className="px-1 py-[0.5px] rounded bg-[#140a04]/90 border border-[#E5A93B]/80 text-[7px] font-mono font-black text-[#FDE68A] leading-none">
+                              Nv.{entry.level}
+                            </span>
+                            <img
+                              src={canonical.orb}
+                              alt={entry.attribute}
+                              className="w-3.5 h-3.5 object-contain drop-shadow"
+                            />
+                          </div>
+                          {isPicked && (
+                            <span className="absolute top-5 left-1 z-10 px-1 py-[0.5px] rounded-full bg-[#FACC15] text-[#240F04] text-[6.5px] font-black uppercase flex items-center gap-0.5 shadow pointer-events-none">
+                              <Check className="w-2 h-2 stroke-[3]" /> Activo
+                            </span>
+                          )}
+                          <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-1 pt-2 pb-0.5 pointer-events-none">
+                            <div className="flex items-center justify-center gap-[0.5px] mb-0.5">
+                              {Array.from({ length: entry.stars }).map((_, i) => (
+                                <Star key={i} className="w-[7px] h-[7px] fill-[#FACC15] text-[#92400E]" />
+                              ))}
+                            </div>
+                            <div className="flex items-center justify-between gap-0.5">
+                              <span className="text-[6.5px] font-bold text-sky-300 truncate">
+                                @{entry.ownerName}
+                              </span>
+                              <span className="text-[6.5px] font-mono font-black text-emerald-300">
+                                {entry.cc.toLocaleString()}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        {/* Marco tallado en madera con esquinas de latón y placa de pergamino */}
                         <img
-                          src="/assets/heropage/stat_suerte.webp"
+                          src="/assets/items/party_slot_frame.webp"
                           alt=""
                           referrerPolicy="no-referrer"
-                          className="w-2.5 h-2.5 object-contain shrink-0"
+                          className="absolute inset-0 w-full h-full object-fill pointer-events-none z-20"
                         />
-                        <span className="font-mono text-[9px] font-black text-amber-200 leading-none tabular-nums">
-                          {heroLuckValue}
-                        </span>
-                      </div>
-                    )}
+                        <div className="absolute inset-x-[17%] bottom-[4.8%] h-[11%] flex items-center justify-center z-30 pointer-events-none">
+                          <span className="text-[8px] font-black text-[#2a1106] font-serif tracking-tight truncate leading-none">
+                            {entry.heroName}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              /* Scrollable Hero Cards Area (Mis Héroes) */
+              <div className="relative z-10 flex-1 w-full overflow-y-auto no-scrollbar pt-0.5">
+                <div className="grid grid-cols-5 gap-1 sm:gap-1.5 pb-1.5">
+                  {CANONICAL_HEROES_LIST.filter((h) =>
+                    isTome2Mission ? albaDoradaSet.has(h.id) : ownedHeroIds.has(h.id)
+                  ).map((hero) => {
+                    const inSupportTeam = !isSingleHeroMission && currentSupports.includes(hero.id);
+                    const inMainTeam = !isSingleHeroMission && currentSlots.includes(hero.id);
+                    const heroObj = ownedHeroById.get(hero.id);
+                    const heroMeta = getHeroLiveMeta(hero.id, hero);
+                    const heroLuckValue = getHeroLuck(heroObj);
 
-                    {/* Synergy Highlight Star in Support Selection Mode */}
-                    {!isSingleHeroMission && synergyPreview?.hasSynergy && (
+                    const targetMainIdForSupport =
+                      !isSingleHeroMission && selectionTarget?.type === 'support'
+                        ? currentSlots[selectionTarget.slotIdx]
+                        : null;
+                    const isSelfTargetInSupportMode =
+                      Boolean(targetMainIdForSupport) && targetMainIdForSupport === hero.id;
+                    const synergyPreview = targetMainIdForSupport
+                      ? getSupportSynergy(targetMainIdForSupport, hero.id)
+                      : null;
+
+                    return (
                       <div
-                        className="absolute bottom-0.5 left-0.5 z-30 px-1 py-0.5 rounded bg-amber-500 border border-amber-200 flex items-center justify-center text-[#240f03] shadow pointer-events-none"
-                        title={`Sinergia: ${synergyPreview.label}`}
+                        key={hero.id}
+                        onClick={() => {
+                          if (isSingleHeroMission) {
+                            sound.playSFX('coin');
+                            setSelectedSoloHeroId(hero.id);
+                            setSoloPickerOpen(false);
+                          } else {
+                            handleHeroGridClick(hero);
+                          }
+                        }}
+                        className={`relative aspect-square transition-transform duration-100 select-none ${
+                          isSelfTargetInSupportMode
+                            ? 'opacity-40 cursor-not-allowed'
+                            : 'cursor-pointer active:scale-95 hover:scale-105'
+                        } ${
+                          inSupportTeam
+                            ? 'ring-2 ring-sky-400 rounded-lg scale-[0.98]'
+                            : inMainTeam
+                            ? 'ring-2 ring-amber-400 rounded-lg scale-[0.98]'
+                            : synergyPreview?.hasSynergy
+                            ? 'ring-2 ring-amber-400/90 rounded-lg'
+                            : ''
+                        }`}
+                        title={
+                          isSingleHeroMission
+                            ? `${hero.name} · Nv.${heroMeta.level} · Suerte ${heroLuckValue}`
+                            : synergyPreview?.hasSynergy
+                            ? `${hero.name} · Nv.${heroMeta.level} · Sinergia: ${synergyPreview.label} (+20%)`
+                            : `${hero.name} · Nv.${heroMeta.level} (${hero.rarity} - ${hero.attribute})`
+                        }
                       >
-                        <Sparkles className="w-2.5 h-2.5 stroke-[2.5]" />
-                      </div>
-                    )}
+                        {/* Hero Portrait contained neatly inside the frame */}
+                        <div
+                          className={`absolute inset-[2.5px] rounded-[4px] overflow-hidden flex items-center justify-center ${
+                            hero.rarity === 'SSR'
+                              ? 'bg-7ds-ssr'
+                              : hero.rarity === 'R'
+                              ? 'bg-7ds-r'
+                              : 'bg-7ds-sr'
+                          }`}
+                        >
+                          <img
+                            src={getHeroEffectivePortrait(hero.id, hero.portrait, equippedSkins)}
+                            alt={hero.name}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover object-center"
+                          />
+                        </div>
 
-                    {/* In-Support Badge */}
-                    {inSupportTeam && (
-                      <div className="absolute top-0.5 left-0.5 z-30 px-1 py-0.5 rounded bg-sky-600 border border-white flex items-center justify-center text-[7px] font-black text-white leading-none shadow">
-                        SUP
+                        {/* Authentic Overlaid Rarity Frame PNG */}
+                        <img
+                          src={hero.frame}
+                          alt={hero.rarity}
+                          referrerPolicy="no-referrer"
+                          className="absolute inset-0 w-full h-full object-contain pointer-events-none z-10"
+                        />
+
+                        {/* Top-Right Element Bead Orb */}
+                        <img
+                          src={hero.orb}
+                          alt={hero.attribute}
+                          referrerPolicy="no-referrer"
+                          className="absolute top-0 right-0 w-[30%] h-[30%] object-contain z-20 pointer-events-none drop-shadow"
+                        />
+
+                        {/* Nivel del héroe arriba a la izquierda */}
+                        {!inSupportTeam && (
+                          <div className="absolute top-0.5 left-0.5 z-20 px-1 py-[0.5px] rounded bg-[#160a04]/90 border border-amber-500/70 text-[6.5px] font-mono font-black text-amber-200 leading-none pointer-events-none">
+                            Nv.{heroMeta.level}
+                          </div>
+                        )}
+
+                        {/* Luck Badge in Solo Drinking Contest Mode */}
+                        {isSingleHeroMission && (
+                          <div className="absolute inset-x-0.5 bottom-0.5 z-20 rounded bg-black/85 border border-amber-700/60 px-1 py-0.5 flex items-center justify-center gap-0.5 pointer-events-none">
+                            <img
+                              src="/assets/heropage/stat_suerte.webp"
+                              alt=""
+                              referrerPolicy="no-referrer"
+                              className="w-2.5 h-2.5 object-contain shrink-0"
+                            />
+                            <span className="font-mono text-[9px] font-black text-amber-200 leading-none tabular-nums">
+                              {heroLuckValue}
+                            </span>
+                          </div>
+                        )}
+
+                        {/* Synergy Highlight Star in Support Selection Mode */}
+                        {!isSingleHeroMission && synergyPreview?.hasSynergy && (
+                          <div
+                            className="absolute bottom-0.5 left-0.5 z-30 px-1 py-0.5 rounded bg-amber-500 border border-amber-200 flex items-center justify-center text-[#240f03] shadow pointer-events-none"
+                            title={`Sinergia: ${synergyPreview.label}`}
+                          >
+                            <Sparkles className="w-2.5 h-2.5 stroke-[2.5]" />
+                          </div>
+                        )}
+
+                        {/* In-Support Badge */}
+                        {inSupportTeam && (
+                          <div className="absolute top-0.5 left-0.5 z-30 px-1 py-0.5 rounded bg-sky-600 border border-white flex items-center justify-center text-[7px] font-black text-white leading-none shadow">
+                            SUP
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
         </div>
       </div>
 

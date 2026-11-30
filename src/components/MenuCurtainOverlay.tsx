@@ -871,7 +871,7 @@ export const MenuCurtainOverlay: React.FC<MenuCurtainOverlayProps> = ({
           style={{ backgroundColor: theme.fallbackFabricColor }}
           className="absolute inset-0"
         />
-        {phase === 'closed' && (!theme.hideMedallion || theme.transitionStyle === 'quest_seal_scroll' || theme.transitionStyle === 'mechanical_vault') && (
+        {phase === 'closed' && (theme.transitionStyle === 'quest_seal_scroll' || theme.transitionStyle === 'mechanical_vault') && (
           <div className="relative z-10 w-24 h-24 drop-shadow-[0_6px_0_#160702]">
             <CartoonMenuMedallion themeId={theme.id} />
           </div>
@@ -961,40 +961,6 @@ export const MenuCurtainOverlay: React.FC<MenuCurtainOverlayProps> = ({
                 </motion.div>
               );
             })}
-
-            {!theme.hideMedallion && (
-              <motion.div
-                initial={{ scale: 0.28, rotate: -18, opacity: 0 }}
-                animate={
-                  phase === 'closed'
-                    ? {
-                        scale: [0.28, 1.18, 0.95, 1],
-                        rotate: [-18, 5, 0],
-                        opacity: 1,
-                        transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] },
-                      }
-                    : {
-                        scale: 1.34,
-                        rotate: 14,
-                        opacity: 0,
-                        transition: { duration: 0.2, ease: 'easeOut' },
-                      }
-                }
-                className="relative flex flex-col items-center mt-8"
-              >
-                {phase === 'closed' && (
-                  <motion.div
-                    animate={{ scale: [0.96, 1.06, 0.96] }}
-                    transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
-                    className={`absolute -inset-2 rounded-full ${theme.haloBg} opacity-35 border-[2.5px] border-[#1c0803] pointer-events-none`}
-                  />
-                )}
-
-                <div className="relative w-24 h-24 drop-shadow-[0_6px_0_#160702]">
-                  <CartoonMenuMedallion themeId={theme.id} />
-                </div>
-              </motion.div>
-            )}
           </motion.div>
         )}
       </AnimatePresence>
