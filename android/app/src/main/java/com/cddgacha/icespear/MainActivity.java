@@ -10,6 +10,7 @@ import android.webkit.ServiceWorkerClient;
 import android.webkit.ServiceWorkerController;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -53,6 +54,14 @@ public class MainActivity extends BridgeActivity {
         applyImmersiveFullscreen();
 
         if (this.bridge != null) {
+            WebView webView = this.bridge.getWebView();
+            if (webView != null) {
+                WebSettings ws = webView.getSettings();
+                ws.setLoadsImagesAutomatically(true);
+                ws.setBlockNetworkImage(false);
+                ws.setCacheMode(WebSettings.LOAD_DEFAULT);
+                ws.setDomStorageEnabled(true);
+            }
             this.bridge.setWebViewClient(
                 new BridgeWebViewClient(this.bridge) {
                     @Override

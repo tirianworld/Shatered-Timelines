@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { preloadImageBatch } from '../utils/imageLoader';
-import { PRIORITY_CURTAIN_ASSETS } from '../data/curtainThemes';
+import { preloadBootAssets } from '../utils/assetPreloader';
 import { sound } from '../services/soundService';
 
 import magorditoActionImg from '../assets/images/title_action_magordito_1795797364437.jpg';
@@ -382,15 +381,7 @@ export const TitleLoadingScreen: React.FC<TitleLoadingScreenProps> = ({ onEnterG
     const maxWaitMs = 2400;
     const startTime = performance.now();
 
-    let cancelCurtainPreload: (() => void) | null = null;
-    try {
-      cancelCurtainPreload = preloadImageBatch(PRIORITY_CURTAIN_ASSETS, {
-        priority: 'high',
-        decode: true,
-      });
-    } catch {
-      cancelCurtainPreload = null;
-    }
+    const preloadCore = preloadBootAssets(1800).catch(() => undefined);
 
     const loadSprites = Promise.all([
       prepareFastActionCutout(TITLE_HERO_SOURCES.magordito, {
@@ -424,7 +415,7 @@ export const TitleLoadingScreen: React.FC<TitleLoadingScreenProps> = ({ onEnterG
     const minDelay = new Promise<void>((resolve) => window.setTimeout(resolve, minShowcaseMs));
     const safetyTimeout = new Promise<void>((resolve) => window.setTimeout(resolve, maxWaitMs));
 
-    Promise.race([Promise.all([loadSprites, minDelay]), safetyTimeout]).then(() => {
+    Promise.race([Promise.all([loadSprites, preloadCore, minDelay]), safetyTimeout]).then(() => {
       if (!active) return;
       window.clearInterval(progressTimer);
       setTrimmedSprites((prev) => prev ?? TITLE_HERO_SOURCES);
@@ -435,7 +426,6 @@ export const TitleLoadingScreen: React.FC<TitleLoadingScreenProps> = ({ onEnterG
     return () => {
       active = false;
       window.clearInterval(progressTimer);
-      if (cancelCurtainPreload) cancelCurtainPreload();
     };
   }, [shouldReduceMotion]);
 

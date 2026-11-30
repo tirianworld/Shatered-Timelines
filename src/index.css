@@ -2878,3 +2878,50 @@ body::-webkit-scrollbar,
 
 
 
+
+/* Subtle thematic micro-effects for unboxed 7DS damage-style status callouts */
+@keyframes sdsCalloutGoldShimmer {
+  0%, 100% { filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.55)) brightness(1); transform: translateY(0px); }
+  50% { filter: drop-shadow(0 0 13px rgba(253, 224, 71, 0.9)) brightness(1.12); transform: translateY(-2px); }
+}
+
+@keyframes sdsCalloutElectricPulse {
+  0%, 100% { filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.55)) brightness(1); transform: translate(0px, 0px); }
+  22% { filter: drop-shadow(0 0 13px rgba(250, 204, 21, 0.95)) brightness(1.16); transform: translate(0.6px, -0.6px); }
+  26% { filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.7)) brightness(1.02); transform: translate(-0.6px, 0.4px); }
+  64% { filter: drop-shadow(0 0 11px rgba(56, 189, 248, 0.85)) brightness(1.1); transform: translate(0px, -1px); }
+}
+
+@keyframes sdsCalloutFireShimmer {
+  0%, 100% { filter: drop-shadow(0 0 7px rgba(249, 115, 22, 0.6)) brightness(1); transform: translateY(0px) scale(1); }
+  50% { filter: drop-shadow(0 0 14px rgba(251, 146, 60, 0.92)) brightness(1.1); transform: translateY(-1.5px) scale(1.018); }
+}
+
+@keyframes sdsCalloutIceGlint {
+  0%, 100% { filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.55)) brightness(1); }
+  45% { filter: drop-shadow(0 0 14px rgba(186, 230, 253, 0.95)) brightness(1.14); }
+}
+
+@keyframes sdsCalloutWindFloat {
+  0%, 100% { transform: translate(0px, 0px); filter: drop-shadow(0 0 6px rgba(94, 234, 212, 0.55)); }
+  50% { transform: translate(2px, -3px); filter: drop-shadow(0 0 12px rgba(153, 246, 228, 0.85)); }
+}
+
+@keyframes sdsCalloutStunBob {
+  0%, 100% { transform: translateY(0px) rotate(-2deg); filter: drop-shadow(0 0 7px rgba(251, 191, 36, 0.65)); }
+  50% { transform: translateY(-2.5px) rotate(-0.5deg); filter: drop-shadow(0 0 13px rgba(253, 224, 71, 0.9)); }
+}
+
+@keyframes sdsCalloutMoteDrift {
+  0% { opacity: 0; transform: translateY(3px) scale(0.5); }
+  35% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-10px) scale(0.95); }
+}
+
+.sds-callout-gold { animation: sdsCalloutGoldShimmer 2.4s ease-in-out infinite; }
+.sds-callout-electric { animation: sdsCalloutElectricPulse 1.8s ease-in-out infinite; }
+.sds-callout-fire { animation: sdsCalloutFireShimmer 1.9s ease-in-out infinite; }
+.sds-callout-ice { animation: sdsCalloutIceGlint 2.6s ease-in-out infinite; }
+.sds-callout-wind { animation: sdsCalloutWindFloat 2.4s ease-in-out infinite; }
+.sds-callout-stun { animation: sdsCalloutStunBob 1.7s ease-in-out infinite; }
+.sds-callout-mote { animation: sdsCalloutMoteDrift 1.8s ease-out infinite; }

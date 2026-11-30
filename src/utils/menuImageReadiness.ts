@@ -1,4 +1,4 @@
-import { preloadImage } from './imageLoader';
+import { isImageReady, markImageLoaded, preloadImage } from './imageLoader';
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -28,10 +28,10 @@ const extractCssUrls = (value: string): string[] => {
 const isRectVisibleInCanvas = (rect: DOMRect, canvasRect: DOMRect): boolean => {
   if (rect.width <= 0 || rect.height <= 0) return false;
   return (
-    rect.bottom >= canvasRect.top - 120 &&
-    rect.top <= canvasRect.bottom + 120 &&
-    rect.right >= canvasRect.left - 80 &&
-    rect.left <= canvasRect.right + 80
+    rect.bottom >= canvasRect.top - 260 &&
+    rect.top <= canvasRect.bottom + 260 &&
+    rect.right >= canvasRect.left - 120 &&
+    rect.left <= canvasRect.right + 120
   );
 };
 
@@ -39,22 +39,38 @@ const waitForSingleImg = (img: HTMLImageElement): Promise<void> => {
   const srcAttr = img.getAttribute('src');
   if (!srcAttr) return Promise.resolve();
 
+  // Force eager loading so nothing waits behind scroll boundaries
+  if (img.loading === 'lazy') {
+    img.loading = 'eager';
+  }
+
+  // Instant fast-path when already decoded in RAM cache
+  if (img.complete && img.naturalWidth > 0 && isImageReady(srcAttr)) {
+    img.decoding = 'sync';
+    return Promise.resolve();
+  }
+
   const tryDecode = () => {
-    if (img.naturalWidth > 0 && typeof img.decode === 'function') {
-      return Promise.race([img.decode().catch(() => undefined), delay(260)]);
+    if (img.naturalWidth > 0) {
+      markImageLoaded(srcAttr, img);
+      if (typeof img.decode === 'function') {
+        return Promise.race([img.decode().catch(() => undefined), delay(280)]);
+      }
     }
     return Promise.resolve();
   };
 
-  if (img.complete) {
+  if (img.complete && img.naturalWidth > 0) {
     return tryDecode();
   }
 
   return new Promise<void>((resolve) => {
     let settled = false;
+    const safety = window.setTimeout(() => finish(), 2400);
     const finish = () => {
       if (settled) return;
       settled = true;
+      window.clearTimeout(safety);
       img.removeEventListener('load', onLoad);
       img.removeEventListener('error', onError);
       resolve();
@@ -62,7 +78,16 @@ const waitForSingleImg = (img: HTMLImageElement): Promise<void> => {
     const onLoad = () => {
       tryDecode().finally(finish);
     };
-    const onError = () => finish();
+    const onError = () => {
+      // Allow self-healing resilience engine a brief moment to swap fallback URL
+      window.setTimeout(() => {
+        if (img.complete && img.naturalWidth > 0) {
+          tryDecode().finally(finish);
+        } else {
+          finish();
+        }
+      }, 250);
+    };
 
     img.addEventListener('load', onLoad, { once: true });
     img.addEventListener('error', onError, { once: true });
@@ -77,8 +102,14 @@ const collectPendingAssets = (canvasEl: HTMLElement): { imgs: HTMLImageElement[]
   for (const img of allImgs) {
     if (img.closest('[data-curtain-overlay="true"]')) continue;
     if (!img.getAttribute('src')) continue;
-    const isLazy = img.loading === 'lazy';
-    if (isLazy && !isRectVisibleInCanvas(img.getBoundingClientRect(), canvasRect)) {
+    // Wait for all images inside or near the viewport (even if originally marked lazy)
+    const rect = img.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0 && !isRectVisibleInCanvas(rect, canvasRect)) {
+      // Still warm offscreen list images in background without blocking curtain opening
+      const offscreenSrc = img.getAttribute('src');
+      if (offscreenSrc && !isImageReady(offscreenSrc)) {
+        void preloadImage(offscreenSrc, { priority: 'low', decode: true });
+      }
       continue;
     }
     imgs.push(img);
@@ -99,7 +130,7 @@ const collectPendingAssets = (canvasEl: HTMLElement): { imgs: HTMLImageElement[]
 };
 
 /**
- * Waits until React Suspense lazy views and all visible/eager images inside `#game-canvas`
+ * Waits until React Suspense lazy views and all visible images inside `#game-canvas`
  * have finished loading and decoding, bounded by a safe hard timeout so navigation never stalls.
  */
 export const waitForCanvasMenuReady = async (
@@ -109,17 +140,16 @@ export const waitForCanvasMenuReady = async (
 ): Promise<void> => {
   if (!canvasEl) return;
 
-  const maxWaitMs = options?.maxWaitMs ?? 3200;
+  const maxWaitMs = options?.maxWaitMs ?? 3500;
   const deadline = performance.now() + maxWaitMs;
 
   const waitBody = async () => {
-    // Allow React commit + initial child effects to mount
     await nextFrame();
     if (isCancelled()) return;
     await nextFrame();
     if (isCancelled()) return;
 
-    // If a React.lazy route (e.g. TavernKitchenView) is still loading its JS chunk, wait for fallback to unmount
+    // Wait for React.lazy route JS chunk to finish mounting
     while (
       !isCancelled() &&
       performance.now() < deadline &&
@@ -129,14 +159,12 @@ export const waitForCanvasMenuReady = async (
     }
     if (isCancelled()) return;
 
-    // One extra frame for newly mounted lazy content to render its <img> nodes
     await nextFrame();
     if (isCancelled()) return;
 
     const checkedImgs = new WeakSet<HTMLImageElement>();
     const checkedUrls = new Set<string>();
 
-    // Up to 2 stability passes to catch images added in mount effects
     for (let pass = 0; pass < 3; pass++) {
       if (isCancelled() || performance.now() >= deadline) break;
 

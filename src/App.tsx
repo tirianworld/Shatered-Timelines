@@ -5,7 +5,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { GameHeader } from './components/GameHeader';
 import { GameFooter } from './components/GameFooter';
 import { MenuCurtainOverlay, CurtainPhase } from './components/MenuCurtainOverlay';
-import { PRIORITY_CURTAIN_ASSETS, ALL_CURTAIN_ASSETS, getCurtainThemeForTab } from './data/curtainThemes';
+import { getCurtainThemeForTab } from './data/curtainThemes';
 import { SantuarioView } from './components/SantuarioView';
 import { QuestView } from './components/QuestView';
 import { PlayGamesAchievementBanner } from './components/PlayGamesAchievementBanner';
@@ -13,7 +13,7 @@ import { AppUpdateModal } from './components/AppUpdateModal';
 import { TitleLoadingScreen } from './components/TitleLoadingScreen';
 import { sound } from './services/soundService';
 import { waitForCanvasMenuReady } from './utils/menuImageReadiness';
-import { preloadImageBatch } from './utils/imageLoader';
+import { startBackgroundAssetWarmup } from './utils/assetPreloader';
 import { Capacitor } from '@capacitor/core';
 
 // Lazy-loaded views and modals for much faster startup parse/boot time
@@ -225,15 +225,9 @@ const GameContent: React.FC = () => {
     } catch {
       // Ignored if media is restricted
     }
-    const cancelPriorityPreload = preloadImageBatch(PRIORITY_CURTAIN_ASSETS, { priority: 'low', decode: true });
-    let cancelAllPreload: (() => void) | null = null;
-    const deferTimer = window.setTimeout(() => {
-      cancelAllPreload = preloadImageBatch(ALL_CURTAIN_ASSETS, { priority: 'low', decode: false });
-    }, 2500);
+    const cancelWarmup = startBackgroundAssetWarmup();
     return () => {
-      window.clearTimeout(deferTimer);
-      cancelPriorityPreload();
-      cancelAllPreload?.();
+      cancelWarmup();
       transitionIdRef.current++;
       clearTrackedTimers();
     };

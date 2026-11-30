@@ -21,6 +21,7 @@ import { FrostFreezeOverlay } from './FrostFreezeOverlay';
 import {
   SevenDsDamageOverlay,
   SevenDsNextWaveText,
+  SevenDsStatusCallout,
   type SevenDsDamageVariant,
   type SevenDsFloatingItem,
   type SevenDsTotalDamageState,
@@ -4880,7 +4881,7 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
           name: 'Collar de Colmillos de Gorrak',
           rarity: 'SSR',
           count: 1,
-          icon: '/assets/items/cinto_cuero_capitan.webp',
+          icon: '/assets/items/cuero.webp',
           description: 'Aparato tribal de dientes de bestias y huesos que portaba el jefe caníbal.',
         },
       },
@@ -8833,7 +8834,7 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
       attackSpriteUrl: '/assets/combat/midas_poseida_p3_skill.webp',
       skillSpriteUrl: '/assets/combat/midas_poseida_p3_skill.webp',
       hurtSpriteUrl: '/assets/combat/midas_poseida_p3_hurt.webp',
-      thumbUrl: '/assets/portraits/midas_poseida_p3_thumb.webp',
+      thumbUrl: '/assets/portraits/midas_poseida_boss_thumb.webp',
       maxHp: 2450,
       width: 268,
       height: 268,
@@ -8871,7 +8872,7 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
           name: 'Corona del Núcleo Liberado',
           rarity: 'SSR',
           count: 1,
-          icon: '/assets/portraits/midas_poseida_p3_thumb.webp',
+          icon: '/assets/portraits/midas_poseida_boss_thumb.webp',
           description: 'Reliquia purificada que sellaba a la Diosa Midas bajo el control de la inteligencia rebelde de su mazmorra.',
         },
       },
@@ -11319,7 +11320,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       '/assets/combat/midas_poseida_p3_idle.webp',
       '/assets/combat/midas_poseida_p3_skill.webp',
       '/assets/combat/midas_poseida_p3_hurt.webp',
-      '/assets/portraits/midas_poseida_p3_thumb.webp',
+      '/assets/portraits/midas_poseida_boss_thumb.webp',
       '/assets/backgrounds/boveda_midas_veneno.webp',
       '/assets/backgrounds/boveda_midas_tundra.webp',
       '/assets/backgrounds/boveda_midas_savana.webp',
@@ -29715,8 +29716,16 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                       }}
                     />
                   ))}
-                  <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-orange-950/90 border border-orange-400/80 text-amber-200 text-[10px] font-black tracking-wider uppercase shadow-[0_0_16px_rgba(249,115,22,0.65)] whitespace-nowrap">
-                    🔥 ARENA EN LLAMAS • Enemigos inmunes a aturdimiento
+                  <div className="absolute top-2.5 left-1/2 -translate-x-1/2 pointer-events-none z-20">
+                    <SevenDsStatusCallout
+                      id="arena-en-llamas"
+                      text="ARENA EN LLAMAS"
+                      subText="ENEMIGOS INMUNES A ATURDIMIENTO"
+                      statusKey="burn"
+                      effect="fire"
+                      fontSize={16}
+                      tiltDeg={-1}
+                    />
                   </div>
                 </div>
               )}
@@ -29729,8 +29738,16 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                         'radial-gradient(circle at 76% 60%, rgba(249,115,22,0.28) 0%, rgba(220,38,38,0.12) 48%, transparent 78%)',
                     }}
                   />
-                  <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-red-950/92 border border-amber-400/90 text-amber-200 text-[10px] font-black tracking-wider uppercase shadow-[0_0_18px_rgba(249,115,22,0.85)] whitespace-nowrap animate-pulse">
-                    🗡️🔥 KHOPESH EN EL PECHO • 🛡️ BLINDAJE {getSavanaCaballeroImpaleDrPct(savanaCaballeroImpaleTurns)}% • {savanaCaballeroImpaleTurns}/4 TURNO{savanaCaballeroImpaleTurns === 1 ? '' : 'S'} (❄️ HIELO ENFRÍA · ¡NOQUÉALO!)
+                  <div className="absolute top-2.5 left-1/2 -translate-x-1/2 pointer-events-none z-20">
+                    <SevenDsStatusCallout
+                      id="khopesh-pecho"
+                      text="KHOPESH EN EL PECHO"
+                      subText={`BLINDAJE ${getSavanaCaballeroImpaleDrPct(savanaCaballeroImpaleTurns)}% · ${savanaCaballeroImpaleTurns}/4 TURNO${savanaCaballeroImpaleTurns === 1 ? '' : 'S'} · HIELO ENFRÍA`}
+                      statusKey="burn"
+                      effect="fire"
+                      fontSize={16}
+                      tiltDeg={-1}
+                    />
                   </div>
                 </div>
               )}
@@ -29739,9 +29756,17 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 !targetEnemy.isAshDissolving && (
                   <div
                     aria-hidden="true"
-                    className="absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-lg bg-cyan-950/92 border border-cyan-400/85 text-cyan-200 text-[10px] font-black tracking-wider uppercase shadow-[0_0_16px_rgba(34,211,238,0.65)] whitespace-nowrap z-[7]"
+                    className="absolute top-2.5 left-1/2 -translate-x-1/2 pointer-events-none z-[7]"
                   >
-                    ⚡ SOBRECARGA: {junglaCaballeroCharges} {junglaCaballeroCharges === 1 ? 'CARGA' : 'CARGAS'} • +{Math.floor(junglaCaballeroCharges / 2)} TURNO{Math.floor(junglaCaballeroCharges / 2) === 1 ? '' : 'S'} EXTRA · +1 SI NO ES ATACADO
+                    <SevenDsStatusCallout
+                      id={`jungla-sobrecarga-${junglaCaballeroCharges}`}
+                      text={`SOBRECARGA · ${junglaCaballeroCharges} ${junglaCaballeroCharges === 1 ? 'CARGA' : 'CARGAS'}`}
+                      subText={`+${Math.floor(junglaCaballeroCharges / 2)} TURNO${Math.floor(junglaCaballeroCharges / 2) === 1 ? '' : 'S'} EXTRA · +1 SI NO ES ATACADO`}
+                      statusKey="paralyze"
+                      effect="electric"
+                      fontSize={15}
+                      tiltDeg={-1}
+                    />
                   </div>
                 )}
             </div>
@@ -29851,26 +29876,32 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
             {/* Smurph Draco Airborne / Invisible Indicator */}
             {isSmurphAirborne && (
-              <div className="absolute -top-10 left-1/2 -translate-x-1/2 pointer-events-none z-30 flex flex-col items-center whitespace-nowrap animate-pulse">
-                <span className="px-2 py-0.5 rounded-full bg-cyan-950/90 border border-cyan-400 text-cyan-300 font-black text-[9px] tracking-wider uppercase shadow-[0_0_12px_#38bdf8] flex items-center gap-1">
-                  🌪️ EN VUELO • INVISIBLE
-                </span>
-                <span className="text-[7.5px] text-cyan-200/90 font-mono drop-shadow bg-black/75 px-1 rounded mt-0.5">
-                  Inmune a ataques este turno
-                </span>
+              <div className="absolute -top-11 left-1/2 -translate-x-1/2 pointer-events-none z-30 flex flex-col items-center whitespace-nowrap">
+                <SevenDsStatusCallout
+                  id="smurph-airborne"
+                  text="EN VUELO"
+                  subText="INVISIBLE · INMUNE ESTE TURNO"
+                  statusKey="wind"
+                  effect="wind"
+                  fontSize={16}
+                  tiltDeg={-2}
+                />
               </div>
             )}
 
             {/* Perseo Self-Freeze Crystalline Barrier Indicator */}
             {isPerseoCombat && isPerseoSelfFrozen && (
               <>
-                <div className="absolute -top-10 left-1/2 -translate-x-1/2 pointer-events-none z-30 flex flex-col items-center whitespace-nowrap">
-                  <span className="px-2 py-0.5 rounded-full bg-sky-950/95 border border-cyan-300 text-cyan-100 font-black text-[9px] tracking-wider uppercase shadow-[0_0_14px_#38bdf8] flex items-center gap-1">
-                    🧊 AUTO-CONGELADO • 0 DAÑO
-                  </span>
-                  <span className="text-[7.5px] text-sky-200 font-mono drop-shadow bg-black/75 px-1 rounded mt-0.5">
-                    Inmune en el próximo turno enemigo
-                  </span>
+                <div className="absolute -top-11 left-1/2 -translate-x-1/2 pointer-events-none z-30 flex flex-col items-center whitespace-nowrap">
+                  <SevenDsStatusCallout
+                    id="perseo-self-freeze"
+                    text="AUTO-CONGELADO"
+                    subText="0 DAÑO · INMUNE PRÓXIMO TURNO"
+                    statusKey="frozen"
+                    effect="ice"
+                    fontSize={16}
+                    tiltDeg={-2}
+                  />
                 </div>
                 <div
                   aria-hidden="true"
@@ -30038,10 +30069,16 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
             {/* Elemental de Aire: Prisión de Vórtice Etéreo adaptada al contorno real del sprite */}
             {isCurrentHeroAirPrisoned && airPrisonHero && (
-              <div className="absolute -top-9 left-1/2 -translate-x-1/2 pointer-events-none z-30 flex flex-col items-center whitespace-nowrap">
-                <span className="px-2 py-0.5 rounded-full bg-cyan-950/90 border border-cyan-400 text-cyan-200 font-black text-[9px] tracking-wider uppercase shadow-[0_0_12px_#22d3ee]">
-                  🌪️ INMOVILIZADO ({airPrisonHero.turnsRemaining}T)
-                </span>
+              <div className="absolute -top-10 left-1/2 -translate-x-1/2 pointer-events-none z-30 flex flex-col items-center whitespace-nowrap">
+                <SevenDsStatusCallout
+                  id={`hero-air-prison-${airPrisonHero.turnsRemaining}`}
+                  text="INMOVILIZADO"
+                  subText={`${airPrisonHero.turnsRemaining} ${airPrisonHero.turnsRemaining === 1 ? 'TURNO' : 'TURNOS'}`}
+                  statusKey="wind"
+                  effect="wind"
+                  fontSize={16}
+                  tiltDeg={-2}
+                />
               </div>
             )}
             <StatusConditionsVfxOverlay
@@ -31521,24 +31558,28 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                         }`}
                       />
                       {targetEnemy.ultimateOrbs >= 2 && (
-                        <div className="absolute -top-7 inset-x-0 flex justify-center items-center gap-1.5 animate-bounce z-30 pointer-events-none">
-                          <span className="text-xl animate-pulse drop-shadow-[0_0_8px_#38bdf8]">⚡</span>
-                          <span
-                            className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-md font-mono ${
+                        <div className="absolute -top-10 inset-x-0 flex justify-center items-center z-30 pointer-events-none">
+                          <SevenDsStatusCallout
+                            id={`melenudo-charge-${targetEnemy.ultimateOrbs}`}
+                            text={
                               targetEnemy.ultimateOrbs >= 6
-                                ? 'bg-rose-950/95 text-cyan-200 border-cyan-300 shadow-[0_0_18px_#38bdf8]'
+                                ? 'SOBRECARGA MÁXIMA'
                                 : targetEnemy.ultimateOrbs >= 4
-                                ? 'bg-amber-950/95 text-amber-200 border-amber-400 shadow-[0_0_12px_#f59e0b]'
-                                : 'bg-slate-950/95 text-yellow-300 border-yellow-500 shadow-[0_0_8px_#eab308]'
-                            }`}
-                          >
-                            {targetEnemy.ultimateOrbs >= 6
-                              ? '¡SOBRECARGA MÁXIMA (3T STUN)!'
-                              : targetEnemy.ultimateOrbs >= 4
-                              ? '¡CARGA ALTA (2T STUN)!'
-                              : '¡CARGA MEDIA (1T STUN)!'}
-                          </span>
-                          <span className="text-xl animate-pulse drop-shadow-[0_0_8px_#38bdf8]">⚡</span>
+                                ? 'CARGA ALTA'
+                                : 'CARGA MEDIA'
+                            }
+                            subText={
+                              targetEnemy.ultimateOrbs >= 6
+                                ? '3T STUN'
+                                : targetEnemy.ultimateOrbs >= 4
+                                ? '2T STUN'
+                                : '1T STUN'
+                            }
+                            statusKey="paralyze"
+                            effect="electric"
+                            fontSize={16}
+                            tiltDeg={-2}
+                          />
                         </div>
                       )}
                     </div>
@@ -31548,18 +31589,30 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                     !targetEnemy.isAshDissolving &&
                     targetEnemy.hp > 0 &&
                     isMimicKnockedOut(targetEnemy) && (
-                      <div className="absolute -top-6 inset-x-0 flex justify-center items-center z-30 pointer-events-none animate-bounce">
-                        <span className="px-2.5 py-0.5 rounded-full bg-amber-950/95 text-yellow-200 border border-yellow-400 shadow-[0_0_16px_rgba(251,191,36,0.85)] text-[10px] font-black uppercase tracking-wider font-mono whitespace-nowrap">
-                          📦 NOQUEADO • x2 DAÑO
-                        </span>
+                      <div className="absolute -top-10 inset-x-0 flex justify-center items-center z-30 pointer-events-none">
+                        <SevenDsStatusCallout
+                          id={`mimic-ko-${targetEnemy.uid}`}
+                          text="NOQUEADO"
+                          subText="×2 DAÑO"
+                          statusKey="stun"
+                          effect="stun"
+                          fontSize={17}
+                          tiltDeg={-2}
+                        />
                       </div>
                     )}
 
                   {isTargetGoldParalyzed && (
-                    <div className="absolute -top-6 inset-x-0 flex justify-center items-center z-30 pointer-events-none">
-                      <span className="px-2.5 py-0.5 rounded-full bg-amber-950/95 text-amber-200 border border-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.9)] text-[10px] font-black uppercase tracking-wider font-mono whitespace-nowrap">
-                        ✋ ORO SÓLIDO • PARALIZADO
-                      </span>
+                    <div className="absolute -top-10 inset-x-0 flex justify-center items-center z-30 pointer-events-none">
+                      <SevenDsStatusCallout
+                        id={`gold-paralyzed-${targetEnemy.uid}`}
+                        text="ORO SÓLIDO"
+                        subText="PARALIZADO"
+                        statusKey="gold"
+                        effect="gold"
+                        fontSize={17}
+                        tiltDeg={-2}
+                      />
                     </div>
                   )}
 
@@ -32491,20 +32544,18 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           </div>
           ))}
 
-        {/* Phase 2 Boss Transition Banner */}
+        {/* Phase 2 Boss Transition Callout (damage-styled text, no card/box) */}
         {bossTransitioning && (
-          <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#140A05]/80 pointer-events-none animate-in fade-in duration-300">
-            <div className="px-6 py-3 rounded-xl mat-iron border-2 border-[#38BDF8] shadow-[0_6px_0_#0B2230] text-center animate-bounce">
-              <div className="text-[11px] uppercase tracking-widest text-cyan-300 font-black mb-1">
-                ¡FASE 2 DESBLOQUEADA!
-              </div>
-              <div className="text-xl font-black text-white flex items-center gap-2 justify-center">
-                <span>🪼</span> ¡HA SURGIDO LA MEDUSA ABISAL! <span>⚡</span>
-              </div>
-              <div className="text-xs text-cyan-200 mt-1 font-medium">
-                ¡Cuidado con su descarga eléctrica paralizante y picadura neurotóxica!
-              </div>
-            </div>
+          <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#06121f]/65 pointer-events-none animate-in fade-in duration-300">
+            <SevenDsStatusCallout
+              id="medusa-phase-2"
+              text="MEDUSA ABISAL"
+              subText="FASE 2 DESBLOQUEADA · DESCARGA PARALIZANTE"
+              statusKey="paralyze"
+              effect="electric"
+              fontSize={28}
+              tiltDeg={-2}
+            />
           </div>
         )}
 

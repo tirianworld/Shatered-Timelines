@@ -3361,6 +3361,38 @@ try {
   // ignore
 }
 
+const sendOptimizedImageOrFile = (res: Response, filePath: string) => {
+  const ext = path.extname(filePath).toLowerCase();
+  const isMedia = /\.(webp|png|jpe?g|gif|svg|avif|mp3|wav|ogg|webm|mp4)$/i.test(ext);
+  if (isMedia) {
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  }
+  return res.sendFile(filePath);
+};
+
+const findOptimizedDistAsset = (relFromRoot: string, sourceFile: string): string | null => {
+  const cleanRel = relFromRoot.replace(/^\/+/, '');
+  if (!cleanRel || cleanRel.includes('..')) return null;
+  const ext = path.extname(cleanRel).toLowerCase();
+  if (!/\.(png|jpe?g|webp)$/i.test(ext)) return null;
+
+  const sourceStat = fs.existsSync(sourceFile) ? fs.statSync(sourceFile) : null;
+  const candidates: string[] = [];
+  if (ext === '.png' || ext === '.jpg' || ext === '.jpeg') {
+    candidates.push(path.join(__dirname, 'dist', cleanRel.slice(0, -ext.length) + '.webp'));
+  }
+  candidates.push(path.join(__dirname, 'dist', cleanRel));
+
+  for (const cand of candidates) {
+    if (!fs.existsSync(cand)) continue;
+    const dStat = fs.statSync(cand);
+    if (!dStat.isFile()) continue;
+    if (sourceStat && sourceStat.mtimeMs > dStat.mtimeMs + 1000) continue;
+    return cand;
+  }
+  return null;
+};
+
 app.use(async (req: Request, res: Response, next) => {
   let reqPath = req.path;
   try {
@@ -3371,16 +3403,52 @@ app.use(async (req: Request, res: Response, next) => {
   if (dishDuplicatesMap[reqPath]) {
     reqPath = dishDuplicatesMap[reqPath];
   }
+  if (reqPath.startsWith('/src/assets/')) {
+    const cleanRel = reqPath.replace(/^\/+/, '');
+    if (!cleanRel.includes('..')) {
+      const sourceFile = path.join(__dirname, cleanRel);
+      const optDist = findOptimizedDistAsset(cleanRel, sourceFile);
+      if (optDist) return sendOptimizedImageOrFile(res, optDist);
+      if (fs.existsSync(sourceFile) && fs.statSync(sourceFile).isFile()) {
+        return sendOptimizedImageOrFile(res, sourceFile);
+      }
+      // Extension swap fallback (.png/.jpg <-> .webp)
+      const ext = path.extname(sourceFile).toLowerCase();
+      if (ext === '.png' || ext === '.jpg' || ext === '.jpeg') {
+        const webpAlt = sourceFile.slice(0, -ext.length) + '.webp';
+        if (fs.existsSync(webpAlt) && fs.statSync(webpAlt).isFile()) {
+          return sendOptimizedImageOrFile(res, webpAlt);
+        }
+      }
+    }
+  }
   if (reqPath.startsWith('/assets/') || reqPath.startsWith('/items/')) {
     const targetSubPath = reqPath.startsWith('/items/') ? `/assets${reqPath}` : reqPath;
     const localFile = path.join(__dirname, 'public', targetSubPath);
+    const optDist = findOptimizedDistAsset(targetSubPath, localFile);
+    if (optDist) {
+      return sendOptimizedImageOrFile(res, optDist);
+    }
     if (fs.existsSync(localFile) && fs.statSync(localFile).isFile()) {
-      return res.sendFile(localFile);
+      return sendOptimizedImageOrFile(res, localFile);
+    }
+    // Local extension swap (.png/.jpg <-> .webp) before touching network
+    const ext = path.extname(localFile).toLowerCase();
+    if (ext === '.png' || ext === '.jpg' || ext === '.jpeg') {
+      const webpAlt = localFile.slice(0, -ext.length) + '.webp';
+      if (fs.existsSync(webpAlt) && fs.statSync(webpAlt).isFile()) {
+        return sendOptimizedImageOrFile(res, webpAlt);
+      }
+    } else if (ext === '.webp') {
+      const pngAlt = localFile.slice(0, -ext.length) + '.png';
+      if (fs.existsSync(pngAlt) && fs.statSync(pngAlt).isFile()) {
+        return sendOptimizedImageOrFile(res, pngAlt);
+      }
     }
 
     const tmpCacheFile = path.join('/tmp', 'cdd-assets-cache', targetSubPath);
     if (fs.existsSync(tmpCacheFile) && fs.statSync(tmpCacheFile).isFile()) {
-      return res.sendFile(tmpCacheFile);
+      return sendOptimizedImageOrFile(res, tmpCacheFile);
     }
 
     // Check case-insensitive locally in the same directory
@@ -3388,7 +3456,7 @@ app.use(async (req: Request, res: Response, next) => {
     const baseName = path.basename(localFile);
     const fuzzyMatch = findCaseInsensitiveFile(parentDir, baseName);
     if (fuzzyMatch && fs.statSync(fuzzyMatch).isFile()) {
-      return res.sendFile(fuzzyMatch);
+      return sendOptimizedImageOrFile(res, fuzzyMatch);
     }
 
     // Fallback: fetch from GitHub repo (main first, then main-nuevo) and cache in /tmp
@@ -3406,6 +3474,7 @@ app.use(async (req: Request, res: Response, next) => {
           }
           const contentType = remoteRes.headers.get('content-type') || 'application/octet-stream';
           res.setHeader('Content-Type', contentType);
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
           return res.send(buffer);
         }
       } catch {
@@ -3418,14 +3487,24 @@ app.use(async (req: Request, res: Response, next) => {
       const altDir = path.join(__dirname, 'public', 'assets', sub);
       const match = findCaseInsensitiveFile(altDir, baseName);
       if (match && fs.statSync(match).isFile()) {
-        return res.sendFile(match);
+        return sendOptimizedImageOrFile(res, match);
       }
     }
   }
   next();
 });
 
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(
+  express.static(path.join(__dirname, 'public'), {
+    setHeaders(res, filePath) {
+      if (filePath.endsWith('sw.js') || filePath.endsWith('.html')) {
+        res.setHeader('Cache-Control', 'no-cache');
+      } else if (/\.(webp|png|jpe?g|gif|svg|avif|mp3|wav|ogg|webm|mp4)$/i.test(filePath)) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      }
+    },
+  })
+);
 
 // --- ANDROID APP LINKS (TWA / PLAY STORE) ---
 // Digital Asset Links: demuestra que el paquete Android y este dominio son del mismo dueño.

@@ -157,6 +157,7 @@ const PALETTES: Record<SevenDsDamageVariant, GradientPalette> = {
 };
 
 export type StatusEffectColorKey =
+  | 'gold'
   | 'frozen'
   | 'burn'
   | 'poison'
@@ -173,6 +174,17 @@ export type StatusEffectColorKey =
   | 'regen';
 
 export const STATUS_EFFECT_PALETTES: Record<StatusEffectColorKey, GradientPalette> = {
+  gold: {
+    top: '#FFFDF2',
+    mid: '#FDE047',
+    bottom: '#B45309',
+    stroke: '#221002',
+    glow: 'rgba(250, 204, 21, 0.78)',
+    labelColor: '#FEF08A',
+    labelStroke: '#3B1C04',
+    burstFill: '#FEF08A',
+    burstStroke: '#D97706',
+  },
   frozen: {
     top: '#F0F9FF',
     mid: '#38BDF8',
@@ -360,6 +372,15 @@ export function resolveStatusEffectPalette(
   }
 
   const hay = `${text ?? ''} ${subLabel ?? ''}`.toUpperCase();
+  if (
+    hay.includes('ORO SÓLIDO') ||
+    hay.includes('ORO SOLIDO') ||
+    hay.includes('PETRIFIC') ||
+    hay.includes('TOQUE ÁUREO') ||
+    hay.includes('TOQUE AUREO')
+  ) {
+    return STATUS_EFFECT_PALETTES.gold;
+  }
   if (
     hay.includes('CONGEL') ||
     hay.includes('FREEZ') ||
@@ -834,15 +855,51 @@ export const SevenDsNextWaveText: React.FC<{
   );
 };
 
+export type StatusCalloutEffect =
+  | 'auto'
+  | 'gold'
+  | 'electric'
+  | 'fire'
+  | 'ice'
+  | 'wind'
+  | 'stun'
+  | 'none';
+
+const inferCalloutEffect = (
+  effect: StatusCalloutEffect | undefined,
+  statusKey?: string,
+  text?: string,
+  subText?: string
+): Exclude<StatusCalloutEffect, 'auto'> => {
+  if (effect && effect !== 'auto') return effect;
+  const key = (statusKey ?? '').toLowerCase();
+  if (key === 'gold') return 'gold';
+  if (key === 'frozen') return 'ice';
+  if (key === 'burn') return 'fire';
+  if (key === 'paralyze') return 'electric';
+  if (key === 'wind') return 'wind';
+  if (key === 'stun') return 'stun';
+  const hay = `${text ?? ''} ${subText ?? ''}`.toUpperCase();
+  if (hay.includes('ORO SÓLIDO') || hay.includes('ORO SOLIDO') || hay.includes('ÁURE')) return 'gold';
+  if (hay.includes('CONGEL') || hay.includes('HIELO') || hay.includes('ESCARCH')) return 'ice';
+  if (hay.includes('LLAMA') || hay.includes('FUEGO') || hay.includes('KHOPESH') || hay.includes('QUEMAD')) return 'fire';
+  if (hay.includes('CARGA') || hay.includes('PARALIZ') || hay.includes('ELÉCTRIC') || hay.includes('MEDUSA')) return 'electric';
+  if (hay.includes('VUELO') || hay.includes('INMOVILIZ') || hay.includes('AIRE') || hay.includes('VIENTO')) return 'wind';
+  if (hay.includes('NOQUEAD') || hay.includes('ATURDID')) return 'stun';
+  return 'none';
+};
+
 /**
  * Unboxed 7DS damage-style beveled metallic italic status callout text,
- * colored with the exact gradient palette of the status effect (no generic pills or cartoon signs).
+ * colored with the exact gradient palette of the status effect and subtle thematic flair
+ * (no generic pills or cartoon signs).
  */
 export const SevenDsStatusCallout: React.FC<{
   id: string | number;
   text: string;
   subText?: string;
   statusKey?: StatusEffectColorKey | string;
+  effect?: StatusCalloutEffect;
   fontSize?: number;
   strokeWidth?: number;
   tiltDeg?: number;
@@ -852,6 +909,7 @@ export const SevenDsStatusCallout: React.FC<{
   text,
   subText,
   statusKey,
+  effect = 'auto',
   fontSize = 18,
   strokeWidth,
   tiltDeg = -2,
@@ -860,12 +918,64 @@ export const SevenDsStatusCallout: React.FC<{
   const palette =
     resolveStatusEffectPalette(text, subText, undefined, statusKey) ?? PALETTES.status;
   const resolvedStroke = strokeWidth ?? (fontSize >= 28 ? 6 : fontSize >= 20 ? 5 : 4);
+  const resolvedEffect = inferCalloutEffect(effect, statusKey, text, subText);
+  const effectAnimClass =
+    resolvedEffect === 'gold'
+      ? 'sds-callout-gold'
+      : resolvedEffect === 'electric'
+      ? 'sds-callout-electric'
+      : resolvedEffect === 'fire'
+      ? 'sds-callout-fire'
+      : resolvedEffect === 'ice'
+      ? 'sds-callout-ice'
+      : resolvedEffect === 'wind'
+      ? 'sds-callout-wind'
+      : resolvedEffect === 'stun'
+      ? 'sds-callout-stun'
+      : '';
+
+  const showMotes =
+    resolvedEffect === 'gold' ||
+    resolvedEffect === 'fire' ||
+    resolvedEffect === 'ice' ||
+    resolvedEffect === 'electric' ||
+    resolvedEffect === 'wind';
 
   return (
     <div
-      className={`pointer-events-none select-none flex flex-col items-center leading-none ${className}`}
+      className={`pointer-events-none select-none relative flex flex-col items-center leading-none ${effectAnimClass} ${className}`}
       style={{ transform: tiltDeg ? `rotate(${tiltDeg}deg)` : undefined }}
     >
+      {/* Subtle thematic radial aura behind the beveled typography (zero box/border) */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-[-18%] inset-y-[-22%] -z-10 rounded-full blur-md opacity-55"
+        style={{
+          background: `radial-gradient(ellipse at center, ${palette.glow} 0%, transparent 72%)`,
+        }}
+      />
+
+      {/* Subtle thematic floating micro-sparks */}
+      {showMotes && (
+        <span aria-hidden="true" className="absolute inset-x-[-10%] inset-y-[-30%] pointer-events-none overflow-visible">
+          {[0, 1, 2].map((i) => (
+            <span
+              key={i}
+              className="sds-callout-mote absolute rounded-full"
+              style={{
+                left: i === 0 ? '14%' : i === 1 ? '54%' : '86%',
+                top: i === 1 ? '12%' : '58%',
+                width: i === 1 ? '3.5px' : '2.5px',
+                height: i === 1 ? '3.5px' : '2.5px',
+                backgroundColor: palette.top,
+                boxShadow: `0 0 6px ${palette.mid}, 0 0 10px ${palette.glow}`,
+                animationDelay: `${i * 0.55}s`,
+              }}
+            />
+          ))}
+        </span>
+      )}
+
       <BeveledDamageNumber
         id={`status-callout-${id}`}
         text={text.toUpperCase()}
@@ -881,11 +991,11 @@ export const SevenDsStatusCallout: React.FC<{
             fontFamily: FONT_STACK,
             fontStyle: 'italic',
             fontWeight: 900,
-            fontSize: `${Math.max(10, Math.round(fontSize * 0.56))}px`,
+            fontSize: `${Math.max(9.5, Math.round(fontSize * 0.56))}px`,
             letterSpacing: '0.06em',
             color: palette.labelColor,
             WebkitTextStroke: `0.9px ${palette.labelStroke}`,
-            textShadow: `0 1.5px 0 rgba(0,0,0,0.95), 0 0 8px ${palette.glow}`,
+            textShadow: `0 1.5px 0 rgba(0,0,0,0.95), 0 0 9px ${palette.glow}`,
           }}
         >
           {subText}

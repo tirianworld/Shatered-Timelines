@@ -1,5 +1,5 @@
-// CDD Gacha 2 Service Worker - Cachea assets del juego con fallback automatico a GitHub (Shatered-Timelines)
-const ASSETS_CACHE = 'cdd-gacha-assets-v5';
+// CDD Gacha 2 Service Worker - Cachea assets del juego instantaneamente con fallback local + GitHub
+const ASSETS_CACHE = 'cdd-gacha-assets-v6';
 const MEDIA_EXT_RE = /\.(png|jpe?g|webp|gif|svg|avif|webm|mp4|mp3|wav|ogg)(\?.*)?$/i;
 const GITHUB_RAW_MAIN = 'https://raw.githubusercontent.com/tirianworld/Shatered-Timelines/main/';
 const GITHUB_RAW_MAIN_NUEVO = 'https://raw.githubusercontent.com/tirianworld/Shatered-Timelines/main-nuevo/';
@@ -10,13 +10,37 @@ self.addEventListener('install', () => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.filter((key) => key !== ASSETS_CACHE).map((key) => caches.delete(key))
-      );
-    }).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((key) => key !== ASSETS_CACHE).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim())
   );
 });
+
+function buildLocalFallbackPaths(pathname) {
+  const candidates = [pathname];
+  const pushUnique = (p) => {
+    if (p && !candidates.includes(p)) candidates.push(p);
+  };
+
+  if (/\.(png|jpe?g)$/i.test(pathname)) {
+    pushUnique(pathname.replace(/\.(png|jpe?g)$/i, '.webp'));
+  } else if (/\.webp$/i.test(pathname)) {
+    pushUnique(pathname.replace(/\.webp$/i, '.png'));
+  }
+
+  const slash = pathname.lastIndexOf('/');
+  if (slash >= 0) {
+    const lowerFile = pathname.slice(0, slash + 1) + pathname.slice(slash + 1).toLowerCase();
+    if (lowerFile !== pathname) {
+      pushUnique(lowerFile);
+      if (/\.(png|jpe?g)$/i.test(lowerFile)) {
+        pushUnique(lowerFile.replace(/\.(png|jpe?g)$/i, '.webp'));
+      }
+    }
+  }
+  return candidates;
+}
 
 function buildGitHubCandidates(pathname) {
   let decoded = pathname;
@@ -56,16 +80,36 @@ function buildGitHubCandidates(pathname) {
   return urls;
 }
 
+async function fetchValidLocal(pathname) {
+  const localPaths = buildLocalFallbackPaths(pathname);
+  for (const candidatePath of localPaths) {
+    try {
+      const localRes = await fetch(candidatePath, { cache: 'default' });
+      const ct = localRes.headers.get('content-type') || '';
+      const isHtmlFallback = ct.includes('text/html');
+      if (localRes.ok && !isHtmlFallback) {
+        return localRes;
+      }
+    } catch {
+      // probar siguiente variante local
+    }
+  }
+  return null;
+}
+
 async function fetchFromGitHub(pathname) {
   const candidates = buildGitHubCandidates(pathname);
   for (const url of candidates) {
-    try {
-      const res = await fetch(url, { mode: 'cors' });
-      if (res.ok) {
-        return res;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch(url, { mode: 'cors' });
+        if (res.ok) {
+          return res;
+        }
+        if (res.status === 404) break;
+      } catch {
+        // reintentar una vez ante error transitorio de red
       }
-    } catch {
-      // probar siguiente candidato
     }
   }
   return null;
@@ -86,32 +130,34 @@ self.addEventListener('fetch', (event) => {
 
   if (!isGameAsset) return;
 
+  // Normalizar clave de cache ignorando ?img_retry=N para hits instantaneos
+  const cleanUrl = new URL(url.pathname, self.location.origin).toString();
+  const cacheKey = new Request(cleanUrl, { method: 'GET' });
+  const isForcedRetry = url.searchParams.has('img_retry');
+
   event.respondWith(
     caches.open(ASSETS_CACHE).then(async (cache) => {
-      const cached = await cache.match(event.request);
-      if (cached && cached.ok) {
-        return cached;
+      if (!isForcedRetry) {
+        const cached = await cache.match(cacheKey);
+        if (cached && cached.ok) {
+          return cached;
+        }
       }
 
-      try {
-        const localRes = await fetch(event.request);
-        const ct = localRes.headers.get('content-type') || '';
-        const isHtmlFallback = ct.includes('text/html');
-        if (localRes.ok && !isHtmlFallback) {
-          cache.put(event.request, localRes.clone()).catch(() => {});
-          return localRes;
-        }
-      } catch {
-        // continuar al fallback de GitHub
+      const localRes = await fetchValidLocal(url.pathname);
+      if (localRes && localRes.ok) {
+        cache.put(cacheKey, localRes.clone()).catch(() => {});
+        return localRes;
       }
 
       const ghRes = await fetchFromGitHub(url.pathname);
       if (ghRes && ghRes.ok) {
-        cache.put(event.request, ghRes.clone()).catch(() => {});
+        cache.put(cacheKey, ghRes.clone()).catch(() => {});
         return ghRes;
       }
 
-      return cached || Response.error();
+      const fallbackCached = await cache.match(cacheKey);
+      return fallbackCached || Response.error();
     })
   );
 });
