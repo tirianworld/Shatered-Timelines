@@ -53,6 +53,14 @@ app.use((req: Request, res: Response, next) => {
     res.sendStatus(204);
     return;
   }
+  // One-shot purge of any stale HTTP disk cache on document navigation (e.g. after asset MIME/SW upgrades)
+  if (req.method === 'GET' && (req.path === '/' || req.path === '/index.html')) {
+    const cookieHeader = String(req.headers.cookie || '');
+    if (!cookieHeader.includes('cdd_img_cache_v7=1') || req.query.clear_cache === '1') {
+      res.setHeader('Clear-Site-Data', '"cache"');
+      res.setHeader('Set-Cookie', 'cdd_img_cache_v7=1; Path=/; Max-Age=31536000; SameSite=Lax');
+    }
+  }
   next();
 });
 
@@ -3403,7 +3411,15 @@ app.use(async (req: Request, res: Response, next) => {
   if (dishDuplicatesMap[reqPath]) {
     reqPath = dishDuplicatesMap[reqPath];
   }
-  if (reqPath.startsWith('/src/assets/')) {
+  const isViteModuleQuery =
+    req.url.includes('?import') ||
+    req.url.includes('&import') ||
+    req.url.includes('?url') ||
+    req.url.includes('?raw') ||
+    req.url.includes('?inline') ||
+    req.headers['sec-fetch-dest'] === 'script';
+
+  if (reqPath.startsWith('/src/assets/') && !isViteModuleQuery) {
     const cleanRel = reqPath.replace(/^\/+/, '');
     if (!cleanRel.includes('..')) {
       const sourceFile = path.join(__dirname, cleanRel);

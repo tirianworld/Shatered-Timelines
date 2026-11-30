@@ -118,9 +118,18 @@ async function fetchFromGitHub(pathname) {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   if (event.request.mode === 'navigate') return;
+  if (event.request.destination === 'script') return;
 
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (
+    url.searchParams.has('import') ||
+    url.searchParams.has('url') ||
+    url.searchParams.has('raw') ||
+    url.searchParams.has('inline')
+  ) {
+    return;
+  }
 
   const isGameAsset =
     (url.pathname.startsWith('/assets/') ||

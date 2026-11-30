@@ -78,6 +78,17 @@ const fastDevImageAccelerator = (): Plugin => {
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         if (req.method !== 'GET' || !req.url) return next();
+        // Never intercept Vite ES module asset queries (?import, ?url, ?raw, ?inline) or script requests
+        if (
+          req.url.includes('?import') ||
+          req.url.includes('&import') ||
+          req.url.includes('?url') ||
+          req.url.includes('?raw') ||
+          req.url.includes('?inline') ||
+          req.headers['sec-fetch-dest'] === 'script'
+        ) {
+          return next();
+        }
         const qIdx = req.url.indexOf('?');
         const rawPath = qIdx >= 0 ? req.url.slice(0, qIdx) : req.url;
 
