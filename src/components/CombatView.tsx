@@ -90,24 +90,9 @@ import {
   DND_DAMAGE_TYPES_REGISTRY,
   evaluateDndDamageMechanic,
 } from '../types/dndCombatDamage';
-import { ArlemSkillVfxOverlay } from './ArlemSkillVfxOverlay';
-import { BarledSkillVfxOverlay } from './BarledSkillVfxOverlay';
-import { EdacornSkillVfxOverlay } from './EdacornSkillVfxOverlay';
-import { GiovaniSkillVfxOverlay } from './GiovaniSkillVfxOverlay';
-import { KaironSkillVfxOverlay } from './KaironSkillVfxOverlay';
-import { MagorditoSkillVfxOverlay } from './MagorditoSkillVfxOverlay';
-import { PepeSkillVfxOverlay } from './PepeSkillVfxOverlay';
-import { PrometeoSkillVfxOverlay } from './PrometeoSkillVfxOverlay';
-import { RagnavaldrSkillVfxOverlay } from './RagnavaldrSkillVfxOverlay';
-import { RaxxarSkillVfxOverlay } from './RaxxarSkillVfxOverlay';
-import { RoxanneSkillVfxOverlay } from './RoxanneSkillVfxOverlay';
-import { SmurphSkillVfxOverlay } from './SmurphSkillVfxOverlay';
 import { MIDAS_ANIMATED_PARTS } from '../data/midasAnimatedParts';
-import { MidasNinaSkillVfxOverlay } from './MidasNinaSkillVfxOverlay';
-import { StariaxSkillVfxOverlay } from './StariaxSkillVfxOverlay';
-import { PerseoSkillVfxOverlay } from './PerseoSkillVfxOverlay';
-import { MongraalSkillVfxOverlay } from './MongraalSkillVfxOverlay';
-import { LymeirSkillVfxOverlay } from './LymeirSkillVfxOverlay';
+import { HeroJmoCfxrCombatOverlay } from './HeroJmoCfxrCombatOverlay';
+import { MagorditoSkillVfxOverlay } from './MagorditoSkillVfxOverlay';
 import {
   MONGRAAL_CARD_IMAGES,
   MONGRAAL_PORTRAIT_URL,
@@ -11578,6 +11563,27 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   // Hero & Enemy animations & Instant Hit Shake/Flash Feedback
   const [heroAnimation, setHeroAnimation] = useState<'idle' | 'lunge' | 'hit' | 'dead'>('idle');
   const [heroCastSkill, setHeroCastSkill] = useState<string | null>(null);
+  const [heroCastReleased, setHeroCastReleased] = useState<boolean>(false);
+
+  // Switch Prometeo & Perseo from charging pose (energy in hand) -> empty-hand release pose
+  // right when the fireball / iceball launches out of their hand!
+  useEffect(() => {
+    if (
+      heroCastSkill === 'prometeo_bola_fuego' ||
+      heroCastSkill === 'prometeo_fire_bolt' ||
+      heroCastSkill === 'perseo_bola_hielo' ||
+      heroCastSkill === 'perseo_proyectil_hielo'
+    ) {
+      setHeroCastReleased(false);
+      const releaseMs =
+        heroCastSkill === 'prometeo_bola_fuego' || heroCastSkill === 'perseo_bola_hielo'
+          ? 200
+          : 110;
+      const timer = window.setTimeout(() => setHeroCastReleased(true), releaseMs);
+      return () => window.clearTimeout(timer);
+    }
+    setHeroCastReleased(false);
+  }, [heroCastSkill]);
   const [enemyAnimation, setEnemyAnimation] = useState<'idle' | 'hit' | 'strike' | 'dead'>('idle');
   const [heroHitKey, setHeroHitKey] = useState<number>(0);
   const [enemyHitKey, setEnemyHitKey] = useState<number>(0);
@@ -11605,10 +11611,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       '/assets/combat/prometeo_hurt.webp',
       '/assets/combat/prometeo_attack.webp',
       '/assets/combat/prometeo_cast.webp',
+      '/assets/combat/prometeo_cast_release_v2.webp',
       '/assets/combat/perseo_idle.webp',
       '/assets/combat/perseo_hurt.webp',
       '/assets/combat/perseo_attack.webp',
       '/assets/combat/perseo_cast.webp',
+      '/assets/combat/perseo_cast_release_v2.webp',
       '/assets/combat/kairon_idle.webp',
       '/assets/combat/kairon_hurt.webp',
       '/assets/combat/kairon_attack.webp',
@@ -12287,7 +12295,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       if (newHeroId !== pvp.activeHeroId) pvp.onSwitchHero(newHeroId);
       return;
     }
-    if (newHeroId === activeCombatHeroId || battleState !== 'idle') return;
+    if (newHeroId === activeCombatHeroId || battleState !== 'idle' || isHeroAshDissolving || isHeroFallResolvingRef.current) return;
     // Impedir cambiar a un héroe que ya ha caído en combate (0 PV)
     if (getHeroStoredHp(newHeroId) <= 0) {
       sound.playSFX('hurt');
@@ -12330,10 +12338,30 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
   /**
    * Cuando el héroe activo cae a 0 PV:
-   * - Si queda algún otro compañero vivo en el equipo, entra automáticamente al relevo con su propia vida y orbes.
-   * - Solo si todos los héroes del equipo han caído se dispara la derrota del combate.
+   * - Primero reproduce la desintegración a cenizas igual que los enemigos (bloqueando dobles disparos y cierres obsoletos).
+   * - Al terminar la ceniza: si queda algún otro compañero vivo en el equipo, limpia estados/locks del caído y pasa el relevo automáticamente.
+   * - Solo si todos los héroes del equipo han caído se activa battleState = 'defeat' y aparece el modal de derrota.
    */
+  const isHeroFallResolvingRef = useRef<boolean>(false);
+  const heroFallTimerRef = useRef<number | null>(null);
+  const resolveHeroFallOrDefeatRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    return () => {
+      if (heroFallTimerRef.current !== null) {
+        window.clearTimeout(heroFallTimerRef.current);
+        heroFallTimerRef.current = null;
+      }
+    };
+  }, []);
+
   const resolveHeroFallOrDefeat = () => {
+    isHeroFallResolvingRef.current = false;
+    if (heroFallTimerRef.current !== null) {
+      window.clearTimeout(heroFallTimerRef.current);
+      heroFallTimerRef.current = null;
+    }
+
     const fallenId = activeCombatHeroIdRef.current;
     const fallenKey = normalizeCombatHeroId(fallenId);
     heroHandsRef.current[fallenId] = handRef.current;
@@ -12349,14 +12377,66 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       if (nextAliveHeroId) {
         const nextHp = getHeroStoredHp(nextAliveHeroId);
         const nextOrbs = getHeroStoredOrbs(nextAliveHeroId);
-        const rawNextHand = getOrCreateHeroHand(nextAliveHeroId);
+        let rawNextHand = getOrCreateHeroHand(nextAliveHeroId);
+        // Asegurar siempre 4 cartas jugables válidas para el compañero que toma el relevo
+        if (rawNextHand.length < 4) {
+          const nextPool = getHeroCardPool(nextAliveHeroId);
+          const padded = [...rawNextHand];
+          while (padded.length < 4) {
+            padded.push({
+              instanceId: `relay_${nextAliveHeroId}_${Date.now()}_${padded.length}_${Math.random().toString(36).slice(2, 6)}`,
+              skillId: nextPool[Math.floor(Math.random() * nextPool.length)] || 'rayo_necrotico',
+              tier: 1,
+            });
+          }
+          rawNextHand = padded;
+        }
         const nextHand = syncHandWithHeroOrbs(rawNextHand, nextOrbs, nextAliveHeroId);
         heroHandsRef.current[nextAliveHeroId] = nextHand;
 
+        // Limpiar todos los estados, bloqueos, auras y animaciones del héroe caído
+        // para que el compañero entrante pueda actuar y usar sus cartas con normalidad
         if (airPrisonHeroRef.current?.heroId === fallenKey) {
           airPrisonHeroRef.current = null;
           setAirPrisonHero(null);
         }
+        heroConditionsRef.current = [];
+        setHeroConditions([]);
+        lifeRingSuppressedAmountRef.current = 0;
+        clearStatusShowcases();
+        goldenShieldHpRef.current = 0;
+        goldenShieldMaxHpRef.current = 0;
+        setGoldenShieldHp(0);
+        setGoldenShieldMaxHp(0);
+        raxxarInfernalCounterRef.current = null;
+        pendingRaxxarCounterRef.current = null;
+        setRaxxarInfernalCounter(null);
+        isPerseoSelfFrozenRef.current = false;
+        setIsPerseoSelfFrozen(false);
+        setIsSmurphAirborne(false);
+        setIsSmurphLandingAction(false);
+        setPendingLandingData(null);
+        pendingLandingDataRef.current = null;
+        setIsEdacornStealthed(false);
+        setEdacornCounter(null);
+        setEdacornStrikePose(false);
+        setPendingHealTarget(null);
+        setPendingRankUp(null);
+        setHeroCastSkill(null);
+        setHeroCastReleased(false);
+        setActiveVfx({ type: 'none', tier: 1 });
+        setActiveEnemyAttackVisual(null);
+        setIsHeroHitShaking(false);
+        setHeroTwitching(false);
+        setScreenShake('none');
+        setScreenFlash(null);
+        setActiveEnemies((prev) =>
+          prev.map((e) => (e.hp > 0 && !e.isAshDissolving ? { ...e, animation: 'idle' } : e))
+        );
+        activeEnemiesRef.current = activeEnemiesRef.current.map((e) =>
+          e.hp > 0 && !e.isAshDissolving ? { ...e, animation: 'idle' } : e
+        );
+
         setActiveCombatHeroId(nextAliveHeroId);
         activeCombatHeroIdRef.current = nextAliveHeroId;
         heroHpRef.current = nextHp;
@@ -12382,9 +12462,33 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       }
     }
 
+    // Todos los héroes han caído: mantener disolución final y mostrar derrota
     runDeathsRef.current += 1;
     setBattleState('defeat');
     sound.playSFX('defeat');
+  };
+  resolveHeroFallOrDefeatRef.current = resolveHeroFallOrDefeat;
+
+  const triggerHeroAshDeath = (durationMs = 2000) => {
+    if (isHeroFallResolvingRef.current) return;
+    isHeroFallResolvingRef.current = true;
+    if (heroFallTimerRef.current !== null) {
+      window.clearTimeout(heroFallTimerRef.current);
+      heroFallTimerRef.current = null;
+    }
+    setBattleState('enemy_acting');
+    setPendingHealTarget(null);
+    setPendingRankUp(null);
+    setHeroCastSkill(null);
+    setHeroCastReleased(false);
+    setActiveVfx({ type: 'none', tier: 1 });
+    setIsHeroAshDissolving(true);
+    setHeroAnimation('dead');
+    sound.playSFX('necrotic');
+    heroFallTimerRef.current = window.setTimeout(() => {
+      heroFallTimerRef.current = null;
+      resolveHeroFallOrDefeatRef.current();
+    }, durationMs);
   };
 
   const getHeroSpriteUrl = (): string => {
@@ -12679,7 +12783,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             return '/assets/combat/prometeo_attack.webp';
           case 'prometeo_bola_fuego':
           case 'prometeo_fire_bolt':
-            return '/assets/combat/prometeo_cast.webp';
+            return heroCastReleased
+              ? '/assets/combat/prometeo_cast_release_v2.webp'
+              : '/assets/combat/prometeo_cast.webp';
           default:
             return '/assets/combat/prometeo_attack.webp';
         }
@@ -12701,7 +12807,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             return '/assets/combat/perseo_attack.webp';
           case 'perseo_bola_hielo':
           case 'perseo_proyectil_hielo':
-            return '/assets/combat/perseo_cast.webp';
+            return heroCastReleased
+              ? '/assets/combat/perseo_cast_release_v2.webp'
+              : '/assets/combat/perseo_cast.webp';
           default:
             return '/assets/combat/perseo_attack.webp';
         }
@@ -13531,6 +13639,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     raxxarInfernalCounterRef.current = null;
     pendingRaxxarCounterRef.current = null;
     setRaxxarInfernalCounter(null);
+    isHeroFallResolvingRef.current = false;
+    if (heroFallTimerRef.current !== null) {
+      window.clearTimeout(heroFallTimerRef.current);
+      heroFallTimerRef.current = null;
+    }
+    setIsHeroAshDissolving(false);
+    setHeroAnimation('idle');
     setBattleState('idle');
     setWaveClearBanner(null);
     setIsEdacornStealthed(false);
@@ -13945,10 +14060,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       '/assets/combat/prometeo_hurt.webp',
       '/assets/combat/prometeo_attack.webp',
       '/assets/combat/prometeo_cast.webp',
+      '/assets/combat/prometeo_cast_release_v2.webp',
       '/assets/combat/perseo_idle.webp',
       '/assets/combat/perseo_hurt.webp',
       '/assets/combat/perseo_attack.webp',
       '/assets/combat/perseo_cast.webp',
+      '/assets/combat/perseo_cast_release_v2.webp',
       '/assets/combat/chispo_idle.webp',
       '/assets/combat/chispo_hurt.webp',
       '/assets/combat/chispo_attack.webp',
@@ -14226,6 +14343,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       bottomPct,
       leftPct,
       scaleMul: heroBossScaleMul,
+      imgLeft: (imgRect.left - hostRect.left) / hostRect.width,
+      imgTop: (imgRect.top - hostRect.top) / hostRect.height,
+      imgWidth: imgRect.width / hostRect.width,
+      imgHeight: imgRect.height / hostRect.height,
     };
   };
 
@@ -14404,7 +14525,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const [heroConditions, setHeroConditions] = useState<ActiveGachaEffect[]>([]);
   const lifeRingSuppressedAmountRef = useRef<number>(0);
   useEffect(() => {
-    if (battleState === 'victory' || battleState === 'defeat') return;
+    if (battleState === 'victory' || battleState === 'defeat' || isHeroAshDissolving || heroHpRef.current <= 0) return;
     const activeHero = getEquippedHeroObj(activeCombatHeroId);
     const suppressed = shouldSuppressLifeRing(heroConditions);
     const ringBonusRaw =
@@ -17170,6 +17291,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     setIsHeroHitShaking(false);
     setIsEnemyHitShaking(false);
     setIsEnemyAshDissolving(false);
+    isHeroFallResolvingRef.current = false;
+    if (heroFallTimerRef.current !== null) {
+      window.clearTimeout(heroFallTimerRef.current);
+      heroFallTimerRef.current = null;
+    }
     setIsHeroAshDissolving(false);
     setSlashEffect('none');
     setBattleState('idle');
@@ -17385,6 +17511,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
   // Finalize enemy phase: tick conditions on enemies & hero, resolve start-of-turn DoT/HoT, refill hand
   const finalizeEnemyPhase = () => {
+    if (isHeroFallResolvingRef.current || heroHpRef.current <= 0) return;
     // Deja un segundo para contemplar la caída del enemigo y el saquito antes
     // de resolver estados o iniciar la siguiente fase del combate.
     const newlyDefeatedEnemies = activeEnemiesRef.current.filter(
@@ -17658,43 +17785,37 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       let willSkipPlayerTurn = false;
       let skipReason = '';
 
-      setHeroConditions((prev) => {
-        // Poison DoT on Hero
-        const poison = prev.find((c) => c.type === 'poison' || c.type === 'poisoned');
-        if (poison) {
-          const rawPDmg = Math.round(5 * poison.stacks * ENEMY_DAMAGE_SCALE);
-          const pDmg = absorbHeroShieldDamage(rawPDmg);
-          heroHpRef.current = Math.max(0, heroHpRef.current - pDmg);
-          const currentHp = heroHpRef.current;
-          setHeroHp(currentHp);
-          spawnFloating(pDmg > 0 ? `-${pDmg}` : `🛡️ -${rawPDmg}`, false, false);
-          queueStatusNotification({
-            icon: '☣️',
-            title: 'Veneno DoT',
-            detail: pDmg > 0 ? `-${pDmg} PV en Magordito` : `Escudo absorbe ${rawPDmg} de veneno`,
-            target: 'hero',
-            isBuff: false,
-          });
-          triggerHeroHitReaction('poison');
-          sound.playSFX('hurt');
-          if (currentHp <= 0 && !tryTriggerBeastRingRevive()) {
-            setIsHeroAshDissolving(true);
-            setHeroAnimation('dead');
-            sound.playSFX('necrotic');
-            setTimeout(() => {
-              setIsHeroAshDissolving(false);
-              setHeroAnimation('idle');
-              resolveHeroFallOrDefeat();
-            }, 2200);
-          }
+      // Poison DoT on Hero (resolved outside setState updater so StrictMode never double-fires!)
+      const poison = heroStartConditions.find((c) => c.type === 'poison' || c.type === 'poisoned');
+      if (poison && heroHpRef.current > 0) {
+        const rawPDmg = Math.round(5 * poison.stacks * ENEMY_DAMAGE_SCALE);
+        const pDmg = absorbHeroShieldDamage(rawPDmg);
+        heroHpRef.current = Math.max(0, heroHpRef.current - pDmg);
+        const currentHp = heroHpRef.current;
+        setHeroHp(currentHp);
+        spawnFloating(pDmg > 0 ? `-${pDmg}` : `🛡️ -${rawPDmg}`, false, false);
+        queueStatusNotification({
+          icon: '☣️',
+          title: 'Veneno DoT',
+          detail: pDmg > 0 ? `-${pDmg} PV en ${getHeroName()}` : `Escudo absorbe ${rawPDmg} de veneno`,
+          target: 'hero',
+          isBuff: false,
+        });
+        triggerHeroHitReaction('poison');
+        sound.playSFX('hurt');
+        if (currentHp <= 0 && !tryTriggerBeastRingRevive()) {
+          triggerHeroAshDeath(2000);
+          return;
         }
+      }
 
+      setHeroConditions((prev) => {
         const { remainingEffects, expiredEffects } = tickGachaEffects(prev);
         expiredEffects.forEach((exp) => {
           queueStatusNotification({
             icon: exp.icon || '⌛',
             title: exp.name,
-            detail: 'Efecto expirado en Magordito',
+            detail: `Efecto expirado en ${getHeroName()}`,
             target: 'hero',
             isBuff: exp.isBuff,
           });
@@ -17770,14 +17891,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         sound.playSFX('hurt');
 
         if (afterBleedHp <= 0 && !tryTriggerBeastRingRevive()) {
-          setIsHeroAshDissolving(true);
-          setHeroAnimation('dead');
-          sound.playSFX('necrotic');
-          setTimeout(() => {
-            setIsHeroAshDissolving(false);
-            setHeroAnimation('idle');
-            resolveHeroFallOrDefeat();
-          }, 2200);
+          triggerHeroAshDeath(2000);
+          return;
         }
       }
 
@@ -17837,14 +17952,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         sound.playSFX('hurt');
 
         if (afterFireHp <= 0 && !tryTriggerBeastRingRevive()) {
-          setIsHeroAshDissolving(true);
-          setHeroAnimation('dead');
-          sound.playSFX('necrotic');
-          setTimeout(() => {
-            setIsHeroAshDissolving(false);
-            setHeroAnimation('idle');
-            resolveHeroFallOrDefeat();
-          }, 2200);
+          triggerHeroAshDeath(2000);
+          return;
         }
       }
 
@@ -17881,14 +17990,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         sound.playSFX('hurt');
 
         if (afterVenomHp <= 0 && !tryTriggerBeastRingRevive()) {
-          setIsHeroAshDissolving(true);
-          setHeroAnimation('dead');
-          sound.playSFX('necrotic');
-          setTimeout(() => {
-            setIsHeroAshDissolving(false);
-            setHeroAnimation('idle');
-            resolveHeroFallOrDefeat();
-          }, 2200);
+          triggerHeroAshDeath(2000);
+          return;
         }
       }
 
@@ -20995,7 +21098,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
   // Execute Enemy Turn Phase (1 vs 1 Pokemon Style with Tactical AI Switching and Unique Attacks)
   const executeEnemyTurn = () => {
-    if (battleState === 'defeat' || battleState === 'victory') return;
+    if (battleState === 'defeat' || battleState === 'victory' || isHeroFallResolvingRef.current) return;
 
     const alive = activeEnemiesRef.current.filter((e) => e.hp > 0 && !e.isAshDissolving);
     if (alive.length === 0) {
@@ -21608,16 +21711,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             setActiveEnemies((prev) =>
               prev.map((e) => (e.uid === actingEnemy.uid ? { ...e, animation: 'idle' } : e))
             );
-            setIsHeroAshDissolving(true);
-            setHeroAnimation('dead');
-            sound.playSFX('necrotic');
-            const defeatId = window.setTimeout(() => {
-              setDndProcBanner(null);
-              setIsHeroAshDissolving(false);
-              setHeroAnimation('idle');
-              resolveHeroFallOrDefeat();
-            }, 2200);
-            midasP3TurnTimersRef.current.push(defeatId);
+            setDndProcBanner(null);
+            triggerHeroAshDeath(2000);
           }
         }, idx * stepIntervalMs);
         midasP3TurnTimersRef.current.push(execId);
@@ -21733,12 +21828,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         setHeroAnimation('idle');
         setScreenShake('none');
         if (heroHpRef.current <= 0 && !tryTriggerBeastRingRevive()) {
-          setIsHeroAshDissolving(true);
-          setHeroAnimation('dead');
-          setTimeout(() => {
-            setIsHeroAshDissolving(false);
-            resolveHeroFallOrDefeat();
-          }, 1200);
+          triggerHeroAshDeath(1800);
           return;
         }
         finalizeEnemyPhase();
@@ -21882,14 +21972,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         window.setTimeout(() => setActiveEnemyAttackVisual(null), 420);
 
         if (afterNukeHp <= 0 && !tryTriggerBeastRingRevive()) {
-          setIsHeroAshDissolving(true);
-          setHeroAnimation('dead');
-          sound.playSFX('necrotic');
-          window.setTimeout(() => {
-            setIsHeroAshDissolving(false);
-            setHeroAnimation('idle');
-            resolveHeroFallOrDefeat();
-          }, 2200);
+          triggerHeroAshDeath(2000);
           return;
         }
         window.setTimeout(finalizeEnemyPhase, 520);
@@ -22556,15 +22639,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
         if (heroHpRef.current <= 0 && !tryTriggerBeastRingRevive()) {
           setIgnivraxCameraMode('idle');
-          setIsHeroAshDissolving(true);
-          setHeroAnimation('dead');
-          sound.playSFX('necrotic');
-          const tDefeat = window.setTimeout(() => {
-            setIsHeroAshDissolving(false);
-            setHeroAnimation('idle');
-            resolveHeroFallOrDefeat();
-          }, 2200);
-          ignivraxTimersRef.current.push(tDefeat);
+          triggerHeroAshDeath(2000);
           return;
         }
 
@@ -23163,15 +23238,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         aranaTimersRef.current.push(tJumpBackUp);
 
         if (heroHpRef.current <= 0 && !tryTriggerBeastRingRevive()) {
-          setIsHeroAshDissolving(true);
-          setHeroAnimation('dead');
-          sound.playSFX('necrotic');
-          const tDefeat = window.setTimeout(() => {
-            setIsHeroAshDissolving(false);
-            setHeroAnimation('idle');
-            resolveHeroFallOrDefeat();
-          }, 2200);
-          aranaTimersRef.current.push(tDefeat);
+          triggerHeroAshDeath(2000);
           return;
         }
         const tFinalize = window.setTimeout(finalizeEnemyPhase, 560);
@@ -23666,15 +23733,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         );
 
         if (heroHpRef.current <= 0 && !tryTriggerBeastRingRevive()) {
-          setIsHeroAshDissolving(true);
-          setHeroAnimation('dead');
-          sound.playSFX('necrotic');
-          const tDefeat = window.setTimeout(() => {
-            setIsHeroAshDissolving(false);
-            setHeroAnimation('idle');
-            resolveHeroFallOrDefeat();
-          }, 2200);
-          tenPiedadTimersRef.current.push(tDefeat);
+          triggerHeroAshDeath(2000);
           return;
         }
         const tFinalize = window.setTimeout(finalizeEnemyPhase, 520);
@@ -25699,14 +25758,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       }, 350);
 
       if (nextHp <= 0 && !tryTriggerBeastRingRevive()) {
-        setIsHeroAshDissolving(true);
-        setHeroAnimation('dead');
-        sound.playSFX('necrotic');
-        setTimeout(() => {
-          setIsHeroAshDissolving(false);
-          setHeroAnimation('idle');
-          resolveHeroFallOrDefeat();
-        }, 2200);
+        triggerHeroAshDeath(2000);
         return;
       }
 
@@ -25768,14 +25820,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             );
             window.setTimeout(() => setActiveEnemyAttackVisual(null), 320);
             if (afterStormHp <= 0 && !tryTriggerBeastRingRevive()) {
-              setIsHeroAshDissolving(true);
-              setHeroAnimation('dead');
-              sound.playSFX('necrotic');
-              window.setTimeout(() => {
-                setIsHeroAshDissolving(false);
-                setHeroAnimation('idle');
-                resolveHeroFallOrDefeat();
-              }, 2200);
+              triggerHeroAshDeath(2000);
               return;
             }
             window.setTimeout(finalizeEnemyPhase, 360);
@@ -26707,7 +26752,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       pvp.onPlayCard(card.instanceId);
       return;
     }
-    if (battleState !== 'idle' || aliveEnemies.length === 0) return;
+    if (
+      battleState !== 'idle' ||
+      aliveEnemies.length === 0 ||
+      isHeroAshDissolving ||
+      isHeroFallResolvingRef.current ||
+      heroHpRef.current <= 0
+    ) return;
 
     // Si es carta de Definitivo, desatar secuencia cinematográfica suprema
     if (card.skillId === 'cataclismo_astral') {
@@ -28612,6 +28663,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     if (
       battleState !== 'idle' ||
       aliveEnemies.length === 0 ||
+      isHeroAshDissolving ||
+      isHeroFallResolvingRef.current ||
+      heroHpRef.current <= 0 ||
       fromIdx < 0 ||
       toIdx < 0 ||
       fromIdx >= currentHand.length ||
@@ -28765,7 +28819,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
   // POINTER & TOUCH DRAG HANDLERS (Locks card 1:1 directly to mouse / touch cursor)
   const handlePointerDown = (index: number, e: React.PointerEvent<HTMLDivElement>) => {
-    if (battleState !== 'idle' || aliveEnemies.length === 0) return;
+    if (
+      battleState !== 'idle' ||
+      aliveEnemies.length === 0 ||
+      isHeroAshDissolving ||
+      isHeroFallResolvingRef.current ||
+      heroHpRef.current <= 0
+    ) return;
 
     // Modo selección de cartas para Rank-Up: pulsar cualquier carta elegible la sube de nivel
     if (pendingRankUp) {
@@ -31652,21 +31712,29 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
           {/* Hero Sprite (Transparent Background, Dynamic Pose Changes, Stably Mounted) */}
           <div className="relative w-full h-full flex items-end justify-center">
-            {/* Efectos ligados al cuerpo del héroe escalados igual que su sprite */}
+            {/* Efectos de fondo ligados al cuerpo del héroe escalados igual que su sprite */}
             <div
-              className="absolute inset-0 pointer-events-none"
+              className="absolute inset-0 pointer-events-none z-0"
               style={{
                 transform: heroBossScaleMul < 1 ? `scale(${heroBossScaleMul})` : undefined,
                 transformOrigin: 'bottom center',
               }}
             >
-              {/* Authentic Ash/Ember Dissolution Effect when defeated */}
-              <AshDisintegrationEffect active={isHeroAshDissolving} width={149} height={256} />
-
               {/* Ragnavaldr Furia Druídica: Aura Ígnea y Fervor Bárbara */}
               {(heroCastSkill === 'ragnavaldr_furia' || heroConditions.some((c) => c.name?.includes('Furia'))) && (
                 <div className="absolute inset-[-14%] pointer-events-none z-0 rounded-full bg-gradient-to-t from-red-600/40 via-amber-500/25 to-transparent blur-md animate-pulse" />
               )}
+            </div>
+
+            {/* Desintegración a cenizas por delante del sprite del héroe (igual que en los enemigos) */}
+            <div
+              className="absolute inset-0 pointer-events-none z-30 flex items-end justify-center"
+              style={{
+                transform: heroBossScaleMul < 1 ? `scale(${heroBossScaleMul})` : undefined,
+                transformOrigin: 'bottom center',
+              }}
+            >
+              <AshDisintegrationEffect active={isHeroAshDissolving} width={149} height={256} />
             </div>
 
             {/* Smurph Draco Airborne / Invisible Indicator */}
@@ -31778,9 +31846,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   mongraalGunShaderTier > 0 && !isHeroHitShaking && !isHeroAshDissolving
                     ? `url(#mongraal-hero-shader-t${mongraalGunShaderTier})`
                     : '',
-                  !isHeroHitShaking && !isHeroAshDissolving && isPerseoCombat && isPerseoSelfFrozen
-                    ? 'url(#status-sprite-frozen)'
-                    : activeHeroFrostStacks >= 3
+                  !isHeroHitShaking && !isHeroAshDissolving && activeHeroFrostStacks >= 3
                     ? 'url(#status-sprite-frozen)'
                     : activeHeroFrostStacks > 0
                     ? `saturate(${1 - activeHeroFrostStacks * 0.1}) drop-shadow(0 0 ${2 + activeHeroFrostStacks * 1.5}px rgba(224,242,254,0.92)) drop-shadow(0 0 ${4 + activeHeroFrostStacks * 2.5}px rgba(56,189,248,0.82))`
@@ -31803,6 +31869,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               className={`relative inline-flex h-full w-auto shrink-0 max-w-none max-h-[256px] items-end justify-center pointer-events-none z-10 transition-[opacity,filter] duration-200 ${
                 isHeroAshDissolving
                   ? 'animate-[spriteDefeatFade_1.2s_ease-out_forwards]'
+                  : heroAnimation === 'dead' || battleState === 'defeat'
+                  ? 'opacity-0'
                   : isHeroHitShaking
                   ? heroImpactDamageType === 'cold'
                     ? 'dnd-impact-sprite-cold'
@@ -32014,196 +32082,33 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         </div>
 
 
-                {/* SKILL VFX OVERLAYS POR HÉROE (CARTOON FX REMASTER) */}
-        {/* MAGORDITO SKILL VFX OVERLAY */}
+        {/* MAGORDITO DRENAR MALDICIONES: Efecto clásico de arranque de alma con sprite del enemigo y shaders SVG */}
         {isMagorditoCombat && (
           <MagorditoSkillVfxOverlay
             enemyFrame={enemyVfxFrame}
             heroFrame={heroVfxFrame}
-            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
+            skillType={
+              (activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill) === 'drenar_maldiciones'
+                ? 'drenar_maldiciones'
+                : null
+            }
             tier={activeVfx.tier}
             enemySpriteUrl={targetEnemy ? getEnemySpriteUrl(targetEnemy) : null}
             vfxKey={magorditoVfxKey}
           />
         )}
 
-        {/* ARLEM SKILL VFX OVERLAY */}
-        {isArlemCombat && (
-          <ArlemSkillVfxOverlay
-            enemyFrame={enemyVfxFrame}
-            heroFrame={heroVfxFrame}
-            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
-            tier={activeVfx.tier}
-            vfxKey={magorditoVfxKey}
-          />
-        )}
-
-        {/* PEPE LOUX SKILL VFX OVERLAY */}
-        {isPepeCombat && (
-          <PepeSkillVfxOverlay
-            enemyFrame={enemyVfxFrame}
-            heroFrame={heroVfxFrame}
-            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
-            tier={activeVfx.tier}
-            vfxKey={magorditoVfxKey}
-          />
-        )}
-
-        {/* EDACORN SKILL VFX OVERLAY */}
-        {isEdacornCombat && (
-          <EdacornSkillVfxOverlay
-            enemyFrame={enemyVfxFrame}
-            heroFrame={heroVfxFrame}
-            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
-            tier={activeVfx.tier}
-            isStealthed={isEdacornStealthed}
-            vfxKey={magorditoVfxKey}
-          />
-        )}
-
-        {/* GIOVANI VÁZQUEZ SKILL VFX OVERLAY */}
-        {isGiovaniCombat && (
-          <GiovaniSkillVfxOverlay
-            enemyFrame={enemyVfxFrame}
-            heroFrame={heroVfxFrame}
-            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
-            tier={activeVfx.tier}
-            vfxKey={magorditoVfxKey}
-          />
-        )}
-
-        {/* PROMETEO SKILL VFX OVERLAY */}
-        {isPrometeoCombat && (
-          <PrometeoSkillVfxOverlay
-            enemyFrame={enemyVfxFrame}
-            heroFrame={heroVfxFrame}
-            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
-            tier={activeVfx.tier}
-            vfxKey={magorditoVfxKey}
-          />
-        )}
-
-        {/* KAIRON SKILL VFX OVERLAY */}
-        {isKaironCombat && (
-          <KaironSkillVfxOverlay
-            enemyFrame={enemyVfxFrame}
-            heroFrame={heroVfxFrame}
-            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
-            tier={activeVfx.tier}
-            vfxKey={magorditoVfxKey}
-          />
-        )}
-
-        {/* BARLED SKILL VFX OVERLAY */}
-        {isBarledCombat && (
-          <BarledSkillVfxOverlay
-            enemyFrame={enemyVfxFrame}
-            heroFrame={heroVfxFrame}
-            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
-            tier={activeVfx.tier}
-            vfxKey={magorditoVfxKey}
-          />
-        )}
-
-        {/* RAXXAR SKILL VFX OVERLAY */}
-        {isRaxxarCombat && (
-          <RaxxarSkillVfxOverlay
-            enemyFrame={enemyVfxFrame}
-            heroFrame={heroVfxFrame}
-            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
-            tier={activeVfx.tier}
-            vfxKey={magorditoVfxKey}
-          />
-        )}
-
-        {/* RAGNAVALDR SKILL VFX OVERLAY */}
-        {isRagnavaldrCombat && (
-          <RagnavaldrSkillVfxOverlay
-            enemyFrame={enemyVfxFrame}
-            heroFrame={heroVfxFrame}
-            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
-            tier={activeVfx.tier}
-            vfxKey={magorditoVfxKey}
-          />
-        )}
-
-        {/* SMURPH DRACO SKILL VFX OVERLAY */}
-        {isSmurphCombat && (
-          <SmurphSkillVfxOverlay
-            enemyFrame={enemyVfxFrame}
-            heroFrame={heroVfxFrame}
-            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
-            tier={activeVfx.tier}
-            vfxKey={magorditoVfxKey}
-          />
-        )}
-
-        {/* ROXANNE SKILL VFX OVERLAY */}
-        {isRoxanneCombat && (
-          <RoxanneSkillVfxOverlay
-            enemyFrame={enemyVfxFrame}
-            heroFrame={heroVfxFrame}
-            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
-            tier={activeVfx.tier}
-            vfxKey={magorditoVfxKey}
-          />
-        )}
-
-        {/* MIDAS NIÑA SKILL VFX OVERLAY */}
-        {isMidasNinaCombat && (
-          <MidasNinaSkillVfxOverlay
-            enemyFrame={enemyVfxFrame}
-            heroFrame={heroVfxFrame}
-            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
-            tier={activeVfx.tier}
-            vfxKey={magorditoVfxKey}
-          />
-        )}
-
-        {/* STARIAX SKILL VFX OVERLAY */}
-        {isStariaxCombat && (
-          <StariaxSkillVfxOverlay
-            enemyFrame={enemyVfxFrame}
-            heroFrame={heroVfxFrame}
-            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
-            tier={activeVfx.tier}
-            vfxKey={magorditoVfxKey}
-          />
-        )}
-
-        {/* PERSEO SKILL VFX OVERLAY */}
-        {isPerseoCombat && (
-          <PerseoSkillVfxOverlay
-            enemyFrame={enemyVfxFrame}
-            heroFrame={heroVfxFrame}
-            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
-            tier={activeVfx.tier}
-            vfxKey={magorditoVfxKey}
-            detonationKey={perseoDetonationKey}
-          />
-        )}
-
-        {/* MONGRAAL SKILL VFX OVERLAY */}
-        {isMongraalCombat && (
-          <MongraalSkillVfxOverlay
-            enemyFrame={enemyVfxFrame}
-            heroFrame={heroVfxFrame}
-            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
-            tier={activeVfx.tier}
-            vfxKey={magorditoVfxKey}
-          />
-        )}
-
-        {/* LYMEIR SKILL VFX OVERLAY */}
-        {isLymeirCombat && (
-          <LymeirSkillVfxOverlay
-            enemyFrame={enemyVfxFrame}
-            heroFrame={heroVfxFrame}
-            skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
-            tier={activeVfx.tier}
-            vfxKey={magorditoVfxKey}
-          />
-        )}
+        {/* SKILL VFX OVERLAY UNIFICADO (UNITY JMO CARTOON FX REMASTER WEBGL2 + HDR BLOOM) */}
+        <HeroJmoCfxrCombatOverlay
+          enemyFrame={enemyVfxFrame}
+          heroFrame={heroVfxFrame}
+          skillType={activeVfx.type !== 'none' ? activeVfx.type : heroCastSkill}
+          tier={activeVfx.tier}
+          vfxKey={magorditoVfxKey}
+          isEdacornStealthed={isEdacornCombat && isEdacornStealthed}
+          isPerseoIceShielded={isPerseoCombat && isPerseoSelfFrozen}
+          perseoDetonationKey={isPerseoCombat ? perseoDetonationKey : 0}
+        />
 
         {/* NIEBLA GÉLIDA EN PRIMER PLANO CUBRIENDO EL CAMPO DE BATALLA */}
         {targetEnemy?.configId === 'cryovain_boss' &&
@@ -34641,7 +34546,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                           handleSwitchActiveHero(heroId);
                         }
                       }}
-                      disabled={battleState !== 'idle' || isHeroDefeated}
+                      disabled={battleState !== 'idle' || isHeroDefeated || isHeroAshDissolving}
                       style={magicPortraitStyle}
                       title={
                         isHeroDefeated
@@ -35483,7 +35388,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       {/* ========================================================================= */}
       {/* 8. DEFEAT MODAL                                                           */}
       {/* ========================================================================= */}
-      {heroHp <= 0 && battleState !== 'victory' && (
+      {!pvp && battleState === 'defeat' && (
         <div className="absolute inset-0 bg-[#140A05]/85 z-50 flex items-center justify-center p-4">
           <div className="relative w-full max-w-[340px] mat-wood-dark border-2 border-[#B93829] rounded-xl p-5 shadow-[0_6px_0_#160702] flex flex-col items-center text-center animate-in fade-in zoom-in-95">
             <h3 className="text-xl font-serif font-black text-red-400 tracking-wider mb-1">

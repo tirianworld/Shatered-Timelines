@@ -21,6 +21,39 @@ import {
 
 const STORAGE_FRIEND_SUPPORT_KEY = 'cdd_gacha_v2_selected_friend_support_v1';
 
+/**
+ * Estrellas doradas dispuestas en arco siguiendo exactamente la curva superior
+ * del marco tallado del nombre (party_slot_frame / party_slot_frame_integrated).
+ */
+const renderNameplateArcStars = (count: number, sizeClass: string = 'w-[10px] h-[10px]') => {
+  const safeCount = Math.min(5, Math.max(1, Math.round(count)));
+  const spreadPct = safeCount === 1 ? 0 : Math.min(25, (safeCount - 1) * 6.2);
+  const crestBottomPct = 25.6;
+  const archDropPct = safeCount <= 2 ? 1.4 : 3.2;
+
+  return (
+    <div className="pointer-events-none absolute inset-0 z-25">
+      {Array.from({ length: safeCount }).map((_, idx) => {
+        const t = safeCount === 1 ? 0 : (idx / (safeCount - 1)) * 2 - 1;
+        const leftPct = 50 + t * spreadPct;
+        const bottomPct = crestBottomPct - t * t * archDropPct;
+        const rotateDeg = t * 14;
+        return (
+          <Star
+            key={idx}
+            className={`absolute ${sizeClass} fill-[#F5C542] text-[#361505] stroke-[1.8] drop-shadow-[0_1px_2px_rgba(16,6,2,0.95)]`}
+            style={{
+              left: `${leftPct}%`,
+              bottom: `${bottomPct}%`,
+              transform: `translate(-50%, 50%) rotate(${rotateDeg}deg)`,
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+};
+
 const STORAGE_PARTIES_KEY = 'cdd_gacha_v2_party_presets_v4';
 const STORAGE_T2_PARTIES_KEY = 'cdd_gacha_v2_t2_party_presets_v1';
 const STORAGE_SUPPORTS_KEY = 'cdd_gacha_v2_party_supports_v1';
@@ -877,48 +910,34 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
                         </div>
                       )}
 
-                      {/* Nivel del héroe (esquina superior derecha del retrato) */}
+                      {/* Nivel grabado directamente en tipografía serif dorada (sin popup flotante) */}
                       {hero && heroMeta && (
-                        <div className="absolute top-[3px] right-[3px] z-20 px-1.5 py-[1px] rounded-[4px] bg-[#140a04]/90 border border-[#E5A93B]/80 pointer-events-none shadow">
-                          <span className="text-[8px] font-mono font-black text-[#FDE68A] leading-none block tabular-nums">
-                            Nv.{heroMeta.level}
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Estrellas del héroe (parte inferior sobre el cartel de nombre) */}
-                      {hero && heroMeta && (
-                        <div className="absolute inset-x-0 bottom-[1px] z-20 flex items-center justify-center gap-[1px] bg-gradient-to-t from-black/80 via-black/45 to-transparent py-[1.5px] pointer-events-none">
-                          {Array.from({ length: heroMeta.stars }).map((_, sIdx) => (
-                            <Star
-                              key={sIdx}
-                              className="w-[8.5px] h-[8.5px] fill-[#FACC15] text-[#92400E] drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]"
-                            />
-                          ))}
-                        </div>
-                      )}
-
-                      {/* Etiqueta Aliado si este slot usa el héroe de otro jugador */}
-                      {hero && heroMeta?.isFriend && (
-                        <div className="absolute bottom-[14px] left-[3px] z-20 px-1 py-[0.5px] rounded-[3px] bg-sky-600/95 border border-sky-200/80 pointer-events-none">
-                          <span className="text-[6.5px] font-black uppercase text-white leading-none block">
-                            ALIADO
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Compact Support Stat Transfer Indicator */}
-                      {supportBonus && !heroMeta?.isFriend && (
-                        <div
-                          className={`absolute bottom-[14px] left-[3px] z-20 px-1 py-[0.5px] rounded-[4px] border flex items-center gap-0.5 pointer-events-none shadow ${
-                            supportBonus.hasSynergy
-                              ? 'bg-[#2a1605]/90 border-amber-400 text-amber-200'
-                              : 'bg-[#0b1b24]/90 border-sky-400/75 text-sky-200'
-                          }`}
+                        <span
+                          className="absolute top-[3px] right-[4px] z-20 font-serif font-black text-[8.5px] text-[#F4E1C1] leading-none pointer-events-none tabular-nums"
+                          style={{ textShadow: '0 1px 2px #140802, 0 0 4px rgba(20,8,2,0.9)' }}
                         >
-                          <span className="text-[7.5px] font-black leading-none font-mono tabular-nums">
-                            +{supportBonus.transferPct}%
-                          </span>
+                          Nv.{heroMeta.level}
+                        </span>
+                      )}
+
+                      {/* Indicador sutil de bonus/aliado en la esquina inferior (las estrellas van en arco sobre el marco del nombre) */}
+                      {hero && heroMeta && (heroMeta.isFriend || supportBonus) && (
+                        <div className="absolute inset-x-0 bottom-1 z-20 flex items-center justify-end px-1.5 pointer-events-none">
+                          {heroMeta.isFriend ? (
+                            <span
+                              className="font-serif font-black text-[7px] uppercase tracking-wider text-[#F4E1C1] leading-none"
+                              style={{ textShadow: '0 1px 2px #140802' }}
+                            >
+                              Aliado
+                            </span>
+                          ) : supportBonus ? (
+                            <span
+                              className="font-serif font-black text-[7.5px] text-[#FDE68A] leading-none tabular-nums"
+                              style={{ textShadow: '0 1px 2px #140802' }}
+                            >
+                              +{supportBonus.transferPct}%
+                            </span>
+                          ) : null}
                         </div>
                       )}
                     </div>
@@ -1020,6 +1039,9 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
                       {hero ? hero.name : `Ranura ${slotIdx + 1}`}
                     </span>
                   </div>
+
+                  {/* Estrellas formando un arco rodeando la curva superior del marco del nombre */}
+                  {hero && heroMeta && renderNameplateArcStars(heroMeta.stars, 'w-[10px] h-[10px]')}
                 </div>
               );
             })}
@@ -1055,7 +1077,7 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
               className={`px-2.5 py-1 rounded-t-lg border-2 border-b-0 text-[10px] font-serif font-black tracking-wide flex items-center gap-1 transition-colors cursor-pointer ${
                 pickerSourceTab === 'community'
                   ? 'mat-brass bg-[#E5A93B] border-[#2A1407] text-[#240F04]'
-                  : 'mat-wood-dark bg-[#2c1307] border-[#2A1407] text-sky-200/90 hover:text-sky-100'
+                  : 'mat-wood-dark bg-[#2c1307] border-[#2A1407] text-[#E8CE9F]/85 hover:text-[#FDE68A]'
               }`}
             >
               <Users className="w-3 h-3" />
@@ -1092,51 +1114,43 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
                             : 'hover:scale-[1.02] drop-shadow-[0_4px_0_#160702]'
                         }`}
                       >
-                        {/* Ventana interior del retrato vertical */}
+                        {/* Ventana interior del retrato vertical con estilo cálido madera/pergamino */}
                         <div
                           className="absolute inset-x-[8%] top-[7%] bottom-[17%] overflow-hidden"
                           style={{
                             background:
                               entry.rarity === 'SSR'
-                                ? 'linear-gradient(180deg, #43230a 0%, #201106 60%, #100803 100%)'
-                                : 'linear-gradient(180deg, #1b2833 0%, #101920 65%, #0a0f14 100%)',
+                                ? 'linear-gradient(180deg, #43230a 0%, #201106 60%, #120804 100%)'
+                                : 'linear-gradient(180deg, #2b1a0e 0%, #180e07 65%, #100804 100%)',
                           }}
                         >
                           <img
                             src={getHeroPartyPose(entry.heroId, canonical.portrait)}
                             alt={entry.heroName}
                             referrerPolicy="no-referrer"
-                            className="w-full h-full object-contain object-bottom pt-2 pb-4 pointer-events-none select-none drop-shadow-[0_4px_8px_rgba(0,0,0,0.8)]"
+                            className="w-full h-full object-contain object-bottom pt-2.5 pb-6 pointer-events-none select-none drop-shadow-[0_4px_8px_rgba(0,0,0,0.85)]"
                           />
-                          <div className="absolute inset-x-1 top-1 z-10 flex items-center justify-between pointer-events-none">
-                            <span className="px-1 py-[0.5px] rounded bg-[#140a04]/90 border border-[#E5A93B]/80 text-[7px] font-mono font-black text-[#FDE68A] leading-none">
-                              Nv.{entry.level}
-                            </span>
+                          {/* Nivel y dueño grabados arriba en serif cálida + orbe de atributo (sin chocar con el arco de estrellas abajo) */}
+                          <div className="absolute inset-x-1.5 top-1 z-10 flex items-start justify-between gap-1 pointer-events-none">
+                            <div className="flex flex-col leading-none min-w-0">
+                              <span
+                                className="font-serif font-black text-[8px] text-[#F4E1C1] tabular-nums"
+                                style={{ textShadow: '0 1px 2px #140802, 0 0 4px rgba(20,8,2,0.9)' }}
+                              >
+                                Nv.{entry.level}
+                              </span>
+                              <span
+                                className="font-serif font-bold text-[6.5px] text-[#E5A93B] truncate mt-[1px]"
+                                style={{ textShadow: '0 1px 2px #140802' }}
+                              >
+                                {entry.ownerName}
+                              </span>
+                            </div>
                             <img
                               src={canonical.orb}
                               alt={entry.attribute}
-                              className="w-3.5 h-3.5 object-contain drop-shadow"
+                              className="w-3.5 h-3.5 object-contain drop-shadow shrink-0"
                             />
-                          </div>
-                          {isPicked && (
-                            <span className="absolute top-5 left-1 z-10 px-1 py-[0.5px] rounded-full bg-[#FACC15] text-[#240F04] text-[6.5px] font-black uppercase flex items-center gap-0.5 shadow pointer-events-none">
-                              <Check className="w-2 h-2 stroke-[3]" /> Activo
-                            </span>
-                          )}
-                          <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-1 pt-2 pb-0.5 pointer-events-none">
-                            <div className="flex items-center justify-center gap-[0.5px] mb-0.5">
-                              {Array.from({ length: entry.stars }).map((_, i) => (
-                                <Star key={i} className="w-[7px] h-[7px] fill-[#FACC15] text-[#92400E]" />
-                              ))}
-                            </div>
-                            <div className="flex items-center justify-between gap-0.5">
-                              <span className="text-[6.5px] font-bold text-sky-300 truncate">
-                                @{entry.ownerName}
-                              </span>
-                              <span className="text-[6.5px] font-mono font-black text-emerald-300">
-                                {entry.cc.toLocaleString()}
-                              </span>
-                            </div>
                           </div>
                         </div>
                         {/* Marco tallado en madera con esquinas de latón y placa de pergamino */}
@@ -1146,6 +1160,8 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
                           referrerPolicy="no-referrer"
                           className="absolute inset-0 w-full h-full object-fill pointer-events-none z-20"
                         />
+                        {/* Estrellas formando un arco rodeando el marco del nombre */}
+                        {renderNameplateArcStars(entry.stars, 'w-[8.5px] h-[8.5px]')}
                         <div className="absolute inset-x-[17%] bottom-[4.8%] h-[11%] flex items-center justify-center z-30 pointer-events-none">
                           <span className="text-[8px] font-black text-[#2a1106] font-serif tracking-tight truncate leading-none">
                             {entry.heroName}
@@ -1196,12 +1212,8 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
                             ? 'opacity-40 cursor-not-allowed'
                             : 'cursor-pointer active:scale-95 hover:scale-105'
                         } ${
-                          inSupportTeam
-                            ? 'ring-2 ring-sky-400 rounded-lg scale-[0.98]'
-                            : inMainTeam
-                            ? 'ring-2 ring-amber-400 rounded-lg scale-[0.98]'
-                            : synergyPreview?.hasSynergy
-                            ? 'ring-2 ring-amber-400/90 rounded-lg'
+                          inSupportTeam || inMainTeam || synergyPreview?.hasSynergy
+                            ? 'drop-shadow-[0_0_6px_rgba(229,169,59,0.75)] scale-[0.98]'
                             : ''
                         }`}
                         title={
@@ -1246,23 +1258,26 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
                           className="absolute top-0 right-0 w-[30%] h-[30%] object-contain z-20 pointer-events-none drop-shadow"
                         />
 
-                        {/* Nivel del héroe arriba a la izquierda */}
-                        {!inSupportTeam && (
-                          <div className="absolute top-0.5 left-0.5 z-20 px-1 py-[0.5px] rounded bg-[#160a04]/90 border border-amber-500/70 text-[6.5px] font-mono font-black text-amber-200 leading-none pointer-events-none">
+                        {/* Nivel grabado directamente en serif dorada (sin popup flotante) */}
+                        {!inSupportTeam && !isSingleHeroMission && (
+                          <span
+                            className="absolute bottom-[3px] right-[4px] z-20 font-serif font-black text-[7.5px] text-[#F4E1C1] leading-none pointer-events-none tabular-nums"
+                            style={{ textShadow: '0 1px 2px #140802, 0 0 3px #140802' }}
+                          >
                             Nv.{heroMeta.level}
-                          </div>
+                          </span>
                         )}
 
                         {/* Luck Badge in Solo Drinking Contest Mode */}
                         {isSingleHeroMission && (
-                          <div className="absolute inset-x-0.5 bottom-0.5 z-20 rounded bg-black/85 border border-amber-700/60 px-1 py-0.5 flex items-center justify-center gap-0.5 pointer-events-none">
+                          <div className="absolute inset-x-0.5 bottom-0.5 z-20 rounded mat-wood-dark border border-[#8A5A2B]/80 px-1 py-0.5 flex items-center justify-center gap-0.5 pointer-events-none">
                             <img
                               src="/assets/heropage/stat_suerte.webp"
                               alt=""
                               referrerPolicy="no-referrer"
                               className="w-2.5 h-2.5 object-contain shrink-0"
                             />
-                            <span className="font-mono text-[9px] font-black text-amber-200 leading-none tabular-nums">
+                            <span className="font-serif text-[9px] font-black text-[#F4E1C1] leading-none tabular-nums">
                               {heroLuckValue}
                             </span>
                           </div>
@@ -1271,16 +1286,16 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
                         {/* Synergy Highlight Star in Support Selection Mode */}
                         {!isSingleHeroMission && synergyPreview?.hasSynergy && (
                           <div
-                            className="absolute bottom-0.5 left-0.5 z-30 px-1 py-0.5 rounded bg-amber-500 border border-amber-200 flex items-center justify-center text-[#240f03] shadow pointer-events-none"
+                            className="absolute bottom-0.5 left-0.5 z-30 px-1 py-0.5 rounded mat-brass border border-[#2A1407] flex items-center justify-center text-[#240f03] shadow pointer-events-none"
                             title={`Sinergia: ${synergyPreview.label}`}
                           >
                             <Sparkles className="w-2.5 h-2.5 stroke-[2.5]" />
                           </div>
                         )}
 
-                        {/* In-Support Badge */}
+                        {/* In-Support Seal (estilo madera y latón del juego) */}
                         {inSupportTeam && (
-                          <div className="absolute top-0.5 left-0.5 z-30 px-1 py-0.5 rounded bg-sky-600 border border-white flex items-center justify-center text-[7px] font-black text-white leading-none shadow">
+                          <div className="absolute top-0.5 left-0.5 z-30 px-1 py-[1px] rounded-[3px] mat-wood-dark border border-[#E5A93B] flex items-center justify-center text-[6.5px] font-serif font-black text-[#FDE68A] leading-none shadow">
                             SUP
                           </div>
                         )}

@@ -835,6 +835,121 @@ class SoundService {
   }
 
   /**
+   * Intro Sombrior: sonido "shift!" rápido y orgánico cuando la pupila del ojo se desplaza.
+   */
+  public playSombriorPupilShift(direction: 'left' | 'right' | 'center' = 'left') {
+    if (this.isMuted) return;
+    const ctx = this.ensureAudioCtx();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+
+    const now = ctx.currentTime;
+    const vol = Math.max(0.08, this.volume * 0.65);
+
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(vol, now);
+    master.connect(ctx.destination);
+
+    // 1. Capa "shfft!" de aire/fricción filtrada con barrido rápido de frecuencia
+    const noiseSrc = ctx.createBufferSource();
+    noiseSrc.buffer = this.getNoiseBuffer(ctx);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.setValueAtTime(3.2, now);
+    if (direction === 'left') {
+      bp.frequency.setValueAtTime(950, now);
+      bp.frequency.exponentialRampToValueAtTime(2600, now + 0.095);
+    } else if (direction === 'right') {
+      bp.frequency.setValueAtTime(1150, now);
+      bp.frequency.exponentialRampToValueAtTime(3100, now + 0.095);
+    } else {
+      bp.frequency.setValueAtTime(2400, now);
+      bp.frequency.exponentialRampToValueAtTime(1050, now + 0.11);
+    }
+
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.001, now);
+    noiseGain.gain.linearRampToValueAtTime(0.75, now + 0.018);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+
+    noiseSrc.connect(bp);
+    bp.connect(noiseGain);
+    noiseGain.connect(master);
+    noiseSrc.start(now);
+    noiseSrc.stop(now + 0.14);
+
+    // 2. Micro-deslizamiento tonal sutil que da cuerpo al movimiento de la pupila
+    const osc = ctx.createOscillator();
+    const oscGain = ctx.createGain();
+    osc.type = 'triangle';
+    if (direction === 'center') {
+      osc.frequency.setValueAtTime(740, now);
+      osc.frequency.exponentialRampToValueAtTime(420, now + 0.09);
+    } else {
+      const base = direction === 'left' ? 460 : 540;
+      osc.frequency.setValueAtTime(base, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.65, now + 0.085);
+    }
+    oscGain.gain.setValueAtTime(0.001, now);
+    oscGain.gain.linearRampToValueAtTime(0.22, now + 0.014);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.105);
+    osc.connect(oscGain);
+    oscGain.connect(master);
+    osc.start(now);
+    osc.stop(now + 0.115);
+  }
+
+  /**
+   * Intro Sombrior: sonido cristalino "¡clin!" al parpadear el ojo del logo.
+   */
+  public playSombriorBlinkClin(isFinal: boolean = false) {
+    if (this.isMuted) return;
+    const ctx = this.ensureAudioCtx();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+
+    const now = ctx.currentTime;
+    const vol = Math.max(0.08, this.volume * (isFinal ? 0.58 : 0.46));
+
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(vol, now);
+    master.connect(ctx.destination);
+
+    // Armónicos cristalinos de campana/destello ("¡clin!")
+    const partials = isFinal
+      ? [
+          { freq: 1760.0, amp: 0.34, dur: 0.54, delay: 0 },
+          { freq: 2637.02, amp: 0.46, dur: 0.48, delay: 0.008 },
+          { freq: 3520.0, amp: 0.28, dur: 0.42, delay: 0.015 },
+          { freq: 5274.04, amp: 0.14, dur: 0.24, delay: 0.004 },
+        ]
+      : [
+          { freq: 2093.0, amp: 0.42, dur: 0.34, delay: 0 },
+          { freq: 3135.96, amp: 0.32, dur: 0.28, delay: 0.006 },
+          { freq: 4186.01, amp: 0.16, dur: 0.18, delay: 0.002 },
+        ];
+
+    partials.forEach(({ freq, amp, dur, delay }) => {
+      const start = now + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(amp, start + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + dur);
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(start);
+      osc.stop(start + dur + 0.02);
+    });
+  }
+
+  /**
    * SFX de combate: aplica el tono propio del personaje y un pequeño desvío aleatorio
    * para que dos golpes seguidos del mismo ataque no suenen idénticos.
    */

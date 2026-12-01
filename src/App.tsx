@@ -188,12 +188,46 @@ const GameContent: React.FC = () => {
         finishStudioIntro();
       });
     }
+
+    // Sincronización exacta con la animación del logo de Sombrior (25 fps):
+    // parpadeo inicial (0.16s), pupila izq (0.80s), pupila der (1.96s), centro (3.58s), parpadeo final (4.74s)
+    const cues: Array<{ at: number; fired: boolean; run: () => void }> = [
+      { at: 0.16, fired: false, run: () => sound.playSombriorBlinkClin(false) },
+      { at: 0.8, fired: false, run: () => sound.playSombriorPupilShift('left') },
+      { at: 1.96, fired: false, run: () => sound.playSombriorPupilShift('right') },
+      { at: 3.58, fired: false, run: () => sound.playSombriorPupilShift('center') },
+      { at: 4.74, fired: false, run: () => sound.playSombriorBlinkClin(true) },
+    ];
+
+    let rafId = 0;
+    const tickAudioCues = () => {
+      const v = studioIntroVideoRef.current;
+      if (v && !v.paused && !v.ended) {
+        const t = v.currentTime;
+        for (const cue of cues) {
+          if (!cue.fired && t >= cue.at) {
+            cue.fired = true;
+            cue.run();
+          }
+        }
+        if (t >= 6.2) {
+          finishStudioIntro();
+          return;
+        }
+      }
+      if (!hasFinishedIntroRef.current) {
+        rafId = window.requestAnimationFrame(tickAudioCues);
+      }
+    };
+    rafId = window.requestAnimationFrame(tickAudioCues);
+
     // El logo termina su animación sobre el segundo 5.8 y el resto del reel es pausa estática:
     // cerramos automáticamente con un fundido limpio al terminar la animación.
     const autoCloseTimer = window.setTimeout(() => {
       finishStudioIntro();
     }, 6400);
     return () => {
+      window.cancelAnimationFrame(rafId);
       window.clearTimeout(autoCloseTimer);
     };
   }, [showStudioIntro, finishStudioIntro]);

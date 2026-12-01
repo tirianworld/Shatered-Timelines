@@ -15,6 +15,11 @@ export interface HeroVfxFrame {
   leftPct: number;
   /** Factor de escala del héroe por tamaño de jefe (1 normal, 0.75 Ten Piedad/Mímico, 0.5 Araña/Ignivrax, 0.30 Midas P2). */
   scaleMul: number;
+  /** Caja real normalizada del <img> del sprite del héroe (0..1) para anclar cada ataque al punto exacto de su arte (mano, boca, farol, cañón…). */
+  imgLeft?: number;
+  imgTop?: number;
+  imgWidth?: number;
+  imgHeight?: number;
 }
 
 export const DEFAULT_HERO_FRAME: HeroVfxFrame = {
@@ -24,6 +29,10 @@ export const DEFAULT_HERO_FRAME: HeroVfxFrame = {
   bottomPct: 5,
   leftPct: 6.5,
   scaleMul: 1,
+  imgLeft: 0.13,
+  imgTop: 0.34,
+  imgWidth: 0.24,
+  imgHeight: 0.54,
 };
 
 /**

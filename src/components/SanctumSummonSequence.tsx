@@ -46,6 +46,34 @@ const CENTER_IGNITE_DELAY_MS = 1340;
 const CENTER_BURST_DELAY_MS = 1880;
 const REVEAL_TRIGGER_DELAY_MS = 2240;
 
+/** Genera una polilínea de rayo eléctrico dentado entre dos puntos en coordenadas % (0..100). */
+const buildLightningPath = (
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  seed: number,
+  segments = 5,
+  jitter = 2.6
+): string => {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  const pts: string[] = [`M ${x1.toFixed(2)} ${y1.toFixed(2)}`];
+  for (let i = 1; i < segments; i++) {
+    const t = i / segments;
+    const wave = Math.sin(seed * 19.37 + i * 7.13) * Math.cos(seed * 5.71 + i * 3.91);
+    const offset = wave * jitter;
+    const px = x1 + dx * t + nx * offset;
+    const py = y1 + dy * t + ny * offset;
+    pts.push(`L ${px.toFixed(2)} ${py.toFixed(2)}`);
+  }
+  pts.push(`L ${x2.toFixed(2)} ${y2.toFixed(2)}`);
+  return pts.join(' ');
+};
+
 export interface SanctumSummonSequenceProps {
   rarity: SanctumPullRarity | string;
   pullLabel?: string;
@@ -68,12 +96,18 @@ export const SanctumSummonSequence: React.FC<SanctumSummonSequenceProps> = ({
   const [overloadOrbIndex, setOverloadOrbIndex] = useState<number | null>(null);
   const [overloadPulseKey, setOverloadPulseKey] = useState(0);
   const [centerCorePhase, setCenterCorePhase] = useState<CenterCorePhase>('idle');
+  const [urTransformActive, setUrTransformActive] = useState(false);
+  const [urLightningFrame, setUrLightningFrame] = useState(0);
 
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
 
   const isUR = rarity === 'UR';
   const isHighTier = rarity === 'SSR' || isUR;
+  // Durante los 11 orbes, la tirada UR se ve exactamente igual que la SSR;
+  // al completarse todos los orbes SSR, mutan todos a la vez a colores UR con rayos.
+  const visualIsUR = isUR && urTransformActive;
+  const visualRarity: SanctumPullRarity | string = isUR ? (urTransformActive ? 'UR' : 'SSR') : rarity;
   const urOrbSprite = useRecoloredFireSprite(sanctumSpiritOrbImg, isUR);
   const urPortalSprite = useRecoloredFireSprite(sanctumPortalCoreImg, isUR);
 
@@ -81,11 +115,14 @@ export const SanctumSummonSequence: React.FC<SanctumSummonSequenceProps> = ({
     setLitOrbCount(0);
     setOverloadOrbIndex(null);
     setCenterCorePhase('idle');
+    setUrTransformActive(false);
+    setUrLightningFrame(0);
     orbShakeControls.set({ x: 0, y: 0, scale: 1, rotate: 0 });
     const timers: number[] = [];
 
     if (prefersReducedMotion) {
       setLitOrbCount(SANCTUM_ORB_SLOTS.length);
+      if (isUR) setUrTransformActive(true);
       setCenterCorePhase('charging');
       sound.playSanctumPortal('ignite', isHighTier);
       const revealTimer = window.setTimeout(() => {
@@ -117,30 +154,82 @@ export const SanctumSummonSequence: React.FC<SanctumSummonSequenceProps> = ({
       });
 
       const igniteAt = initialOrbDelay + SANCTUM_ORB_SLOTS.length * ORB_SSR_STEP_MS;
-      const igniteTimer = window.setTimeout(() => {
-        setOverloadOrbIndex(null);
-        setCenterCorePhase('charging');
-        sound.playSanctumPortal('ignite', true);
-        void orbShakeControls.start({
-          x: [0, -5, 5, -4, 4, -2, 0],
-          y: [0, 4, -4, 3, -3, 1, 0],
-          scale: [1, 1.025, 1.01],
-          transition: { duration: 0.52, ease: 'easeInOut' },
+
+      if (isUR) {
+        // 1. Pausa dramática con los 11 orbes ya puestos en color SSR
+        const preHoldTimer = window.setTimeout(() => {
+          setOverloadOrbIndex(null);
+        }, igniteAt);
+        timers.push(preHoldTimer);
+
+        // 2. ¡FAKE-OUT UR! Todos los orbes cambian de golpe a color UR con rayos eléctricos
+        const urTransformAt = igniteAt + 280;
+        const urTransformTimer = window.setTimeout(() => {
+          setUrTransformActive(true);
+          setOverloadPulseKey((k) => k + 1);
+          setCenterCorePhase('charging');
+          sound.playSFX('lightning', { volume: 0.95, rate: 0.95 });
+          sound.playSanctumPortal('ignite', true);
+          void orbShakeControls.start({
+            x: [0, -11, 11, -9, 9, -6, 6, -3, 2, 0],
+            y: [0, 8, -8, 6, -6, 4, -4, 2, -1, 0],
+            scale: [1, 1.055, 1.025, 1.045, 1.02],
+            rotate: [0, -0.95, 0.95, -0.65, 0.55, -0.25, 0],
+            transition: { duration: 0.72, ease: 'easeInOut' },
+          });
+        }, urTransformAt);
+        timers.push(urTransformTimer);
+
+        // Relámpagos crepitantes encadenados durante la transformación UR
+        [140, 290, 440, 590, 710].forEach((offsetMs, stepIdx) => {
+          const boltTimer = window.setTimeout(() => {
+            setUrLightningFrame(stepIdx + 1);
+            if (stepIdx === 1 || stepIdx === 3) {
+              sound.playSFX('lightning', { volume: 0.72, rate: 1.08 + stepIdx * 0.05 });
+            }
+          }, urTransformAt + offsetMs);
+          timers.push(boltTimer);
         });
-      }, igniteAt);
-      timers.push(igniteTimer);
 
-      const burstAt = igniteAt + 580;
-      const burstTimer = window.setTimeout(() => {
-        setCenterCorePhase('burst');
-        sound.playSanctumPortal('enter', true);
-      }, burstAt);
-      timers.push(burstTimer);
+        // 3. ¡Explosión final UR!
+        const burstAt = urTransformAt + 820;
+        const burstTimer = window.setTimeout(() => {
+          setCenterCorePhase('burst');
+          sound.playSFX('explosion', { volume: 0.85, rate: 0.92 });
+          sound.playSanctumPortal('enter', true);
+        }, burstAt);
+        timers.push(burstTimer);
 
-      const revealTimer = window.setTimeout(() => {
-        onCompleteRef.current();
-      }, burstAt + 380);
-      timers.push(revealTimer);
+        const revealTimer = window.setTimeout(() => {
+          onCompleteRef.current();
+        }, burstAt + 400);
+        timers.push(revealTimer);
+      } else {
+        const igniteTimer = window.setTimeout(() => {
+          setOverloadOrbIndex(null);
+          setCenterCorePhase('charging');
+          sound.playSanctumPortal('ignite', true);
+          void orbShakeControls.start({
+            x: [0, -5, 5, -4, 4, -2, 0],
+            y: [0, 4, -4, 3, -3, 1, 0],
+            scale: [1, 1.025, 1.01],
+            transition: { duration: 0.52, ease: 'easeInOut' },
+          });
+        }, igniteAt);
+        timers.push(igniteTimer);
+
+        const burstAt = igniteAt + 580;
+        const burstTimer = window.setTimeout(() => {
+          setCenterCorePhase('burst');
+          sound.playSanctumPortal('enter', true);
+        }, burstAt);
+        timers.push(burstTimer);
+
+        const revealTimer = window.setTimeout(() => {
+          onCompleteRef.current();
+        }, burstAt + 380);
+        timers.push(revealTimer);
+      }
     } else {
       SANCTUM_ORB_SLOTS.forEach((_, idx) => {
         const t = window.setTimeout(() => {
@@ -171,7 +260,7 @@ export const SanctumSummonSequence: React.FC<SanctumSummonSequenceProps> = ({
     return () => {
       timers.forEach((id) => window.clearTimeout(id));
     };
-  }, [rarity, isHighTier, prefersReducedMotion, orbShakeControls]);
+  }, [rarity, isUR, isHighTier, prefersReducedMotion, orbShakeControls]);
 
   const isBursting = centerCorePhase === 'burst';
   const isCharging = centerCorePhase === 'charging' || isBursting;
@@ -274,33 +363,28 @@ export const SanctumSummonSequence: React.FC<SanctumSummonSequenceProps> = ({
               }}
               className="absolute -translate-x-1/2 -translate-y-1/2"
             >
-              {isUR && litOrbCount > 0 && !prefersReducedMotion && (
+              {visualIsUR && litOrbCount > 0 && !prefersReducedMotion && (
                 <motion.div
                   key={`astral-clock-overheat-${overloadPulseKey}`}
                   aria-hidden="true"
                   initial={{
-                    opacity: Math.min(0.42, 0.12 + orbProgress * 0.26),
-                    scale: 1.01,
+                    opacity: 0.1,
+                    scale: 0.96,
                     rotate: litOrbCount * 15,
                   }}
                   animate={{
-                    opacity: isBursting
-                      ? [0.44, 0.2, 0]
-                      : [
-                          Math.min(0.48, 0.16 + orbProgress * 0.28),
-                          Math.min(0.32, 0.1 + orbProgress * 0.2),
-                        ],
-                    scale: isBursting ? [1.01, 1.06] : [1.015, 1.0],
-                    rotate: litOrbCount * 15 + 24,
+                    opacity: isBursting ? [0.65, 0.25, 0] : [0.2, 0.72, 0.55],
+                    scale: isBursting ? [1.02, 1.08] : [0.98, 1.04, 1.01],
+                    rotate: litOrbCount * 15 + 32,
                   }}
-                  transition={{ duration: 0.78, ease: 'easeOut' }}
+                  transition={{ duration: 0.72, ease: 'easeOut' }}
                   style={{
                     WebkitMaskImage:
                       'radial-gradient(circle, transparent 0%, transparent 48%, rgba(0,0,0,0.28) 56%, rgba(0,0,0,0.82) 63%, rgba(0,0,0,0.28) 69%, transparent 74%)',
                     maskImage:
                       'radial-gradient(circle, transparent 0%, transparent 48%, rgba(0,0,0,0.28) 56%, rgba(0,0,0,0.82) 63%, rgba(0,0,0,0.28) 69%, transparent 74%)',
                     background:
-                      'conic-gradient(from 0deg, rgba(225,29,72,0.72), rgba(234,88,12,0.78), rgba(245,158,11,0.58), rgba(159,18,57,0.75), rgba(234,88,12,0.78), rgba(225,29,72,0.72))',
+                      'conic-gradient(from 0deg, rgba(225,29,72,0.82), rgba(234,88,12,0.88), rgba(245,158,11,0.68), rgba(159,18,57,0.85), rgba(234,88,12,0.88), rgba(225,29,72,0.82))',
                   }}
                   className="pointer-events-none absolute -inset-1 rounded-full mix-blend-screen blur-[2.5px]"
                 />
@@ -347,8 +431,8 @@ export const SanctumSummonSequence: React.FC<SanctumSummonSequenceProps> = ({
                     'radial-gradient(circle, transparent 0%, transparent 44%, rgba(0,0,0,0.5) 56%, #000 68%)',
                   filter:
                     isHighTier && litOrbCount > 0
-                      ? isUR
-                        ? `drop-shadow(0 0 ${8 + Math.round(orbProgress * 14)}px rgba(249, 115, 22, 0.88)) drop-shadow(0 0 ${12 + Math.round(orbProgress * 16)}px rgba(225, 29, 72, 0.72)) brightness(${(1.12 + orbProgress * 0.42).toFixed(2)})`
+                      ? visualIsUR
+                        ? `drop-shadow(0 0 ${8 + Math.round(orbProgress * 14)}px rgba(249, 115, 22, 0.92)) drop-shadow(0 0 ${12 + Math.round(orbProgress * 16)}px rgba(225, 29, 72, 0.8)) brightness(${(1.18 + orbProgress * 0.44).toFixed(2)})`
                         : `drop-shadow(0 0 ${8 + Math.round(orbProgress * 14)}px rgba(103, 232, 249, 0.86)) drop-shadow(0 0 ${12 + Math.round(orbProgress * 16)}px rgba(244, 114, 182, 0.72)) brightness(${(1.12 + orbProgress * 0.42).toFixed(2)})`
                       : 'drop-shadow(0 0 8px rgba(94, 234, 212, 0.55)) brightness(1.08)',
                 }}
@@ -359,7 +443,8 @@ export const SanctumSummonSequence: React.FC<SanctumSummonSequenceProps> = ({
             {/* Luces espirituales exteriores llenándose secuencialmente */}
             {SANCTUM_ORB_SLOTS.map((slot, idx) => {
               const isLit = idx < litOrbCount;
-              const isOverloadingThis = isHighTier && overloadOrbIndex === idx;
+              const isOverloadingThis =
+                isHighTier && (overloadOrbIndex === idx || (visualIsUR && !isBursting));
               return (
                 <div
                   key={`sanctum-orb-${slot.id}`}
@@ -374,27 +459,27 @@ export const SanctumSummonSequence: React.FC<SanctumSummonSequenceProps> = ({
                   {isOverloadingThis && !prefersReducedMotion && (
                     <>
                       <motion.div
-                        key={`orb-ov-ring-${overloadPulseKey}`}
+                        key={`orb-ov-ring-${overloadPulseKey}-${visualIsUR ? 'ur' : 'ssr'}-${idx}`}
                         aria-hidden="true"
                         initial={{ opacity: 0.98, scale: 0.45 }}
                         animate={{ opacity: [0.98, 0.72, 0], scale: [0.45, 2.05, 2.75] }}
                         transition={{ duration: 0.72, ease: [0.16, 1, 0.3, 1] }}
                         className={`pointer-events-none absolute -inset-1 rounded-full border-2 z-20 ${
-                          rarity === 'UR'
-                            ? 'border-[#fb923c] shadow-[0_0_18px_rgba(225,29,72,0.92),0_0_26px_rgba(249,115,22,0.82)]'
+                          visualIsUR
+                            ? 'border-[#fb923c] shadow-[0_0_18px_rgba(225,29,72,0.95),0_0_26px_rgba(249,115,22,0.88)]'
                             : 'border-[#67e8f9] shadow-[0_0_18px_rgba(56,189,248,0.88),0_0_26px_rgba(244,114,182,0.78)]'
                         }`}
                       />
                       <motion.div
-                        key={`orb-ov-flare-${overloadPulseKey}`}
+                        key={`orb-ov-flare-${overloadPulseKey}-${visualIsUR ? 'ur' : 'ssr'}-${idx}`}
                         aria-hidden="true"
                         initial={{ opacity: 0.95, scale: 0.5 }}
                         animate={{ opacity: [0.95, 0.55, 0.15], scale: [0.5, 1.85, 1.3] }}
                         transition={{ duration: 0.78, ease: 'easeOut' }}
                         style={{
                           background:
-                            isUR
-                              ? 'radial-gradient(circle, rgba(255,140,24,0.88) 0%, rgba(249,115,22,0.76) 34%, rgba(220,38,38,0.62) 58%, rgba(185,28,28,0.3) 72%, transparent 84%)'
+                            visualIsUR
+                              ? 'radial-gradient(circle, rgba(255,236,190,0.95) 0%, rgba(249,115,22,0.82) 34%, rgba(220,38,38,0.68) 58%, rgba(185,28,28,0.34) 72%, transparent 84%)'
                               : 'radial-gradient(circle, rgba(255,255,255,0.94) 0%, rgba(103,232,249,0.74) 30%, rgba(244,114,182,0.58) 52%, rgba(192,132,252,0.36) 68%, transparent 82%)',
                         }}
                         className="pointer-events-none absolute -inset-4 rounded-full mix-blend-screen z-10"
@@ -402,7 +487,7 @@ export const SanctumSummonSequence: React.FC<SanctumSummonSequenceProps> = ({
                     </>
                   )}
                   <motion.img
-                    src={isUR ? urOrbSprite.src : sanctumSpiritOrbImg}
+                    src={visualIsUR ? urOrbSprite.src : sanctumSpiritOrbImg}
                     alt=""
                     referrerPolicy="no-referrer"
                     draggable={false}
@@ -420,7 +505,11 @@ export const SanctumSummonSequence: React.FC<SanctumSummonSequenceProps> = ({
                             : centerCorePhase === 'charging'
                               ? {
                                   opacity: 1,
-                                  scale: isHighTier ? [1.05, 1.32, 1.16] : [1.02, 1.15, 1.05],
+                                  scale: visualIsUR
+                                    ? [1.1, 1.48, 1.22, 1.36]
+                                    : isHighTier
+                                      ? [1.05, 1.32, 1.16]
+                                      : [1.02, 1.15, 1.05],
                                   rotate: isHighTier ? 68 : 42,
                                 }
                               : isOverloadingThis
@@ -446,12 +535,10 @@ export const SanctumSummonSequence: React.FC<SanctumSummonSequenceProps> = ({
                         : { duration: 0.15 }
                     }
                     style={{
-                      filter: isUR
+                      filter: visualIsUR
                         ? urOrbSprite.isRecolored
-                          ? isOverloadingThis
-                            ? 'drop-shadow(0 0 12px rgba(255, 138, 30, 0.96)) drop-shadow(0 0 22px rgba(239, 68, 68, 0.92)) drop-shadow(0 0 30px rgba(185, 28, 28, 0.84))'
-                            : 'drop-shadow(0 0 8px rgba(249, 115, 22, 0.92)) drop-shadow(0 0 16px rgba(220, 38, 38, 0.82))'
-                          : 'brightness(0.72) sepia(1) saturate(8) hue-rotate(-24deg) drop-shadow(0 0 8px rgba(249, 115, 22, 0.92)) drop-shadow(0 0 16px rgba(220, 38, 38, 0.82))'
+                          ? 'drop-shadow(0 0 14px rgba(255, 168, 48, 0.98)) drop-shadow(0 0 24px rgba(239, 68, 68, 0.95)) drop-shadow(0 0 34px rgba(185, 28, 28, 0.88))'
+                          : 'brightness(0.76) sepia(1) saturate(8) hue-rotate(-24deg) drop-shadow(0 0 12px rgba(249, 115, 22, 0.95)) drop-shadow(0 0 22px rgba(220, 38, 38, 0.88))'
                         : isOverloadingThis
                           ? 'drop-shadow(0 0 14px rgba(255, 255, 255, 0.96)) drop-shadow(0 0 24px rgba(153, 246, 228, 0.92)) brightness(1.52)'
                           : 'drop-shadow(0 0 8px rgba(153, 246, 228, 0.88)) drop-shadow(0 0 18px rgba(45, 212, 191, 0.62)) brightness(1.18)',
@@ -461,6 +548,106 @@ export const SanctumSummonSequence: React.FC<SanctumSummonSequenceProps> = ({
                 </div>
               );
             })}
+
+            {/* Rayos eléctricos carmesí/naranja/blancos encadenando TODOS los orbes UR hacia el portal antes de explotar */}
+            {visualIsUR && !prefersReducedMotion && (
+              <svg
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-20 w-full h-full mix-blend-screen"
+              >
+                <defs>
+                  <filter id="ur-bolt-glow" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="0.65" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+                {/* Rayos en anillo conectando los 11 orbes entre sí */}
+                {SANCTUM_ORB_SLOTS.map((slot, idx) => {
+                  const nextSlot = SANCTUM_ORB_SLOTS[(idx + 1) % SANCTUM_ORB_SLOTS.length];
+                  const d = buildLightningPath(
+                    slot.xPct,
+                    slot.yPct,
+                    nextSlot.xPct,
+                    nextSlot.yPct,
+                    idx * 13 + urLightningFrame * 31 + 1,
+                    5,
+                    2.2
+                  );
+                  return (
+                    <g key={`ur-ring-bolt-${idx}-${urLightningFrame}`} filter="url(#ur-bolt-glow)">
+                      <path
+                        d={d}
+                        fill="none"
+                        stroke="#e11d48"
+                        strokeWidth="1.35"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        opacity="0.9"
+                      />
+                      <path
+                        d={d}
+                        fill="none"
+                        stroke="#fb923c"
+                        strokeWidth="0.72"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        opacity="0.96"
+                      />
+                      <path
+                        d={d}
+                        fill="none"
+                        stroke="#fff7ed"
+                        strokeWidth="0.32"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        opacity="1"
+                      />
+                    </g>
+                  );
+                })}
+                {/* Rayos convergentes desde los orbes hacia el portal central */}
+                {SANCTUM_ORB_SLOTS.filter((_, idx) => (idx + urLightningFrame) % 2 === 0).map(
+                  (slot, idx) => {
+                    const d = buildLightningPath(
+                      slot.xPct,
+                      slot.yPct,
+                      SANCTUM_BOTTOM_PORTAL_POS.xPct,
+                      SANCTUM_BOTTOM_PORTAL_POS.yPct,
+                      idx * 29 + urLightningFrame * 47 + 7,
+                      6,
+                      3.1
+                    );
+                    return (
+                      <g key={`ur-core-bolt-${slot.id}-${urLightningFrame}`} filter="url(#ur-bolt-glow)">
+                        <path
+                          d={d}
+                          fill="none"
+                          stroke="#f97316"
+                          strokeWidth="1.25"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          opacity="0.88"
+                        />
+                        <path
+                          d={d}
+                          fill="none"
+                          stroke="#fffbeb"
+                          strokeWidth="0.4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          opacity="1"
+                        />
+                      </g>
+                    );
+                  }
+                )}
+              </svg>
+            )}
 
             {/* Portal central inferior */}
             <div
@@ -473,7 +660,7 @@ export const SanctumSummonSequence: React.FC<SanctumSummonSequenceProps> = ({
               className="absolute -translate-x-1/2 -translate-y-1/2"
             >
               <motion.img
-                src={isUR ? urPortalSprite.src : sanctumPortalCoreImg}
+                src={visualIsUR ? urPortalSprite.src : sanctumPortalCoreImg}
                 alt=""
                 referrerPolicy="no-referrer"
                 draggable={false}
@@ -503,10 +690,10 @@ export const SanctumSummonSequence: React.FC<SanctumSummonSequenceProps> = ({
                     : { duration: 0.34, ease: [0.22, 1, 0.36, 1] }
                 }
                 style={{
-                  filter: isUR
+                  filter: visualIsUR
                     ? urPortalSprite.isRecolored
-                      ? 'drop-shadow(0 0 16px rgba(249, 115, 22, 0.92)) drop-shadow(0 0 30px rgba(220, 38, 38, 0.82))'
-                      : 'brightness(0.72) sepia(1) saturate(8) hue-rotate(-24deg) drop-shadow(0 0 16px rgba(249, 115, 22, 0.92)) drop-shadow(0 0 30px rgba(220, 38, 38, 0.82))'
+                      ? 'drop-shadow(0 0 18px rgba(249, 115, 22, 0.96)) drop-shadow(0 0 34px rgba(220, 38, 38, 0.88))'
+                      : 'brightness(0.72) sepia(1) saturate(8) hue-rotate(-24deg) drop-shadow(0 0 18px rgba(249, 115, 22, 0.96)) drop-shadow(0 0 34px rgba(220, 38, 38, 0.88))'
                     : 'drop-shadow(0 0 18px rgba(153, 246, 228, 0.92)) drop-shadow(0 0 32px rgba(45, 212, 191, 0.72)) brightness(1.24)',
                 }}
                 className="w-full h-full object-contain select-none"
@@ -519,7 +706,7 @@ export const SanctumSummonSequence: React.FC<SanctumSummonSequenceProps> = ({
               litOrbCount={litOrbCount}
               totalOrbs={SANCTUM_ORB_SLOTS.length}
               corePhase={centerCorePhase}
-              rarity={rarity}
+              rarity={visualRarity}
               overloadTrigger={isHighTier ? overloadPulseKey : 0}
               overloadOrbPos={activeOverloadSlot}
               className="absolute inset-0 z-10 w-full h-full"
@@ -562,7 +749,7 @@ export const SanctumSummonSequence: React.FC<SanctumSummonSequenceProps> = ({
               style={{
                 transform: `rotate(${deg}deg)`,
                 background:
-                  isUR
+                  visualIsUR
                     ? idx % 2 === 0
                       ? 'linear-gradient(90deg, transparent 0%, rgba(225,29,72,0.62) 34%, rgba(255,244,214,0.95) 50%, rgba(249,115,22,0.68) 66%, transparent 100%)'
                       : 'linear-gradient(90deg, transparent 0%, rgba(249,115,22,0.62) 34%, rgba(255,244,214,0.95) 50%, rgba(251,191,36,0.58) 66%, transparent 100%)'
@@ -602,7 +789,7 @@ export const SanctumSummonSequence: React.FC<SanctumSummonSequenceProps> = ({
               maskImage:
                 'radial-gradient(circle, transparent 0%, transparent 48%, rgba(0,0,0,0.5) 60%, #000 72%)',
               filter: isHighTier
-                ? rarity === 'UR'
+                ? visualIsUR
                   ? 'drop-shadow(0 0 18px rgba(249, 115, 22, 0.96)) brightness(1.42)'
                   : 'drop-shadow(0 0 18px rgba(244, 114, 182, 0.92)) drop-shadow(0 0 22px rgba(56, 189, 248, 0.85)) brightness(1.42)'
                 : 'drop-shadow(0 0 14px rgba(153, 246, 228, 0.9)) brightness(1.25)',
@@ -621,7 +808,7 @@ export const SanctumSummonSequence: React.FC<SanctumSummonSequenceProps> = ({
           transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
           style={{
             background: isHighTier
-              ? isUR
+              ? visualIsUR
                 ? 'radial-gradient(circle at 50.13% 58.65%, rgba(255,244,214,1) 0%, rgba(249,115,22,0.82) 34%, rgba(225,29,72,0.48) 64%, rgba(5,27,32,0.22) 100%)'
                 : 'radial-gradient(circle at 50.13% 58.65%, rgba(255,255,255,1) 0%, rgba(103,232,249,0.82) 32%, rgba(244,114,182,0.52) 60%, rgba(5,27,32,0.22) 100%)'
               : 'radial-gradient(circle at 50.13% 58.65%, rgba(255,255,255,0.96) 0%, rgba(204,251,241,0.68) 32%, rgba(45,212,191,0.32) 62%, rgba(5,27,32,0.18) 100%)',
