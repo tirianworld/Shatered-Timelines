@@ -51,6 +51,7 @@ export interface MailItem {
   claimed: boolean;
   rewardGold?: number;
   rewardCrystals?: number;
+  category?: 'system' | 'social' | 'reward';
 }
 
 export interface ShelfItem {
@@ -311,6 +312,15 @@ interface GameContextType {
   openPlayGames: () => void;
   mailItems: MailItem[];
   claimMailReward: (id: string) => void;
+  addMailItem: (
+    mail: Omit<MailItem, 'id' | 'date' | 'read' | 'claimed'> & {
+      id?: string;
+      date?: string;
+      read?: boolean;
+      claimed?: boolean;
+    }
+  ) => void;
+  deleteMailItem: (id: string) => void;
   // Recompensas diarias
   isDailyRewardsOpen: boolean;
   setIsDailyRewardsOpen: (open: boolean) => void;
@@ -493,7 +503,7 @@ const GameContext = createContext<GameContextType | undefined>(undefined);
 
 export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const sanitizeTab = (saved: unknown): string => {
-    const validTabs = ['quest', 'heroes', 'santuario', 'camp', 'draw', 'gacha', 'shop', 'forge', 'potions', 'tavern', 'world', 'combat', 'patrol', 'inventory', 'auction', 'order', 'clan'];
+    const validTabs = ['quest', 'heroes', 'santuario', 'camp', 'draw', 'gacha', 'shop', 'forge', 'potions', 'tavern', 'world', 'combat', 'patrol', 'inventory', 'auction', 'order', 'clan', 'social', 'mailbox'];
     if (typeof saved === 'string' && validTabs.includes(saved)) {
       return saved;
     }
@@ -3144,6 +3154,35 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
   };
 
+  const addMailItem = (
+    mail: Omit<MailItem, 'id' | 'date' | 'read' | 'claimed'> & {
+      id?: string;
+      date?: string;
+      read?: boolean;
+      claimed?: boolean;
+    }
+  ) => {
+    const now = new Date();
+    const defaultDate = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const item: MailItem = {
+      id: mail.id || `mail_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      sender: mail.sender,
+      title: mail.title,
+      body: mail.body,
+      date: mail.date || defaultDate,
+      read: mail.read ?? false,
+      claimed: mail.claimed ?? false,
+      rewardGold: mail.rewardGold,
+      rewardCrystals: mail.rewardCrystals,
+      category: mail.category,
+    };
+    setMailItems((prev) => [item, ...prev].slice(0, 60));
+  };
+
+  const deleteMailItem = (id: string) => {
+    setMailItems((prev) => prev.filter((m) => m.id !== id));
+  };
+
   useEffect(() => {
     safeStorage.setItem(`${STORAGE_KEY}_mail`, JSON.stringify(mailItems));
   }, [mailItems]);
@@ -3408,6 +3447,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         openPlayGames,
         mailItems,
         claimMailReward,
+        addMailItem,
+        deleteMailItem,
         isDailyRewardsOpen,
         setIsDailyRewardsOpen,
         dailyRewardAvailable,

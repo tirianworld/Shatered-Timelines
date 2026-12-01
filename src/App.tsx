@@ -62,6 +62,12 @@ const AuctionHouseModal = React.lazy(() =>
 const OrderClanView = React.lazy(() =>
   import('./components/OrderClanView').then((m) => ({ default: m.OrderClanView }))
 );
+const SocialHallView = React.lazy(() =>
+  import('./components/SocialHallView').then((m) => ({ default: m.SocialHallView }))
+);
+const MailboxView = React.lazy(() =>
+  import('./components/MailboxView').then((m) => ({ default: m.MailboxView }))
+);
 const StoryDialogueView = React.lazy(() =>
   import('./components/StoryDialogueView').then((m) => ({ default: m.StoryDialogueView }))
 );
@@ -358,6 +364,8 @@ const GameContent: React.FC = () => {
           sound.playSFX('metal', { volume: 0.3, rate: 0.84 });
         } else if (transitionStyle === 'astral_iris') {
           sound.playSFX('portal', { volume: 0.34, rate: 1.08 });
+        } else if (transitionStyle === 'guild_banner_fan') {
+          sound.playSFX('chime', { volume: 0.42, rate: 1.04 });
         } else if (transitionStyle === 'scroll_unfurl' || isQuestScroll) {
           sound.playSFX('draw', { volume: 0.42, rate: 0.96 });
           sound.playScrollSwipe('unroll');
@@ -426,7 +434,7 @@ const GameContent: React.FC = () => {
       if (isCancelled()) return;
 
       setPhase('opening');
-      if (transitionStyle === 'astral_iris') {
+      if (transitionStyle === 'astral_iris' || transitionStyle === 'guild_banner_fan') {
         sound.playSFX('sparkle', { volume: 0.42, rate: 1.18 });
       } else if (transitionStyle === 'drop_gate') {
         sound.playSFX('metal', { volume: 0.28, rate: 1.16 });
@@ -508,6 +516,8 @@ const GameContent: React.FC = () => {
               {displayedTab === 'inventory' && <InventoryView />}
               {displayedTab === 'auction' && <AuctionHouseModal isOpen={true} onClose={() => goBack()} />}
               {(displayedTab === 'order' || displayedTab === 'clan') && <OrderClanView />}
+              {(displayedTab === 'social' || displayedTab === 'friends') && <SocialHallView />}
+              {displayedTab === 'mailbox' && <MailboxView />}
               {displayedTab === 'party' && <PartySelectionView onClose={() => goBack()} />}
               {displayedTab === 'drinking_contest' && <DrinkingContestView />}
               {displayedTab === 'door_breach' && <DoorBreachView />}
@@ -540,18 +550,17 @@ const GameContent: React.FC = () => {
                   }}
                 />
               )}
-              {!['santuario', 'camp', 'quest', 'heroes', 'draw', 'gacha', 'shop', 'forge', 'potions', 'tavern', 'cooking', 'world', 'planes', 'combat', 'patrol', 'inventory', 'auction', 'order', 'clan', 'story', 'party', 'drinking_contest', 'door_breach', 'pits'].includes(displayedTab) && (
+              {!['santuario', 'camp', 'quest', 'heroes', 'draw', 'gacha', 'shop', 'forge', 'potions', 'tavern', 'cooking', 'world', 'planes', 'combat', 'patrol', 'inventory', 'auction', 'order', 'clan', 'social', 'friends', 'mailbox', 'story', 'party', 'drinking_contest', 'door_breach', 'pits'].includes(displayedTab) && (
                 <QuestView />
               )}
             </Suspense>
           </main>
 
           {/* Bottom Wood Footer Bar with 6 Circular Emblems - Hidden on full-screen immersion views (including party & minigames) */}
-          {!['combat', 'forge', 'potions', 'auction', 'order', 'clan', 'story', 'cooking', 'party', 'drinking_contest', 'door_breach', 'pits'].includes(displayedTab) && <GameFooter />}
+          {!['combat', 'forge', 'potions', 'auction', 'order', 'clan', 'social', 'friends', 'mailbox', 'story', 'cooking', 'party', 'drinking_contest', 'door_breach', 'pits'].includes(displayedTab) && <GameFooter />}
 
           {/* Global Modals */}
           <Suspense fallback={null}>
-            <MailboxModal />
             <DailyRewardsModal autoOpenEnabled={!showTitleScreen} />
             <NewPlayerEventModal />
             <OptionsModal />

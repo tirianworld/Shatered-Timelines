@@ -34,6 +34,7 @@ export const DIRECT_GITHUB_TOKEN = String(
 const ORDERS_FILE_PATH = 'data/orders.json';
 const AUCTIONS_FILE_PATH = 'data/auctions.json';
 const SUPPORTS_FILE_PATH = 'data/supports.json';
+const SOCIAL_FILE_PATH = 'data/social.json';
 const MAX_ORDER_MEMBERS = 30;
 
 export const shouldUseDirectGitHub = (): boolean => {
@@ -840,4 +841,145 @@ export const directPublishCommunitySupport = async (
     url: commit.url,
     message: commit.message,
   };
+};
+
+// --- SALÓN DE AVENTUREROS (data/social.json en tirianworld/CddGachaDatos) ---
+export interface DirectSocialPlayer {
+  id: string;
+  uid: string;
+  name: string;
+  title: string;
+  motto: string;
+  avatarUrl: string;
+  level: number;
+  squadPower: number;
+  trophies: number;
+  midasBestFloor: number;
+  orderName?: string;
+  orderTag?: string;
+  online: boolean;
+  lastActive: string;
+  favoriteHeroName: string;
+  updatedAt?: number;
+}
+
+export interface DirectSocialRelation {
+  friendIds: string[];
+  incomingRequestIds: string[];
+  outgoingRequestIds: string[];
+  sentGiftDates: Record<string, string>;
+  claimedGiftDates: Record<string, string>;
+  friendshipPoints: number;
+  updatedAt?: number;
+}
+
+export interface DirectSocialDatabase {
+  schemaVersion: number;
+  updatedAt: number;
+  players: DirectSocialPlayer[];
+  relationsByPlayerId: Record<string, DirectSocialRelation>;
+}
+
+export const directLoadSocial = async (): Promise<{
+  players: DirectSocialPlayer[];
+  relationsByPlayerId: Record<string, DirectSocialRelation>;
+  updatedAt: number;
+  repoUrl: string;
+}> => {
+  const { data } = await readJsonFile<DirectSocialDatabase>(SOCIAL_FILE_PATH);
+  return {
+    players: Array.isArray(data?.players) ? data!.players : [],
+    relationsByPlayerId:
+      data?.relationsByPlayerId && typeof data.relationsByPlayerId === 'object'
+        ? data.relationsByPlayerId
+        : {},
+    updatedAt: typeof data?.updatedAt === 'number' ? data.updatedAt : Date.now(),
+    repoUrl: `${DIRECT_GITHUB_REPO_URL}/blob/${DIRECT_GITHUB_BRANCH}/${SOCIAL_FILE_PATH}`,
+  };
+};
+
+export const directUpsertSocialProfile = async (
+  player: DirectSocialPlayer
+): Promise<{ synced: boolean; players: DirectSocialPlayer[] }> => {
+  const existing = await readJsonFile<DirectSocialDatabase>(SOCIAL_FILE_PATH).catch(() => ({
+    data: null,
+    sha: null,
+    htmlUrl: null,
+  }));
+  const db: DirectSocialDatabase = {
+    schemaVersion: 1,
+    updatedAt: Date.now(),
+    players: Array.isArray(existing.data?.players) ? [...existing.data!.players] : [],
+    relationsByPlayerId:
+      existing.data?.relationsByPlayerId && typeof existing.data.relationsByPlayerId === 'object'
+        ? { ...existing.data.relationsByPlayerId }
+        : {},
+  };
+  const nextPlayer = { ...player, online: true, lastActive: 'En línea', updatedAt: Date.now() };
+  const idx = db.players.findIndex((p) => p.id === nextPlayer.id);
+  if (idx >= 0) db.players[idx] = nextPlayer;
+  else db.players.unshift(nextPlayer);
+
+  if (!DIRECT_GITHUB_TOKEN) return { synced: false, players: db.players };
+  const commit = await writeJsonFile(
+    SOCIAL_FILE_PATH,
+    db,
+    `chore(social): actualizar perfil de ${nextPlayer.name} (${nextPlayer.uid})`,
+    existing.sha
+  );
+  return { synced: commit.synced, players: db.players };
+};
+
+export const directSyncSocialRelation = async (
+  playerId: string,
+  relation: DirectSocialRelation,
+  action = 'sync',
+  targetPlayerId?: string
+): Promise<{ synced: boolean; relationsByPlayerId: Record<string, DirectSocialRelation> }> => {
+  const existing = await readJsonFile<DirectSocialDatabase>(SOCIAL_FILE_PATH).catch(() => ({
+    data: null,
+    sha: null,
+    htmlUrl: null,
+  }));
+  const db: DirectSocialDatabase = {
+    schemaVersion: 1,
+    updatedAt: Date.now(),
+    players: Array.isArray(existing.data?.players) ? [...existing.data!.players] : [],
+    relationsByPlayerId:
+      existing.data?.relationsByPlayerId && typeof existing.data.relationsByPlayerId === 'object'
+        ? { ...existing.data.relationsByPlayerId }
+        : {},
+  };
+  db.relationsByPlayerId[playerId] = { ...relation, updatedAt: Date.now() };
+  if (targetPlayerId && targetPlayerId !== playerId) {
+    const tRel: DirectSocialRelation = db.relationsByPlayerId[targetPlayerId] || {
+      friendIds: [],
+      incomingRequestIds: [],
+      outgoingRequestIds: [],
+      sentGiftDates: {},
+      claimedGiftDates: {},
+      friendshipPoints: 120,
+      updatedAt: Date.now(),
+    };
+    if (action === 'send_request' && !tRel.friendIds.includes(playerId) && !tRel.incomingRequestIds.includes(playerId)) {
+      tRel.incomingRequestIds = [playerId, ...tRel.incomingRequestIds];
+    } else if (action === 'accept_request') {
+      tRel.outgoingRequestIds = tRel.outgoingRequestIds.filter((id) => id !== playerId);
+      tRel.incomingRequestIds = tRel.incomingRequestIds.filter((id) => id !== playerId);
+      if (!tRel.friendIds.includes(playerId)) tRel.friendIds = [playerId, ...tRel.friendIds];
+    } else if (action === 'remove_friend') {
+      tRel.friendIds = tRel.friendIds.filter((id) => id !== playerId);
+    } else if (action === 'cancel_request') {
+      tRel.incomingRequestIds = tRel.incomingRequestIds.filter((id) => id !== playerId);
+    }
+    db.relationsByPlayerId[targetPlayerId] = { ...tRel, updatedAt: Date.now() };
+  }
+  if (!DIRECT_GITHUB_TOKEN) return { synced: false, relationsByPlayerId: db.relationsByPlayerId };
+  const commit = await writeJsonFile(
+    SOCIAL_FILE_PATH,
+    db,
+    `chore(social): ${action} (${playerId})`,
+    existing.sha
+  );
+  return { synced: commit.synced, relationsByPlayerId: db.relationsByPlayerId };
 };

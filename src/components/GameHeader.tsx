@@ -10,8 +10,9 @@ export const GameHeader: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
     astralShards,
     playerName,
     setPlayerName,
+    currentTab,
+    navigateTo,
     goBack,
-    setIsMailboxOpen,
     mailItems,
     openItemSource,
   } = useGame();
@@ -170,9 +171,14 @@ export const GameHeader: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
         {/* 6. Right Mail Button (strictly inside recessed dark wood socket) */}
         <button
           type="button"
+          data-header-mailbox-btn="true"
           onClick={() => {
             sound.playSFX('click');
-            setIsMailboxOpen(true);
+            if (currentTab === 'mailbox') {
+              goBack();
+            } else {
+              navigateTo('mailbox');
+            }
           }}
           className="absolute left-[85.8%] top-[18.4%] w-[10.7%] h-[64.4%] rounded-[5px] cursor-pointer group transition-transform active:scale-95 focus-visible:outline-none"
           title="Buzón de Mensajes"

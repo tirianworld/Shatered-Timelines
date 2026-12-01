@@ -118,6 +118,7 @@ export const HeroJmoCfxrCombatOverlay: React.FC<HeroJmoCfxrCombatOverlayProps> =
           durationSec: Math.max(0.46, cue.durationMs / 1000),
           rotateDeg: cue.rotateDeg ?? 0,
           flipX: cue.flipX,
+          flipY: cue.flipY,
           spinDeg: cue.spinDeg,
           glowColorHex: cue.glowColor,
           sweepMode: isOrb

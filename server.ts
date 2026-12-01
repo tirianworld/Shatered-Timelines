@@ -2178,6 +2178,7 @@ app.post('/api/orders/save', async (req: Request, res: Response) => {
   });
 });
 
+
 app.post('/api/orders/join', async (req: Request, res: Response) => {
   const { orderId, member } = req.body || {};
   if (!orderId || !member?.playerId) {
@@ -2260,6 +2261,7 @@ app.post('/api/orders/join', async (req: Request, res: Response) => {
     repo: ordersRepoInfo(),
   });
 });
+
 
 app.post('/api/orders/leave', async (req: Request, res: Response) => {
   const { orderId, playerId, gamerTag } = req.body || {};
@@ -2346,6 +2348,591 @@ app.post('/api/orders/leave', async (req: Request, res: Response) => {
     message: result.message,
     repo: ordersRepoInfo(),
   });
+});
+
+// --- SALÓN DE AVENTUREROS (AMIGOS, JUGADORES Y TOP) EN GITHUB (MISMO REPO QUE ÓRDENES Y SUBASTAS) ---
+const SOCIAL_FILE_PATH = 'data/social.json';
+const SOCIAL_LOCAL_PATH = path.join(process.cwd(), 'data', 'social.json');
+
+interface SocialPlayerRecord {
+  id: string;
+  uid: string;
+  name: string;
+  title: string;
+  motto: string;
+  avatarUrl: string;
+  level: number;
+  squadPower: number;
+  trophies: number;
+  midasBestFloor: number;
+  orderName?: string;
+  orderTag?: string;
+  online: boolean;
+  lastActive: string;
+  favoriteHeroName: string;
+  updatedAt: number;
+}
+
+interface SocialRelationRecord {
+  friendIds: string[];
+  incomingRequestIds: string[];
+  outgoingRequestIds: string[];
+  sentGiftDates: Record<string, string>;
+  claimedGiftDates: Record<string, string>;
+  friendshipPoints: number;
+  updatedAt: number;
+}
+
+interface SocialDatabase {
+  schemaVersion: number;
+  updatedAt: number;
+  players: SocialPlayerRecord[];
+  relationsByPlayerId: Record<string, SocialRelationRecord>;
+}
+
+const DEFAULT_SOCIAL_PLAYERS: SocialPlayerRecord[] = [
+  {
+    id: 'realm_valeria_sol',
+    uid: 'ICE-8412',
+    name: 'ValeriaSol',
+    title: 'Guardiana del Alba',
+    motto: 'Ninguna cámara resiste al fuego del alba.',
+    avatarUrl: '/assets/portraits/midas_nina_icono.webp',
+    level: 68,
+    squadPower: 48250,
+    trophies: 3140,
+    midasBestFloor: 50,
+    orderName: 'Alba Dorada',
+    orderTag: 'ALBA',
+    online: true,
+    lastActive: 'En línea',
+    favoriteHeroName: 'Midas Niña',
+    updatedAt: 1764600000000,
+  },
+  {
+    id: 'realm_kael_escarcha',
+    uid: 'ICE-2094',
+    name: 'KaelEscarcha',
+    title: 'Cazador de la Tundra',
+    motto: 'El hielo corta más rápido que el acero.',
+    avatarUrl: '/assets/portraits/perseo_icono.webp',
+    level: 62,
+    squadPower: 41920,
+    trophies: 2890,
+    midasBestFloor: 46,
+    orderName: 'Filo Glacial',
+    orderTag: 'FRIO',
+    online: true,
+    lastActive: 'En línea',
+    favoriteHeroName: 'Perseo',
+    updatedAt: 1764600000000,
+  },
+  {
+    id: 'realm_draco_nox',
+    uid: 'ICE-5531',
+    name: 'DracoNox',
+    title: 'Señor de las Cenizas',
+    motto: 'Todo arde cuando Prometeo entra en sala.',
+    avatarUrl: '/assets/portraits/prometeo.webp',
+    level: 59,
+    squadPower: 38640,
+    trophies: 2675,
+    midasBestFloor: 42,
+    orderName: 'Caldo de Dragón',
+    orderTag: 'CDD',
+    online: false,
+    lastActive: 'Hace 14 min',
+    favoriteHeroName: 'Prometeo',
+    updatedAt: 1764600000000,
+  },
+  {
+    id: 'realm_sira_loux',
+    uid: 'ICE-7719',
+    name: 'SiraLoux',
+    title: 'Heredera de Moonhaven',
+    motto: 'Honor, oro y un buen hachazo.',
+    avatarUrl: '/assets/portraits/pepe_loux.webp',
+    level: 54,
+    squadPower: 33410,
+    trophies: 2410,
+    midasBestFloor: 38,
+    orderName: 'Casa Loux',
+    orderTag: 'LOUX',
+    online: true,
+    lastActive: 'En línea',
+    favoriteHeroName: 'Pepe Loux',
+    updatedAt: 1764600000000,
+  },
+  {
+    id: 'realm_lyra_farol',
+    uid: 'ICE-3308',
+    name: 'LyraFarol',
+    title: 'Erudita del Grimorio',
+    motto: 'Tres gemas, un solo destello arcano.',
+    avatarUrl: '/assets/portraits/lymeir_icono.webp',
+    level: 51,
+    squadPower: 29850,
+    trophies: 2240,
+    midasBestFloor: 35,
+    orderName: 'Vigías del Farol',
+    orderTag: 'LUZ',
+    online: false,
+    lastActive: 'Hace 42 min',
+    favoriteHeroName: 'Lymeir',
+    updatedAt: 1764600000000,
+  },
+  {
+    id: 'realm_torin_acero',
+    uid: 'ICE-6190',
+    name: 'TorinAcero',
+    title: 'Pistolero Errante',
+    motto: 'Primero disparo, luego pregunto.',
+    avatarUrl: '/assets/portraits/kairon.webp',
+    level: 47,
+    squadPower: 25400,
+    trophies: 1980,
+    midasBestFloor: 31,
+    orderName: 'Kaliria Libre',
+    orderTag: 'KLR',
+    online: true,
+    lastActive: 'En línea',
+    favoriteHeroName: 'Kairon',
+    updatedAt: 1764600000000,
+  },
+  {
+    id: 'realm_nerea_verso',
+    uid: 'ICE-4427',
+    name: 'NereaVerso',
+    title: 'Trovadora de Icespear',
+    motto: 'Cada estocada marca el compás.',
+    avatarUrl: '/assets/portraits/arlem_diaz_icono.webp',
+    level: 43,
+    squadPower: 21780,
+    trophies: 1760,
+    midasBestFloor: 28,
+    orderName: 'Bardo & Espada',
+    orderTag: 'BARD',
+    online: false,
+    lastActive: 'Hace 2 h',
+    favoriteHeroName: 'Arlem Díaz',
+    updatedAt: 1764600000000,
+  },
+  {
+    id: 'realm_vorn_coliseo',
+    uid: 'ICE-9045',
+    name: 'VornColiseo',
+    title: 'Campeón de los Pozos',
+    motto: 'El que aguanta el último golpe gana.',
+    avatarUrl: '/assets/portraits/raxxar.webp',
+    level: 39,
+    squadPower: 18940,
+    trophies: 1590,
+    midasBestFloor: 24,
+    orderName: 'Leones Carmesí',
+    orderTag: 'LEON',
+    online: false,
+    lastActive: 'Hace 5 h',
+    favoriteHeroName: 'Raxxar',
+    updatedAt: 1764600000000,
+  },
+  {
+    id: 'realm_mira_veneno',
+    uid: 'ICE-1286',
+    name: 'MiraSombra',
+    title: 'Daga Esmeralda',
+    motto: 'Si me ves, ya es demasiado tarde.',
+    avatarUrl: '/assets/portraits/edacorn_icono.webp',
+    level: 34,
+    squadPower: 14620,
+    trophies: 1320,
+    midasBestFloor: 20,
+    orderName: 'Sombra Verde',
+    orderTag: 'SVRD',
+    online: true,
+    lastActive: 'En línea',
+    favoriteHeroName: 'Edacorn',
+    updatedAt: 1764600000000,
+  },
+  {
+    id: 'realm_bardo_chispo',
+    uid: 'ICE-6673',
+    name: 'ChispoFan',
+    title: 'Martillo Radiante',
+    motto: '¡Luz divina para toda la taberna!',
+    avatarUrl: '/assets/portraits/chispo_deez_icono.webp',
+    level: 29,
+    squadPower: 11250,
+    trophies: 1080,
+    midasBestFloor: 15,
+    orderName: 'Alba Dorada',
+    orderTag: 'ALBA',
+    online: false,
+    lastActive: 'Ayer',
+    favoriteHeroName: 'Chispo Deez',
+    updatedAt: 1764600000000,
+  },
+];
+
+const socialRepoInfo = () => ({
+  owner: ORDERS_GITHUB_OWNER,
+  repo: ORDERS_GITHUB_REPO,
+  branch: ORDERS_GITHUB_BRANCH,
+  path: SOCIAL_FILE_PATH,
+  url: `https://github.com/${ORDERS_GITHUB_OWNER}/${ORDERS_GITHUB_REPO}/blob/${ORDERS_GITHUB_BRANCH}/${SOCIAL_FILE_PATH}`,
+  tokenConfigured: Boolean(GITHUB_TOKEN),
+});
+
+const normalizeSocialDb = (raw: any): SocialDatabase => {
+  const players: SocialPlayerRecord[] = Array.isArray(raw?.players)
+    ? raw.players
+        .filter((p: any) => p && typeof p.id === 'string' && typeof p.name === 'string')
+        .map((p: any) => ({
+          id: String(p.id),
+          uid: String(p.uid || 'ICE-1000'),
+          name: String(p.name).slice(0, 32),
+          title: String(p.title || 'Aventurero de Icespear').slice(0, 48),
+          motto: String(p.motto || '¡Nos vemos en Icespear!').slice(0, 80),
+          avatarUrl: String(p.avatarUrl || '/assets/portraits/magordito.webp'),
+          level: Math.max(1, Number(p.level) || 1),
+          squadPower: Math.max(1000, Number(p.squadPower) || 1200),
+          trophies: Math.max(0, Number(p.trophies) || 0),
+          midasBestFloor: Math.max(1, Number(p.midasBestFloor) || 1),
+          orderName: typeof p.orderName === 'string' ? p.orderName : undefined,
+          orderTag: typeof p.orderTag === 'string' ? p.orderTag : undefined,
+          online: Boolean(p.online),
+          lastActive: String(p.lastActive || 'Reciente'),
+          favoriteHeroName: String(p.favoriteHeroName || 'Magordito'),
+          updatedAt: typeof p.updatedAt === 'number' ? p.updatedAt : Date.now(),
+        }))
+    : [...DEFAULT_SOCIAL_PLAYERS];
+
+  const relationsByPlayerId: Record<string, SocialRelationRecord> = {};
+  if (raw?.relationsByPlayerId && typeof raw.relationsByPlayerId === 'object') {
+    for (const [pid, rel] of Object.entries<any>(raw.relationsByPlayerId)) {
+      if (!rel || typeof rel !== 'object') continue;
+      relationsByPlayerId[pid] = {
+        friendIds: Array.isArray(rel.friendIds) ? Array.from(new Set(rel.friendIds.map(String))) : [],
+        incomingRequestIds: Array.isArray(rel.incomingRequestIds)
+          ? Array.from(new Set(rel.incomingRequestIds.map(String)))
+          : [],
+        outgoingRequestIds: Array.isArray(rel.outgoingRequestIds)
+          ? Array.from(new Set(rel.outgoingRequestIds.map(String)))
+          : [],
+        sentGiftDates: rel.sentGiftDates && typeof rel.sentGiftDates === 'object' ? rel.sentGiftDates : {},
+        claimedGiftDates: rel.claimedGiftDates && typeof rel.claimedGiftDates === 'object' ? rel.claimedGiftDates : {},
+        friendshipPoints: typeof rel.friendshipPoints === 'number' ? rel.friendshipPoints : 120,
+        updatedAt: typeof rel.updatedAt === 'number' ? rel.updatedAt : Date.now(),
+      };
+    }
+  }
+
+  return {
+    schemaVersion: 1,
+    updatedAt: typeof raw?.updatedAt === 'number' ? raw.updatedAt : Date.now(),
+    players,
+    relationsByPlayerId,
+  };
+};
+
+const readLocalSocialDatabase = (): SocialDatabase => {
+  try {
+    if (fs.existsSync(SOCIAL_LOCAL_PATH)) {
+      return normalizeSocialDb(JSON.parse(fs.readFileSync(SOCIAL_LOCAL_PATH, 'utf-8')));
+    }
+  } catch {
+    // ignore
+  }
+  return normalizeSocialDb({ players: DEFAULT_SOCIAL_PLAYERS, relationsByPlayerId: {} });
+};
+
+const writeLocalSocialDatabase = (db: SocialDatabase) => {
+  try {
+    const dir = path.dirname(SOCIAL_LOCAL_PATH);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(SOCIAL_LOCAL_PATH, JSON.stringify(db, null, 2), 'utf-8');
+  } catch (err) {
+    console.warn('[SOCIAL] Error escribiendo data/social.json local:', err);
+  }
+};
+
+const commitSocialDatabaseToGitHub = async (
+  db: SocialDatabase,
+  commitMessage: string
+): Promise<{ synced: boolean; sha: string | null; url: string; message: string }> => {
+  writeLocalSocialDatabase(db);
+  const info = socialRepoInfo();
+  if (!GITHUB_TOKEN) {
+    return {
+      synced: false,
+      sha: null,
+      url: info.url,
+      message: 'Guardado en local (GITHUB_TOKEN no configurado).',
+    };
+  }
+
+  const formattedJson = JSON.stringify(db, null, 2);
+  const githubHeaders = {
+    Authorization: `Bearer ${GITHUB_TOKEN}`,
+    Accept: 'application/vnd.github.v3+json',
+    'Content-Type': 'application/json',
+    'User-Agent': 'CDD-Gacha-Server',
+  };
+
+  const pushContents = async (includeBranch: boolean) => {
+    let sha: string | undefined;
+    const checkUrl = includeBranch
+      ? `https://api.github.com/repos/${ORDERS_GITHUB_OWNER}/${ORDERS_GITHUB_REPO}/contents/${SOCIAL_FILE_PATH}?ref=${encodeURIComponent(ORDERS_GITHUB_BRANCH)}`
+      : `https://api.github.com/repos/${ORDERS_GITHUB_OWNER}/${ORDERS_GITHUB_REPO}/contents/${SOCIAL_FILE_PATH}`;
+    const checkRes = await fetch(checkUrl, { headers: githubHeaders });
+    if (checkRes.ok) {
+      const checkJson: any = await checkRes.json();
+      sha = checkJson.sha;
+    }
+
+    return fetch(
+      `https://api.github.com/repos/${ORDERS_GITHUB_OWNER}/${ORDERS_GITHUB_REPO}/contents/${SOCIAL_FILE_PATH}`,
+      {
+        method: 'PUT',
+        headers: githubHeaders,
+        body: JSON.stringify({
+          message: commitMessage,
+          content: Buffer.from(formattedJson).toString('base64'),
+          ...(sha ? { sha } : {}),
+          ...(includeBranch ? { branch: ORDERS_GITHUB_BRANCH } : {}),
+        }),
+      }
+    );
+  };
+
+  try {
+    let commitRes = await pushContents(true);
+    if (commitRes.status === 409) {
+      commitRes = await pushContents(true);
+    } else if (commitRes.status === 404 || commitRes.status === 422) {
+      const fallbackRes = await pushContents(false);
+      if (fallbackRes.ok) commitRes = fallbackRes;
+    }
+    if (!commitRes.ok) {
+      const errData: any = await commitRes.json().catch(() => ({}));
+      return {
+        synced: false,
+        sha: null,
+        url: info.url,
+        message: `GitHub rechazó commit social: ${errData?.message || commitRes.status}`,
+      };
+    }
+    const commitResult: any = await commitRes.json();
+    const commitSha = commitResult.commit?.sha?.substring(0, 7) || null;
+    return {
+      synced: true,
+      sha: commitSha,
+      url: commitResult.content?.html_url || info.url,
+      message: `Datos sociales sincronizados en GitHub (${ORDERS_GITHUB_OWNER}/${ORDERS_GITHUB_REPO})${commitSha ? ` · ${commitSha}` : ''}.`,
+    };
+  } catch (err: any) {
+    return {
+      synced: false,
+      sha: null,
+      url: info.url,
+      message: `Error al sincronizar datos sociales: ${err?.message || 'desconocido'}`,
+    };
+  }
+};
+
+const fetchSocialFromGitHubOrLocal = async (): Promise<{
+  db: SocialDatabase;
+  source: 'github' | 'local';
+}> => {
+  try {
+    const remoteRaw = await fetchFileFromGitHub<any>(
+      ORDERS_GITHUB_OWNER,
+      ORDERS_GITHUB_REPO,
+      ORDERS_GITHUB_BRANCH,
+      SOCIAL_FILE_PATH
+    );
+    if (remoteRaw) {
+      const remoteDb = normalizeSocialDb(remoteRaw);
+      writeLocalSocialDatabase(remoteDb);
+      return { db: remoteDb, source: 'github' };
+    }
+  } catch (err) {
+    console.warn('[SOCIAL] Fallback a social.json local:', err);
+  }
+
+  const local = readLocalSocialDatabase();
+  if (GITHUB_TOKEN) {
+    const push = await commitSocialDatabaseToGitHub(
+      local,
+      'feat(social): inicializar data/social.json (jugadores y amigos) en GitHub'
+    );
+    if (push.synced) {
+      return { db: local, source: 'github' };
+    }
+  }
+  return { db: local, source: 'local' };
+};
+
+let socialMutationQueue: Promise<unknown> = Promise.resolve();
+const withSocialLock = <T,>(fn: () => Promise<T>): Promise<T> => {
+  const next = socialMutationQueue.then(fn, fn);
+  socialMutationQueue = next.catch(() => undefined);
+  return next;
+};
+
+app.get('/api/social', async (_req: Request, res: Response) => {
+  try {
+    const { db, source } = await fetchSocialFromGitHubOrLocal();
+    return res.json({
+      success: true,
+      source,
+      players: db.players,
+      relationsByPlayerId: db.relationsByPlayerId,
+      updatedAt: db.updatedAt,
+      repo: socialRepoInfo(),
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, players: [], message: err?.message || 'Error al cargar datos sociales' });
+  }
+});
+
+app.post('/api/social/profile', async (req: Request, res: Response) => {
+  const incoming: SocialPlayerRecord | undefined = req.body?.player;
+  if (!incoming || !incoming.id || !incoming.name) {
+    return res.status(400).json({ success: false, message: 'Perfil de jugador incompleto.' });
+  }
+  try {
+    const result = await withSocialLock(async () => {
+      const { db } = await fetchSocialFromGitHubOrLocal();
+      const now = Date.now();
+      const normalized: SocialPlayerRecord = {
+        id: String(incoming.id),
+        uid: String(incoming.uid || 'ICE-1000'),
+        name: String(incoming.name).trim().slice(0, 32),
+        title: String(incoming.title || 'Héroe de Icespear').slice(0, 48),
+        motto: String(incoming.motto || '¡Nos vemos en Icespear!').slice(0, 80),
+        avatarUrl: String(incoming.avatarUrl || '/assets/portraits/magordito.webp'),
+        level: Math.max(1, Number(incoming.level) || 1),
+        squadPower: Math.max(1000, Number(incoming.squadPower) || 1200),
+        trophies: Math.max(0, Number(incoming.trophies) || 0),
+        midasBestFloor: Math.max(1, Number(incoming.midasBestFloor) || 1),
+        orderName: typeof incoming.orderName === 'string' ? incoming.orderName : undefined,
+        orderTag: typeof incoming.orderTag === 'string' ? incoming.orderTag : undefined,
+        online: true,
+        lastActive: 'En línea',
+        favoriteHeroName: String(incoming.favoriteHeroName || 'Magordito'),
+        updatedAt: now,
+      };
+      const idx = db.players.findIndex((p) => p.id === normalized.id);
+      if (idx >= 0) {
+        db.players[idx] = normalized;
+      } else {
+        db.players.unshift(normalized);
+      }
+      db.updatedAt = now;
+      const commit = await commitSocialDatabaseToGitHub(
+        db,
+        `chore(social): actualizar perfil de ${normalized.name} (${normalized.uid})`
+      );
+      return { db, commit };
+    });
+
+    return res.json({
+      success: true,
+      synced: result.commit.synced,
+      source: result.commit.synced ? 'github' : 'local',
+      players: result.db.players,
+      relationsByPlayerId: result.db.relationsByPlayerId,
+      sha: result.commit.sha,
+      url: result.commit.url,
+      message: result.commit.message,
+      repo: socialRepoInfo(),
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err?.message || 'Error al guardar perfil social' });
+  }
+});
+
+app.post('/api/social/relation', async (req: Request, res: Response) => {
+  const playerId = String(req.body?.playerId || '').trim();
+  const relation: SocialRelationRecord | undefined = req.body?.relation;
+  const action = String(req.body?.action || 'sync');
+  const targetPlayerId = String(req.body?.targetPlayerId || '').trim();
+  if (!playerId || !relation) {
+    return res.status(400).json({ success: false, message: 'Datos de amistad incompletos.' });
+  }
+
+  try {
+    const result = await withSocialLock(async () => {
+      const { db } = await fetchSocialFromGitHubOrLocal();
+      const now = Date.now();
+      const cleanRel: SocialRelationRecord = {
+        friendIds: Array.isArray(relation.friendIds) ? Array.from(new Set(relation.friendIds.map(String))) : [],
+        incomingRequestIds: Array.isArray(relation.incomingRequestIds)
+          ? Array.from(new Set(relation.incomingRequestIds.map(String)))
+          : [],
+        outgoingRequestIds: Array.isArray(relation.outgoingRequestIds)
+          ? Array.from(new Set(relation.outgoingRequestIds.map(String)))
+          : [],
+        sentGiftDates: relation.sentGiftDates && typeof relation.sentGiftDates === 'object' ? relation.sentGiftDates : {},
+        claimedGiftDates:
+          relation.claimedGiftDates && typeof relation.claimedGiftDates === 'object' ? relation.claimedGiftDates : {},
+        friendshipPoints: typeof relation.friendshipPoints === 'number' ? relation.friendshipPoints : 120,
+        updatedAt: now,
+      };
+      db.relationsByPlayerId[playerId] = cleanRel;
+
+      // Espejar relaciones mutuas en el jugador destino si existe en el registro
+      if (targetPlayerId && targetPlayerId !== playerId) {
+        const targetRel: SocialRelationRecord = db.relationsByPlayerId[targetPlayerId] || {
+          friendIds: [],
+          incomingRequestIds: [],
+          outgoingRequestIds: [],
+          sentGiftDates: {},
+          claimedGiftDates: {},
+          friendshipPoints: 120,
+          updatedAt: now,
+        };
+        if (action === 'send_request') {
+          if (!targetRel.friendIds.includes(playerId) && !targetRel.incomingRequestIds.includes(playerId)) {
+            targetRel.incomingRequestIds = [playerId, ...targetRel.incomingRequestIds];
+          }
+        } else if (action === 'accept_request') {
+          targetRel.outgoingRequestIds = targetRel.outgoingRequestIds.filter((id) => id !== playerId);
+          targetRel.incomingRequestIds = targetRel.incomingRequestIds.filter((id) => id !== playerId);
+          if (!targetRel.friendIds.includes(playerId)) {
+            targetRel.friendIds = [playerId, ...targetRel.friendIds];
+          }
+        } else if (action === 'remove_friend') {
+          targetRel.friendIds = targetRel.friendIds.filter((id) => id !== playerId);
+        } else if (action === 'cancel_request') {
+          targetRel.incomingRequestIds = targetRel.incomingRequestIds.filter((id) => id !== playerId);
+        }
+        targetRel.updatedAt = now;
+        db.relationsByPlayerId[targetPlayerId] = targetRel;
+      }
+
+      db.updatedAt = now;
+      const commit = await commitSocialDatabaseToGitHub(
+        db,
+        `chore(social): ${action} (${playerId})`
+      );
+      return { db, commit };
+    });
+
+    return res.json({
+      success: true,
+      synced: result.commit.synced,
+      source: result.commit.synced ? 'github' : 'local',
+      players: result.db.players,
+      relationsByPlayerId: result.db.relationsByPlayerId,
+      sha: result.commit.sha,
+      url: result.commit.url,
+      message: result.commit.message,
+      repo: socialRepoInfo(),
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err?.message || 'Error al sincronizar amistades' });
+  }
 });
 
 // --- PVP: POZOS DE PELEA (COMBATE DE CAMPAÑA, BOTS Y RANGO) ---

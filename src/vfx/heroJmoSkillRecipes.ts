@@ -36,6 +36,8 @@ export interface HeroSpriteCue {
   rotateDeg?: number;
   /** Horizontal flip (true flips left-pointing art to point cleanly RIGHT toward enemy!) */
   flipX?: boolean;
+  /** Vertical flip (true mirrors top<->bottom so curved arcs match downward vs upward swings) */
+  flipY?: boolean;
   /** Spin degrees during flight (for orbs, cards) */
   spinDeg?: number;
   /** Parabolic arc lift in reference px (negative lifts upward) */
@@ -379,6 +381,7 @@ export function buildHeroJmoSkillBundle(ctx: SkillVfxContext): HeroSkillVfxBundl
       fromY?: number;
       rotateDeg?: number;
       flipX?: boolean;
+      flipY?: boolean;
       spinDeg?: number;
       glowColor?: string;
       sweepMode?: HeroSpriteCue['sweepMode'];
@@ -403,6 +406,7 @@ export function buildHeroJmoSkillBundle(ctx: SkillVfxContext): HeroSkillVfxBundl
       durationMs: opts.durationMs ?? 560,
       rotateDeg: opts.rotateDeg ?? -8,
       flipX: opts.flipX,
+      flipY: opts.flipY,
       spinDeg: opts.spinDeg,
       glowColor: opts.glowColor,
       sweepMode: opts.sweepMode ?? 'arc-ccw',
@@ -591,14 +595,18 @@ export function buildHeroJmoSkillBundle(ctx: SkillVfxContext): HeroSkillVfxBundl
     }
 
     case 'kairon_espadazo_largo': {
-      addSlashSprite('/assets/combat/kairon_vfx_tajo_s2.webp', {
+      // kairon_cast.webp: tajo curvo ascendente (abajo-izq -> derecha -> arriba)
+      addSlashSprite('/assets/combat/kairon_vfx_tajo_acero.webp', {
         delayMs: 0,
-        durationMs: 500,
-        widthPx: Math.round(218 * eFit),
-        rotateDeg: -24,
+        durationMs: 520,
+        widthPx: Math.round(212 * eFit),
+        rotateDeg: -8,
         glowColor: '#38bdf8',
-        sweepMode: 'linear',
-        sweepDirDeg: 90,
+        sweepMode: 'arc-ccw',
+        sweepStartDeg: 195,
+        sweepSpanDeg: 255,
+        sweepCxPct: 48,
+        sweepCyPct: 42,
       });
       addMagorditoImpact({
         delaySec: 0.13,
@@ -607,26 +615,32 @@ export function buildHeroJmoSkillBundle(ctx: SkillVfxContext): HeroSkillVfxBundl
       });
       addOno('/assets/combat/arlem_vfx_slash.webp', 150, 90, -8);
       if (tier >= 2) {
-        addSlashSprite('/assets/combat/kairon_vfx_tajo_s2.webp', {
-          delayMs: tier === 3 ? 115 : 145,
-          durationMs: 490,
-          widthPx: Math.round(212 * eFit),
-          rotateDeg: 24,
-          flipX: true,
+        addSlashSprite('/assets/combat/kairon_vfx_tajo_acero.webp', {
+          delayMs: tier === 3 ? 115 : 140,
+          durationMs: 510,
+          widthPx: Math.round(206 * eFit),
+          rotateDeg: 14,
+          flipY: true,
           glowColor: '#38bdf8',
-          sweepMode: 'linear',
-          sweepDirDeg: 90,
+          sweepMode: 'arc-cw',
+          sweepStartDeg: 165,
+          sweepSpanDeg: 255,
+          sweepCxPct: 48,
+          sweepCyPct: 58,
         });
       }
       if (tier === 3) {
-        addSlashSprite('/assets/combat/kairon_vfx_tajo_s2.webp', {
-          delayMs: 230,
-          durationMs: 520,
-          widthPx: Math.round(240 * eFit),
-          rotateDeg: -2,
+        addSlashSprite('/assets/combat/kairon_vfx_tajo_acero.webp', {
+          delayMs: 235,
+          durationMs: 540,
+          widthPx: Math.round(236 * eFit),
+          rotateDeg: -14,
           glowColor: '#7dd3fc',
-          sweepMode: 'linear',
-          sweepDirDeg: 90,
+          sweepMode: 'arc-ccw',
+          sweepStartDeg: 195,
+          sweepSpanDeg: 265,
+          sweepCxPct: 48,
+          sweepCyPct: 42,
         });
         addHitFlash(0.28, 1.05, { hueShiftDeg: 180 });
       }
@@ -993,14 +1007,18 @@ export function buildHeroJmoSkillBundle(ctx: SkillVfxContext): HeroSkillVfxBundl
     // =========================================================================
     case 'ataque_furtivo':
     case 'edacorn_riposte': {
-      addSlashSprite('/assets/combat/edacorn_vfx_corte_s2.webp', {
+      // edacorn_attack.webp: tajo curvo ascendente de dagas (abajo-izq -> derecha-arriba)
+      addSlashSprite('/assets/combat/edacorn_vfx_corte_veneno.webp', {
         delayMs: 0,
-        durationMs: 490,
-        widthPx: Math.round(212 * eFit),
-        rotateDeg: -26,
+        durationMs: 510,
+        widthPx: Math.round(208 * eFit),
+        rotateDeg: -10,
         glowColor: '#34d399',
-        sweepMode: 'linear',
-        sweepDirDeg: 90,
+        sweepMode: 'arc-ccw',
+        sweepStartDeg: 190,
+        sweepSpanDeg: 255,
+        sweepCxPct: 46,
+        sweepCyPct: 40,
       });
       addMagorditoImpact({
         delaySec: 0.13,
@@ -1009,27 +1027,33 @@ export function buildHeroJmoSkillBundle(ctx: SkillVfxContext): HeroSkillVfxBundl
       });
       addOno('/assets/combat/edacorn_vfx_slash.webp', 120, 90, -10);
       if (tier >= 2) {
-        addSlashSprite('/assets/combat/edacorn_vfx_corte_s2.webp', {
+        addSlashSprite('/assets/combat/edacorn_vfx_corte_veneno.webp', {
           delayMs: tier === 3 ? 110 : 135,
-          durationMs: 480,
-          widthPx: Math.round(206 * eFit),
-          rotateDeg: 26,
-          flipX: true,
+          durationMs: 500,
+          widthPx: Math.round(202 * eFit),
+          rotateDeg: 14,
+          flipY: true,
           glowColor: '#34d399',
-          sweepMode: 'linear',
-          sweepDirDeg: 90,
+          sweepMode: 'arc-cw',
+          sweepStartDeg: 170,
+          sweepSpanDeg: 255,
+          sweepCxPct: 46,
+          sweepCyPct: 60,
         });
         addOno('/assets/combat/edacorn_vfx_slosh.webp', 235, 92, 9, -0.05);
       }
       if (tier === 3) {
-        addSlashSprite('/assets/combat/edacorn_vfx_corte_s2.webp', {
-          delayMs: 220,
-          durationMs: 510,
-          widthPx: Math.round(234 * eFit),
-          rotateDeg: -3,
+        addSlashSprite('/assets/combat/edacorn_vfx_corte_veneno.webp', {
+          delayMs: 225,
+          durationMs: 530,
+          widthPx: Math.round(230 * eFit),
+          rotateDeg: -16,
           glowColor: '#4ade80',
-          sweepMode: 'linear',
-          sweepDirDeg: 90,
+          sweepMode: 'arc-ccw',
+          sweepStartDeg: 190,
+          sweepSpanDeg: 265,
+          sweepCxPct: 46,
+          sweepCyPct: 40,
         });
         addHitFlash(0.26, 1.0, { hueShiftDeg: 105 });
       }
@@ -1038,16 +1062,19 @@ export function buildHeroJmoSkillBundle(ctx: SkillVfxContext): HeroSkillVfxBundl
 
     case 'contraataque': {
       addLinesPoof('hero', 0.0, 0.85, { hueShiftDeg: 105 });
-      addSlashSprite('/assets/combat/edacorn_vfx_corte_s2.webp', {
+      addSlashSprite('/assets/combat/edacorn_vfx_corte_veneno.webp', {
         fromX: a.hx + 0.03,
         fromY: a.hy,
-        widthPx: Math.round(188 * hFit),
+        widthPx: Math.round(186 * hFit),
         delayMs: 0,
-        durationMs: 500,
-        rotateDeg: -18,
+        durationMs: 510,
+        rotateDeg: -12,
         glowColor: '#34d399',
-        sweepMode: 'linear',
-        sweepDirDeg: 90,
+        sweepMode: 'arc-ccw',
+        sweepStartDeg: 190,
+        sweepSpanDeg: 255,
+        sweepCxPct: 46,
+        sweepCyPct: 40,
       });
       addHeroAura('magic_aura_b_runic', 0.88, 0.82, { hueShiftDeg: 85 });
       cfxr.push({
@@ -1365,14 +1392,19 @@ export function buildHeroJmoSkillBundle(ctx: SkillVfxContext): HeroSkillVfxBundl
     }
 
     case 'prometeo_espada_verde': {
-      addSlashSprite('/assets/combat/prometeo_vfx_tajo_s2.webp', {
-        widthPx: Math.round(220 * eFit),
+      // prometeo_attack.webp: tajo curvo descendente por encima de la cabeza (arriba-izq -> sobre la cabeza -> abajo-der)
+      addSlashSprite('/assets/combat/prometeo_vfx_tajo_verde.webp', {
+        widthPx: Math.round(216 * eFit),
         delayMs: 0,
-        durationMs: 500,
-        rotateDeg: -22,
+        durationMs: 520,
+        rotateDeg: 10,
+        flipY: true,
         glowColor: '#22c55e',
-        sweepMode: 'linear',
-        sweepDirDeg: 90,
+        sweepMode: 'arc-cw',
+        sweepStartDeg: 250,
+        sweepSpanDeg: 250,
+        sweepCxPct: 50,
+        sweepCyPct: 62,
       });
       addMagorditoImpact({
         delaySec: 0.13,
@@ -1381,26 +1413,32 @@ export function buildHeroJmoSkillBundle(ctx: SkillVfxContext): HeroSkillVfxBundl
         hueShiftDeg: 98,
       });
       if (tier >= 2) {
-        addSlashSprite('/assets/combat/prometeo_vfx_tajo_s2.webp', {
-          widthPx: Math.round(214 * eFit),
-          delayMs: tier === 3 ? 120 : 150,
-          durationMs: 490,
-          rotateDeg: 24,
-          flipX: true,
+        addSlashSprite('/assets/combat/prometeo_vfx_tajo_verde.webp', {
+          widthPx: Math.round(210 * eFit),
+          delayMs: tier === 3 ? 120 : 145,
+          durationMs: 510,
+          rotateDeg: -12,
           glowColor: '#4ade80',
-          sweepMode: 'linear',
-          sweepDirDeg: 90,
+          sweepMode: 'arc-ccw',
+          sweepStartDeg: 285,
+          sweepSpanDeg: 250,
+          sweepCxPct: 50,
+          sweepCyPct: 38,
         });
       }
       if (tier === 3) {
-        addSlashSprite('/assets/combat/prometeo_vfx_tajo_s2.webp', {
-          widthPx: Math.round(244 * eFit),
-          delayMs: 240,
-          durationMs: 520,
-          rotateDeg: -2,
+        addSlashSprite('/assets/combat/prometeo_vfx_tajo_verde.webp', {
+          widthPx: Math.round(240 * eFit),
+          delayMs: 245,
+          durationMs: 540,
+          rotateDeg: 14,
+          flipY: true,
           glowColor: '#86efac',
-          sweepMode: 'linear',
-          sweepDirDeg: 90,
+          sweepMode: 'arc-cw',
+          sweepStartDeg: 250,
+          sweepSpanDeg: 260,
+          sweepCxPct: 50,
+          sweepCyPct: 62,
         });
         addHitFlash(0.28, 1.1, { hueShiftDeg: 98 });
       }
@@ -1558,14 +1596,18 @@ export function buildHeroJmoSkillBundle(ctx: SkillVfxContext): HeroSkillVfxBundl
     // 11. RAXXAR (Cohesive Crimson Lion Greatsword, Spear & Fire Shield)
     // =========================================================================
     case 'raxxar_espada': {
-      addSlashSprite('/assets/combat/raxxar_vfx_tajo_s2.webp', {
-        widthPx: Math.round(218 * eFit),
+      // raxxar_attack.webp: tajo curvo ascendente de mandoble carmesí (abajo-izq -> derecha -> arriba)
+      addSlashSprite('/assets/combat/raxxar_vfx_tajo.webp', {
+        widthPx: Math.round(214 * eFit),
         delayMs: 0,
-        durationMs: 500,
-        rotateDeg: -24,
+        durationMs: 520,
+        rotateDeg: -12,
         glowColor: '#ef4444',
-        sweepMode: 'linear',
-        sweepDirDeg: 90,
+        sweepMode: 'arc-ccw',
+        sweepStartDeg: 195,
+        sweepSpanDeg: 255,
+        sweepCxPct: 52,
+        sweepCyPct: 44,
       });
       addMagorditoImpact({
         delaySec: 0.14,
@@ -1574,26 +1616,32 @@ export function buildHeroJmoSkillBundle(ctx: SkillVfxContext): HeroSkillVfxBundl
         hueShiftDeg: -16,
       });
       if (tier >= 2) {
-        addSlashSprite('/assets/combat/raxxar_vfx_tajo_s2.webp', {
-          widthPx: Math.round(212 * eFit),
-          delayMs: tier === 3 ? 125 : 155,
-          durationMs: 490,
-          rotateDeg: 24,
-          flipX: true,
+        addSlashSprite('/assets/combat/raxxar_vfx_tajo.webp', {
+          widthPx: Math.round(208 * eFit),
+          delayMs: tier === 3 ? 125 : 150,
+          durationMs: 510,
+          rotateDeg: 14,
+          flipY: true,
           glowColor: '#f97316',
-          sweepMode: 'linear',
-          sweepDirDeg: 90,
+          sweepMode: 'arc-cw',
+          sweepStartDeg: 165,
+          sweepSpanDeg: 255,
+          sweepCxPct: 52,
+          sweepCyPct: 56,
         });
       }
       if (tier === 3) {
-        addSlashSprite('/assets/combat/raxxar_vfx_tajo_s2.webp', {
-          widthPx: Math.round(244 * eFit),
+        addSlashSprite('/assets/combat/raxxar_vfx_tajo.webp', {
+          widthPx: Math.round(240 * eFit),
           delayMs: 250,
-          durationMs: 520,
-          rotateDeg: 0,
+          durationMs: 540,
+          rotateDeg: -16,
           glowColor: '#ef4444',
-          sweepMode: 'linear',
-          sweepDirDeg: 90,
+          sweepMode: 'arc-ccw',
+          sweepStartDeg: 195,
+          sweepSpanDeg: 265,
+          sweepCxPct: 52,
+          sweepCyPct: 44,
         });
         addHitFlash(0.28, 1.15, { hueShiftDeg: -16 });
       }
@@ -1909,14 +1957,18 @@ export function buildHeroJmoSkillBundle(ctx: SkillVfxContext): HeroSkillVfxBundl
     }
 
     case 'midas_espada_aurea': {
-      addSlashSprite('/assets/combat/midas_vfx_espada_s2.webp', {
-        widthPx: Math.round(218 * eFit),
+      // midas_nina_attack.webp: tajo curvo descendente áureo (arriba -> abajo-derecha)
+      addSlashSprite('/assets/combat/midas_vfx_espada_aurea.webp', {
+        widthPx: Math.round(216 * eFit),
         delayMs: 0,
-        durationMs: 500,
-        rotateDeg: -22,
+        durationMs: 520,
+        rotateDeg: -6,
         glowColor: '#fbbf24',
-        sweepMode: 'linear',
-        sweepDirDeg: 90,
+        sweepMode: 'arc-cw',
+        sweepStartDeg: 335,
+        sweepSpanDeg: 245,
+        sweepCxPct: 54,
+        sweepCyPct: 38,
       });
       addMagorditoImpact({
         delaySec: 0.13,
@@ -1925,26 +1977,32 @@ export function buildHeroJmoSkillBundle(ctx: SkillVfxContext): HeroSkillVfxBundl
       });
       addOno('/assets/combat/arlem_vfx_slash_gold.webp', 150, 92, -8);
       if (tier >= 2) {
-        addSlashSprite('/assets/combat/midas_vfx_espada_s2.webp', {
-          widthPx: Math.round(212 * eFit),
-          delayMs: tier === 3 ? 120 : 150,
-          durationMs: 490,
-          rotateDeg: 24,
-          flipX: true,
+        addSlashSprite('/assets/combat/midas_vfx_espada_aurea.webp', {
+          widthPx: Math.round(210 * eFit),
+          delayMs: tier === 3 ? 120 : 145,
+          durationMs: 510,
+          rotateDeg: 10,
+          flipY: true,
           glowColor: '#fde047',
-          sweepMode: 'linear',
-          sweepDirDeg: 90,
+          sweepMode: 'arc-ccw',
+          sweepStartDeg: 205,
+          sweepSpanDeg: 245,
+          sweepCxPct: 54,
+          sweepCyPct: 62,
         });
       }
       if (tier === 3) {
-        addSlashSprite('/assets/combat/midas_vfx_espada_s2.webp', {
-          widthPx: Math.round(244 * eFit),
-          delayMs: 240,
-          durationMs: 520,
-          rotateDeg: -2,
+        addSlashSprite('/assets/combat/midas_vfx_espada_aurea.webp', {
+          widthPx: Math.round(240 * eFit),
+          delayMs: 245,
+          durationMs: 540,
+          rotateDeg: -12,
           glowColor: '#fbbf24',
-          sweepMode: 'linear',
-          sweepDirDeg: 90,
+          sweepMode: 'arc-cw',
+          sweepStartDeg: 335,
+          sweepSpanDeg: 255,
+          sweepCxPct: 54,
+          sweepCyPct: 38,
         });
         addHitFlash(0.28, 1.15);
       }
@@ -2116,14 +2174,19 @@ export function buildHeroJmoSkillBundle(ctx: SkillVfxContext): HeroSkillVfxBundl
     }
 
     case 'perseo_espada_hielo': {
-      addSlashSprite('/assets/combat/perseo_vfx_ice_s2.webp', {
-        widthPx: Math.round(216 * eFit),
+      // perseo_attack.webp: tajo curvo descendente glacial (arriba-der -> arco exterior -> abajo-der)
+      addSlashSprite('/assets/combat/perseo_vfx_ice_slash.webp', {
+        widthPx: Math.round(210 * eFit),
         delayMs: 0,
-        durationMs: 500,
-        rotateDeg: -24,
+        durationMs: 520,
+        rotateDeg: -6,
+        flipX: true,
         glowColor: '#38bdf8',
-        sweepMode: 'linear',
-        sweepDirDeg: 90,
+        sweepMode: 'arc-cw',
+        sweepStartDeg: 340,
+        sweepSpanDeg: 265,
+        sweepCxPct: 44,
+        sweepCyPct: 50,
       });
       addMagorditoImpact({
         delaySec: 0.13,
@@ -2132,26 +2195,34 @@ export function buildHeroJmoSkillBundle(ctx: SkillVfxContext): HeroSkillVfxBundl
       });
       addOno('/assets/combat/arlem_vfx_slash.webp', 150, 90, -8);
       if (tier >= 2) {
-        addSlashSprite('/assets/combat/perseo_vfx_ice_s2.webp', {
-          widthPx: Math.round(210 * eFit),
-          delayMs: tier === 3 ? 120 : 150,
-          durationMs: 490,
-          rotateDeg: 24,
+        addSlashSprite('/assets/combat/perseo_vfx_ice_slash.webp', {
+          widthPx: Math.round(204 * eFit),
+          delayMs: tier === 3 ? 120 : 145,
+          durationMs: 510,
+          rotateDeg: 10,
           flipX: true,
+          flipY: true,
           glowColor: '#7dd3fc',
-          sweepMode: 'linear',
-          sweepDirDeg: 90,
+          sweepMode: 'arc-ccw',
+          sweepStartDeg: 200,
+          sweepSpanDeg: 265,
+          sweepCxPct: 44,
+          sweepCyPct: 50,
         });
       }
       if (tier === 3) {
-        addSlashSprite('/assets/combat/perseo_vfx_ice_s2.webp', {
-          widthPx: Math.round(240 * eFit),
-          delayMs: 240,
-          durationMs: 520,
-          rotateDeg: -3,
+        addSlashSprite('/assets/combat/perseo_vfx_ice_slash.webp', {
+          widthPx: Math.round(236 * eFit),
+          delayMs: 245,
+          durationMs: 540,
+          rotateDeg: -14,
+          flipX: true,
           glowColor: '#38bdf8',
-          sweepMode: 'linear',
-          sweepDirDeg: 90,
+          sweepMode: 'arc-cw',
+          sweepStartDeg: 340,
+          sweepSpanDeg: 270,
+          sweepCxPct: 44,
+          sweepCyPct: 50,
         });
         addHitFlash(0.28, 1.1, { hueShiftDeg: 185 });
       }

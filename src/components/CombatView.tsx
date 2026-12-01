@@ -10665,6 +10665,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     return Math.max(0.5, averageAttack / 300);
   };
   const partyAttackHpScale = getPartyAttackHpScale();
+  const partyAttackHpScaleRef = useRef<number>(partyAttackHpScale);
+  partyAttackHpScaleRef.current = partyAttackHpScale;
 
   // Determine starting floor based on selected mission
   const getInitialFloor = (): number => {
@@ -11210,6 +11212,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       Math.max(0, currentHero?.stats?.attack ?? getHeroById(heroId)?.stats?.attack ?? 0) +
       (supportBonus?.attackBonus ?? 0) +
       equipBonus.attack;
+    // Evita que héroes de nivel bajo en equipos mixtos hagan daño imperceptible (0.1%)
+    // contra enemigos escalados por el ATQ medio del equipo.
+    const partyScaledAttackFloor = Math.round(partyAttackHpScaleRef.current * 300 * 0.45);
+    if (baseAttack > 0 && baseAttack < partyScaledAttackFloor) {
+      baseAttack = partyScaledAttackFloor;
+    }
     if (heroId === 'mongraal' && mongraalKillStacksRef.current > 0) {
       baseAttack = Math.round(baseAttack * (1 + mongraalKillStacksRef.current * 0.18));
     }
@@ -11278,6 +11286,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     }
     return ['smurph_draco', 'roxanne', 'magordito', 'kairon', 'ragnavaldr', 'chispo_deez', 'giovani', 'prometeo', 'perseo', 'edacorn', 'pepe_loux', 'arlem_diaz'];
   }, [team, isTome2Combat]);
+  const partyHeroesListRef = useRef<string[]>(partyHeroesList);
+  partyHeroesListRef.current = partyHeroesList;
 
   const [activeCombatHeroId, setActiveCombatHeroId] = useState<string>(defaultHeroId);
   const activeCombatHeroIdRef = useRef<string>(defaultHeroId);
@@ -13617,7 +13627,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
     const initFloor = getInitialFloor();
     setCurrentFloor(initFloor);
-    const initialEnemies = createChamberEnemies(initFloor, selectedCombatMissionId, selectedCombatDifficulty, partyAttackHpScale);
+    const initialEnemies = createChamberEnemies(initFloor, selectedCombatMissionId, selectedCombatDifficulty, partyAttackHpScaleRef.current);
     activeEnemiesRef.current = initialEnemies;
     setActiveEnemies(initialEnemies);
     setSelectedEnemyIdx(0);
@@ -13672,7 +13682,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     }
     heroHandsRef.current = savedRunDecks?.hands ?? {};
     const restoredHeroId =
-      savedRunDecks?.activeHeroId && partyHeroesList.includes(savedRunDecks.activeHeroId)
+      savedRunDecks?.activeHeroId && partyHeroesListRef.current.includes(savedRunDecks.activeHeroId)
         ? savedRunDecks.activeHeroId
         : activeCombatHeroIdRef.current;
     setActiveCombatHeroId(restoredHeroId);
@@ -13726,7 +13736,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       tenPiedadTimersRef.current = [];
       resetMidasP3CombatState();
     };
-  }, [selectedCombatMissionId, selectedCombatDifficulty, partyAttackHpScale, partyHeroesList, createInitialHandForHero, getOrCreateHeroHand, resetCryovainCombatState, resetIgnivraxCombatState, resetAranaCombatState, resetTenPiedadCombatState, resetMidasP3CombatState]);
+  }, [selectedCombatMissionId, selectedCombatDifficulty, createInitialHandForHero, getOrCreateHeroHand, resetCryovainCombatState, resetIgnivraxCombatState, resetAranaCombatState, resetTenPiedadCombatState, resetMidasP3CombatState]);
 
   // Intro cinematográfica del jefe Cryovain: zoom centrado sobre el dragón y retorno a la arena
   useEffect(() => {

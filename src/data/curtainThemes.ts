@@ -24,7 +24,8 @@ export type CurtainTransitionStyle =
   | 'scroll_unfurl'
   | 'quest_seal_scroll'
   | 'clamp_shutters'
-  | 'astral_iris';
+  | 'astral_iris'
+  | 'guild_banner_fan';
 
 export interface CurtainMenuTheme {
   id: string;
@@ -248,6 +249,36 @@ const STORY_THEME: CurtainMenuTheme = {
   moteColors: ['#FDE68A', '#FCA5A5', '#FACC15'],
 };
 
+const SOCIAL_THEME: CurtainMenuTheme = {
+  id: 'social',
+  transitionStyle: 'guild_banner_fan',
+  leftArt: '/assets/backgrounds/social_hall_bg.webp',
+  rightArt: '/assets/backgrounds/social_hall_bg.webp',
+  mirrorRight: false,
+  medallionScale: 1,
+  hideMedallion: true,
+  fallbackFabricColor: '#1E3A8A',
+  seamColor: '#FDE047',
+  seamShadow: 'none',
+  haloBg: 'bg-[#3B82F6]',
+  moteColors: ['#FDE047', '#60A5FA', '#F59E0B'],
+};
+
+const MAILBOX_THEME: CurtainMenuTheme = {
+  id: 'mailbox',
+  transitionStyle: 'scroll_unfurl',
+  leftArt: propQuestScrollCartoon,
+  rightArt: propQuestScrollCartoon,
+  mirrorRight: false,
+  medallionScale: 1,
+  hideMedallion: true,
+  fallbackFabricColor: '#7F1D1D',
+  seamColor: '#FDE047',
+  seamShadow: 'none',
+  haloBg: 'bg-[#DC2626]',
+  moteColors: ['#FCA5A5', '#FDE047', '#F59E0B'],
+};
+
 const TAB_TO_THEME: Record<string, CurtainMenuTheme> = {
   santuario: SANTUARIO_THEME,
   camp: SANTUARIO_THEME,
@@ -272,6 +303,9 @@ const TAB_TO_THEME: Record<string, CurtainMenuTheme> = {
   inventory: INVENTORY_THEME,
   order: ORDER_THEME,
   clan: ORDER_THEME,
+  social: SOCIAL_THEME,
+  friends: SOCIAL_THEME,
+  mailbox: MAILBOX_THEME,
   story: STORY_THEME,
 };
 

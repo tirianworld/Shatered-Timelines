@@ -506,6 +506,7 @@ uniform vec2 uCenterCss;
 uniform vec2 uSizeCss;
 uniform float uRotRad;
 uniform float uFlipX;
+uniform float uFlipY;
 uniform float uAnchorLeft;
 uniform float uStretchX;
 uniform float uStretchY;
@@ -516,7 +517,7 @@ void main() {
   vec2 uv = QUAD_UV[gl_VertexID];
   vUv = uv;
   float lx = (uv.x - mix(0.5, 0.0, uAnchorLeft)) * uSizeCss.x * uStretchX * uFlipX;
-  float ly = (uv.y - 0.5) * uSizeCss.y * uStretchY;
+  float ly = (uv.y - 0.5) * uSizeCss.y * uStretchY * uFlipY;
 
   float c = cos(uRotRad);
   float s = sin(uRotRad);
@@ -834,6 +835,7 @@ export interface WeaponTrailSpawnOptions {
   durationSec: number;
   rotateDeg?: number;
   flipX?: boolean;
+  flipY?: boolean;
   /** Extra continuous spin over lifetime (e.g. 210 deg for 360 pirueta swirl) */
   spinDeg?: number;
   glowColorHex?: string;
@@ -1074,7 +1076,7 @@ export class JmoCfxrWebGL2Engine {
 
     if (this.trailProg) {
       const trailUniforms = [
-        'uViewportCss', 'uCenterCss', 'uSizeCss', 'uRotRad', 'uFlipX', 'uAnchorLeft',
+        'uViewportCss', 'uCenterCss', 'uSizeCss', 'uRotRad', 'uFlipX', 'uFlipY', 'uAnchorLeft',
         'uStretchX', 'uStretchY', 'uTex', 'uTexNext', 'uFrameBlend', 'uProgress', 'uTime', 'uSeed', 'uSweepMode',
         'uPivot', 'uArcStartRad', 'uArcSpanRad', 'uDirRad', 'uIsFullCircle', 'uChargeFrac', 'uGlowColor',
       ];
@@ -2193,6 +2195,7 @@ export class JmoCfxrWebGL2Engine {
       gl.uniform2f(this.tLocs.uSizeCss, drawW, drawH);
       gl.uniform1f(this.tLocs.uRotRad, rotRad);
       gl.uniform1f(this.tLocs.uFlipX, flipSign);
+      gl.uniform1f(this.tLocs.uFlipY, o.flipY ? -1 : 1);
       gl.uniform1f(this.tLocs.uAnchorLeft, o.anchorLeft ? 1.0 : 0.0);
       gl.uniform1f(this.tLocs.uStretchX, stretchX);
       gl.uniform1f(this.tLocs.uStretchY, stretchY);

@@ -773,6 +773,123 @@ const renderCurtainLayers = (
         </>
       );
     }
+
+    case 'guild_banner_fan': {
+      // Transición única del Salón de Aventureros (Amigos / Jugadores / Top):
+      // 6 estandartes heráldicos caen en cascada con puntas de gallardete y un sello estelar dorado gira en el centro;
+      // al abrirse, los estandartes pares suben y los impares bajan en abanico alterno.
+      const ribbons = [0, 1, 2, 3, 4, 5];
+      return (
+        <>
+          <div className="absolute inset-0 z-10 flex pointer-events-none overflow-hidden">
+            {ribbons.map((idx) => {
+              const isSapphire = idx % 2 === 0;
+              const delayClose = idx * 0.022;
+              const exitY = isSapphire ? '-112%' : '112%';
+              return (
+                <motion.div
+                  key={`social-ribbon-${idx}-${transitionKey}`}
+                  initial={{ y: '-112%', scaleY: 1.06 }}
+                  animate={
+                    phase === 'closing'
+                      ? {
+                          y: '0%',
+                          scaleY: [1.06, 0.97, 1],
+                          transition: {
+                            duration: 0.24,
+                            delay: delayClose,
+                            ease: [0.22, 1, 0.36, 1],
+                          },
+                        }
+                      : phase === 'closed'
+                        ? { y: '0%', scaleY: 1, transition: { duration: 0.1 } }
+                        : {
+                            y: ['0%', isSapphire ? '3%' : '-3%', exitY],
+                            scaleY: [1, 0.98, 1.06],
+                            transition: {
+                              duration: 0.36,
+                              delay: (5 - idx) * 0.018,
+                              times: [0, 0.14, 1],
+                              ease: [0.36, 0, 0.2, 1],
+                            },
+                          }
+                  }
+                  style={{
+                    background: isSapphire
+                      ? 'linear-gradient(180deg, #172554 0%, #1e40af 52%, #1d4ed8 84%, #1e3a8a 100%)'
+                      : 'linear-gradient(180deg, #451a03 0%, #92400e 52%, #b45309 84%, #78350f 100%)',
+                  }}
+                  className="relative flex-1 h-full border-x-[2px] border-[#1c0803] shadow-[inset_0_0_0_2px_rgba(250,204,21,0.45)] overflow-hidden"
+                >
+                  {/* Franja heráldica central dorada */}
+                  <div
+                    className={`absolute inset-y-0 left-1/2 -translate-x-1/2 w-[10px] ${
+                      isSapphire ? 'bg-[#E5A93B]/75' : 'bg-[#FDE68A]/55'
+                    } border-x border-[#1c0803]/70`}
+                  />
+                  {/* Rombo ornamental */}
+                  <div className="absolute top-[22%] left-1/2 -translate-x-1/2 w-5 h-5 rotate-45 border-2 border-[#1c0803] bg-[#FACC15] shadow-[0_2px_0_#1c0803]" />
+                  <div className="absolute bottom-[22%] left-1/2 -translate-x-1/2 w-4 h-4 rotate-45 border-2 border-[#1c0803] bg-[#FDE68A]" />
+                  {/* Remate inferior en fleco dorado */}
+                  <div className="absolute bottom-0 inset-x-0 h-4 bg-gradient-to-b from-[#E5A93B] to-[#92400e] border-t-2 border-[#1c0803]" />
+                </motion.div>
+              );
+            })}
+          </div>
+
+          {/* Sello estelar giratorio de la Rosa de los Vientos en el centro */}
+          <motion.div
+            key={`social-crest-${transitionKey}`}
+            initial={{ scale: 0.2, rotate: -90, opacity: 0 }}
+            animate={
+              phase === 'closing'
+                ? {
+                    scale: [0.2, 1.14, 1],
+                    rotate: 0,
+                    opacity: 1,
+                    transition: { duration: 0.26, delay: 0.06, ease: [0.22, 1, 0.36, 1] },
+                  }
+                : phase === 'closed'
+                  ? {
+                      scale: [1, 1.05, 1],
+                      rotate: 22,
+                      opacity: 1,
+                      transition: { duration: 0.22, ease: 'easeInOut' },
+                    }
+                  : {
+                      scale: [1, 1.22, 0.1],
+                      rotate: 135,
+                      opacity: [1, 1, 0],
+                      transition: { duration: 0.32, ease: [0.36, 0, 0.2, 1] },
+                    }
+            }
+            className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none"
+          >
+            <div className="relative w-28 h-28 rounded-full border-[4px] border-[#1c0803] bg-gradient-to-b from-[#fef08a] via-[#E5A93B] to-[#92400e] shadow-[0_8px_0_rgba(28,8,3,0.55),inset_0_3px_0_#fffbeb] flex items-center justify-center">
+              <div className="w-[86px] h-[86px] rounded-full border-[3px] border-[#1c0803] bg-gradient-to-b from-[#1e3a8a] to-[#0f172a] flex items-center justify-center">
+                <svg viewBox="0 0 64 64" className="w-16 h-16 drop-shadow-[0_2px_0_#1c0803]" aria-hidden="true">
+                  <polygon
+                    points="32,4 39,25 60,32 39,39 32,60 25,39 4,32 25,25"
+                    fill="#FACC15"
+                    stroke="#1c0803"
+                    strokeWidth="2.6"
+                    strokeLinejoin="round"
+                  />
+                  <polygon
+                    points="32,14 36,28 50,32 36,36 32,50 28,36 14,32 28,28"
+                    fill="#FEF9C3"
+                    stroke="#1c0803"
+                    strokeWidth="1.8"
+                    strokeLinejoin="round"
+                  />
+                  <circle cx="32" cy="32" r="5.5" fill="#38BDF8" stroke="#1c0803" strokeWidth="2.2" />
+                </svg>
+              </div>
+            </div>
+          </motion.div>
+        </>
+      );
+    }
   }
 };
 
@@ -813,6 +930,7 @@ const renderSeamFlash = (theme: CurtainMenuTheme) => {
         />
       );
     case 'astral_iris':
+    case 'guild_banner_fan':
       return (
         <motion.div
           initial={{ opacity: 1, scale: 0.25 }}
