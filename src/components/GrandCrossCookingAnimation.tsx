@@ -51,27 +51,18 @@ export const COOKING_CRUMB_BOWL_RAW = '/src/assets/images/kitchen_crumb_bowl.web
 export const COOKING_OIL_SKILLET_RAW = '/src/assets/images/kitchen_oil_skillet.webp';
 export const COOKING_CROQUETTE_RAW = '/src/assets/images/kitchen_croquette_piece.webp';
 export const COOKING_CUTTING_BOARD_RAW = '/src/assets/images/kitchen_cutting_board.webp';
-export const COOKING_RICE_POT_RAW = '/src/assets/images/kitchen_rice_pot_1795608013960.jpg';
-export const COOKING_RICE_PADDLE_RAW = '/src/assets/images/kitchen_rice_paddle_1795608016635.jpg';
-export const COOKING_GARLIC_CAZUELA_RAW = '/src/assets/images/kitchen_garlic_soup_cazuela_1795609953958.jpg';
-export const COOKING_CRACKED_EGG_RAW = '/src/assets/images/kitchen_cracked_egg_1795609956422.jpg';
-export const COOKING_ROLLING_PIN_RAW = '/src/assets/images/kitchen_rolling_pin_1795611493205.jpg';
-export const COOKING_EMPANADA_RAW = '/src/assets/images/kitchen_empanada_raw_1795611495393.jpg';
-export const COOKING_EMPANADA_GRANDE_RAW = '/src/assets/images/kitchen_empanada_grande_raw_1795614712913.jpg';
-export const COOKING_EMPANADA_GRANDE_BAKED = '/src/assets/images/kitchen_empanada_grande_baked_1795614713107.jpg';
+export const COOKING_RICE_POT_RAW = '/src/assets/images/kitchen_rice_pot_1795608013960.webp';
+export const COOKING_RICE_PADDLE_RAW = '/src/assets/images/kitchen_rice_paddle_1795608016635.webp';
+export const COOKING_GARLIC_CAZUELA_RAW = '/src/assets/images/kitchen_garlic_soup_cazuela_1795609953958.webp';
+export const COOKING_CRACKED_EGG_RAW = '/src/assets/images/kitchen_cracked_egg_1795609956422.webp';
+export const COOKING_ROLLING_PIN_RAW = '/src/assets/images/kitchen_rolling_pin_1795611493205.webp';
+export const COOKING_EMPANADA_RAW = '/src/assets/images/kitchen_empanada_raw_1795611495393.webp';
+export const COOKING_EMPANADA_GRANDE_RAW = '/src/assets/images/kitchen_empanada_grande_raw_1795614712913.webp';
+export const COOKING_EMPANADA_GRANDE_BAKED = '/src/assets/images/kitchen_empanada_grande_baked_1795614713107.webp';
 const COOKING_ORB_PLATE_RAW = '/src/assets/images/kitchen_orb_plate.webp';
 
 const DECODED_ASSET_CACHE = new Set<string>();
-const WHITE_BG_CUTOUT_ASSETS = new Set([
-  COOKING_RICE_POT_RAW,
-  COOKING_RICE_PADDLE_RAW,
-  COOKING_GARLIC_CAZUELA_RAW,
-  COOKING_CRACKED_EGG_RAW,
-  COOKING_ROLLING_PIN_RAW,
-  COOKING_EMPANADA_RAW,
-  COOKING_EMPANADA_GRANDE_RAW,
-  COOKING_EMPANADA_GRANDE_BAKED,
-]);
+const WHITE_BG_CUTOUT_ASSETS = new Set<string>();
 
 const METHOD_ASSETS_MAP: Record<CookingMethod, string[]> = {
   skillet: [COOKING_SKILLET_RAW, COOKING_CLOCHE_RAW],
@@ -247,14 +238,14 @@ export const GrandCrossCookingAnimation: React.FC<GrandCrossCookingAnimationProp
   const oilSkilletSrc = COOKING_OIL_SKILLET_RAW;
   const croquetteSrc = COOKING_CROQUETTE_RAW;
   const cuttingBoardSrc = COOKING_CUTTING_BOARD_RAW;
-  const ricePotSrc = useCutoutAsset(COOKING_RICE_POT_RAW, 'white-bg');
-  const ricePaddleSrc = useCutoutAsset(COOKING_RICE_PADDLE_RAW, 'white-bg');
-  const garlicCazuelaSrc = useCutoutAsset(COOKING_GARLIC_CAZUELA_RAW, 'white-bg');
-  const crackedEggSrc = useCutoutAsset(COOKING_CRACKED_EGG_RAW, 'white-bg');
-  const rollingPinSrc = useCutoutAsset(COOKING_ROLLING_PIN_RAW, 'white-bg');
-  const empanadaRawSrc = useCutoutAsset(COOKING_EMPANADA_RAW, 'white-bg');
-  const empanadaGrandeRawSrc = useCutoutAsset(COOKING_EMPANADA_GRANDE_RAW, 'white-bg');
-  const empanadaGrandeBakedSrc = useCutoutAsset(COOKING_EMPANADA_GRANDE_BAKED, 'white-bg');
+  const ricePotSrc = COOKING_RICE_POT_RAW;
+  const ricePaddleSrc = COOKING_RICE_PADDLE_RAW;
+  const garlicCazuelaSrc = COOKING_GARLIC_CAZUELA_RAW;
+  const crackedEggSrc = COOKING_CRACKED_EGG_RAW;
+  const rollingPinSrc = COOKING_ROLLING_PIN_RAW;
+  const empanadaRawSrc = COOKING_EMPANADA_RAW;
+  const empanadaGrandeRawSrc = COOKING_EMPANADA_GRANDE_RAW;
+  const empanadaGrandeBakedSrc = COOKING_EMPANADA_GRANDE_BAKED;
 
   const [phase, setPhase] = useState<CookingPhase>('drop');
   const [tossCount, setTossCount] = useState(0);

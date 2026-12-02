@@ -75,7 +75,8 @@ export const pvpCardsForHero = (
   const hero = getHeroById(heroId);
   const attack = Math.max(1, Math.round(options?.attack ?? hero?.stats?.attack ?? 100));
   const poolHp = Math.max(1, Math.round(options?.squadMaxHp ?? hero?.stats?.maxHp ?? 1000));
-  const poolScale = poolHp / 100;
+  // Pequeña variación según arquetipo ofensivo/defensivo sin romper el equilibrio PvP
+  const archBonus = Math.max(0.88, Math.min(1.16, attack / Math.max(1, poolHp * 0.14)));
   const seeds: PvpCardSeed[] = [];
   pvpCardPoolFor(heroId).forEach((skillId) => {
     const def = SKILL_DEFINITIONS[skillId];
@@ -94,12 +95,22 @@ export const pvpCardsForHero = (
           target: effect.target === 'hero' ? ('hero' as const) : ('enemy' as const),
         }))
         .slice(0, 3);
+      const rawPct = info.damagePercent ?? 0;
+      const scaledDamage =
+        rawPct > 0
+          ? Math.max(8, Math.min(34, Math.round(rawPct * 0.105 * archBonus)))
+          : 0;
+      const rawHeal = info.heal || 0;
+      const scaledHeal =
+        rawHeal > 0
+          ? Math.max(8, Math.min(26, Math.round(rawHeal > 30 ? rawHeal / 18 : rawHeal)))
+          : 0;
       seeds.push({
         skillId,
         tier,
         name: info.title || def.name,
-        damage: Math.max(0, Math.round(((attack * (info.damagePercent ?? 0)) / 100) / poolScale)),
-        heal: Math.max(0, Math.round(info.heal || 0)),
+        damage: scaledDamage,
+        heal: scaledHeal,
         effects,
       });
     });

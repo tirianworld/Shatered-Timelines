@@ -142,9 +142,8 @@ export default defineConfig(() => {
       fastDevImageAccelerator(),
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Copies ONLY referenced /src/assets/... files into dist/ so root-relative URLs
+      // still resolve in production builds without duplicating ES-imported assets (~280 MB saved).
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -153,10 +152,63 @@ export default defineConfig(() => {
             return;
           }
           const distDir = path.resolve(__dirname, 'dist');
+          const srcDir = path.resolve(__dirname, 'src');
           const srcAssets = path.resolve(__dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          if (!fs.existsSync(distDir) || !fs.existsSync(srcAssets)) {
+            return;
+          }
+          const needed = new Set<string>();
+          const allCodeChunks: string[] = [];
+          const scanFile = (filePath: string) => {
+            const text = fs.readFileSync(filePath, 'utf8');
+            allCodeChunks.push(text);
+            const matches = text.match(/\/src\/assets\/[^\s"'`)\}?]+/g);
+            if (!matches) return;
+            for (const m of matches) {
+              const rel = m.replace(/^\/+/, '');
+              if (rel.includes('..') || rel.endsWith('/')) continue;
+              needed.add(rel);
+              // cookingData.ts can rewrite /src/assets/images/*.png|jpg -> .webp at runtime
+              if (rel.startsWith('src/assets/images/') && /\.(png|jpg|jpeg)$/i.test(rel)) {
+                needed.add(rel.replace(/\.(png|jpg|jpeg)$/i, '.webp'));
+              }
+            }
+          };
+          const walkCode = (dir: string) => {
+            for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                if (entry.name === 'assets') continue;
+                walkCode(full);
+              } else if (/\.(ts|tsx|js|jsx|css|html)$/i.test(entry.name)) {
+                scanFile(full);
+              }
+            }
+          };
+          walkCode(srcDir);
+          const indexHtml = path.resolve(__dirname, 'index.html');
+          if (fs.existsSync(indexHtml)) scanFile(indexHtml);
+          const serverTs = path.resolve(__dirname, 'server.ts');
+          if (fs.existsSync(serverTs)) scanFile(serverTs);
+
+          for (const rel of needed) {
+            const from = path.resolve(__dirname, rel);
+            if (!fs.existsSync(from) || !fs.statSync(from).isFile()) continue;
+            const to = path.resolve(distDir, rel);
+            fs.mkdirSync(path.dirname(to), {recursive: true});
+            fs.copyFileSync(from, to);
+          }
+
+          // Prune unreferenced hashed orphan files in dist/assets/aistudio (~70 MB saved)
+          const distAistudio = path.resolve(distDir, 'assets/aistudio');
+          if (fs.existsSync(distAistudio)) {
+            const combinedCode = allCodeChunks.join('\n');
+            for (const entry of fs.readdirSync(distAistudio, {withFileTypes: true})) {
+              if (!entry.isFile()) continue;
+              if (!combinedCode.includes(entry.name)) {
+                fs.rmSync(path.join(distAistudio, entry.name), {force: true});
+              }
+            }
           }
         },
       },
@@ -167,6 +219,7 @@ export default defineConfig(() => {
       },
     },
     build: {
+      target: 'es2020',
       outDir: 'dist',
       emptyOutDir: true,
       sourcemap: false,

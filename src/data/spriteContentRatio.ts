@@ -504,7 +504,7 @@ export const SPRITE_POSE_SCALE: Record<string, number> = {
   '/assets/combat/midas_nina_attack.webp': 1.011,
   '/assets/combat/midas_nina_hurt.webp': 1.005,
   // === HÉROE JUGABLE: STARIAX ===
-  '/assets/aistudio/image_ca9b246a.png': 1.0,
+  '/assets/aistudio/image_ca9b246a.webp': 1.0,
   '/assets/combat/stariax_idle.webp': 1.0,
   '/assets/combat/stariax_attack.webp': 1.01,
   '/assets/combat/stariax_cast_pirueta.webp': 1.02,
@@ -577,7 +577,7 @@ export const SPRITE_POSE_SCALE: Record<string, number> = {
   '/assets/combat/golem_vikingo_saqueador_idle.webp': 1,
   '/assets/combat/golem_vikingo_saqueador_attack.webp': 0.99,
   '/assets/combat/golem_vikingo_saqueador_hurt.webp': 1.028,
-  '/assets/aistudio/mongraal_app_f1255bd3.png': 1.0,
+  '/assets/aistudio/mongraal_app_f1255bd3.webp': 1.0,
   '/assets/combat/mongraal_idle.webp': 1.0,
   '/assets/combat/mongraal_attack.webp': 1.003,
   '/assets/combat/mongraal_cast.webp': 1.002,

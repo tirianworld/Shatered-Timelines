@@ -4,10 +4,10 @@ import type { FgoNoblePhantasmConfig } from '../data/fgoNoblePhantasms';
 import { HeroCinematicShaderOverlay } from './HeroCinematicShaderOverlay';
 
 import raxxarInfernalBgJpg from '../assets/images/raxxar_infernal_bg_1795955930850.jpg';
-import raxxarInfernalPointArmPng from '../assets/images/raxxar_infernal_pose_point_arm.png';
-import raxxarInfernalCloseupPng from '../assets/images/raxxar_infernal_pose_closeup.png';
-import raxxarInfernalPointSidePng from '../assets/images/raxxar_infernal_pose_pointing_side.png';
-import raxxarInfernalFlamesPng from '../assets/images/raxxar_infernal_crimson_flames.png';
+import raxxarInfernalPointArmPng from '../assets/images/raxxar_infernal_pose_point_arm.webp';
+import raxxarInfernalCloseupPng from '../assets/images/raxxar_infernal_pose_closeup.webp';
+import raxxarInfernalPointSidePng from '../assets/images/raxxar_infernal_pose_pointing_side.webp';
+import raxxarInfernalFlamesPng from '../assets/images/raxxar_infernal_crimson_flames.webp';
 import raxxarInfernalFlamesVfxJpg from '../assets/images/raxxar_crimson_flames_vfx_1795955933939.jpg';
 import raxxarInfernalSigilJpg from '../assets/images/raxxar_infernal_sigil_1795955934024.jpg';
 

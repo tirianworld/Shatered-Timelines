@@ -3,12 +3,12 @@ import type { FgoCinematicPhase } from './FgoNoblePhantasmOverlay';
 import type { FgoNoblePhantasmConfig } from '../data/fgoNoblePhantasms';
 
 import prometeoVillageBgJpg from '../assets/images/prometeo_charred_village_bg_1795856509132.jpg';
-import prometeoPoseStandPng from '../assets/images/prometeo_ult_pose_stand.png';
-import prometeoPoseSnapPng from '../assets/images/prometeo_ult_pose_snap.png';
-import prometeoPoseAfterPng from '../assets/images/prometeo_ult_pose_after.png';
-import prometeoExplosionPng from '../assets/images/prometeo_ult_explosion.png';
-import prometeoFireAtlasPng from '../assets/images/prometeo_ult_fire_atlas.png';
-import prometeoSnapSparkPng from '../assets/images/prometeo_ult_snap_spark.png';
+import prometeoPoseStandPng from '../assets/images/prometeo_ult_pose_stand.webp';
+import prometeoPoseSnapPng from '../assets/images/prometeo_ult_pose_snap.webp';
+import prometeoPoseAfterPng from '../assets/images/prometeo_ult_pose_after.webp';
+import prometeoExplosionPng from '../assets/images/prometeo_ult_explosion.webp';
+import prometeoFireAtlasPng from '../assets/images/prometeo_ult_fire_atlas.webp';
+import prometeoSnapSparkPng from '../assets/images/prometeo_ult_snap_spark.webp';
 
 interface PrometeoCharredVillageCinematicProps {
   phase: FgoCinematicPhase;

@@ -4,10 +4,21 @@ import {
   PlayGamesLeaderboard,
   PlayGamesCloudSave,
 } from '../types/playGames';
-import { safeStorage } from '../utils/storage';
+import {
+  safeStorage,
+  subscribeStorageChanges,
+  exportAllPlayerStorage,
+  importAllPlayerStorage,
+} from '../utils/storage';
 import { sound } from './soundService';
 import { apiUrl } from '../utils/api';
 import { isNativeAndroidPlayGames, NativePlayGames, NativePlayGamesPlayer } from './nativePlayGames';
+import {
+  directLoadPlayerAccount,
+  directSavePlayerAccount,
+  shouldUseDirectGitHub,
+  type DirectPlayerAccountPayload,
+} from './directGitHubClient';
 
 /**
  * Google Play Games Services real:
@@ -20,6 +31,23 @@ import { isNativeAndroidPlayGames, NativePlayGames, NativePlayGamesPlayer } from
 const ACHIEVEMENTS_KEY = 'cdd_play_games_achievements_v2';
 const PROFILE_KEY = 'cdd_play_games_profile_v2';
 const LOCAL_BACKUP_KEY = 'cdd_local_backup_v1';
+const FULL_ACCOUNT_SLOT_ID = 'slot_full_account_cdd';
+const CLOUD_META_KEY = 'cdd_play_games_cloud_meta_v1';
+
+interface FullAccountCloudPayload {
+  schemaVersion: 2;
+  savedAt: number;
+  playerId: string;
+  gamerTag: string;
+  keyCount: number;
+  entries: Record<string, string>;
+}
+
+interface CloudSyncMeta {
+  playerId?: string;
+  lastLocalChangeAt: number;
+  lastCloudSyncAt: number;
+}
 
 /** Identidad local histórica del jugador en la sede (no es una cuenta de Play Games). */
 const GUEST_PLAYER_ID = 'G:0000000000';
@@ -107,6 +135,10 @@ class PlayGamesService {
   private sessionId: string | null = null;
   private nativeSignedIn = false;
   private isInitialized = false;
+  private autoSaveTimer: ReturnType<typeof setTimeout> | null = null;
+  private cloudSaveInFlight = false;
+  private cloudSaveQueued = false;
+  private initialCloudSyncedForPlayer: string | null = null;
 
   constructor() {
     this.init();
@@ -149,7 +181,316 @@ class PlayGamesService {
     }
 
     this.recalculateProfileStats();
+    this.setupAutoCloudSyncHooks();
     void this.refreshStatus();
+  }
+
+  private readCloudMeta(): CloudSyncMeta {
+    try {
+      const raw = safeStorage.getItem(CLOUD_META_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<CloudSyncMeta>;
+        return {
+          playerId: parsed.playerId,
+          lastLocalChangeAt: Number(parsed.lastLocalChangeAt || 0),
+          lastCloudSyncAt: Number(parsed.lastCloudSyncAt || 0),
+        };
+      }
+    } catch {
+      // ignore
+    }
+    return { lastLocalChangeAt: 0, lastCloudSyncAt: 0 };
+  }
+
+  private writeCloudMeta(patch: Partial<CloudSyncMeta>) {
+    const next: CloudSyncMeta = { ...this.readCloudMeta(), ...patch };
+    try {
+      safeStorage.setItem(CLOUD_META_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }
+
+  private setupAutoCloudSyncHooks() {
+    const canCloudSync = () =>
+      Boolean(this.profile.isSignedIn && this.profile.playerId && this.profile.playerId !== GUEST_PLAYER_ID);
+
+    subscribeStorageChanges(() => {
+      this.writeCloudMeta({ lastLocalChangeAt: Date.now() });
+      if (canCloudSync()) {
+        this.scheduleFullAccountAutoSave();
+      }
+    });
+
+    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+      const flushIfDirty = () => {
+        if (!canCloudSync()) return;
+        const meta = this.readCloudMeta();
+        if (meta.lastLocalChangeAt > meta.lastCloudSyncAt) {
+          void this.saveFullAccountToCloud('background');
+        }
+      };
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') flushIfDirty();
+      });
+      window.addEventListener('pagehide', flushIfDirty);
+    }
+  }
+
+  private scheduleFullAccountAutoSave() {
+    if (this.autoSaveTimer !== null) {
+      clearTimeout(this.autoSaveTimer);
+    }
+    // Agrupa cambios durante 8s para no saturar Google Play Games Snapshots
+    this.autoSaveTimer = setTimeout(() => {
+      this.autoSaveTimer = null;
+      void this.saveFullAccountToCloud('auto');
+    }, 8000);
+  }
+
+  private buildAccountSummary(entries: Record<string, string>): DirectPlayerAccountPayload['summary'] {
+    const parse = <T,>(key: string): T | undefined => {
+      try {
+        const raw = entries[key];
+        return raw ? (JSON.parse(raw) as T) : undefined;
+      } catch {
+        return undefined;
+      }
+    };
+    const heroes = parse<unknown[]>('cdd_gacha_save_v3_heroes');
+    const gold = parse<number>('cdd_gacha_save_v3_gold');
+    const quest = parse<{ chapter?: number }>('cdd_gacha_save_v3_quest_progress');
+    const clan = parse<{ id?: string; name?: string }>('cdd_player_clan_v1');
+    const playerName = entries['cdd_player_name_v1'] || this.profile.gamerTag;
+    return {
+      playerName: typeof playerName === 'string' ? playerName.replace(/^"|"$/g, '') : this.profile.gamerTag,
+      clanId: clan?.id ?? null,
+      clanName: clan?.name ?? null,
+      gold: typeof gold === 'number' ? gold : undefined,
+      heroCount: Array.isArray(heroes) ? heroes.length : undefined,
+      chapter: typeof quest?.chapter === 'number' ? quest.chapter : undefined,
+    };
+  }
+
+  private async saveAccountToGitHub(payload: DirectPlayerAccountPayload): Promise<boolean> {
+    try {
+      if (shouldUseDirectGitHub()) {
+        const res = await directSavePlayerAccount(payload.playerId, payload);
+        return res.synced;
+      }
+      const res = await fetch(apiUrl(`/api/players/${encodeURIComponent(payload.playerId)}`), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json().catch(() => ({}));
+      return Boolean(res.ok && json?.synced);
+    } catch {
+      return false;
+    }
+  }
+
+  private async loadAccountFromGitHub(playerId: string): Promise<DirectPlayerAccountPayload | null> {
+    try {
+      if (shouldUseDirectGitHub()) {
+        const res = await directLoadPlayerAccount(playerId);
+        return res.found && res.data ? res.data : null;
+      }
+      const res = await fetch(apiUrl(`/api/players/${encodeURIComponent(playerId)}`), { cache: 'no-store' });
+      const json = await res.json().catch(() => ({}));
+      return res.ok && json?.found && json?.data ? (json.data as DirectPlayerAccountPayload) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Sube el 100% de los datos del jugador a GitHub (data/players/<playGamesId>.json) y a Google Play Games (Snapshots). */
+  public async saveFullAccountToCloud(
+    reason: 'auto' | 'manual' | 'initial_sync' | 'background' = 'manual'
+  ): Promise<{ success: boolean; keyCount: number; message: string }> {
+    const isSignedInRealAccount = Boolean(
+      this.profile.isSignedIn && this.profile.playerId && this.profile.playerId !== GUEST_PLAYER_ID
+    );
+    if (!isSignedInRealAccount) {
+      return {
+        success: false,
+        keyCount: 0,
+        message: 'Inicia sesión en Google Play Games para sincronizar todos tus datos en la nube y GitHub.',
+      };
+    }
+    if (this.cloudSaveInFlight) {
+      this.cloudSaveQueued = true;
+      return { success: true, keyCount: 0, message: 'Sincronización en curso…' };
+    }
+    this.cloudSaveInFlight = true;
+    try {
+      const entries = exportAllPlayerStorage();
+      const keyCount = Object.keys(entries).length;
+      if (keyCount === 0) {
+        return { success: false, keyCount: 0, message: 'No hay datos del jugador para guardar.' };
+      }
+      const now = Date.now();
+      const payload: DirectPlayerAccountPayload = {
+        schemaVersion: 2,
+        savedAt: now,
+        playerId: this.profile.playerId,
+        gamerTag: this.profile.gamerTag,
+        keyCount,
+        summary: this.buildAccountSummary(entries),
+        entries,
+      };
+
+      const [ghOk, pgOk] = await Promise.all([
+        this.saveAccountToGitHub(payload),
+        isNativeAndroidPlayGames() && this.nativeSignedIn
+          ? NativePlayGames.saveSnapshot({
+              slotId: FULL_ACCOUNT_SLOT_ID,
+              title: `Cuenta completa de ${this.profile.gamerTag} (${keyCount} registros)`,
+              data: JSON.stringify(payload),
+            })
+              .then(() => true)
+              .catch(() => false)
+          : Promise.resolve(false),
+      ]);
+
+      if (ghOk || pgOk) {
+        this.writeCloudMeta({
+          playerId: this.profile.playerId,
+          lastCloudSyncAt: now,
+        });
+        if (reason === 'manual') {
+          this.unlockAchievement('ach_cloud_save');
+        }
+        const targets = [ghOk ? 'GitHub' : null, pgOk ? 'Google Play Games' : null].filter(Boolean).join(' y ');
+        return {
+          success: true,
+          keyCount,
+          message: `Todos tus datos (${keyCount} registros) guardados en ${targets}.`,
+        };
+      }
+      return {
+        success: false,
+        keyCount: 0,
+        message: 'No se pudo sincronizar con GitHub ni con Google Play Games.',
+      };
+    } catch (err: any) {
+      return {
+        success: false,
+        keyCount: 0,
+        message: err?.message || 'Error guardando todos los datos en la nube.',
+      };
+    } finally {
+      this.cloudSaveInFlight = false;
+      if (this.cloudSaveQueued) {
+        this.cloudSaveQueued = false;
+        this.scheduleFullAccountAutoSave();
+      }
+    }
+  }
+
+  /** Carga la copia más reciente entre GitHub (data/players/<id>.json) y Google Play Games (Snapshots). */
+  private async fetchNewestCloudAccount(playerId: string): Promise<{
+    payload: DirectPlayerAccountPayload | null;
+    source: 'github' | 'play_games' | 'none';
+  }> {
+    const [ghData, pgData] = await Promise.all([
+      this.loadAccountFromGitHub(playerId),
+      isNativeAndroidPlayGames() && this.nativeSignedIn
+        ? NativePlayGames.loadSnapshot({ slotId: FULL_ACCOUNT_SLOT_ID })
+            .then((res) => (res?.found && res.data ? (JSON.parse(res.data) as DirectPlayerAccountPayload) : null))
+            .catch(() => null)
+        : Promise.resolve(null),
+    ]);
+
+    const ghValid = ghData && ghData.entries && typeof ghData.entries === 'object' ? ghData : null;
+    const pgValid = pgData && pgData.entries && typeof pgData.entries === 'object' ? pgData : null;
+
+    if (ghValid && pgValid) {
+      return (ghValid.savedAt || 0) >= (pgValid.savedAt || 0)
+        ? { payload: ghValid, source: 'github' }
+        : { payload: pgValid, source: 'play_games' };
+    }
+    if (ghValid) return { payload: ghValid, source: 'github' };
+    if (pgValid) return { payload: pgValid, source: 'play_games' };
+    return { payload: null, source: 'none' };
+  }
+
+  /** Restaura el 100% de los datos del jugador desde GitHub o Google Play Games (el más reciente). */
+  public async restoreFullAccountFromCloud(): Promise<{
+    success: boolean;
+    restoredKeys: number;
+    message: string;
+  }> {
+    const pid = this.profile.playerId;
+    if (!this.profile.isSignedIn || !pid || pid === GUEST_PLAYER_ID) {
+      return {
+        success: false,
+        restoredKeys: 0,
+        message: 'Conecta primero con Google Play Games.',
+      };
+    }
+    try {
+      const { payload, source } = await this.fetchNewestCloudAccount(pid);
+      if (!payload) {
+        return {
+          success: false,
+          restoredKeys: 0,
+          message: 'Aún no hay una copia completa guardada para esta cuenta.',
+        };
+      }
+      const count = importAllPlayerStorage(payload.entries);
+      this.writeCloudMeta({
+        playerId: pid,
+        lastLocalChangeAt: payload.savedAt || Date.now(),
+        lastCloudSyncAt: payload.savedAt || Date.now(),
+      });
+      return {
+        success: true,
+        restoredKeys: count,
+        message: `Restaurados ${count} registros completos desde ${source === 'github' ? 'GitHub' : 'Google Play Games'}.`,
+      };
+    } catch (err: any) {
+      return {
+        success: false,
+        restoredKeys: 0,
+        message: err?.message || 'Error al cargar los datos de la cuenta.',
+      };
+    }
+  }
+
+  /** Al iniciar sesión en Play Games, sincroniza automáticamente entre GitHub y Play Games en cualquier dispositivo. */
+  private async syncFullAccountOnSignIn(): Promise<void> {
+    const pid = this.profile.playerId;
+    if (!this.profile.isSignedIn || !pid || pid === GUEST_PLAYER_ID) return;
+    if (this.initialCloudSyncedForPlayer === pid) return;
+    this.initialCloudSyncedForPlayer = pid;
+
+    try {
+      const meta = this.readCloudMeta();
+      const { payload: cloud } = await this.fetchNewestCloudAccount(pid);
+      if (cloud && Object.keys(cloud.entries).length > 0) {
+        const cloudSavedAt = Number(cloud.savedAt || 0);
+        const switchedAccount = Boolean(meta.playerId && meta.playerId !== pid);
+        const freshDevice = meta.lastLocalChangeAt === 0 && meta.lastCloudSyncAt === 0;
+        const cloudIsNewer = cloudSavedAt > meta.lastLocalChangeAt + 2000;
+        if (switchedAccount || freshDevice || cloudIsNewer) {
+          importAllPlayerStorage(cloud.entries);
+          this.writeCloudMeta({
+            playerId: pid,
+            lastLocalChangeAt: cloudSavedAt || Date.now(),
+            lastCloudSyncAt: cloudSavedAt || Date.now(),
+          });
+          if (typeof window !== 'undefined') {
+            window.location.reload();
+          }
+          return;
+        }
+      }
+      // Si el dispositivo local es más reciente o aún no existe archivo en GitHub/Play Games, sube todo ahora
+      await this.saveFullAccountToCloud('initial_sync');
+    } catch {
+      // No interrumpir el inicio de sesión si falla la red
+    }
   }
 
   public getProfile(): PlayGamesProfile {
@@ -236,6 +577,7 @@ class PlayGamesService {
     };
     this.recalculateProfileStats();
     this.notifyProfile();
+    void this.syncFullAccountOnSignIn();
   }
 
   /** Consulta el estado de Play Games (nativo en Android o servidor en Web). */

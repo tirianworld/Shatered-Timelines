@@ -3,14 +3,14 @@ import type { FgoCinematicPhase } from './FgoNoblePhantasmOverlay';
 import type { FgoNoblePhantasmConfig } from '../data/fgoNoblePhantasms';
 
 import chispoCathedralBgJpg from '../assets/images/chispo_cathedral_bg_1795873673358.jpg';
-import chispoPoseStandPng from '../assets/images/chispo_ult_pose_stand.png';
-import chispoPoseDrawPng from '../assets/images/chispo_ult_pose_draw.png';
-import chispoPoseStrikeRPng from '../assets/images/chispo_ult_pose_strike_r.png';
-import chispoPoseStrikeLPng from '../assets/images/chispo_ult_pose_strike_l.png';
-import chispoPoseCloseupPng from '../assets/images/chispo_ult_pose_closeup.png';
-import chispoPoseFinisherPng from '../assets/images/chispo_ult_pose_finisher.png';
-import chispoFeathersAtlasPng from '../assets/images/chispo_ult_feathers_atlas.png';
-import chispoImpactPng from '../assets/images/chispo_ult_impact.png';
+import chispoPoseStandPng from '../assets/images/chispo_ult_pose_stand.webp';
+import chispoPoseDrawPng from '../assets/images/chispo_ult_pose_draw.webp';
+import chispoPoseStrikeRPng from '../assets/images/chispo_ult_pose_strike_r.webp';
+import chispoPoseStrikeLPng from '../assets/images/chispo_ult_pose_strike_l.webp';
+import chispoPoseCloseupPng from '../assets/images/chispo_ult_pose_closeup.webp';
+import chispoPoseFinisherPng from '../assets/images/chispo_ult_pose_finisher.webp';
+import chispoFeathersAtlasPng from '../assets/images/chispo_ult_feathers_atlas.webp';
+import chispoImpactPng from '../assets/images/chispo_ult_impact.webp';
 
 interface ChispoCathedralJudgmentCinematicProps {
   phase: FgoCinematicPhase;

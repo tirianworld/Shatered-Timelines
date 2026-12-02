@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import {
   getEnemyDomPositionStyle,
   getHeroToEnemyVectorPx,
@@ -190,7 +191,7 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
 
     const width = container.clientWidth || 407;
     const height = container.clientHeight || 380;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getVfxCanvasDpr();
     canvas.width = width * dpr;
     canvas.height = height * dpr;
 
@@ -833,117 +834,6 @@ export const SmurphSkillVfxOverlay: React.FC<SmurphSkillVfxOverlayProps> = ({
           key={`smurph-vfx-${skillType}-${tier}-${vfxKey}`}
           className="absolute inset-0 pointer-events-none z-[25] overflow-visible select-none"
         >
-          <style>{`
-            /* 1. BOLAS DE FUEGO DRACÓNICAS */
-            @keyframes smurphFireballFly {
-              0% {
-                transform: translate(0px, 0px) scale(0.5);
-                opacity: 0;
-              }
-              15% {
-                transform: translate(calc(var(--fly-x, 224px) * 0.14), calc(var(--fly-y, 0px) * 0.14 + var(--arc-y, 0px) * 0.35)) scale(1.06);
-                opacity: 1;
-              }
-              76% {
-                transform: translate(calc(var(--fly-x, 224px) * 0.86), calc(var(--fly-y, 0px) * 0.86 + var(--arc-y, 0px) * 0.3)) scale(1.02);
-                opacity: 1;
-              }
-              100% {
-                transform: translate(var(--fly-x, 224px), var(--fly-y, 0px)) scale(0.75);
-                opacity: 0;
-              }
-            }
-
-            @keyframes smurphComicPop {
-              0% {
-                transform: scale(0.26) rotate(-14deg);
-                opacity: 0;
-              }
-              24% {
-                transform: scale(1.18) rotate(4deg);
-                opacity: 1;
-              }
-              46% {
-                transform: scale(0.95) rotate(-2deg);
-                opacity: 1;
-              }
-              78% {
-                transform: scale(1.02) rotate(1deg);
-                opacity: 0.92;
-              }
-              100% {
-                transform: scale(1.14) rotate(4deg);
-                opacity: 0;
-              }
-            }
-
-            /* 2. ALIENTO DE RAYO DRACÓNICO: Haz continuo desde las fauces */
-            @keyframes smurphLightningBeamBlast {
-              0% {
-                transform: scaleX(0.18) scaleY(0.55);
-                opacity: 0;
-              }
-              16% {
-                transform: scaleX(1.04) scaleY(1.12);
-                opacity: 1;
-              }
-              36% {
-                transform: scaleX(1.0) scaleY(0.96);
-                opacity: 1;
-              }
-              58% {
-                transform: scaleX(1.03) scaleY(1.08);
-                opacity: 0.96;
-              }
-              82% {
-                transform: scaleX(1.0) scaleY(0.86);
-                opacity: 0.78;
-              }
-              100% {
-                transform: scaleX(0.94) scaleY(0.35);
-                opacity: 0;
-              }
-            }
-
-            @keyframes smurphVoltBeamSweep {
-              0% {
-                opacity: 0;
-                -webkit-mask-position: 120% 0%;
-                mask-position: 120% 0%;
-              }
-              20% {
-                opacity: 1;
-              }
-              75% {
-                opacity: 0.9;
-              }
-              100% {
-                opacity: 0;
-                -webkit-mask-position: -35% 0%;
-                mask-position: -35% 0%;
-              }
-            }
-
-            /* 3. ATERRIZAJE HEROICO: Estallido sísmico eléctrico */
-            @keyframes smurphSeismicImpactPop {
-              0% {
-                transform: scale(0.28) rotate(-8deg);
-                opacity: 0;
-              }
-              20% {
-                transform: scale(1.2) rotate(4deg);
-                opacity: 1;
-              }
-              60% {
-                transform: scale(1.02) rotate(7deg);
-                opacity: 0.92;
-              }
-              100% {
-                transform: scale(1.22) rotate(12deg);
-                opacity: 0;
-              }
-            }
-          `}</style>
 
           {/* Real-time 60fps Canvas Shader Engine */}
           <canvas

@@ -18,62 +18,62 @@ import stariaxAbyssBg from '../assets/images/stariax_abyss_sanctuary_bg_17958887
 import midasSanctuaryBg from '../assets/images/midas_golden_sanctuary_bg_1795888734016.jpg';
 
 // Real transparent cartoon poses for all 14 roster heroes
-import equipChispo from '../assets/images/hero_equip_chispo_deez.png';
-import ultChispo from '../assets/images/hero_ult_chispo_deez.png';
-import vfxChispo from '../assets/images/vfx_np_chispo_deez.png';
+import equipChispo from '../assets/images/hero_equip_chispo_deez.webp';
+import ultChispo from '../assets/images/hero_ult_chispo_deez.webp';
+import vfxChispo from '../assets/images/vfx_np_chispo_deez.webp';
 
-import equipKurogame from '../assets/images/hero_equip_kurogame.png';
-import ultKurogame from '../assets/images/hero_ult_kurogame.png';
-import vfxKurogame from '../assets/images/vfx_np_kurogame.png';
+import equipKurogame from '../assets/images/hero_equip_kurogame.webp';
+import ultKurogame from '../assets/images/hero_ult_kurogame.webp';
+import vfxKurogame from '../assets/images/vfx_np_kurogame.webp';
 
-import equipGromock from '../assets/images/hero_equip_gromock.png';
-import ultGromock from '../assets/images/hero_ult_gromock.png';
-import vfxGromock from '../assets/images/vfx_np_gromock.png';
+import equipGromock from '../assets/images/hero_equip_gromock.webp';
+import ultGromock from '../assets/images/hero_ult_gromock.webp';
+import vfxGromock from '../assets/images/vfx_np_gromock.webp';
 
-import equipGiovani from '../assets/images/hero_equip_giovani.png';
-import ultGiovani from '../assets/images/hero_ult_giovani.png';
-import vfxGiovani from '../assets/images/vfx_np_giovani.png';
+import equipGiovani from '../assets/images/hero_equip_giovani.webp';
+import ultGiovani from '../assets/images/hero_ult_giovani.webp';
+import vfxGiovani from '../assets/images/vfx_np_giovani.webp';
 
-import equipElBaron from '../assets/images/hero_equip_el_baron.png';
-import ultElBaron from '../assets/images/hero_ult_el_baron.png';
-import vfxElBaron from '../assets/images/vfx_np_el_baron.png';
+import equipElBaron from '../assets/images/hero_equip_el_baron.webp';
+import ultElBaron from '../assets/images/hero_ult_el_baron.webp';
+import vfxElBaron from '../assets/images/vfx_np_el_baron.webp';
 
-import equipWidow from '../assets/images/hero_equip_widow.png';
-import ultWidow from '../assets/images/hero_ult_widow.png';
-import vfxWidow from '../assets/images/vfx_np_widow.png';
+import equipWidow from '../assets/images/hero_equip_widow.webp';
+import ultWidow from '../assets/images/hero_ult_widow.webp';
+import vfxWidow from '../assets/images/vfx_np_widow.webp';
 
-import equipBarled from '../assets/images/hero_equip_barled.png';
-import ultBarled from '../assets/images/hero_ult_barled.png';
-import vfxBarled from '../assets/images/vfx_np_barled.png';
+import equipBarled from '../assets/images/hero_equip_barled.webp';
+import ultBarled from '../assets/images/hero_ult_barled.webp';
+import vfxBarled from '../assets/images/vfx_np_barled.webp';
 
-import equipSmurph from '../assets/images/hero_equip_smurph_draco.png';
-import ultSmurph from '../assets/images/hero_ult_smurph_draco.png';
-import vfxSmurph from '../assets/images/vfx_np_smurph_draco.png';
+import equipSmurph from '../assets/images/hero_equip_smurph_draco.webp';
+import ultSmurph from '../assets/images/hero_ult_smurph_draco.webp';
+import vfxSmurph from '../assets/images/vfx_np_smurph_draco.webp';
 
-import equipAlma from '../assets/images/hero_equip_alma_fellas.png';
-import ultAlma from '../assets/images/hero_ult_alma_fellas.png';
-import vfxAlma from '../assets/images/vfx_np_alma_fellas.png';
+import equipAlma from '../assets/images/hero_equip_alma_fellas.webp';
+import ultAlma from '../assets/images/hero_ult_alma_fellas.webp';
+import vfxAlma from '../assets/images/vfx_np_alma_fellas.webp';
 
-import equipRoxanne from '../assets/images/hero_equip_roxanne.png';
-import ultRoxanne from '../assets/images/hero_ult_roxanne.png';
-import vfxRoxanne from '../assets/images/vfx_np_roxanne.png';
+import equipRoxanne from '../assets/images/hero_equip_roxanne.webp';
+import ultRoxanne from '../assets/images/hero_ult_roxanne.webp';
+import vfxRoxanne from '../assets/images/vfx_np_roxanne.webp';
 
-import equipRaxxar from '../assets/images/hero_equip_raxxar.png';
-import ultRaxxar from '../assets/images/hero_ult_raxxar.png';
+import equipRaxxar from '../assets/images/hero_equip_raxxar.webp';
+import ultRaxxar from '../assets/images/hero_ult_raxxar.webp';
 
-import equipMidas from '../assets/images/hero_equip_midas_nina.png';
-import ultMidas from '../assets/images/hero_ult_midas_nina.png';
-import vfxMidas from '../assets/images/vfx_np_midas_nina.png';
+import equipMidas from '../assets/images/hero_equip_midas_nina.webp';
+import ultMidas from '../assets/images/hero_ult_midas_nina.webp';
+import vfxMidas from '../assets/images/vfx_np_midas_nina.webp';
 
-import equipStariax from '../assets/images/hero_equip_stariax.png';
-import ultStariax from '../assets/images/hero_ult_stariax.png';
+import equipStariax from '../assets/images/hero_equip_stariax.webp';
+import ultStariax from '../assets/images/hero_ult_stariax.webp';
 
-import equipMongraal from '../assets/images/hero_equip_mongraal.png';
-import ultMongraal from '../assets/images/hero_ult_mongraal.png';
+import equipMongraal from '../assets/images/hero_equip_mongraal.webp';
+import ultMongraal from '../assets/images/hero_ult_mongraal.webp';
 
-import equipLymeir from '../assets/images/hero_equip_lymeir.png';
-import ultLymeir from '../assets/images/hero_ult_lymeir.png';
-import vfxLymeir from '../assets/images/vfx_np_lymeir.png';
+import equipLymeir from '../assets/images/hero_equip_lymeir.webp';
+import ultLymeir from '../assets/images/hero_ult_lymeir.webp';
+import vfxLymeir from '../assets/images/vfx_np_lymeir.webp';
 
 export type RosterBespokeChoreography =
   | 'sky_hammer_judgment'

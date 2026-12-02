@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "updatedAt": 1795712793312,
-  "updatedAtIso": "2026-11-26T17:06:33.312Z",
+  "updatedAt": 1796146136693,
+  "updatedAtIso": "2026-12-01T17:28:56.693Z",
   "repository": "tirianworld/CddGachaDatos",
   "totalOrders": 1,
   "totalMembers": 1,
@@ -28,7 +28,7 @@
           "role": "Iniciado",
           "playGamesLevel": 1,
           "squadPower": 18500,
-          "contributionXp": 4180,
+          "contributionXp": 100,
           "lastActive": "En línea"
         }
       ],
@@ -65,6 +65,13 @@
         }
       ],
       "activities": [
+        {
+          "id": "act_1796146136693",
+          "text": "Invitado local se ha unido a la Orden.",
+          "time": "Ahora",
+          "type": "join",
+          "icon": "shield"
+        },
         {
           "id": "act_1795712791338",
           "text": "Invitado local ha donado 5000 Oro (+400 XP de Orden, +750 Play Games XP).",
@@ -248,8 +255,8 @@
           "icon": "order"
         }
       ],
-      "githubSyncedAt": "2026-11-26T17:06:33.312Z",
-      "updatedAt": 1795712793312
+      "githubSyncedAt": "2026-12-01T17:28:56.693Z",
+      "updatedAt": 1796146136693
     }
   ]
 }

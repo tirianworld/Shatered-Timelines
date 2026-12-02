@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import {
   getEnemyDomPositionStyle,
   resolveEnemyVfxFrame,
@@ -63,7 +64,7 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
 
     const width = container.clientWidth || 407;
     const height = container.clientHeight || 380;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getVfxCanvasDpr();
     canvas.width = width * dpr;
     canvas.height = height * dpr;
 
@@ -653,68 +654,6 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
           key={`pepe-vfx-${skillType}-${tier}-${vfxKey}`}
           className="absolute inset-0 pointer-events-none z-[25] overflow-hidden select-none"
         >
-          <style>{`
-            /* 1. HACHAZO (pepe_ataque): Tajo rotacional con barrido direccional y calor vivo */
-            @keyframes pepeHachazoSlashAAA {
-              0% {
-                transform: translate(-38px, -36px) scale(0.28) rotate(-32deg);
-                clip-path: inset(0 0 85% 0);
-                opacity: 0;
-              }
-              16% {
-                transform: translate(6px, 6px) scale(1.14) rotate(5deg);
-                clip-path: inset(0 0 0% 0);
-                opacity: 1;
-              }
-              30% {
-                transform: translate(-2px, -2px) scale(0.96) rotate(-2deg) skewX(-3deg);
-                clip-path: inset(0 0 0% 0);
-                opacity: 1;
-              }
-              52% {
-                transform: translate(3px, 3px) scale(1.05) rotate(2deg) skewX(2deg);
-                clip-path: inset(0 0 0% 0);
-                opacity: 0.94;
-              }
-              78% {
-                transform: translate(8px, 8px) scale(1.09) rotate(4deg);
-                clip-path: inset(22% 0 0% 0);
-                opacity: 0.78;
-              }
-              100% {
-                transform: translate(16px, 18px) scale(1.2) rotate(9deg);
-                clip-path: inset(100% 0 0% 0);
-                opacity: 0;
-              }
-            }
-
-            @keyframes pepeAttackEnergySweep {
-              0% {
-                opacity: 0;
-                -webkit-mask-position: 110% 110%;
-                mask-position: 110% 110%;
-              }
-              22% {
-                opacity: 1;
-              }
-              76% {
-                opacity: 0.85;
-              }
-              100% {
-                opacity: 0;
-                -webkit-mask-position: -30% -30%;
-                mask-position: -30% -30%;
-              }
-            }
-
-            /* 3. BALUARTE DE PEPE (pepe_escudo): Aura de fortaleza sin sprites extra */
-            @keyframes pepeBastionAuraBloom {
-              0% { transform: scaleX(0.55) scaleY(0.45); opacity: 0; }
-              22% { transform: scaleX(1.06) scaleY(1.04); opacity: 0.95; }
-              60% { transform: scaleX(1.0) scaleY(1.0); opacity: 0.86; }
-              100% { transform: scaleX(1.18) scaleY(1.08); opacity: 0; }
-            }
-          `}</style>
 
           {/* Real-time 60fps AAA Canvas Shader Engine */}
           <canvas

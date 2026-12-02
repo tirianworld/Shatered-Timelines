@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import {
   getEnemyDomPositionStyle,
   getHeroToEnemyVectorPx,
@@ -228,7 +229,7 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
 
     const width = container.clientWidth || 407;
     const height = container.clientHeight || 380;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getVfxCanvasDpr();
     canvas.width = width * dpr;
     canvas.height = height * dpr;
 
@@ -754,139 +755,6 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
           key={`giovani-vfx-${skillType}-${tier}-${vfxKey}`}
           className="absolute inset-0 pointer-events-none z-[25] overflow-visible select-none"
         >
-          <style>{`
-            /* 1. PLUMAS SOMBRÍAS: Proyectiles veloces desde la mano de Giovani hasta el enemigo */
-            @keyframes giovaniFeatherFly {
-              0% {
-                transform: translate(0px, 0px) scale(0.55);
-                opacity: 0;
-              }
-              16% {
-                transform: translate(calc(var(--fly-x, 224px) * 0.16), calc(var(--fly-y, 0px) * 0.16)) scale(1.04);
-                opacity: 1;
-              }
-              74% {
-                transform: translate(calc(var(--fly-x, 224px) * 0.86), calc(var(--fly-y, 0px) * 0.86)) scale(1.0);
-                opacity: 1;
-              }
-              100% {
-                transform: translate(var(--fly-x, 224px), var(--fly-y, 0px)) scale(0.84);
-                opacity: 0;
-              }
-            }
-
-            /* 2. TRETA DEL BRIBÓN: Naipes encantados girando en ilusión */
-            @keyframes giovaniCardOrbitSpin {
-              0% {
-                transform: translate(0px, 14px) scale(0.35) rotate(var(--start-rot, -20deg));
-                opacity: 0;
-              }
-              24% {
-                transform: translate(0px, -4px) scale(1.08) rotate(0deg);
-                opacity: 1;
-              }
-              68% {
-                transform: translate(4px, -12px) scale(1.0) rotate(var(--end-rot, 15deg));
-                opacity: 0.94;
-              }
-              100% {
-                transform: translate(8px, -22px) scale(0.88) rotate(calc(var(--end-rot, 15deg) + 18deg));
-                opacity: 0;
-              }
-            }
-
-            @keyframes giovaniCardThrowEnemy {
-              0% {
-                transform: translate(0px, 0px) scale(0.55) rotate(var(--start-rot, -20deg));
-                opacity: 0;
-              }
-              22% {
-                transform: translate(calc(var(--fly-x, 220px) * 0.22), calc(var(--fly-y, 12px) * 0.22 - 14px)) scale(1.08) rotate(120deg);
-                opacity: 1;
-              }
-              74% {
-                transform: translate(calc(var(--fly-x, 220px) * 0.88), calc(var(--fly-y, 12px) * 0.88)) scale(0.98) rotate(360deg);
-                opacity: 1;
-              }
-              100% {
-                transform: translate(var(--fly-x, 220px), var(--fly-y, 12px)) scale(0.72) rotate(440deg);
-                opacity: 0;
-              }
-            }
-
-            /* 3. LLAMARADA VIOLETA DEL TOMO: Erupción ascendente con calor vivo */
-            @keyframes giovaniTomoFlameErupt {
-              0% {
-                transform: translateY(24px) scaleX(0.42) scaleY(0.26);
-                opacity: 0;
-              }
-              20% {
-                transform: translateY(-4px) scaleX(1.08) scaleY(1.1);
-                opacity: 1;
-              }
-              52% {
-                transform: translateY(-8px) scaleX(0.98) scaleY(1.02);
-                opacity: 0.96;
-              }
-              82% {
-                transform: translateY(-14px) scaleX(1.04) scaleY(0.96);
-                opacity: 0.78;
-              }
-              100% {
-                transform: translateY(-24px) scaleX(0.88) scaleY(1.12);
-                opacity: 0;
-              }
-            }
-
-            @keyframes giovaniFlameEnergySweep {
-              0% {
-                opacity: 0;
-                -webkit-mask-position: 0% 120%;
-                mask-position: 0% 120%;
-              }
-              24% {
-                opacity: 1;
-              }
-              76% {
-                opacity: 0.85;
-              }
-              100% {
-                opacity: 0;
-                -webkit-mask-position: 0% -35%;
-                mask-position: 0% -35%;
-              }
-            }
-
-            @keyframes giovaniAuraBloom {
-              0% { transform: scaleX(0.55) scaleY(0.45); opacity: 0; }
-              24% { transform: scaleX(1.08) scaleY(1.05); opacity: 0.95; }
-              62% { transform: scaleX(1.0) scaleY(1.0); opacity: 0.86; }
-              100% { transform: scaleX(1.18) scaleY(1.08); opacity: 0; }
-            }
-
-            @keyframes giovaniZapPopCartoony {
-              0% {
-                transform: scale(0.26) rotate(-14deg);
-                opacity: 0;
-              }
-              24% {
-                transform: scale(1.16) rotate(4deg);
-                opacity: 1;
-              }
-              44% {
-                transform: scale(0.96) rotate(-2deg);
-                opacity: 1;
-              }
-              76% {
-                transform: scale(1.03) rotate(1deg);
-                opacity: 0.95;
-              }
-              100% {
-                transform: translateY(-10px) scale(1.1) rotate(5deg);
-                opacity: 0;
-              }
-            }
-          `}</style>
 
           {/* Real-time 60fps Canvas Shader Engine */}
           <canvas

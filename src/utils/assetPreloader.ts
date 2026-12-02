@@ -10,9 +10,9 @@ export const TIER0_CRITICAL_ASSETS: string[] = [
   // Persistent Header & Footer
   '/assets/items/banner_superior_base.webp',
   '/assets/items/baarra_abajo.webp',
-  '/assets/items/draw_nav_btn_v2.png',
-  '/assets/items/options_nav_btn_v2.png',
-  '/assets/items/quest_nav_btn_v2.png',
+  '/assets/items/draw_nav_btn_v2.webp',
+  '/assets/items/options_nav_btn_v2.webp',
+  '/assets/items/quest_nav_btn_v2.webp',
   '/assets/items/recurso_2_4x_ui.webp',
   '/assets/items/recurso_3_4x_ui.webp',
   '/assets/items/santuario.webp',

@@ -1,7 +1,23 @@
 {
   "schemaVersion": 1,
-  "updatedAt": 1796144089380,
+  "updatedAt": 1796217782518,
   "players": [
+    {
+      "id": "105651703120298141582",
+      "uid": "ICE-2358",
+      "name": "Zer0_NadA",
+      "title": "General",
+      "motto": "¡Nos vemos en la Plaza de Icespear!",
+      "avatarUrl": "/assets/portraits/edacorn_icono.webp",
+      "level": 1,
+      "squadPower": 3750,
+      "trophies": 800,
+      "midasBestFloor": 1,
+      "online": true,
+      "lastActive": "En línea",
+      "favoriteHeroName": "Edacorn",
+      "updatedAt": 1796165791891
+    },
     {
       "id": "G:0000000000",
       "uid": "ICE-1948",
@@ -10,13 +26,15 @@
       "motto": "¡Nos vemos en la Plaza de Icespear!",
       "avatarUrl": "/assets/portraits/prometeo.webp",
       "level": 60,
-      "squadPower": 186586,
-      "trophies": 12128,
+      "squadPower": 365605,
+      "trophies": 23764,
       "midasBestFloor": 48,
+      "orderName": "Sombrior",
+      "orderTag": "DND",
       "online": true,
       "lastActive": "En línea",
       "favoriteHeroName": "Prometeo",
-      "updatedAt": 1796144089380
+      "updatedAt": 1796217782518
     },
     {
       "id": "realm_valeria_sol",
@@ -212,11 +230,11 @@
         "realm_draco_nox": "2026-12-01"
       },
       "claimedGiftDates": {
-        "realm_sira_loux": "2026-12-01",
-        "realm_draco_nox": "2026-12-01"
+        "realm_sira_loux": "2026-12-02",
+        "realm_draco_nox": "2026-12-02"
       },
-      "friendshipPoints": 190,
-      "updatedAt": 1796143156380
+      "friendshipPoints": 230,
+      "updatedAt": 1796217656810
     },
     "realm_draco_nox": {
       "friendIds": [],
@@ -225,7 +243,7 @@
       "sentGiftDates": {},
       "claimedGiftDates": {},
       "friendshipPoints": 120,
-      "updatedAt": 1796143156380
+      "updatedAt": 1796217654737
     },
     "realm_sira_loux": {
       "friendIds": [],
@@ -234,7 +252,25 @@
       "sentGiftDates": {},
       "claimedGiftDates": {},
       "friendshipPoints": 120,
-      "updatedAt": 1796143153226
+      "updatedAt": 1796217656810
+    },
+    "105651703120298141582": {
+      "friendIds": [],
+      "incomingRequestIds": [],
+      "outgoingRequestIds": [],
+      "sentGiftDates": {},
+      "claimedGiftDates": {},
+      "friendshipPoints": 120,
+      "updatedAt": 1796156635287
+    },
+    "realm_lyra_farol": {
+      "friendIds": [],
+      "incomingRequestIds": [],
+      "outgoingRequestIds": [],
+      "sentGiftDates": {},
+      "claimedGiftDates": {},
+      "friendshipPoints": 120,
+      "updatedAt": 1796156627194
     }
   }
 }

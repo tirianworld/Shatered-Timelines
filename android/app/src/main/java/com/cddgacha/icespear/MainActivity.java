@@ -56,11 +56,13 @@ public class MainActivity extends BridgeActivity {
         if (this.bridge != null) {
             WebView webView = this.bridge.getWebView();
             if (webView != null) {
+                webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
                 WebSettings ws = webView.getSettings();
                 ws.setLoadsImagesAutomatically(true);
                 ws.setBlockNetworkImage(false);
                 ws.setCacheMode(WebSettings.LOAD_DEFAULT);
                 ws.setDomStorageEnabled(true);
+                ws.setMediaPlaybackRequiresUserGesture(false);
             }
             this.bridge.setWebViewClient(
                 new BridgeWebViewClient(this.bridge) {

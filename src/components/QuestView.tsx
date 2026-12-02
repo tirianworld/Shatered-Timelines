@@ -104,7 +104,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         'El Capitán Gabriel odia a los aventureros, pero la bestia Cryovain ha masacrado a su guardia.',
-      portrait: '/assets/quest_icons/m1_tirano.png',
+      portrait: '/assets/quest_icons/m1_tirano.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_1',
       isStory: true,
@@ -116,7 +116,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡El asalto a la mansión ha salido a la luz! Supera las 4 oleadas de la guardia urbana en el callejón y derrota al Sargento Acorazado.',
-      portrait: '/assets/quest_icons/m2_robo.png',
+      portrait: '/assets/quest_icons/m2_robo.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_2',
       isStory: false,
@@ -128,7 +128,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡Caldo de Dragón huye al bosque invernal! Un viejo vagabundo revela el secreto de la antigua colonia minera de plata de Glimmerstone... ¡emboscada goblin!',
-      portrait: '/assets/quest_icons/m3_bosque.png',
+      portrait: '/assets/quest_icons/m3_bosque.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_3_bosque',
       isStory: false,
@@ -140,7 +140,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡Las colosales puertas enanas de Glimmerstone están selladas bajo el hielo! Enfréntate al Devorador Quitinoso en 2 fases para obtener su Coraza y codiciada Carne de Devorador para la cocina.',
-      portrait: '/assets/quest_icons/m4_puertas_selladas.png',
+      portrait: '/assets/quest_icons/m4_puertas_selladas.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_puertas_selladas',
       isStory: false,
@@ -156,7 +156,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         'Caldo de Dragón cruza las Puertas Selladas descubriendo signos de actividad, una colonia enana aislada y un altivo emisario drow.',
-      portrait: '/assets/quest_icons/m5_minas_historia.png',
+      portrait: '/assets/quest_icons/m5_minas_historia.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_cuevas_historia',
       isStory: true,
@@ -168,7 +168,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         'Edacorn penetra en la cámara de cría de las cuevas carmesí y despierta sus alas espectrales. ¡Obtén valiosos Huevos y Larvas de Araknoide para la cocina de la taberna!',
-      portrait: '/assets/quest_icons/m3_cuevas_rojo.png',
+      portrait: '/assets/quest_icons/m3_cuevas_rojo.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_cuevas_rojo',
       isStory: true,
@@ -180,7 +180,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         'Pepe Loux llega a una caverna congelada y halla a un enano semicongelado mutando por un virus parásito en la roca. ¡Erradica a los 4 acechadores gélidos!',
-      portrait: '/assets/quest_icons/m4_cuevas_azul.png',
+      portrait: '/assets/quest_icons/m4_cuevas_azul.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_cuevas_azul',
       isStory: true,
@@ -192,7 +192,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         'El grupo se reúne ante la entrada prohibida al corazón de la colonia en el Underdark. Un pacto obligado con el drow y una emboscada con invocaciones os aguardan.',
-      portrait: '/assets/quest_icons/m5_cuevas_zancudo.png',
+      portrait: '/assets/quest_icons/m5_cuevas_zancudo.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_cuevas_zancudo',
       isStory: true,
@@ -204,7 +204,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡Penúltima Cinemática de Capítulo! Ante las monumentales puertas arácnidas, Lord Vaelas revela la oscura verdad del artefacto y desata su traición.',
-      portrait: '/assets/quest_icons/m6_puerta_laberinto.png',
+      portrait: '/assets/quest_icons/m6_puerta_laberinto.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_puerta_laberinto',
       isStory: true,
@@ -216,7 +216,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡Cinemática Final y Epílogo del Capítulo 2! Caldo de Dragón llega a la aldea enana para anunciar la verdad y la apertura de las minas. Tras ello, en el laberinto, una misteriosa figura acecha...',
-      portrait: '/assets/quest_icons/m7_epilogo_aldea.png',
+      portrait: '/assets/quest_icons/m7_epilogo_aldea.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_epilogo_aldea',
       isStory: true,
@@ -232,7 +232,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡Cinemática de Apertura del Capítulo 3! Caldo de Dragón sale de las minas al bosque nevado y divisa un campamento de orcos de élite. Arlem urde una desternillante estratagema con magia de ilusión...',
-      portrait: '/assets/quest_icons/m8_intro_capitulo3.png',
+      portrait: '/assets/quest_icons/m8_intro_capitulo3.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_intro_capitulo3',
       isStory: true,
@@ -244,7 +244,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡Combate en el Camino Nevado! Una comitiva clandestina con armaduras de ébano y oro carga suministros por orden de un Capataz Hobgoblin: "¡Cargadlas muchachos, Ferton no espera!". ¡Sobrevive a 3 oleadas de lanceros, ballesteros y caballeros acorazados!',
-      portrait: '/assets/quest_icons/m9_emboscada_ferton.png',
+      portrait: '/assets/quest_icons/m9_emboscada_ferton.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_camino_ferton',
       isStory: true,
@@ -256,7 +256,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡Duelo a Muerte contra el Capataz Hobgoblin! Tras la caída de su guardia, el furioso comandante insulta a sus soldados y se encara con Caldo de Dragón. ¡Una encarnizada boss fight en 3 fases: cuerpo a cuerpo, granadas alquímicas y su letal arma de fuego!',
-      portrait: '/assets/quest_icons/m10_hobgoblin_boss.png',
+      portrait: '/assets/quest_icons/m10_hobgoblin_boss.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_duelo_hobgoblin',
       isStory: true,
@@ -268,7 +268,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡Cinemática de Regreso a Icespear! Al acercarse a la taberna, Caldo de Dragón se encuentra en mitad de la calle con Chispo Deez, un paladín de Marduk de Glimmerstone reclutado por el Capitán Gabriel. Tras presentarse Pepe Loux, ¡todos celebran en la taberna!',
-      portrait: '/assets/quest_icons/m10b_encuentro_chispo.png',
+      portrait: '/assets/quest_icons/m10b_encuentro_chispo.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_encuentro_chispo',
       isStory: true,
@@ -280,7 +280,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡Emboscada tras la taberna! En mitad del brindis, a Arlem le da un amarillo por el polvo de hada y sale al callejón trasero con Pepe Loux a vomitar arcoíris líquido. ¡Dos rondas contra hoggoblins encapuchados con dagas y ballestas que traen saludos de Ferton!',
-      portrait: '/assets/quest_icons/m10c_callejon_hoggoblins.png',
+      portrait: '/assets/quest_icons/m10c_callejon_hoggoblins.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_callejon_hoggoblins',
       isStory: true,
@@ -292,7 +292,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡Cinemática del Mercado Negro! Al volver a la mesa de la taberna, el dragonborn negro Warthion guía a Caldo de Dragón por la puerta secreta hacia la antigua mazmorra subterránea y la mansión de Alistar Vandimere, Rey de Negro, quien ordena exterminar brutalmente a Ferton.',
-      portrait: '/assets/quest_icons/m10d_mansion_baron.png',
+      portrait: '/assets/quest_icons/m10d_mansion_baron.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_mansion_baron',
       isStory: true,
@@ -304,7 +304,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡Minijuego de Habilidad! Caldo de Dragón acude a la taberna duergar del Mercado Negro para trazar un plan contra Ferton. Ultrak inicia un concurso de bebida cuyo premio es Alcohol en Gas: elige 1 héroe (cuanta más Suerte tenga, más fácil será) y supera las ruedas durante 20 segundos.',
-      portrait: '/assets/quest_icons/m10e_taberna_duergar.png',
+      portrait: '/assets/quest_icons/m10e_taberna_duergar.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_taberna_duergar',
       isStory: true,
@@ -320,7 +320,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡Cinemática de Apertura del Capítulo IV! Caldo de Dragón llega a la mansión de Ferton y la ve repleta de guardias hoggoblin y de la Guardia Áurea. ¡Arlem idea la ilusión de un elemental de fuego para distraerlos y poder entrar!',
-      portrait: '/assets/quest_icons/m11_llegada_mansion_ferton.png',
+      portrait: '/assets/quest_icons/m11_llegada_mansion_ferton.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_llegada_mansion_ferton',
       isStory: true,
@@ -332,7 +332,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         'Al acercarse a la puerta pensando que todos salieron tras el elemental, unos bugbears con traje negro de criados y detalles dorados aguardan en el recibidor armados con bandejas de plata y vajilla arrojadiza.',
-      portrait: '/assets/quest_icons/m12_recibidor_mansion_ferton.png',
+      portrait: '/assets/quest_icons/m12_recibidor_mansion_ferton.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_recibidor_mansion_ferton',
       isStory: true,
@@ -344,7 +344,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         'Al subir las escaleras hacia la planta intermedia, el grupo se topa con Durnik, el guardaespaldas enano de Ferton. ¡Derrótalo en un combate de jefe y déjalo noqueado y atado!',
-      portrait: '/assets/quest_icons/m13_escaleras_durnik.png',
+      portrait: '/assets/quest_icons/m13_escaleras_durnik.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_escaleras_durnik',
       isStory: true,
@@ -356,7 +356,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         'La ilusión del elemental se acaba y la Guardia Áurea y los hoggoblins en túnicas de Ferton irrumpen en tromba en la planta intermedia. Caldo de Dragón se tapa con telas y destapa el alcohol en gas: ¡barre 4 oleadas de enemigos completamente borrachos y debilitados!',
-      portrait: '/assets/quest_icons/m14_planta_intermedia_ferton.png',
+      portrait: '/assets/quest_icons/m14_planta_intermedia_ferton.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_planta_intermedia_ferton',
       isStory: true,
@@ -368,7 +368,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡Cinemática Final del Capítulo IV! Un hoggoblin moribundo desata a Durnik, pero Pepe Loux le clava su propio martillo en el ojo. En el despacho, Ferton suplica hecho un ovillo hasta que la bola de fuego de Magordito incendia el alcohol en gas y reduce la mansión a cenizas.',
-      portrait: '/assets/quest_icons/m15_despacho_ferton.png',
+      portrait: '/assets/quest_icons/m15_despacho_ferton.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_despacho_ferton',
       isStory: true,
@@ -380,7 +380,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡Cinemática Final del Capítulo IV! Caldo de Dragón se reúne con Alistar Vandimere. El Barón los felicita sorprendido por haber quemado la mansión y erradicado el legado y seguidores de Ferton, y les concede total libertad por todo el Mercado Negro como sus invitados.',
-      portrait: '/assets/quest_icons/m16_audiencia_baron.png',
+      portrait: '/assets/quest_icons/m16_audiencia_baron.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_audiencia_baron',
       isStory: true,
@@ -396,7 +396,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡Cinemática de Apertura del Capítulo V! Caldo de Dragón despierta en la taberna del Mercado Negro y descubre que Chispo Deez ha desaparecido. Warthion los lleva ante el Barón, quien revela el despertar de la antigua mazmorra y un portal oculto tras los pozos de pelea.',
-      portrait: '/assets/quest_icons/m17_despertar_suenos.png',
+      portrait: '/assets/quest_icons/m17_despertar_suenos.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_despertar_suenos',
       isStory: true,
@@ -408,7 +408,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡Primera Cámara de la Mazmorra! Al llegar ante el portón tras los pozos de pelea, la piedra brilla con un fulgor rosado y se abre ante Caldo de Dragón. Dentro aguarda un colosal Gorgon, un toro de metal capaz de embestir con cornadas perforantes y exhalar aliento de niebla petrificante.',
-      portrait: '/assets/quest_icons/m18_primera_camara_gorgon.png',
+      portrait: '/assets/quest_icons/m18_primera_camara_gorgon.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_primera_camara_gorgon',
       isStory: true,
@@ -420,7 +420,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡Segunda Cámara de la Mazmorra! Al cruzar el sello posterior de la sala del Gorgon, un ciclón viviente bloquea el paso. Este Elemental de Aire desata tajos de vendaval, lanza ráfagas de cuchillas cortantes y puede atrapar a un héroe en una prisión de torbellino.',
-      portrait: '/assets/quest_icons/m19_segunda_camara_aire.png',
+      portrait: '/assets/quest_icons/m19_segunda_camara_aire.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_segunda_camara_aire',
       isStory: true,
@@ -432,7 +432,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡Tercera Cámara de la Mazmorra! Tras cruzar el portal rosado de la sala del viento, un demonio caprino de piel enfermiza resguarda el sello del portal al Reino de los Sueños. Su toque exuda humo verde amarillento con moscas y lanza bolas ardientes de esa misma magia infecta.',
-      portrait: '/assets/quest_icons/m20_tercera_camara_bulezau.png',
+      portrait: '/assets/quest_icons/m20_tercera_camara_bulezau.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_tercera_camara_bulezau',
       isStory: true,
@@ -444,7 +444,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡Cinemática en el Reino de los Sueños! Al cruzar el portal abierto tras la Tercera Cámara, Caldo de Dragón llega al imponente Coliseo de los Sueños. Allí les recibe Varianthel, alto elfo eladrin y Príncipe de los Sueños, quien revela tener a Chispo Deez como su nuevo campeón favorito. Desbloquea el evento El Coliseo de los Sueños y el Plano de los Sueños en el Mapa del Mundo.',
-      portrait: '/assets/quest_icons/m21_coliseo_suenos.png',
+      portrait: '/assets/quest_icons/m21_coliseo_suenos.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_coliseo_suenos',
       isStory: true,
@@ -460,7 +460,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         'Caldo de Dragón regresa a Icespear con Chispo Deez, convencidos de estar listos para dar caza a Cryovain. Pero al llamar a la casa del Capitán Gabriel, nadie responde...',
-      portrait: '/assets/quest_icons/m21b_casa_gabriel.png',
+      portrait: '/assets/quest_icons/m21b_casa_gabriel.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_casa_gabriel',
       isStory: true,
@@ -472,7 +472,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         'El portón de roble y hierro del Capitán Gabriel está atrancado por el hielo. Supera el minijuego de skillchecks para reventar la cerradura y entrar en la casa.',
-      portrait: '/assets/quest_icons/m21c_forzar_puerta.png',
+      portrait: '/assets/quest_icons/m21c_forzar_puerta.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_forzar_puerta',
       isStory: true,
@@ -484,7 +484,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡Cinemática de revelación! En la cueva descubren al verdadero Capitán Gabriel muerto y congelado junto a sus hombres antes siquiera de reclutarlos. El impostor confiesa ser Cryovain bajo órdenes de sus «Maestros» y se transforma en el Dragón Blanco.',
-      portrait: '/assets/quest_icons/m21d_verdad_gabriel.png',
+      portrait: '/assets/quest_icons/m21d_verdad_gabriel.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_verdad_gabriel',
       isStory: true,
@@ -496,7 +496,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         '¡Batalla Final de Sangre y Hielo! En la caverna de la cima montañosa, el colosal dragón blanco Cryovain desata zarpazos glaciales, desciende para morder y concentra un aliento helado mortal.',
-      portrait: '/assets/quest_icons/m22_cryovain_final.png',
+      portrait: '/assets/quest_icons/m22_cryovain_final.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_cryovain_final',
       isStory: false,
@@ -512,7 +512,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         'Adéntrate en las trincheras de tierra batida a la entrada del barracón y despeja a los primeros no muertos que vagan entre las sombras.',
-      portrait: '/assets/quest_icons/t2_c1_m1_trincheras_nomuertos.png',
+      portrait: '/assets/quest_icons/t2_c1_m1_trincheras_nomuertos.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_t2_c1_m1',
       isStory: true,
@@ -524,7 +524,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         'Cruza las dependencias en ruinas evitando los derrumbes mientras rechazas las embestidas de perros asalvajados y soldados no muertos.',
-      portrait: '/assets/quest_icons/t2_c1_m2_jauria_salas.png',
+      portrait: '/assets/quest_icons/t2_c1_m2_jauria_salas.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_t2_c1_m2',
       isStory: true,
@@ -536,7 +536,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         'Alcanza el pasillo de la trampilla secreta y derrota a los últimos soldados no muertos y a la Armadura Reanimada que guarda el Anillo de Ladrón.',
-      portrait: '/assets/quest_icons/t2_c1_m3_custodios_anillo.png',
+      portrait: '/assets/quest_icons/t2_c1_m3_custodios_anillo.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_t2_c1_m3',
       isStory: true,
@@ -548,7 +548,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         'En la cámara hexagonal bajo el barracón aguarda una colosal Araña Acorazada. Resiste sus barridos, telarañas y su Aliento de Fuego.',
-      portrait: '/assets/quest_icons/t2_c1_m4_arana_acorazada.png',
+      portrait: '/assets/quest_icons/t2_c1_m4_arana_acorazada.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_t2_c1_m4',
       isStory: true,
@@ -560,7 +560,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         'Tras el colapso entre piedra negra incandescente, el misterioso caballero esclavo Cid os recoge en su carreta rumbo al Santuario de Kaliria.',
-      portrait: '/assets/quest_icons/t2_c1_m5_carreta_cid.png',
+      portrait: '/assets/quest_icons/t2_c1_m5_carreta_cid.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_t2_c1_m5',
       isStory: true,
@@ -576,7 +576,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       difficulty: 'Facil',
       description:
         'En el interior de una iglesia destrozada e invadida por la maleza aguarda Ten Piedad, coloso marcado por los clavos del Culto a la Piedad. Resiste su barrido, sus zarzas y las espinas que escupe.',
-      portrait: '/assets/quest_icons/t2_c2_m1_ten_piedad.png',
+      portrait: '/assets/quest_icons/t2_c2_m1_ten_piedad.webp',
       portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
       stageId: 'stage_t2_c2_m1',
       isStory: false,
@@ -1055,14 +1055,12 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
             : 'Fondo Icespear'
         }
         referrerPolicy="no-referrer"
-        className="absolute inset-0 w-full h-full object-cover object-top pointer-events-none select-none z-0"
+        className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-0"
       />
 
-      {/* 2. TOP CHAPTER TABS (Centered strictly in X & Y inside the recessed dark-iron minimarco; 3 complete tabs) */}
-      <div className="relative z-20 w-full shrink-0">
-        <div className="w-full pointer-events-none" style={{ paddingTop: '13.54%' }} />
-        <div className="relative w-full" style={{ paddingTop: '11.72%' }}>
-          <div className="absolute inset-0 flex items-center justify-center">
+      {/* 2. TOP CHAPTER TABS (Anclados al % de altura real del fondo 603×1080 para no moverse en Y en ninguna pantalla) */}
+      <div className="relative z-20 w-full h-[7.56%] shrink-0 pointer-events-none" />
+      <div className="relative z-20 w-full h-[6.54%] shrink-0 flex items-center justify-center">
             <div
               ref={chapterTabsRef}
               onPointerDown={handleChapterTabsPointerDown}
@@ -1426,12 +1424,10 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
               </>
             )}
             </div>
-          </div>
-        </div>
       </div>
 
-      {/* 3. SCENIC WINDOW SPACER (Exact height of divider + panoramic window + bottom molding so Progress & Missions sit strictly below) */}
-      <div className="relative z-10 w-full shrink-0 pointer-events-none" style={{ paddingTop: '34.65%' }} />
+      {/* 3. SCENIC WINDOW SPACER (Anclado al % de altura real del fondo 603×1080) */}
+      <div className="relative z-10 w-full h-[19.35%] shrink-0 pointer-events-none" />
 
       {/* 4. MAIN CONTENT AREA ON WOODEN PLANKS (Contained cleanly inside carved side pillars) */}
       <div className="relative z-10 w-full flex-1 flex flex-col px-[8.5%] pb-2 overflow-hidden min-h-0">

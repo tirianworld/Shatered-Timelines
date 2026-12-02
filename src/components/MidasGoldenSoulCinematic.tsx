@@ -1,20 +1,21 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import React, { useEffect, useRef } from 'react';
 import type { FgoCinematicPhase } from './FgoNoblePhantasmOverlay';
 import type { FgoNoblePhantasmConfig } from '../data/fgoNoblePhantasms';
 import { HeroCinematicShaderOverlay } from './HeroCinematicShaderOverlay';
 
 import midasRoseGardenBgJpg from '../assets/images/midas_rose_garden_bg_1795942379939.jpg';
-import midasRosePoseStandPng from '../assets/images/midas_rose_pose_stand.png';
-import midasRosePoseBlessPng from '../assets/images/midas_rose_pose_bless.png';
-import midasRosePoseCloseupPng from '../assets/images/midas_rose_pose_closeup.png';
-import midasRosePoseTouchPng from '../assets/images/midas_rose_pose_touch.png';
-import midasRosePoseRaisePng from '../assets/images/midas_rose_pose_raise.png';
-import midasRosePoseClimaxPng from '../assets/images/midas_rose_pose_climax.png';
-import midasRoseBudPng from '../assets/images/midas_rose_bud.png';
-import midasRoseHalfPng from '../assets/images/midas_rose_half.png';
-import midasRoseGoldPng from '../assets/images/midas_rose_gold.png';
-import midasRosePetalsAtlasPng from '../assets/images/midas_rose_petals_atlas.png';
-import midasRoseShieldDomePng from '../assets/images/midas_rose_shield_dome.png';
+import midasRosePoseStandPng from '../assets/images/midas_rose_pose_stand.webp';
+import midasRosePoseBlessPng from '../assets/images/midas_rose_pose_bless.webp';
+import midasRosePoseCloseupPng from '../assets/images/midas_rose_pose_closeup.webp';
+import midasRosePoseTouchPng from '../assets/images/midas_rose_pose_touch.webp';
+import midasRosePoseRaisePng from '../assets/images/midas_rose_pose_raise.webp';
+import midasRosePoseClimaxPng from '../assets/images/midas_rose_pose_climax.webp';
+import midasRoseBudPng from '../assets/images/midas_rose_bud.webp';
+import midasRoseHalfPng from '../assets/images/midas_rose_half.webp';
+import midasRoseGoldPng from '../assets/images/midas_rose_gold.webp';
+import midasRosePetalsAtlasPng from '../assets/images/midas_rose_petals_atlas.webp';
+import midasRoseShieldDomePng from '../assets/images/midas_rose_shield_dome.webp';
 
 interface MidasGoldenSoulCinematicProps {
   phase: FgoCinematicPhase;
@@ -372,7 +373,7 @@ export const MidasGoldenSoulCinematic: React.FC<MidasGoldenSoulCinematicProps> =
       const dt = Math.min(0.05, (now - lastTs) / 1000);
       lastTs = now;
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = getVfxCanvasDpr();
       const w = canvas.clientWidth || 390;
       const h = canvas.clientHeight || 580;
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {

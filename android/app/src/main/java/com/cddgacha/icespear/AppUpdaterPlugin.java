@@ -29,8 +29,10 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -119,7 +121,12 @@ public class AppUpdaterPlugin extends Plugin {
                     //noinspection ResultOfMethodCallIgnored
                     f.delete();
                 }
-                p.edit().remove(KEY_PENDING_APK_PATH).remove(KEY_PENDING_TOKEN).apply();
+                String pendingToken = p.getString(KEY_PENDING_TOKEN, null);
+                SharedPreferences.Editor ed = p.edit().remove(KEY_PENDING_APK_PATH).remove(KEY_PENDING_TOKEN);
+                if (pendingToken != null && !pendingToken.isEmpty()) {
+                    ed.putString(KEY_LAST_INSTALLED_TOKEN, pendingToken);
+                }
+                ed.apply();
             }
             if (currentSize > 0 && currentSize != prevSize) {
                 p.edit().putLong(KEY_LAST_INSTALLED_APK_SIZE, currentSize).apply();
@@ -287,25 +294,47 @@ public class AppUpdaterPlugin extends Plugin {
 
         executor.execute(() -> {
             try {
-                String html = fetchFolderHtml(targetFolderId);
-                Matcher matcher = ENTRY_PATTERN.matcher(html);
+                String[] rawFolders = targetFolderId.split(",");
                 List<DriveApkCandidate> candidates = new ArrayList<>();
+                Set<String> seenFileIds = new HashSet<>();
+                Exception lastFolderError = null;
+                int foldersSucceeded = 0;
 
-                while (matcher.find()) {
-                    String fileId = matcher.group(1);
-                    String fileName = matcher.group(2);
-                    if (fileId == null || fileName == null) continue;
-                    String trimmedName = fileName.trim();
-                    if (!trimmedName.toLowerCase(Locale.ROOT).endsWith(".apk")) continue;
+                for (String rawFolder : rawFolders) {
+                    String fid = rawFolder != null ? rawFolder.trim() : "";
+                    if (fid.isEmpty()) continue;
+                    try {
+                        String html = fetchFolderHtml(fid);
+                        foldersSucceeded++;
+                        Matcher matcher = ENTRY_PATTERN.matcher(html);
 
-                    DriveApkCandidate cand = new DriveApkCandidate();
-                    cand.fileId = fileId.trim();
-                    cand.fileName = trimmedName;
-                    cand.parsedVersion = extractVersion(trimmedName);
-                    cand.downloadUrl = buildDriveDownloadUrl(cand.fileId);
-                    if (probeDriveApk(cand)) {
-                        candidates.add(cand);
+                        while (matcher.find()) {
+                            String fileId = matcher.group(1);
+                            String fileName = matcher.group(2);
+                            if (fileId == null || fileName == null) continue;
+                            String trimmedId = fileId.trim();
+                            String trimmedName = fileName.trim();
+                            if (trimmedId.isEmpty() || seenFileIds.contains(trimmedId)) continue;
+                            if (!trimmedName.toLowerCase(Locale.ROOT).endsWith(".apk")) continue;
+                            seenFileIds.add(trimmedId);
+
+                            DriveApkCandidate cand = new DriveApkCandidate();
+                            cand.fileId = trimmedId;
+                            cand.fileName = trimmedName;
+                            cand.parsedVersion = extractVersion(trimmedName);
+                            cand.downloadUrl = buildDriveDownloadUrl(cand.fileId);
+                            if (probeDriveApk(cand)) {
+                                candidates.add(cand);
+                            }
+                        }
+                    } catch (Exception folderErr) {
+                        lastFolderError = folderErr;
+                        Log.w(TAG, "Failed reading Drive folder " + fid + ": " + folderErr.getMessage());
                     }
+                }
+
+                if (foldersSucceeded == 0 && lastFolderError != null) {
+                    throw lastFolderError;
                 }
 
                 String installedVersion = getInstalledVersionName();
@@ -568,8 +597,10 @@ public class AppUpdaterPlugin extends Plugin {
     }
 
     private void launchApkInstaller(File apkFile, String token) {
+        // Store pending token only; KEY_LAST_INSTALLED_TOKEN is committed by cleanupIfUpdated()
+        // ONLY after Android actually installs the new APK (never if install fails or is cancelled).
         if (token != null && !token.isEmpty()) {
-            prefs().edit().putString(KEY_LAST_INSTALLED_TOKEN, token).apply();
+            prefs().edit().putString(KEY_PENDING_TOKEN, token).apply();
         }
         Uri apkUri = FileProvider.getUriForFile(
             getContext(),

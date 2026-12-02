@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import {
   getEnemyDomPositionStyle,
   resolveEnemyVfxFrame,
@@ -125,7 +126,7 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
 
     const width = container.clientWidth || 407;
     const height = container.clientHeight || 380;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getVfxCanvasDpr();
     canvas.width = width * dpr;
     canvas.height = height * dpr;
 
@@ -784,113 +785,6 @@ export const ArlemSkillVfxOverlay: React.FC<ArlemSkillVfxOverlayProps> = ({
           key={`arlem-vfx-${skillType}-${tier}-${vfxKey}`}
           className="absolute inset-0 pointer-events-none z-[25] overflow-visible select-none"
         >
-          <style>{`
-            /* 1. ESTOCADA DE RAPIER (arlem_fuego): Barrido supersónico + destello + vibración cinética */
-            @keyframes arlemEstocadaThrustAAA {
-              0% {
-                transform: translateX(-64px) scaleX(0.28) scaleY(0.76);
-                clip-path: inset(0 85% 0 0);
-                opacity: 0;
-              }
-              15% {
-                transform: translateX(10px) scaleX(1.16) scaleY(1.06);
-                clip-path: inset(0 0% 0 0);
-                opacity: 1;
-              }
-              28% {
-                transform: translateX(-2px) scaleX(0.96) scaleY(1.02) skewX(-4deg);
-                clip-path: inset(0 0% 0 0);
-                opacity: 1;
-              }
-              46% {
-                transform: translateX(5px) scaleX(1.04) scaleY(0.98) skewX(2deg);
-                clip-path: inset(0 0% 0 0);
-                opacity: 0.96;
-              }
-              74% {
-                transform: translateX(10px) scaleX(1.06) scaleY(0.96);
-                clip-path: inset(0 0% 0 18%);
-                opacity: 0.82;
-              }
-              100% {
-                transform: translateX(28px) scaleX(1.18) scaleY(0.86);
-                clip-path: inset(0 0% 0 100%);
-                opacity: 0;
-              }
-            }
-
-            /* Specular Hot-Core Sweep traveling along the rapier slash */
-            @keyframes arlemEstocadaEnergySweep {
-              0% {
-                opacity: 0;
-                -webkit-mask-position: 120% 0%;
-                mask-position: 120% 0%;
-              }
-              20% {
-                opacity: 1;
-              }
-              75% {
-                opacity: 0.85;
-              }
-              100% {
-                opacity: 0;
-                -webkit-mask-position: -30% 0%;
-                mask-position: -30% 0%;
-              }
-            }
-
-            /* Tier 3 ("Dorado"): Tajos limpios cartoony estilo Vergil sin recortes de clip-path */
-            @keyframes arlemVergilTajoSliceAAA {
-              0% {
-                transform: translateX(-16px) scaleX(0.45) scaleY(0.76);
-                opacity: 0;
-              }
-              24% {
-                transform: translateX(2px) scaleX(1.06) scaleY(1.04);
-                opacity: 1;
-              }
-              62% {
-                transform: translateX(6px) scaleX(1.0) scaleY(0.98);
-                opacity: 0.94;
-              }
-              100% {
-                transform: translateX(12px) scaleX(1.08) scaleY(0.84);
-                opacity: 0;
-              }
-            }
-
-            /* Comic SLASH! Pop Onomatopeya Cartoony (Tier 1, 2 & 3) */
-            @keyframes arlemSlashPopCartoony {
-              0% {
-                transform: scale(0.28) rotate(-14deg);
-                opacity: 0;
-              }
-              24% {
-                transform: scale(1.16) rotate(4deg);
-                opacity: 1;
-              }
-              42% {
-                transform: scale(0.96) rotate(-2deg);
-                opacity: 1;
-              }
-              74% {
-                transform: scale(1.02) rotate(1deg);
-                opacity: 0.96;
-              }
-              100% {
-                transform: translateY(-10px) scale(1.1) rotate(5deg);
-                opacity: 0;
-              }
-            }
-
-            /* 2. AURA LUMINOSA PARA BUFOS Y CURACIONES */
-            @keyframes arlemAuraPillarBloom {
-              0% { transform: scaleX(0.55) scaleY(0.45); opacity: 0; }
-              22% { transform: scaleX(1.06) scaleY(1.04); opacity: 0.95; }
-              58% { transform: scaleX(1.0) scaleY(1.0); opacity: 0.85; }
-              100% { transform: scaleX(1.18) scaleY(1.1); opacity: 0; }
-            }
-          `}</style>
 
           {/* Real-time 60fps AAA Canvas Shader Engine */}
           <canvas

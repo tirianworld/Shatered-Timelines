@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isMobileGpu } from '../utils/canvasDpr';
 import { motion, useReducedMotion } from 'motion/react';
 import { preloadBootAssets } from '../utils/assetPreloader';
 import { sound } from '../services/soundService';
@@ -95,8 +96,8 @@ const prepareFastActionCutout = (
           return;
         }
 
-        // Downscale to max 560px so cutout runs in ~8ms per sprite while staying retina-sharp
-        const maxDim = 560;
+        // Downscale to max 560px (380px on mobile) so cutout runs fast without main-thread hitching
+        const maxDim = isMobileGpu() ? 380 : 560;
         const scale = Math.min(1, maxDim / Math.max(natW, natH));
         const w = Math.max(1, Math.round(natW * scale));
         const h = Math.max(1, Math.round(natH * scale));
@@ -283,7 +284,9 @@ const prepareFastActionCutout = (
           return;
         }
         outCtx.drawImage(canvas, minX, minY, trimW, trimH, 0, 0, trimW, trimH);
-        const result = outCanvas.toDataURL('image/png');
+        const result = isMobileGpu()
+          ? outCanvas.toDataURL('image/webp', 0.9)
+          : outCanvas.toDataURL('image/png');
         actionCutoutCache.set(cacheKey, result);
         resolve(result);
       } catch {
@@ -1345,17 +1348,19 @@ export const TitleLoadingScreen: React.FC<TitleLoadingScreenProps> = ({ onEnterG
                 }
                 className="absolute left-1/2 -translate-x-[50%] top-[6px] w-[356px] h-[408px] z-[12] flex items-center justify-center"
               >
-                <img
-                  src={trimmedSprites.magordito}
-                  alt="Magordito en pose de acción"
-                  referrerPolicy="no-referrer"
-                  draggable={false}
-                  className="max-h-full max-w-full object-contain"
-                  style={{
-                    filter:
-                      'brightness(0.95) drop-shadow(0 0 20px rgba(125,211,252,0.48)) drop-shadow(0 14px 20px rgba(2,6,23,0.92))',
-                  }}
-                />
+                <div className="relative inline-flex max-h-full max-w-full">
+                  <img
+                    src={trimmedSprites.magordito}
+                    alt="Magordito en pose de acción"
+                    referrerPolicy="no-referrer"
+                    draggable={false}
+                    className="block max-h-[408px] max-w-[356px] w-auto h-auto object-contain"
+                    style={{
+                      filter:
+                        'brightness(0.95) drop-shadow(0 0 20px rgba(125,211,252,0.48)) drop-shadow(0 14px 20px rgba(2,6,23,0.92))',
+                    }}
+                  />
+                </div>
               </motion.div>
 
               {/* 2. Mid-Left Cluster (Medium-Large Scale): Edacorn surging inward with dual blades */}
@@ -1514,17 +1519,19 @@ export const TitleLoadingScreen: React.FC<TitleLoadingScreenProps> = ({ onEnterG
           />
 
           {/* Top Half: Detailed Un-Squashed Front-Facing Upper Dragon Head & Upper Fangs */}
-          <img
-            src={dragonUpperHeadImg}
-            alt=""
-            aria-hidden="true"
-            draggable={false}
-            className="relative w-[306px] h-auto -mb-1.5 select-none object-contain"
-            style={{
-              filter:
-                'drop-shadow(0 0 14px rgba(56,189,248,0.68)) drop-shadow(0 4px 10px rgba(2,6,23,0.92))',
-            }}
-          />
+          <div className="relative w-[306px] -mb-1.5">
+            <img
+              src={dragonUpperHeadImg}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              className="relative block w-full h-auto select-none object-contain"
+              style={{
+                filter:
+                  'drop-shadow(0 0 14px rgba(56,189,248,0.68)) drop-shadow(0 4px 10px rgba(2,6,23,0.92))',
+              }}
+            />
+          </div>
 
           {/* Main Sculpted White & Ice-Blue Wordmark (Inside the Open Dragon Mouth) */}
           <div className="relative px-2">

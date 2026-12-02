@@ -77,7 +77,7 @@ const CATEGORIES: readonly CategoryConfig[] = [
     id: 'equipment',
     shortLabel: 'Equipo',
     name: 'Equipamiento',
-    iconSrc: '/src/assets/images/forge_icon_anillos.png',
+    iconSrc: '/src/assets/images/forge_icon_anillos.webp',
   },
 ];
 

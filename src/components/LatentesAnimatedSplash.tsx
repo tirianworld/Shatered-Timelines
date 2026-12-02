@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import React, { useEffect, useRef, useState } from 'react';
 
 interface LatentesAnimatedSplashProps {
@@ -206,7 +207,7 @@ export const LatentesAnimatedSplash: React.FC<LatentesAnimatedSplashProps> = ({
     const syncCanvasSize = () => {
       const parent = canvas.parentElement;
       if (!parent) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = getVfxCanvasDpr();
       const w = Math.max(1, Math.round(parent.clientWidth * dpr));
       const h = Math.max(1, Math.round(parent.clientHeight * dpr));
       if (canvas.width !== w || canvas.height !== h) {

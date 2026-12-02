@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import {
   getEnemyDomPositionStyle,
   getHeroToEnemyVectorPx,
@@ -327,7 +328,7 @@ export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
 
     const width = container.clientWidth || 407;
     const height = container.clientHeight || 380;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getVfxCanvasDpr();
     canvas.width = width * dpr;
     canvas.height = height * dpr;
 
@@ -853,116 +854,6 @@ export const KaironSkillVfxOverlay: React.FC<KaironSkillVfxOverlayProps> = ({
           key={`kairon-vfx-${skillType}-${tier}-${vfxKey}`}
           className="absolute inset-0 pointer-events-none z-[25] overflow-visible select-none"
         >
-          <style>{`
-            /* 1. BALAS SUPERSÓNICAS DE REVOLVER */
-            @keyframes kaironBulletFly {
-              0% {
-                transform: translate(0px, 0px) scale(0.55);
-                opacity: 0;
-              }
-              15% {
-                transform: translate(calc(var(--fly-x, 224px) * 0.15), calc(var(--fly-y, 0px) * 0.15)) scale(1.06);
-                opacity: 1;
-              }
-              74% {
-                transform: translate(calc(var(--fly-x, 224px) * 0.86), calc(var(--fly-y, 0px) * 0.86)) scale(1.0);
-                opacity: 1;
-              }
-              100% {
-                transform: translate(var(--fly-x, 224px), var(--fly-y, 0px)) scale(0.82);
-                opacity: 0;
-              }
-            }
-
-            /* 2. FOGONAZOS & DETONACIONES DE PÓLVORA */
-            @keyframes kaironMuzzleBurst {
-              0% {
-                transform: scale(0.22) rotate(var(--blast-rot, 0deg));
-                opacity: 0;
-              }
-              24% {
-                transform: scale(1.16) rotate(calc(var(--blast-rot, 0deg) + 12deg));
-                opacity: 1;
-              }
-              68% {
-                transform: scale(0.96) rotate(calc(var(--blast-rot, 0deg) + 18deg));
-                opacity: 0.88;
-              }
-              100% {
-                transform: scale(1.24) rotate(calc(var(--blast-rot, 0deg) + 28deg));
-                opacity: 0;
-              }
-            }
-
-            /* 3. ESPADAZO DE ACERO: Tajos crecientes glaciales */
-            @keyframes kaironSteelSlashArc {
-              0% {
-                transform: scaleX(0.42) scaleY(0.48) rotate(var(--slash-rot, -18deg));
-                opacity: 0;
-              }
-              24% {
-                transform: scaleX(1.12) scaleY(1.08) rotate(calc(var(--slash-rot, -18deg) + 6deg));
-                opacity: 1;
-              }
-              62% {
-                transform: scaleX(1.02) scaleY(1.0) rotate(calc(var(--slash-rot, -18deg) + 10deg));
-                opacity: 0.96;
-              }
-              100% {
-                transform: scaleX(1.14) scaleY(0.92) rotate(calc(var(--slash-rot, -18deg) + 16deg));
-                opacity: 0;
-              }
-            }
-
-            @keyframes kaironSlashSweepMask {
-              0% {
-                opacity: 0;
-                -webkit-mask-position: 120% 0%;
-                mask-position: 120% 0%;
-              }
-              24% {
-                opacity: 1;
-              }
-              78% {
-                opacity: 0.85;
-              }
-              100% {
-                opacity: 0;
-                -webkit-mask-position: -35% 0%;
-                mask-position: -35% 0%;
-              }
-            }
-
-            @keyframes kaironAuraBloom {
-              0% { transform: scaleX(0.55) scaleY(0.45); opacity: 0; }
-              24% { transform: scaleX(1.08) scaleY(1.05); opacity: 0.95; }
-              62% { transform: scaleX(1.0) scaleY(1.0); opacity: 0.86; }
-              100% { transform: scaleX(1.18) scaleY(1.08); opacity: 0; }
-            }
-
-            @keyframes kaironComicPop {
-              0% {
-                transform: scale(0.24) rotate(-14deg);
-                opacity: 0;
-              }
-              24% {
-                transform: scale(1.18) rotate(4deg);
-                opacity: 1;
-              }
-              44% {
-                transform: scale(0.95) rotate(-2deg);
-                opacity: 1;
-              }
-              76% {
-                transform: scale(1.04) rotate(1deg);
-                opacity: 0.95;
-              }
-              100% {
-                transform: translateY(-10px) scale(1.12) rotate(5deg);
-                opacity: 0;
-              }
-            }
-          `}</style>
 
           {/* Real-time 60fps Canvas Shader Engine */}
           <canvas

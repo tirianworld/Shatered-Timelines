@@ -3,16 +3,16 @@ import type { FgoCinematicPhase } from './FgoNoblePhantasmOverlay';
 import type { FgoNoblePhantasmConfig } from '../data/fgoNoblePhantasms';
 
 import barledStageBgJpg from '../assets/images/barled_frontier_stage_bg_1795886660986.jpg';
-import barledPoseStandPng from '../assets/images/barled_ult_pose_stand.png';
-import barledPoseDrawPng from '../assets/images/barled_ult_pose_draw.png';
-import barledPoseTentaclesPng from '../assets/images/barled_ult_pose_tentacles.png';
-import barledPoseSweepPng from '../assets/images/barled_ult_pose_sweep.png';
-import barledPoseCloseupPng from '../assets/images/barled_ult_pose_closeup.png';
-import barledPoseFinisherPng from '../assets/images/barled_ult_pose_finisher.png';
-import barledNotesAtlasPng from '../assets/images/barled_ult_notes_atlas.png';
-import barledTentaclesPng from '../assets/images/barled_ult_tentacles.png';
-import barledStaffWavePng from '../assets/images/barled_ult_staff_wave.png';
-import barledImpactPng from '../assets/images/barled_ult_impact.png';
+import barledPoseStandPng from '../assets/images/barled_ult_pose_stand.webp';
+import barledPoseDrawPng from '../assets/images/barled_ult_pose_draw.webp';
+import barledPoseTentaclesPng from '../assets/images/barled_ult_pose_tentacles.webp';
+import barledPoseSweepPng from '../assets/images/barled_ult_pose_sweep.webp';
+import barledPoseCloseupPng from '../assets/images/barled_ult_pose_closeup.webp';
+import barledPoseFinisherPng from '../assets/images/barled_ult_pose_finisher.webp';
+import barledNotesAtlasPng from '../assets/images/barled_ult_notes_atlas.webp';
+import barledTentaclesPng from '../assets/images/barled_ult_tentacles.webp';
+import barledStaffWavePng from '../assets/images/barled_ult_staff_wave.webp';
+import barledImpactPng from '../assets/images/barled_ult_impact.webp';
 
 interface BarledFrontierSymphonyCinematicProps {
   phase: FgoCinematicPhase;

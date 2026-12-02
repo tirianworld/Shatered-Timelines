@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import React, { useEffect, useRef } from 'react';
 import type { FgoStageLayout } from '../data/fgoNoblePhantasms';
 import { getHeroAaaVfxRecipe, type HeroAaaVfxMode, type HeroAaaVfxRecipe } from '../data/heroAaaVfxRecipes';
@@ -1480,7 +1481,7 @@ export const FgoAaaVfxCanvas: React.FC<FgoAaaVfxCanvasProps> = ({
       lastMs = nowMs;
       totalTime += dt;
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = getVfxCanvasDpr();
       const cssW = Math.max(1, canvas.clientWidth);
       const cssH = Math.max(1, canvas.clientHeight);
       const targetW = Math.round(cssW * dpr);

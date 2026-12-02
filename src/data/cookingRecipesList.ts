@@ -153,25 +153,25 @@ const CORE_SIGNATURES: Record<string, SignatureRecipeMeta> = {
   },
   'ing_ajo_silvestre__ing_huevos_corral__ing_pan_rustico': {
     name: 'Sopas de Ajo Tradicionales',
-    icon: '/src/assets/images/dish_sopas_de_ajo_1795609422834.jpg',
+    icon: '/src/assets/images/dish_sopas_de_ajo_1795609422834.webp',
     rarity: 'SR',
     lore: 'Receta castellana tradicional: caldo caliente de ajo dorado y pan rústico asentado, coronado con huevo escalfado en su punto.',
   },
   'ing_ajo_silvestre__ing_especias_dragon__ing_pan_rustico': {
     name: 'Sopas de Ajo al Pimentón',
-    icon: '/src/assets/images/dish_sopas_de_ajo_1795609422834.jpg',
+    icon: '/src/assets/images/dish_sopas_de_ajo_1795609422834.webp',
     rarity: 'SR',
     lore: 'Sofrito vivo de láminas de ajo y pimentón rojo tostado sobre rebanadas de pan rústico bañadas en caldo humeante.',
   },
   'ing_ajo_silvestre__ing_carne_ahumada__ing_pan_rustico': {
     name: 'Sopas de Ajo Castellanas con Carne Curada',
-    icon: '/src/assets/images/dish_sopas_de_ajo_1795609422834.jpg',
+    icon: '/src/assets/images/dish_sopas_de_ajo_1795609422834.webp',
     rarity: 'SSR',
     lore: 'Cazuela reconfortante de sopa castellana con pan rústico empapado, ajos dorados y taquitos de carne curada.',
   },
   'ing_ajo_silvestre__ing_pan_rustico__ing_sal_glacial': {
     name: 'Sopas de Ajo Clásicas de Taberna',
-    icon: '/src/assets/images/dish_sopas_de_ajo_1795609422834.jpg',
+    icon: '/src/assets/images/dish_sopas_de_ajo_1795609422834.webp',
     rarity: 'R',
     lore: 'Caldo sencillo y reconfortante de taberna invernal a base de ajo dorado, rebanadas de pan rústico y sal marina.',
   },
@@ -1704,7 +1704,7 @@ function getPartialDishIcon(ings: CookingIngredient[]): string {
   const cats = ings.map((i) => i.category);
 
   if (ids.has('ing_ajo_silvestre') && ids.has('ing_pan_rustico') && !ids.has('ing_mantequilla_salada')) {
-    return '/src/assets/images/dish_sopas_de_ajo_1795609422834.jpg';
+    return '/src/assets/images/dish_sopas_de_ajo_1795609422834.webp';
   }
   if (ids.has('ing_huevos_corral')) {
     return resolveCanonicalDishIcon('/assets/items/tortilla_patata.webp');

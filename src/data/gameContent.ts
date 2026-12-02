@@ -175,7 +175,7 @@ export const BANNERS: SummonBanner[] = [
     costSingle: 100,
     costMulti: 900,
     currencyType: 'diamonds',
-    bannerImage: '/assets/aistudio/image_f5ae7a90.png',
+    bannerImage: '/assets/aistudio/image_f5ae7a90.webp',
     dropRates: {
       UR: 0.02,
       SSR: 0.08,
@@ -192,7 +192,7 @@ export const BANNERS: SummonBanner[] = [
     costSingle: 100,
     costMulti: 900,
     currencyType: 'diamonds',
-    bannerImage: '/assets/aistudio/image_8cb9934b.png',
+    bannerImage: '/assets/aistudio/image_8cb9934b.webp',
     dropRates: {
       UR: 0,
       SSR: 0,
@@ -209,7 +209,7 @@ export const BANNERS: SummonBanner[] = [
     costSingle: 1,
     costMulti: 10,
     currencyType: 'tickets',
-    bannerImage: '/assets/aistudio/image_96e0cc78.png',
+    bannerImage: '/assets/aistudio/image_96e0cc78.webp',
     dropRates: {
       UR: 0,
       SSR: 0.25,

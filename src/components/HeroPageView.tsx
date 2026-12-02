@@ -40,16 +40,23 @@ import {
   type HeroSkinDefinition,
 } from '../data/heroSkins';
 import { useCleanTrimmedSprite } from '../utils/cutoutAsset';
-import heroDescBorroco from '../assets/images/hero_desc_borroco.png';
-import heroDescGromock from '../assets/images/hero_desc_gromock.png';
-import heroDescWidow from '../assets/images/hero_desc_widow.png';
-import heroDescSven from '../assets/images/hero_desc_sven.png';
-import heroDescOnan from '../assets/images/hero_desc_onan.png';
-import heroDescKurogame from '../assets/images/hero_desc_kurogame.png';
-import heroDescKaladin from '../assets/images/hero_desc_kaladin.png';
-import heroDescAlmaFellas from '../assets/images/hero_desc_alma_fellas.png';
-import heroDescWhisky from '../assets/images/hero_desc_whisky.png';
-import heroDescStariax from '../assets/images/hero_desc_stariax.png';
+import { BlinkingHeroSprite } from './BlinkingHeroSprite';
+import {
+  canHeroEquipWeapon,
+  getHeroWeaponExpertise,
+  WEAPON_TYPE_META,
+} from '../data/heroWeaponTypes';
+import { useDynamicEquippedWeaponSprite } from '../utils/equippedWeaponSprite';
+import heroDescBorroco from '../assets/images/hero_desc_borroco.webp';
+import heroDescGromock from '../assets/images/hero_desc_gromock.webp';
+import heroDescWidow from '../assets/images/hero_desc_widow.webp';
+import heroDescSven from '../assets/images/hero_desc_sven.webp';
+import heroDescOnan from '../assets/images/hero_desc_onan.webp';
+import heroDescKurogame from '../assets/images/hero_desc_kurogame.webp';
+import heroDescKaladin from '../assets/images/hero_desc_kaladin.webp';
+import heroDescAlmaFellas from '../assets/images/hero_desc_alma_fellas.webp';
+import heroDescWhisky from '../assets/images/hero_desc_whisky.webp';
+import heroDescStariax from '../assets/images/hero_desc_stariax.webp';
 
 const A = '/assets/heropage';
 
@@ -94,7 +101,7 @@ const HERO_ART: Record<string, string> = {
   mongraal: MONGRAAL_IDLE_SPRITE_URL,
   aeliana: `${A}/arte_aeliana.webp`,
   arthorius: `${A}/arte_arthorius.webp`,
-  raxxar: '/assets/aistudio/raxxar_brazos_cruzados_bfeb054c.png',
+  raxxar: '/assets/aistudio/raxxar_brazos_cruzados_bfeb054c.webp',
   barled: '/assets/combat/barled_idle.webp',
   chispo_deez: '/assets/combat/chispo_idle.webp',
   giovani: '/assets/combat/giovani_idle.webp',
@@ -278,6 +285,7 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
     useInventoryItem,
     awakenHero,
     upgradeHeroUltimate,
+    evolveHeroRarity,
     getOwnedEquipment,
     equipHeroItem,
     unequipHeroItem,
@@ -295,6 +303,7 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
   const [navDragPx, setNavDragPx] = useState(0);
   const [isNavDragging, setIsNavDragging] = useState(false);
   const [ultFeedback, setUltFeedback] = useState<string | null>(null);
+  const [evoFeedback, setEvoFeedback] = useState<string | null>(null);
   const [brokenUltIcon, setBrokenUltIcon] = useState(false);
   const [skinIndex, setSkinIndex] = useState(0);
   const [brokenMatIcons, setBrokenMatIcons] = useState<Record<string, boolean>>({});
@@ -350,10 +359,20 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
     ? HERO_ART[resolvedHero.id] ?? resolvedHero.portrait ?? resolvedHero.backgroundArt ?? '/assets/combat/arlem_idle.webp'
     : '/assets/combat/arlem_idle.webp';
   const rawHeroArt = equippedSkinDef?.art ?? baseRawHeroArt;
-  const heroArt = useCleanTrimmedSprite(rawHeroArt);
+  const dynamicHeroArt = useDynamicEquippedWeaponSprite(
+    rawHeroArt,
+    resolvedHero?.id ?? '',
+    resolvedHero
+  );
+  const heroArt = useCleanTrimmedSprite(dynamicHeroArt);
   const rawHeroEquipArt =
     equippedSkinDef?.equipArt ?? (resolvedHero ? HERO_EQUIP_ART[resolvedHero.id] ?? baseRawHeroArt : baseRawHeroArt);
-  const heroEquipArt = useCleanTrimmedSprite(rawHeroEquipArt);
+  const dynamicHeroEquipArt = useDynamicEquippedWeaponSprite(
+    rawHeroEquipArt,
+    resolvedHero?.id ?? '',
+    resolvedHero
+  );
+  const heroEquipArt = useCleanTrimmedSprite(dynamicHeroEquipArt);
   const rawHeroLevelArt =
     equippedSkinDef?.levelArt ?? (resolvedHero ? HERO_LEVEL_ART[resolvedHero.id] ?? baseRawHeroArt : baseRawHeroArt);
   const heroLevelArt = useCleanTrimmedSprite(rawHeroLevelArt);
@@ -840,9 +859,10 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
                 {Array.from({ length: 5 }).map((_, i) => (
                   <img
                     key={i}
-                    src={`${A}/estrella_mejora.webp`}
+                    src={i < stars ? '/assets/ui/estrella_llena.webp' : '/assets/ui/estrella_hueca.webp'}
                     alt=""
-                    className={`w-[20px] h-[20px] object-contain ${i < stars ? '' : 'opacity-25 grayscale'}`}
+                    referrerPolicy="no-referrer"
+                    className="w-[20px] h-[20px] object-contain drop-shadow-[0_1px_1px_rgba(20,7,2,0.45)]"
                   />
                 ))}
               </div>
@@ -876,10 +896,11 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
 
         {/* Derecha: sprite encajado en el contenedor horizontal, al ras del borde inferior y con la cabeza saliendo arriba */}
         <div className="pointer-events-none absolute right-[2px] top-[-4px] bottom-[2px] w-[46%] z-10 overflow-hidden rounded-br-[8px] pt-[4px]">
-          <img
-            src={heroArt}
+          <BlinkingHeroSprite
+            rawSrc={rawHeroArt}
+            displaySrc={heroArt}
+            hero={resolvedHero}
             alt={hero.name}
-            referrerPolicy="no-referrer"
             className="h-full w-full object-cover object-top drop-shadow-[0_2px_5px_rgba(42,16,4,0.3)] animate-hero-idle-stand"
           />
         </div>
@@ -923,41 +944,90 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
         </p>
       </button>
 
-      {/* RANGO */}
-      <div className="flex items-center justify-between gap-2 px-1 shrink-0">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <img
-            src={RARITY_BADGE[hero.rarity] ?? RARITY_BADGE.SR}
-            alt={hero.rarity}
-            className="w-[46px] h-auto object-contain shrink-0"
-          />
-          <div className="leading-tight min-w-0">
-            <p className="text-[10px] font-black text-[#5b3a1c]">
-              {hero.rarity === 'UR'
-                ? 'Ultra Raro'
-                : hero.rarity === 'SSR'
-                  ? 'Súper Raro'
-                  : hero.rarity === 'SR'
-                    ? 'Super Raro'
-                    : 'Raro'}
-            </p>
-            <p className="text-[10.5px] font-black text-[#3b1c06]">Máximo Nivel:{maxLevel}</p>
+      {/* RANGO & ASCENSIÓN DE RAREZA (R → SR → SSR, máx. SSR) */}
+      {(() => {
+        const nextRarity: 'SR' | 'SSR' | null =
+          hero.rarity === 'R' ? 'SR' : hero.rarity === 'SR' ? 'SSR' : null;
+        const ultLv = Math.max(1, hero.ultimateLevel ?? 1);
+        const canEvolve = Boolean(
+          nextRarity && level >= maxLevel && stars >= 5 && ultLv >= 6
+        );
+        return (
+          <div className="flex items-center justify-between gap-2 px-1 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <img
+                src={RARITY_BADGE[hero.rarity] ?? RARITY_BADGE.SR}
+                alt={hero.rarity}
+                className="w-[46px] h-auto object-contain shrink-0"
+              />
+              <div className="leading-tight min-w-0">
+                <p className="text-[10px] font-black text-[#5b3a1c]">
+                  {hero.rarity === 'UR'
+                    ? 'Ultra Raro'
+                    : hero.rarity === 'SSR'
+                      ? 'Súper Raro (SSR)'
+                      : hero.rarity === 'SR'
+                        ? 'Super Raro (SR)'
+                        : 'Raro (R)'}
+                </p>
+                <p className="text-[10.5px] font-black text-[#3b1c06]">Máximo Nivel:{maxLevel}</p>
+                {nextRarity && (
+                  <p className="text-[8px] font-bold text-[#7c3f14] leading-tight mt-0.5">
+                    → {nextRarity}: Nv.{level}/{maxLevel} · ★{stars}/5 · Ult.{ultLv}/6
+                  </p>
+                )}
+              </div>
+            </div>
+            {canEvolve && nextRarity ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = evolveHeroRarity(hero.id);
+                  if (res.ok && res.nextRarity) {
+                    setEvoFeedback(
+                      res.unlockedSkinName
+                        ? `¡${hero.name} ascendió a ${res.nextRarity}! Reiniciado a Nv.1 con mayores stats base · Skin desbloqueada: ${res.unlockedSkinName}`
+                        : `¡${hero.name} ascendió a ${res.nextRarity}! Reiniciado a Nv.1 con mayores stats base.`
+                    );
+                    window.setTimeout(() => setEvoFeedback(null), 4200);
+                  }
+                }}
+                className="mat-emerald px-3 py-2 rounded-[6px] border-2 border-[#103824] text-[9.5px] font-black uppercase tracking-wide text-white shadow-[inset_0_2px_0_rgba(255,255,255,0.35),0_3px_0_#0A2416] cursor-pointer active:translate-y-0.5 transition-transform shrink-0 animate-pulse"
+              >
+                Ascender a {nextRarity}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => goTab('nivel')}
+                className="mat-brass px-4 py-2 rounded-[6px] border-2 border-[#2A1407] text-[10.5px] font-black uppercase tracking-wide text-[#2B1204] shadow-[inset_0_2px_0_rgba(255,250,220,0.45),0_3px_0_#160702] cursor-pointer active:translate-y-0.5 transition-transform shrink-0"
+              >
+                Mejorar
+              </button>
+            )}
           </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => goTab('nivel')}
-          className="mat-brass px-4 py-2 rounded-[6px] border-2 border-[#2A1407] text-[10.5px] font-black uppercase tracking-wide text-[#2B1204] shadow-[inset_0_2px_0_rgba(255,250,220,0.45),0_3px_0_#160702] cursor-pointer active:translate-y-0.5 transition-transform shrink-0"
+        );
+      })()}
+
+      {/* Banner de celebración de Ascensión de Rareza */}
+      {evoFeedback && (
+        <div
+          role="status"
+          className="rounded-[8px] border-2 border-[#103824] mat-emerald bg-[#1D8A5A] px-2.5 py-1.5 text-center text-[9.5px] font-serif font-black text-white shadow-[0_2px_6px_rgba(0,0,0,0.4)] animate-fade-in shrink-0"
         >
-          Mejorar
-        </button>
-      </div>
+          {evoFeedback}
+        </div>
+      )}
 
       {/* INFORMACIÓN */}
-      <BookRibbon title="Información" />
-      <p className="text-[9.5px] font-semibold leading-[1.25] text-[#40200a] px-0.5 pb-0.5 shrink-0">
-        {hero.bio}
-      </p>
+      <div className="flex flex-col gap-1.5 w-full shrink-0">
+        <BookRibbon title="Información" />
+        <div className="w-full rounded-[8px] border border-[#8A5A2B]/65 mat-parchment-inset px-3 py-2 shadow-[inset_0_1px_2px_rgba(42,20,7,0.12)]">
+          <p className="w-full text-[11.5px] sm:text-[12px] font-bold leading-[1.38] tracking-[0.01em] text-[#240F04]">
+            {hero.bio}
+          </p>
+        </div>
+      </div>
     </div>
   );
 
@@ -1064,10 +1134,11 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
 
           <div className="pointer-events-none relative flex-1 h-full overflow-hidden flex items-center justify-center pt-1.5">
             <div className="absolute inset-x-10 bottom-1 h-2.5 rounded-full bg-[#3A1906]/25 blur-[2px] animate-hero-shadow-idle" />
-            <img
-              src={heroEquipArt}
+            <BlinkingHeroSprite
+              rawSrc={rawHeroEquipArt}
+              displaySrc={heroEquipArt}
+              hero={resolvedHero}
               alt={hero.name}
-              referrerPolicy="no-referrer"
               className="h-full w-full object-contain object-bottom drop-shadow-[0_4px_8px_rgba(0,0,0,0.28)] animate-hero-idle-equip"
             />
           </div>
@@ -1117,37 +1188,104 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
             })}
           </div>
 
-          <div className="grid grid-cols-5 gap-2 max-h-[126px] overflow-y-auto no-scrollbar pr-0.5">
-            {Array.from({ length: Math.max(10, Math.ceil(visible.length / 5) * 5) }).map((_, i) => {
-              const item = visible[i];
-              if (!item) {
-                return (
-                  <div
-                    key={`eq-empty-${i}`}
-                    className="aspect-square w-full rounded-[6px] border border-[#8A5A2B]/50 mat-parchment-inset shadow-[inset_0_2px_4px_rgba(64,32,8,0.2)]"
+          {/* Indicador de Maestría / Tipos de arma permitidos (estilo Tensura: Isekai Memories) */}
+          {equipTab === 'weapon' && (() => {
+            const exp = getHeroWeaponExpertise(hero.id);
+            const prefMeta = WEAPON_TYPE_META[exp.preferred];
+            const allowedText = exp.allowed.map((t) => WEAPON_TYPE_META[t].label).join(' · ');
+            return (
+              <div className="flex items-center justify-between gap-2 px-2 py-1 rounded-[5px] border border-[#8A5A2B]/65 bg-[#3A1E0B]/15">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <img
+                    src={prefMeta.icon}
+                    alt={prefMeta.label}
+                    className="w-4 h-4 object-contain shrink-0"
                   />
-                );
-              }
-              const rarityColor = rarityDotColor(item.rarity);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => equipHeroItem(hero.id, item.id)}
-                  title={`${item.name} · Nv ${item.level} · ${item.description}`}
-                  className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-[6px] border-2 border-[#2A1407] mat-wood-dark cursor-pointer transition-transform active:scale-95 hover:border-[#E5A93B]"
-                >
-                  <img src={item.icon} alt={item.name} className="h-[70%] w-[70%] object-contain" />
-                  <span className="absolute left-0.5 top-0.5 rounded-[2px] bg-[#160a04]/90 px-[3px] text-[6.5px] font-black text-[#f6c46a]">
-                    Nv {item.level}
+                  <span className="font-serif font-black text-[8.5px] text-[#3B1805] truncate">
+                    Maestría: {prefMeta.label}
                   </span>
-                  <span
-                    className="absolute bottom-1 right-1 h-2 w-2 rounded-full border border-black/50"
-                    style={{ backgroundColor: rarityColor }}
-                  />
-                </button>
-              );
-            })}
+                </div>
+                <span className="font-serif font-bold text-[8px] text-[#6E3E1B] shrink-0">
+                  Permitidas: {allowedText}
+                </span>
+              </div>
+            );
+          })()}
+
+          <div className="grid grid-cols-5 gap-2 max-h-[126px] overflow-y-auto no-scrollbar pr-0.5">
+            {(() => {
+              const sortedVisible =
+                equipTab === 'weapon'
+                  ? [...visible].sort((a, b) => {
+                      const ca = canHeroEquipWeapon(hero.id, a);
+                      const cb = canHeroEquipWeapon(hero.id, b);
+                      if (ca.allowed !== cb.allowed) return ca.allowed ? -1 : 1;
+                      if (ca.isPreferred !== cb.isPreferred) return ca.isPreferred ? -1 : 1;
+                      return 0;
+                    })
+                  : visible;
+              return Array.from({ length: Math.max(10, Math.ceil(sortedVisible.length / 5) * 5) }).map((_, i) => {
+                const item = sortedVisible[i];
+                if (!item) {
+                  return (
+                    <div
+                      key={`eq-empty-${i}`}
+                      className="aspect-square w-full rounded-[6px] border border-[#8A5A2B]/50 mat-parchment-inset shadow-[inset_0_2px_4px_rgba(64,32,8,0.2)]"
+                    />
+                  );
+                }
+                const rarityColor = rarityDotColor(item.rarity);
+                const compat =
+                  item.type === 'weapon'
+                    ? canHeroEquipWeapon(hero.id, item)
+                    : { allowed: true, isPreferred: false, reason: undefined };
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      if (!compat.allowed) {
+                        sound.playSFX('hurt');
+                        return;
+                      }
+                      equipHeroItem(hero.id, item.id);
+                    }}
+                    title={
+                      compat.allowed
+                        ? `${item.name} · Nv ${item.level}${compat.isPreferred ? ' · ★ Maestría' : ''} · ${item.description}`
+                        : `${item.name} · No compatible (${compat.reason ?? 'Tipo de arma restringido'})`
+                    }
+                    className={`relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-[6px] border-2 mat-wood-dark transition-transform ${
+                      compat.allowed
+                        ? 'border-[#2A1407] cursor-pointer active:scale-95 hover:border-[#E5A93B]'
+                        : 'border-[#4A3B31] opacity-45 grayscale cursor-not-allowed'
+                    }`}
+                  >
+                    <img src={item.icon} alt={item.name} className="h-[70%] w-[70%] object-contain" />
+                    <span className="absolute left-0.5 top-0.5 rounded-[2px] bg-[#160a04]/90 px-[3px] text-[6.5px] font-black text-[#f6c46a]">
+                      Nv {item.level}
+                    </span>
+                    {compat.allowed && compat.isPreferred && (
+                      <span
+                        title="Arma de Maestría"
+                        className="absolute right-0.5 top-0.5 text-[8px] leading-none text-[#FDE047] drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]"
+                      >
+                        ★
+                      </span>
+                    )}
+                    {!compat.allowed && (
+                      <span className="absolute inset-0 flex items-center justify-center bg-black/35">
+                        <Lock className="w-3.5 h-3.5 text-[#FDE68A] drop-shadow" />
+                      </span>
+                    )}
+                    <span
+                      className="absolute bottom-1 right-1 h-2 w-2 rounded-full border border-black/50"
+                      style={{ backgroundColor: rarityColor }}
+                    />
+                  </button>
+                );
+              });
+            })()}
           </div>
         </div>
 
@@ -1276,10 +1414,10 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
           </div>
 
           <div className="pointer-events-none absolute right-[2px] top-[-4px] bottom-[2px] w-[46%] z-10 overflow-hidden rounded-br-[8px] pt-[4px]">
-            <img
-              src={heroLevelArt}
+            <BlinkingHeroSprite
+              rawSrc={rawHeroLevelArt}
+              displaySrc={heroLevelArt}
               alt={hero.name}
-              referrerPolicy="no-referrer"
               className="h-full w-full object-cover object-top drop-shadow-[0_2px_5px_rgba(42,16,4,0.3)] animate-hero-idle-level"
             />
           </div>
@@ -2138,10 +2276,10 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
           </div>
 
           <div className="pointer-events-none absolute right-[2px] top-[-4px] bottom-[2px] w-[46%] z-10 overflow-hidden rounded-br-[8px] pt-[4px]">
-            <img
-              src={selectedSkinPreview}
+            <BlinkingHeroSprite
+              rawSrc={selectedSkin?.art ?? rawHeroArt}
+              displaySrc={selectedSkinPreview}
               alt={selectedSkin.name}
-              referrerPolicy="no-referrer"
               className="h-full w-full object-cover object-top drop-shadow-[0_2px_5px_rgba(42,16,4,0.3)] animate-hero-idle-stand"
             />
           </div>
@@ -2152,8 +2290,12 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
           />
         </div>
 
-        {/* Selector horizontal de 3 atuendos */}
-        <div className="grid grid-cols-3 gap-1.5 shrink-0">
+        {/* Selector de atuendos (2x2 cuando hay 4+ skins como Arlem Dragón) */}
+        <div
+          className={`grid gap-1.5 shrink-0 ${
+            heroSkins.length > 3 ? 'grid-cols-2' : 'grid-cols-3'
+          }`}
+        >
           {heroSkins.map((skin, i) => {
             const selected = i === skinIndex;
             const unlocked = isSkinUnlocked(hero.id, skin.id);
@@ -2216,6 +2358,16 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
 
         {/* Sastrería / Equipamiento */}
         {!isSelectedUnlocked ? (
+          selectedSkin.unlockedByEvolution ? (
+            <div className="rounded-[8px] border-2 border-[#8A5A2B] mat-parchment-inset px-3 py-2.5 text-center space-y-1 shrink-0">
+              <p className="font-serif text-[10px] font-black uppercase tracking-wide text-[#8a1c0b]">
+                Skin de Ascensión a SSR
+              </p>
+              <p className="text-[9.5px] font-bold leading-snug text-[#40200a]">
+                Lleva a {hero.name} al máximo (Nv.{maxLevel}, ★5 y Ult.6) y asciéndelo de rareza para desbloquear esta armadura automáticamente.
+              </p>
+            </div>
+          ) : (
           <>
             <BookRibbon title="Materiales necesarios" />
             <div className="flex items-center justify-center gap-2.5 shrink-0">
@@ -2283,6 +2435,7 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
               </button>
             </div>
           </>
+          )
         ) : isSelectedEquipped ? (
           <>
             <BookRibbon title="Atuendo activo" />
@@ -2457,7 +2610,7 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
         </div>
       </div>
 
-      {/* Modal de detalles (Pergamino enrollado) */}
+      {/* Modal de detalles (Pergamino enrollado + distribución vertical limpia con Raza, Caldo de Dragón y 5 estrellas) */}
       {showInfo && (
         <div
           role="dialog"
@@ -2469,9 +2622,12 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
               setShowInfo(false);
             }
           }}
-          className="absolute inset-0 z-40 flex items-center justify-center bg-[#140A05]/80 p-4 animate-fade-in"
+          className="absolute inset-0 z-40 flex items-center justify-center bg-[#140A05]/82 p-4 animate-fade-in"
         >
-          <div className="relative w-full max-w-[330px] h-[340px] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-[350px] h-[438px] drop-shadow-[0_14px_24px_rgba(0,0,0,0.88)]"
+          >
             <img
               src="/assets/ui/rates_parchment_scroll.webp"
               alt=""
@@ -2487,7 +2643,7 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
                 setShowInfo(false);
               }}
               aria-label="Cerrar"
-              className="absolute top-[11.4%] right-[7.8%] z-30 w-7 h-7 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
+              className="absolute top-[11%] right-[7.4%] z-30 w-8 h-8 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
             >
               <img
                 src="/assets/ui/sello_cerrar.webp"
@@ -2497,20 +2653,112 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
                 className="w-full h-full object-contain drop-shadow-[0_2px_0_rgba(22,7,2,0.85)]"
               />
             </button>
-            <div className="absolute inset-x-[10%] top-[13%] bottom-[13%] flex flex-col justify-center">
-              <p className="font-serif text-[13px] font-black uppercase tracking-[0.1em] text-[#4A2008] text-center pb-2 border-b border-[#8A5A2B]/40">
-                {hero.name}
-              </p>
-              <ul className="mt-2.5 mat-parchment-inset rounded-lg border border-[#8A5A2B]/50 p-2.5 space-y-1.5 text-[10.5px] font-bold text-[#3D1A06]">
-                <li>Clase: {hero.heroClass}</li>
-                <li>Atributo: {hero.attribute}</li>
-                {passive.origin && <li>Origen: {passive.origin}</li>}
-                <li>Alianza: {hero.alliance ?? 'Caldo de Dragón'}</li>
-                <li>Rareza: {hero.rarity}</li>
-                <li>Nivel: {level} / {maxLevel}</li>
-                <li>Estrellas: {stars} / 5</li>
-                <li>Definitiva: Nv. {ultimateLevel} / {MAX_ULTIMATE_LEVEL} ({heroDupes} dupes)</li>
-              </ul>
+
+            <div className="absolute inset-x-[10.4%] top-[12.8%] bottom-[13.2%] flex flex-col justify-center gap-2.5 text-[#240F04]">
+              {/* Cabecera centrada: retrato enmarcado en latón + nombre */}
+              <div className="flex items-center justify-center gap-2.5 pr-5">
+                <div className="w-9 h-9 rounded-lg border-2 border-[#E5A93B] bg-gradient-to-b from-[#fef08a] via-[#E5A93B] to-[#92400e] p-[1.5px] shrink-0 shadow-[0_2px_0_#160702]">
+                  <div className="w-full h-full rounded-[6px] border border-[#2A1407] bg-[#FFFAF0] overflow-hidden">
+                    <img
+                      src={hero.portrait}
+                      alt={hero.name}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover object-top"
+                    />
+                  </div>
+                </div>
+                <p className="font-serif text-[14px] font-black uppercase tracking-[0.08em] text-[#3B1805] leading-tight truncate [text-shadow:0_1px_0_rgba(255,248,220,0.75)]">
+                  {hero.name}
+                </p>
+              </div>
+
+              {/* Tarjeta interior en papel cálido con los 4 remaches de latón y filas limpias */}
+              <div className="relative rounded-xl bg-[#FFFAF0] border-2 border-[#2A1407] px-4 py-3 shadow-[0_3px_0_#160702,inset_0_1.5px_0_#FFFFFF] space-y-1.5 text-[10.5px]">
+                <span aria-hidden="true" className="pointer-events-none absolute top-1.5 left-1.5 w-[5px] h-[5px] rounded-full border border-[#2A1407] bg-gradient-to-br from-[#FEF08A] via-[#E5A93B] to-[#92400E]" />
+                <span aria-hidden="true" className="pointer-events-none absolute top-1.5 right-1.5 w-[5px] h-[5px] rounded-full border border-[#2A1407] bg-gradient-to-br from-[#FEF08A] via-[#E5A93B] to-[#92400E]" />
+                <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-1.5 w-[5px] h-[5px] rounded-full border border-[#2A1407] bg-gradient-to-br from-[#FEF08A] via-[#E5A93B] to-[#92400E]" />
+                <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 right-1.5 w-[5px] h-[5px] rounded-full border border-[#2A1407] bg-gradient-to-br from-[#FEF08A] via-[#E5A93B] to-[#92400E]" />
+
+                <div className="flex items-center justify-between gap-2 border-b border-dashed border-[#C89F68]/75 pb-1">
+                  <span className="font-serif font-bold text-[#6e3e1b]">Clase</span>
+                  <span className="font-black text-[#240F04]">{hero.heroClass}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-b border-dashed border-[#C89F68]/75 pb-1">
+                  <span className="font-serif font-bold text-[#6e3e1b]">Raza</span>
+                  <span className="inline-flex items-center gap-1.5 font-black text-[#240F04]">
+                    <img
+                      src={(HERO_RACE[hero.id] ?? DEFAULT_RACE).icon}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="w-4 h-4 object-contain shrink-0"
+                    />
+                    <span>{passive.race}</span>
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-b border-dashed border-[#C89F68]/75 pb-1">
+                  <span className="font-serif font-bold text-[#6e3e1b]">Atributo</span>
+                  <span className="inline-flex items-center gap-1.5 font-black text-[#240F04]">
+                    <img
+                      src={ATTRIBUTE_ORB[hero.attribute] ?? ATTRIBUTE_ORB.Natural}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="w-4 h-4 object-contain shrink-0"
+                    />
+                    <span>{hero.attribute}</span>
+                  </span>
+                </div>
+                {passive.origin && (
+                  <div className="flex items-center justify-between gap-2 border-b border-dashed border-[#C89F68]/75 pb-1">
+                    <span className="font-serif font-bold text-[#6e3e1b]">Origen</span>
+                    <span className="font-black text-[#240F04] text-right truncate max-w-[160px]">{passive.origin}</span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between gap-2 border-b border-dashed border-[#C89F68]/75 pb-1">
+                  <span className="font-serif font-bold text-[#6e3e1b]">Alianza</span>
+                  <span className="inline-flex items-center gap-1.5 font-black text-[#240F04]">
+                    <img
+                      src="/assets/ui/alianza_caldo_dragon.webp"
+                      alt="Caldo de Dragón"
+                      referrerPolicy="no-referrer"
+                      className="w-5 h-5 object-contain drop-shadow-[0_1px_1px_rgba(20,7,2,0.55)] shrink-0"
+                    />
+                    <span>{hero.alliance ?? 'Caldo de Dragón'}</span>
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-b border-dashed border-[#C89F68]/75 pb-1">
+                  <span className="font-serif font-bold text-[#6e3e1b]">Rareza</span>
+                  <span className="px-1.5 py-[1px] rounded border border-[#2A1407] mat-brass text-[#240F04] font-mono font-black text-[9px] shadow-[0_1px_0_#160702]">
+                    {hero.rarity}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-b border-dashed border-[#C89F68]/75 pb-1">
+                  <span className="font-serif font-bold text-[#6e3e1b]">Nivel</span>
+                  <span className="font-mono font-black text-[#240F04]">
+                    {level} / {maxLevel}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-b border-dashed border-[#C89F68]/75 pb-1">
+                  <span className="font-serif font-bold text-[#6e3e1b]">Estrellas</span>
+                  <span className="inline-flex items-center gap-[2px]" aria-label={`${stars} de 5 estrellas`}>
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <img
+                        key={i}
+                        src={i < stars ? '/assets/ui/estrella_llena.webp' : '/assets/ui/estrella_hueca.webp'}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        className="w-4 h-4 object-contain drop-shadow-[0_1px_1px_rgba(20,7,2,0.45)]"
+                      />
+                    ))}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-serif font-bold text-[#6e3e1b]">Definitiva</span>
+                  <span className="font-mono font-black text-[#240F04]">
+                    Nv. {ultimateLevel} / {MAX_ULTIMATE_LEVEL}{' '}
+                    <span className="text-[#7a4b25] font-bold">({heroDupes} dupes)</span>
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import '../styles/combatKeyframes.css';
 import { createPortal } from 'react-dom';
 import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
@@ -52,6 +53,13 @@ import {
   findPartyHeroWithRelic,
   shouldSuppressLifeRing,
 } from '../utils/equippedRelics';
+import {
+  getActivePartyBondPassives,
+} from '../data/heroBondWeapons';
+import {
+  useDynamicEquippedWeaponSprite,
+  useDynamicEquippedWeaponSpriteState,
+} from '../utils/equippedWeaponSprite';
 import {
   ALL_ARLEM_SKIN_COMBAT_URLS,
   ALL_EDACORN_SKIN_COMBAT_URLS,
@@ -10563,15 +10571,25 @@ export interface PvpCombatCardView {
 }
 
 export interface PvpCombatFoeView {
+  heroId?: string;
+  rawSpriteUrl?: string;
   name: string;
   title?: string;
   hp: number;
   maxHp: number;
+  orbs?: number;
   spriteUrl: string;
   attackSpriteUrl?: string;
   hurtSpriteUrl?: string;
   thumbUrl: string;
   statuses: PvpCombatStatusView[];
+  benchHeroes?: Array<{
+    heroId: string;
+    heroName: string;
+    thumbUrl: string;
+    spriteUrl: string;
+    active: boolean;
+  }>;
 }
 
 /** Puente con el duelo de los Pozos de Pelea: el servidor manda y esta vista es la de la campaña. */
@@ -10580,6 +10598,7 @@ export interface PvpCombatBridge {
   heroMaxHp: number;
   orbs: number;
   activeHeroId: string;
+  myHeroIds?: string[];
   hand: PvpCombatCardView[];
   foe: PvpCombatFoeView;
   myStatuses: PvpCombatStatusView[];
@@ -11202,16 +11221,30 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     return heroes.find((hero) => normalizeCombatHeroId(hero.id) === heroId) ?? null;
   };
 
+  /** Pasivas de equipo activas de Armas de Afinidad Nv.10 (estilo Fate Bond CE: activas mientras el portador siga vivo en el campo). */
+  const getAlivePartyBondPassives = () => {
+    const aliveIds = (partyHeroesListRef.current ?? []).filter((rawId) => {
+      const key = normalizeCombatHeroId(rawId);
+      const hp = heroHpByIdRef.current[key];
+      return hp === undefined || hp > 0;
+    });
+    return getActivePartyBondPassives(heroes, aliveIds, normalizeCombatHeroId);
+  };
+
   // ATQ efectivo del héroe activo (o de un héroe concreto, p. ej. Raxxar al contraatacar).
   const getActiveHeroAttack = (targetHeroId?: string): number => {
     const heroId = normalizeCombatHeroId(targetHeroId ?? activeCombatHeroIdRef.current);
     const currentHero = heroes.find((hero) => normalizeCombatHeroId(hero.id) === heroId);
     const supportBonus = getCombatSlotSupportBonus(heroId, team, teamSupports, heroes);
     const equipBonus = getHeroEquippedBonusStats(currentHero);
+    const bondPassives = getAlivePartyBondPassives();
     let baseAttack =
       Math.max(0, currentHero?.stats?.attack ?? getHeroById(heroId)?.stats?.attack ?? 0) +
       (supportBonus?.attackBonus ?? 0) +
       equipBonus.attack;
+    if (bondPassives.partyAtkPct > 0) {
+      baseAttack = Math.round(baseAttack * (1 + bondPassives.partyAtkPct));
+    }
     // Evita que héroes de nivel bajo en equipos mixtos hagan daño imperceptible (0.1%)
     // contra enemigos escalados por el ATQ medio del equipo.
     const partyScaledAttackFloor = Math.round(partyAttackHpScaleRef.current * 300 * 0.45);
@@ -11231,10 +11264,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     const currentHero = heroes.find((hero) => normalizeCombatHeroId(hero.id) === heroId);
     const supportBonus = getCombatSlotSupportBonus(heroId, team, teamSupports, heroes);
     const equipBonus = getHeroEquippedBonusStats(currentHero);
+    const bondPassives = getAlivePartyBondPassives();
     let baseDefense =
       Math.max(0, currentHero?.stats?.defense ?? getHeroById(heroId)?.stats?.defense ?? 150) +
       (supportBonus?.defenseBonus ?? 0) +
       equipBonus.defense;
+    if (bondPassives.partyDefPct > 0) {
+      baseDefense = Math.round(baseDefense * (1 + bondPassives.partyDefPct));
+    }
     if (heroId === 'mongraal' && mongraalKillStacksRef.current > 0) {
       baseDefense = Math.round(
         baseDefense * (1 + Math.min(0.6, mongraalKillStacksRef.current * 0.12))
@@ -11271,6 +11308,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   }, [selectedCombatMissionId, team, isTome2Combat]);
 
   const partyHeroesList = useMemo(() => {
+    if (pvp?.myHeroIds && pvp.myHeroIds.length > 0) {
+      return pvp.myHeroIds;
+    }
     const rawAssigned = team.filter((id): id is string => Boolean(id));
     if (isTome2Combat) {
       const t2Unique = Array.from(
@@ -11285,7 +11325,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       return unique;
     }
     return ['smurph_draco', 'roxanne', 'magordito', 'kairon', 'ragnavaldr', 'chispo_deez', 'giovani', 'prometeo', 'perseo', 'edacorn', 'pepe_loux', 'arlem_diaz'];
-  }, [team, isTome2Combat]);
+  }, [team, isTome2Combat, pvp?.myHeroIds]);
   const partyHeroesListRef = useRef<string[]>(partyHeroesList);
   partyHeroesListRef.current = partyHeroesList;
 
@@ -11311,13 +11351,18 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       const equipHp = getHeroEquippedBonusStats(hero).hp;
       const baseHp = (hero?.stats?.maxHp ?? 0) + supportHp + equipHp;
       if (baseHp <= 0) return 1000;
+      const partyBondHpPct = getActivePartyBondPassives(
+        heroes,
+        partyHeroesList,
+        normalizeCombatHeroId
+      ).partyHpPct;
       const goldRunHpScale =
         selectedCombatMissionId && isGoldRunMission(selectedCombatMissionId)
           ? goldRunMaxHpMultiplier(loadGoldRun().boons)
           : 1;
-      return Math.max(1, Math.round(baseHp * goldRunHpScale));
+      return Math.max(1, Math.round(baseHp * (1 + partyBondHpPct) * goldRunHpScale));
     },
-    [heroes, team, teamSupports, pvp?.heroMaxHp, selectedCombatMissionId]
+    [heroes, team, teamSupports, partyHeroesList, pvp?.heroMaxHp, selectedCombatMissionId]
   );
 
   // La barra de vida y los orbes mostrados en el HUD corresponden siempre al héroe activo
@@ -13279,9 +13324,39 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     return shouldFlipHeroSprite(url, 'right') ? `${-s} ${s}` : String(s);
   };
 
+  /** Complexión base por ID de héroe (compartida para escalar igual al rival en Los Pozos PvP). */
+  const getHeroBodyBaseScaleForId = (heroId?: string): number => {
+    const id = String(heroId || '').toLowerCase();
+    if (id === 'pepe_loux') return 0.60375;
+    if (id === 'midas_nina') return 0.64;
+    if (id === 'barled' || id === 'chispo' || id === 'chispo_deez') return 0.94875;
+    if (id === 'arlem' || id === 'arlem_diaz' || id === 'edacorn') return 0.825;
+    if (id === 'prometeo' || id === 'perseo' || id === 'mongraal') return 0.8625;
+    if (
+      id === 'kairon' ||
+      id === 'roxanne' ||
+      id === 'giovani' ||
+      id === 'giovani_vazquez' ||
+      id === 'stariax' ||
+      id === 'lymeir'
+    ) {
+      return 0.75;
+    }
+    return 1;
+  };
+
   /** Transformación del sprite enemigo: siempre apoyado en el centro de su sombra y mirando al héroe (izquierda). */
   const getEnemySpriteTransform = (enemy: ChamberEnemyState): string => {
     const url = getEnemySpriteUrl(enemy);
+    if (pvp && enemy.uid === 'pvp_rival') {
+      const rawUrl = pvp.foe.rawSpriteUrl || url;
+      const s = getHeroBodyBaseScaleForId(pvp.foe.heroId) * (SPRITE_POSE_SCALE[rawUrl] ?? 1);
+      const isFlippedByMirror = Boolean(url && url.startsWith('data:'));
+      const isMirrored = !isFlippedByMirror && shouldFlipHeroSprite(rawUrl, 'left');
+      return `${getSpriteAnchorTransform(rawUrl, s, isFlippedByMirror || isMirrored)} ${
+        isMirrored ? `scale(${-s}, ${s})` : `scale(${s})`
+      }`;
+    }
     const s = getEnemyStateSpriteScale(enemy.spriteUrl, url);
     const isMirrored = shouldFlipEnemySprite(url, 'left');
     return `${getSpriteAnchorTransform(url, s, isMirrored)} ${isMirrored ? `scale(${-s}, ${s})` : `scale(${s})`}`;
@@ -16106,40 +16181,83 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     }
   }, [pvpMyStatusKey]);
 
+  const pvpFoeBenchKey = pvp?.foe.benchHeroes
+    ? pvp.foe.benchHeroes.map((h) => `${h.heroId}:${h.active ? 1 : 0}`).join(',')
+    : '';
+
   useEffect(() => {
     if (!pvp) return;
     setBattleState('idle');
     const foe = pvp.foe;
-    setActiveEnemies([
-      {
-        uid: 'pvp_rival',
+    const activeEnemy: ChamberEnemyState = {
+      uid: 'pvp_rival',
+      configId: 'araknoide_rojo' as CombatEnemyId,
+      name: foe.name,
+      title: foe.title || 'Rival de los Pozos',
+      hp: Math.max(0, foe.hp),
+      maxHp: Math.max(1, foe.maxHp),
+      ultimateOrbs: Math.max(0, Math.min(MAX_ULTIMATE_ORBS, foe.orbs ?? 0)),
+      conditions: pvpStatusToEffects(foe.statuses),
+      isAshDissolving: foe.hp <= 0,
+      isHitShaking: false,
+      hitKey: 0,
+      isTwitching: false,
+      animation: 'idle',
+      spriteUrl: foe.spriteUrl,
+      attackSpriteUrl: foe.attackSpriteUrl,
+      hurtSpriteUrl: foe.hurtSpriteUrl,
+      thumbUrl: foe.thumbUrl,
+      scaleClass: 'w-[149px] h-[256px]',
+      width: 149,
+      height: 256,
+      slotIndex: 0,
+      isBoss: false,
+      isSemiboss: false,
+    };
+    const benchEntries: ChamberEnemyState[] = (foe.benchHeroes ?? [])
+      .filter((bh) => !bh.active)
+      .map((bh, idx) => ({
+        uid: `pvp_bench_${bh.heroId}_${idx}`,
         configId: 'araknoide_rojo' as CombatEnemyId,
-        name: foe.name,
-        title: foe.title || 'Rival de los Pozos',
-        hp: Math.max(0, foe.hp),
+        name: bh.heroName,
+        title: foe.name,
+        hp: Math.max(1, foe.hp),
         maxHp: Math.max(1, foe.maxHp),
-        ultimateOrbs: 0,
-        conditions: pvpStatusToEffects(foe.statuses),
+        ultimateOrbs: Math.max(0, Math.min(MAX_ULTIMATE_ORBS, foe.orbs ?? 0)),
+        conditions: [],
         isAshDissolving: false,
         isHitShaking: false,
         hitKey: 0,
         isTwitching: false,
         animation: 'idle',
-        spriteUrl: foe.spriteUrl,
-        attackSpriteUrl: foe.attackSpriteUrl,
-        hurtSpriteUrl: foe.hurtSpriteUrl,
-        thumbUrl: foe.thumbUrl,
-        scaleClass: 'w-[190px] h-[240px]',
-        width: 190,
-        height: 240,
-        slotIndex: 0,
+        spriteUrl: bh.spriteUrl,
+        attackSpriteUrl: bh.spriteUrl,
+        hurtSpriteUrl: bh.spriteUrl,
+        thumbUrl: bh.thumbUrl,
+        scaleClass: 'w-[149px] h-[256px]',
+        width: 149,
+        height: 256,
+        slotIndex: idx + 1,
         isBoss: false,
         isSemiboss: false,
-      },
-    ]);
-  }, [pvp?.foe.hp, pvp?.foe.maxHp, pvp?.foe.name, pvpFoeStatusKey]);
+      }));
+    const nextList = [activeEnemy, ...benchEntries];
+    activeEnemiesRef.current = nextList;
+    setActiveEnemies(nextList);
+    setSelectedEnemyIdx(0);
+  }, [
+    pvp?.foe.hp,
+    pvp?.foe.maxHp,
+    pvp?.foe.name,
+    pvp?.foe.orbs,
+    pvp?.foe.spriteUrl,
+    pvp?.foe.attackSpriteUrl,
+    pvp?.foe.thumbUrl,
+    pvpFoeStatusKey,
+    pvpFoeBenchKey,
+  ]);
 
-  // Golpes del duelo: la misma animación, VFX y números flotantes de la campaña.
+  // Golpes del duelo: la misma animación, VFX, voz de combate y números flotantes de la campaña PvE.
   const pvpLastActionAt = pvp?.lastAction?.at ?? 0;
   useEffect(() => {
     if (!pvp) return;
@@ -16152,7 +16270,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     if (!action.skillId) return;
     const tier = action.tier ?? 1;
     if (action.seat === pvp.seat) {
-      sound.playSFX('attack');
+      const combatVoice = getCombatVoice(action.skillId, pvp.activeHeroId);
+      sound.playCombatSFX(combatVoice.sfx, { rate: combatVoice.rate, volume: combatVoice.volume });
       setActiveVfx({ type: action.skillId as CombatVfxType, tier });
       setHeroCastSkill(action.skillId);
       setHeroAnimation('lunge');
@@ -16162,14 +16281,20 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           sound.playSFX('debuff');
           return;
         }
+        setScreenShake(tier === 3 || action.crit ? 'heavy' : tier === 2 ? 'medium' : 'light');
+        setScreenFlash(tier === 3 || action.crit ? 'gold' : 'cyan');
+        window.setTimeout(() => {
+          setScreenShake('none');
+          setScreenFlash(null);
+        }, tier === 3 ? 340 : 200);
         if (action.damage && action.damage > 0) {
-          spawnFloating(`-${action.damage}`, true, false);
+          spawnFloating(`${action.damage}`, true, false, tier, Boolean(action.crit));
           triggerEnemyHitReaction();
-          if (action.crit) sound.playSFX('critical');
+          if (action.crit || tier === 3) sound.playSFX('critical');
         } else if (action.heal && action.heal > 0) {
-          spawnFloating(`+${action.heal}`, false, true);
+          spawnFloating(`+${action.heal}`, false, true, tier, false);
         }
-      }, 260);
+      }, 240);
       const end = window.setTimeout(() => {
         setActiveVfx({ type: 'none', tier: 1 });
         setHeroCastSkill(null);
@@ -16181,18 +16306,27 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       };
     }
     window.setTimeout(() => sound.playSFX('attack'), 120);
-    setActiveEnemies((prev) => prev.map((enemy) => ({ ...enemy, animation: 'strike' as const })));
+    setActiveEnemies((prev) =>
+      prev.map((enemy, idx) => (idx === 0 ? { ...enemy, animation: 'strike' as const } : enemy))
+    );
     const backToIdle = window.setTimeout(() => {
-      setActiveEnemies((prev) => prev.map((enemy) => ({ ...enemy, animation: 'idle' as const })));
+      setActiveEnemies((prev) =>
+        prev.map((enemy, idx) => (idx === 0 ? { ...enemy, animation: 'idle' as const } : enemy))
+      );
     }, 760);
     const hit = window.setTimeout(() => {
       if (action.damage && action.damage > 0) {
-        spawnFloating(`-${action.damage}`, false, false);
+        spawnFloating(`-${action.damage}`, false, false, tier, Boolean(action.crit));
         triggerHeroHitReaction();
-        setScreenShake('light');
+        setScreenShake(action.crit || tier === 3 ? 'heavy' : 'medium');
+        setScreenFlash('red');
+        window.setTimeout(() => {
+          setScreenShake('none');
+          setScreenFlash(null);
+        }, 260);
         if (action.crit) sound.playSFX('critical');
       }
-    }, 340);
+    }, 320);
     return () => {
       window.clearTimeout(hit);
       window.clearTimeout(backToIdle);
@@ -16229,7 +16363,23 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const [isHeroIdleBlinking, setIsHeroIdleBlinking] = useState<boolean>(false);
   const [heroBlinkReadyUrl, setHeroBlinkReadyUrl] = useState<string | null>(null);
   const activeHeroBaseSpriteUrl = getHeroSpriteUrl();
-  const activeHeroBlinkUrl = HERO_IDLE_BLINK_MAP[activeHeroBaseSpriteUrl] ?? null;
+  const activeHeroNormalizedId = normalizeCombatHeroId(activeCombatHeroId);
+  const activeCombatEquippedHero = getEquippedHeroObj(activeCombatHeroId);
+  const activeHeroDisplaySpriteUrl = useDynamicEquippedWeaponSprite(
+    activeHeroBaseSpriteUrl,
+    activeHeroNormalizedId,
+    activeCombatEquippedHero
+  );
+  const activeHeroRawBlinkUrl = HERO_IDLE_BLINK_MAP[activeHeroBaseSpriteUrl] ?? null;
+  const activeHeroBlinkState = useDynamicEquippedWeaponSpriteState(
+    activeHeroRawBlinkUrl ?? '',
+    activeHeroNormalizedId,
+    activeCombatEquippedHero
+  );
+  const activeHeroBlinkUrl =
+    activeHeroRawBlinkUrl && activeHeroBlinkState.isReady
+      ? activeHeroBlinkState.url
+      : null;
   const isHeroBlinkReady = Boolean(activeHeroBlinkUrl && heroBlinkReadyUrl === activeHeroBlinkUrl);
   const canHeroIdleBlink = Boolean(
     activeHeroBlinkUrl &&
@@ -17344,11 +17494,17 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       const urlsToPreload = new Set<string>();
       previewEnemies.forEach((enemy) => {
         if (enemy.spriteUrl) urlsToPreload.add(enemy.spriteUrl);
+        if (enemy.attackSpriteUrl) urlsToPreload.add(enemy.attackSpriteUrl);
+        if (enemy.hurtSpriteUrl) urlsToPreload.add(enemy.hurtSpriteUrl);
         if (enemy.thumbUrl) urlsToPreload.add(enemy.thumbUrl);
       });
       urlsToPreload.forEach((url) => {
         const img = new Image();
+        img.decoding = 'async';
         img.src = url;
+        if (typeof img.decode === 'function') {
+          img.decode().catch(() => {});
+        }
       });
     } catch {}
     waveTransitionTimerRef.current = window.setTimeout(() => {
@@ -27832,8 +27988,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           ultimateLevelMultiplier *
           (selectedCombatDifficulty === 3 ? 1 / 1.4 : selectedCombatDifficulty === 2 ? 1 / 1.2 : 1)
       );
+      const bondPassives = getAlivePartyBondPassives();
+      if (bondPassives.partySkillDmgPct > 0) {
+        baseDmg = Math.round(baseDmg * (1 + bondPassives.partySkillDmgPct));
+      }
       let isCrit = card.tier === 3;
-      const equipCritBonus = getHeroEquippedBonusStats(activeCombatHeroObj).critRate;
+      const equipCritBonus =
+        getHeroEquippedBonusStats(activeCombatHeroObj).critRate +
+        bondPassives.partyCritRate;
       if (!isCrit && equipCritBonus > 0 && Math.random() < equipCritBonus) {
         isCrit = true;
       }
@@ -29110,6 +29272,66 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         aria-hidden="true"
       >
         <defs>
+          {/* ARMAS DE HUESO DE DRAGÓN (Edacorn, Pepe Loux, Chispo Deez, Magordito):
+              Filtro de color marfil/óseo + textura orgánica de hueso tallado + aura dracónica pálida */}
+          <filter
+            id="dragon-bone-weapon-shader"
+            filterUnits="objectBoundingBox"
+            x="-18%"
+            y="-18%"
+            width="136%"
+            height="136%"
+          >
+            {/* 1. Gradación cromática marfil / hueso de dragón antiguo */}
+            <feColorMatrix
+              in="SourceGraphic"
+              type="matrix"
+              values="1.08 0.08 0.02 0 0.03
+                      0.05 1.02 0.04 0 0.02
+                      0.02 0.04 0.86 0 -0.02
+                      0    0    0    1 0"
+              result="boneTinted"
+            />
+            {/* 2. Textura fibrosa/porosa de hueso tallado enmascarada al contorno del sprite */}
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.085 0.032"
+              numOctaves="3"
+              seed="29"
+              result="boneRawNoise"
+            />
+            <feColorMatrix
+              in="boneRawNoise"
+              type="matrix"
+              values="0.34 0.28 0.14 0 0.36
+                      0.30 0.26 0.12 0 0.32
+                      0.20 0.18 0.10 0 0.22
+                      0    0    0    0.34 0"
+              result="boneGrain"
+            />
+            <feComposite
+              in="boneGrain"
+              in2="SourceAlpha"
+              operator="in"
+              result="boneGrainClipped"
+            />
+            <feBlend
+              in="boneTinted"
+              in2="boneGrainClipped"
+              mode="overlay"
+              result="boneTextured"
+            />
+            {/* 3. Halo sutil de marfil óseo alrededor del sprite */}
+            <feMorphology in="SourceAlpha" operator="dilate" radius="1.6" result="boneRimDilated" />
+            <feFlood floodColor="#f5e6c4" floodOpacity="0.62" result="boneRimFlood" />
+            <feComposite in="boneRimFlood" in2="boneRimDilated" operator="in" result="boneRimShape" />
+            <feGaussianBlur in="boneRimShape" stdDeviation="2.2" result="boneRimGlow" />
+            <feMerge>
+              <feMergeNode in="boneRimGlow" />
+              <feMergeNode in="boneTextured" />
+            </feMerge>
+          </filter>
+
           {/* ELEMENTAL DE AIRE: Shader sutil de turbulencia de viento + aura etérea cian */}
           <filter
             id="enemy-shader-elemental-aire"
@@ -29165,1332 +29387,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         </defs>
       </svg>
       {/* KEYFRAME ANIMATIONS: IDLE SWAY, DRAGGED PENDULUM, READY-TO-COMBINE HOP, CARTOON COMBINATION BURST */}
-      <style>{`
-        /* CELESTIAL ULTIMATE KEYFRAMES */
-        @keyframes celestialVoidEnter {
-          0% { opacity: 0; transform: scale(1.06); }
-          100% { opacity: 1; transform: scale(1); }
-        }
-        @keyframes celestialRuneSpin {
-          0% { transform: rotate(0deg) scale(0.95); opacity: 0.6; }
-          50% { transform: rotate(180deg) scale(1.05); opacity: 0.95; }
-          100% { transform: rotate(360deg) scale(0.95); opacity: 0.6; }
-        }
-        @keyframes celestialRingPulse {
-          0%, 100% { transform: scale(0.95); opacity: 0.7; }
-          50% { transform: scale(1.12); opacity: 1; }
-        }
-        @keyframes celestialCutInSlide {
-          0% { transform: translateX(120%) skewX(-8deg); opacity: 0; }
-          65% { transform: translateX(-4%) skewX(2deg); opacity: 1; }
-          100% { transform: translateX(0%) skewX(0deg); opacity: 1; }
-        }
-        @keyframes celestialCardPulse {
-          0%, 100% { transform: scale(1); filter: drop-shadow(0 0 10px #f59e0b); }
-          50% { transform: scale(1.04); filter: drop-shadow(0 0 18px #f59e0b) drop-shadow(0 0 28px #fbbf24); }
-        }
 
-        /* Circular Orb Charge Pop Animation (Animated on each newly gained orb) */
-        @keyframes orbChargePop {
-          0% {
-            transform: scale(0.25);
-            opacity: 0.3;
-            filter: brightness(3) drop-shadow(0 0 20px #ffffff);
-          }
-          45% {
-            transform: scale(1.65);
-            opacity: 1;
-            filter: brightness(2.2) drop-shadow(0 0 16px #f59e0b) drop-shadow(0 0 24px #fbbf24);
-          }
-          75% {
-            transform: scale(0.9);
-            filter: brightness(1.3) drop-shadow(0 0 10px #f59e0b);
-          }
-          100% {
-            transform: scale(1);
-            filter: brightness(1) drop-shadow(0 0 8px #f59e0b);
-          }
-        }
-        @keyframes enemyOrbChargePop {
-          0% {
-            transform: scale(0.25);
-            opacity: 0.3;
-            filter: brightness(3) drop-shadow(0 0 20px #ffffff);
-          }
-          45% {
-            transform: scale(1.65);
-            opacity: 1;
-            filter: brightness(2.2) drop-shadow(0 0 16px #ef4444) drop-shadow(0 0 24px #f43f5e);
-          }
-          75% {
-            transform: scale(0.9);
-            filter: brightness(1.3) drop-shadow(0 0 10px #ef4444);
-          }
-          100% {
-            transform: scale(1);
-            filter: brightness(1) drop-shadow(0 0 8px #ef4444);
-          }
-        }
-
-        /* POKEMON STYLE ENEMY 1V1 SWITCH KEYFRAMES */
-        @keyframes pokemonSlideIn {
-          0% {
-            transform: translateX(110px) scale(0.85);
-            opacity: 0;
-          }
-          65% {
-            transform: translateX(-12px) scale(1.04);
-            opacity: 1;
-          }
-          100% {
-            transform: translateX(0) scale(1);
-            opacity: 1;
-          }
-        }
-        @keyframes pokemonSwitchOut {
-          0% {
-            transform: translateX(0) scale(1);
-            opacity: 1;
-          }
-          100% {
-            transform: translateX(120px) scale(0.75);
-            opacity: 0;
-          }
-        }
-        @keyframes waveClearPopIn {
-          0% {
-            transform: translateY(10px) scale(0.9);
-            opacity: 0;
-          }
-          100% {
-            transform: translateY(0) scale(1);
-            opacity: 1;
-          }
-        }
-
-        /* UNIQUE ENEMY ATTACK VFX KEYFRAMES */
-        @keyframes enemySlashSlash {
-          0% { transform: scale(0.35) rotate(-30deg); opacity: 0; filter: brightness(3); }
-          40% { transform: scale(1.25) rotate(0deg); opacity: 1; filter: brightness(2) drop-shadow(0 0 16px #ef4444); }
-          75% { transform: scale(1.05) rotate(15deg); opacity: 0.95; }
-          100% { transform: scale(1.1) rotate(25deg); opacity: 0; }
-        }
-        @keyframes enemyIceShatter {
-          0% { transform: scale(0.25) rotate(0deg); opacity: 0; filter: brightness(3); }
-          35% { transform: scale(1.2) rotate(45deg); opacity: 1; filter: brightness(2.2) drop-shadow(0 0 20px #38bdf8); }
-          100% { transform: scale(1.45) rotate(110deg); opacity: 0; }
-        }
-        @keyframes enemyShadowStrike {
-          0% { transform: translateY(-60px) scaleY(1.9); opacity: 0; filter: brightness(2.5); }
-          45% { transform: translateY(0) scaleY(1); opacity: 1; filter: drop-shadow(0 0 22px #a855f7); }
-          100% { transform: scale(1.25); opacity: 0; }
-        }
-        @keyframes enemyEarthFissure {
-          0% { transform: scale(0.3) translateY(40px); opacity: 0; }
-          35% { transform: scale(1.25) translateY(0); opacity: 1; filter: brightness(2) drop-shadow(0 0 24px #f59e0b); }
-          100% { transform: scale(1.05) translateY(0); opacity: 0; }
-        }
-        @keyframes enemyLightningBurst {
-          0% { transform: scale(0.4); opacity: 0; filter: brightness(3.5); }
-          25% { transform: scale(1.3); opacity: 1; filter: brightness(2.5) drop-shadow(0 0 24px #22d3ee); }
-          75% { transform: scale(1.05); opacity: 1; }
-          100% { transform: scale(1.2); opacity: 0; }
-        }
-        @keyframes enemyBannerPop {
-          0% { transform: translateY(-16px) scale(0.9); opacity: 0; }
-          30% { transform: translateY(0) scale(1.04); opacity: 1; }
-          100% { transform: translateY(0) scale(1); opacity: 1; }
-        }
-
-        /* 1. Gentle Idle Sway for resting cards */
-        @keyframes cardIdleFloat0 {
-          0%, 100% { transform: translateY(0px) rotate(0deg); }
-          50% { transform: translateY(-4px) rotate(0.8deg); }
-        }
-        @keyframes cardIdleFloat1 {
-          0%, 100% { transform: translateY(0px) rotate(0deg); }
-          50% { transform: translateY(-4px) rotate(-0.8deg); }
-        }
-        @keyframes cardIdleFloat2 {
-          0%, 100% { transform: translateY(0px) rotate(0deg); }
-          50% { transform: translateY(-4px) rotate(0.8deg); }
-        }
-        @keyframes cardIdleFloat3 {
-          0%, 100% { transform: translateY(0px) rotate(0deg); }
-          50% { transform: translateY(-4px) rotate(-0.8deg); }
-        }
-
-        .anim-idle-0 { animation: cardIdleFloat0 3.2s ease-in-out infinite 0s; }
-        .anim-idle-1 { animation: cardIdleFloat1 3.2s ease-in-out infinite 0.7s; }
-        .anim-idle-2 { animation: cardIdleFloat2 3.2s ease-in-out infinite 1.4s; }
-        .anim-idle-3 { animation: cardIdleFloat3 3.2s ease-in-out infinite 2.1s; }
-
-        /* 2. Dragged Card Active Pendulum Swinging Sway */
-        @keyframes cardDragSwayLoop {
-          0% { transform: rotate(-5deg) scale(1.15); }
-          50% { transform: rotate(5deg) scale(1.18); }
-          100% { transform: rotate(-5deg) scale(1.15); }
-        }
-        .anim-drag-pendulum {
-          animation: cardDragSwayLoop 1.4s ease-in-out infinite;
-        }
-
-        /* 3. Ready to Combine Eager Hopping Animation (NO OUTLINE/NO DELINEADO) */
-        @keyframes combineReadyHop {
-          0%, 100% {
-            transform: translateY(0px) scale(1, 1) rotate(0deg);
-          }
-          25% {
-            transform: translateY(-14px) scale(0.92, 1.12) rotate(-3.5deg);
-          }
-          50% {
-            transform: translateY(0px) scale(1.12, 0.9) rotate(0deg);
-          }
-          75% {
-            transform: translateY(-7px) scale(0.96, 1.05) rotate(3.5deg);
-          }
-        }
-        .anim-combine-ready {
-          animation: combineReadyHop 0.65s cubic-bezier(0.28, 0.84, 0.42, 1) infinite !important;
-        }
-
-        /* 3b. Magic Portrait Ring Pulse (Curación / Rank-Up: trazo iluminado del color de la magia del héroe) */
-        @keyframes magicPortraitRingPulse {
-          0%, 100% {
-            box-shadow: 0 0 0 2px var(--magic-primary, #38bdf8), 0 0 10px var(--magic-glow, rgba(56,189,248,0.92)), 0 0 18px var(--magic-glow, rgba(56,189,248,0.75));
-            filter: brightness(1.06);
-          }
-          50% {
-            box-shadow: 0 0 0 3px var(--magic-secondary, #bae6fd), 0 0 16px var(--magic-glow, rgba(56,189,248,1)), 0 0 28px var(--magic-glow, rgba(56,189,248,0.92));
-            filter: brightness(1.22);
-          }
-        }
-        .anim-magic-portrait-ring {
-          animation: magicPortraitRingPulse 1.15s ease-in-out infinite;
-        }
-
-        /* 3c. Rank-Up Ready Card Animation (Brillando, flotando y con filtro animado de la magia del héroe) */
-        @keyframes rankUpCardReady {
-          0%, 100% {
-            transform: translateY(-4px) scale(1.03);
-            filter: brightness(1.1) saturate(1.18) drop-shadow(0 0 8px var(--magic-glow, rgba(56,189,248,0.9))) drop-shadow(0 0 16px var(--magic-primary, #38bdf8));
-          }
-          50% {
-            transform: translateY(-10px) scale(1.08);
-            filter: brightness(1.28) saturate(1.38) drop-shadow(0 0 14px var(--magic-glow, rgba(56,189,248,1))) drop-shadow(0 0 26px var(--magic-secondary, #bae6fd));
-          }
-        }
-        .anim-rankup-ready {
-          animation: rankUpCardReady 1.25s ease-in-out infinite !important;
-        }
-
-        @keyframes rankUpMagicFilterShift {
-          0%, 100% {
-            opacity: 0.42;
-            background-position: 0% 50%;
-          }
-          50% {
-            opacity: 0.72;
-            background-position: 100% 50%;
-          }
-        }
-        .anim-rankup-magic-filter {
-          background-size: 220% 220%;
-          animation: rankUpMagicFilterShift 1.6s ease-in-out infinite;
-        }
-
-        @keyframes rankUpMagicSweep {
-          0% {
-            transform: translateX(-140%) skewX(-22deg);
-            opacity: 0;
-          }
-          20% {
-            opacity: 0.9;
-          }
-          75% {
-            opacity: 0.85;
-          }
-          100% {
-            transform: translateX(185%) skewX(-22deg);
-            opacity: 0;
-          }
-        }
-        .anim-rankup-magic-sweep {
-          animation: rankUpMagicSweep 1.55s ease-in-out infinite;
-        }
-
-        @keyframes rankUpBurstPop {
-          0% {
-            transform: scale(1) translateY(0px);
-            filter: brightness(1.2);
-          }
-          35% {
-            transform: scale(1.22) translateY(-14px);
-            filter: brightness(1.7) drop-shadow(0 0 22px var(--magic-glow, rgba(250,204,21,1)));
-          }
-          100% {
-            transform: scale(1) translateY(0px);
-            filter: brightness(1);
-          }
-        }
-        .anim-rankup-burst {
-          animation: rankUpBurstPop 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
-        }
-
-        @keyframes portraitHealFloatUp {
-          0% {
-            opacity: 0;
-            transform: translate(-50%, 4px) scale(0.8);
-          }
-          20% {
-            opacity: 1;
-            transform: translate(-50%, -6px) scale(1.1);
-          }
-          80% {
-            opacity: 1;
-            transform: translate(-50%, -14px) scale(1);
-          }
-          100% {
-            opacity: 0;
-            transform: translate(-50%, -22px) scale(0.95);
-          }
-        }
-        .anim-portrait-heal-float {
-          animation: portraitHealFloatUp 1.15s ease-out forwards;
-        }
-
-        /* 4. Cartoon Combination Squash & Stretch Impact Burst (Vibrant, high-contrast, no whiteout) */
-        @keyframes cartoonCombineImpact {
-          0% {
-            transform: scale(1.1, 0.9) translateY(2px);
-            filter: drop-shadow(0 0 10px #f59e0b) brightness(1.1);
-          }
-          25% {
-            transform: scale(0.95, 1.06) translateY(-6px);
-            filter: drop-shadow(0 0 16px #fbbf24) brightness(1.18);
-          }
-          45% {
-            transform: scale(1.05, 0.97) translateY(1px);
-            filter: drop-shadow(0 0 13px #fbbf24) brightness(1.12);
-          }
-          62% {
-            transform: scale(0.98, 1.02) translateY(-2px);
-            filter: drop-shadow(0 0 10px #f59e0b) brightness(1.08);
-          }
-          78% {
-            transform: scale(1.02, 0.99) translateY(1px);
-            filter: drop-shadow(0 0 7px #f59e0b) brightness(1.05);
-          }
-          90% {
-            transform: scale(0.995, 1.005) translateY(0);
-            filter: drop-shadow(0 0 4px #f59e0b) brightness(1.02);
-          }
-          100% {
-            transform: scale(1, 1) translateY(0);
-            filter: drop-shadow(0 0 0px transparent) brightness(1);
-          }
-        }
-        .anim-combine-burst {
-          animation: cartoonCombineImpact 0.55s cubic-bezier(0.4, 1.06, 0.45, 1) forwards !important;
-        }
-
-        /* 4b. Auto-fusión: las dos cartas se deforman con un tirón elástico y se funden */
-        @keyframes mergeAttractLeft {
-          0%   { transform: translateX(0) scale(1, 1) rotate(0deg); }
-          25%  { transform: translateX(1px) scale(1.02, 0.98) rotate(-0.6deg); }
-          55%  { transform: translateX(7px) scale(1.08, 0.92) rotate(1.5deg); }
-          80%  { transform: translateX(3px) scale(0.97, 1.03) rotate(-0.8deg); }
-          100% { transform: translateX(5px) scale(1.1, 0.92) rotate(1deg); }
-        }
-        @keyframes mergeAttractRight {
-          0%   { transform: translateX(0) scale(1, 1) rotate(0deg); }
-          20%  { transform: translateX(-8px) scale(0.94, 1.06) rotate(-2.5deg); opacity: 1; }
-          50%  { transform: translateX(calc(-45% - 4px)) scale(1.04, 0.96) rotate(-5deg); opacity: 1; }
-          75%  { transform: translateX(calc(-88% - 8px)) scale(0.9, 1.04) rotate(-7deg); opacity: 0.95; }
-          92%  { transform: translateX(calc(-100% - 9px)) scale(1.04, 0.88) rotate(-8deg); opacity: 0.6; }
-          100% { transform: translateX(calc(-100% - 9px)) scale(0.82, 0.7) rotate(-8deg); opacity: 0; }
-        }
-        .anim-merge-pull-left {
-          animation: mergeAttractLeft 0.34s cubic-bezier(0.42, 1.08, 0.45, 1) forwards !important;
-        }
-        .anim-merge-pull-right {
-          animation: mergeAttractRight 0.34s cubic-bezier(0.4, 0.1, 0.35, 1) forwards !important;
-        }
-
-        @keyframes lightSweep {
-          0% { transform: translateX(-150%) skewX(-20deg); }
-          100% { transform: translateX(200%) skewX(-20deg); }
-        }
-        .anim-light-sweep {
-          animation: lightSweep 0.65s ease-out forwards;
-        }
-
-        /* 5. Smooth elastic cartoon spring curve for card positioning and recentering (no opacity lag) */
-        .card-slot-spring {
-          transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1.15);
-        }
-
-        /* 6. Cartoon FX Remaster Custom Keyframes */
-        /* 2x2 Spritesheet Flipbook Animation (4 frames, 256x256) */
-        @keyframes cfxrFlipbook2x2 {
-          0%, 24.99% { background-position: 0% 0%; }
-          25%, 49.99% { background-position: 100% 0%; }
-          50%, 74.99% { background-position: 0% 100%; }
-          75%, 100% { background-position: 100% 100%; }
-        }
-
-        /* 4x2 Spritesheet Flipbook Animation (8 frames, 256x256) */
-        @keyframes cfxrFlipbook4x2 {
-          0%, 12.49% { background-position: 0% 0%; }
-          12.5%, 24.99% { background-position: 33.333% 0%; }
-          25%, 37.49% { background-position: 66.666% 0%; }
-          37.5%, 49.99% { background-position: 100% 0%; }
-          50%, 62.49% { background-position: 0% 100%; }
-          62.5%, 74.99% { background-position: 33.333% 100%; }
-          75%, 87.49% { background-position: 66.666% 100%; }
-          87.5%, 100% { background-position: 100% 100%; }
-        }
-
-        @keyframes cfxrPulseRotate {
-          0% { transform: scale(0.6) rotate(0deg); opacity: 0; }
-          25% { transform: scale(1.18) rotate(90deg); opacity: 1; }
-          75% { transform: scale(1.05) rotate(220deg); opacity: 0.95; }
-          100% { transform: scale(1.35) rotate(360deg); opacity: 0; }
-        }
-        @keyframes cfxrExpandingRing {
-          0% { transform: scale(0.15) rotate(0deg); opacity: 1; }
-          100% { transform: scale(1.85) rotate(60deg); opacity: 0; }
-        }
-        @keyframes cfxrSkullAscend {
-          0% { transform: translateY(50px) scale(0.55); opacity: 0; }
-          35% { transform: translateY(-12px) scale(1.3); opacity: 1; filter: drop-shadow(0 0 30px #a855f7) brightness(1.5); }
-          70% { transform: translateY(-28px) scale(1.4); opacity: 0.9; }
-          100% { transform: translateY(-55px) scale(1.6); opacity: 0; filter: blur(5px); }
-        }
-        @keyframes cfxrRunicSpin {
-          0% { transform: scale(0.6) rotate(0deg); opacity: 0; }
-          25% { transform: scale(1.12) rotate(60deg); opacity: 1; }
-          75% { transform: scale(1) rotate(180deg); opacity: 0.9; }
-          100% { transform: scale(1.25) rotate(240deg); opacity: 0; }
-        }
-        @keyframes cfxrSiphonMote1 {
-          0% { transform: translate(110px, -20px) scale(0.4); opacity: 0; }
-          25% { transform: translate(70px, -45px) scale(1); opacity: 1; filter: drop-shadow(0 0 12px #10b981); }
-          75% { transform: translate(-30px, -20px) scale(0.85); opacity: 0.9; }
-          100% { transform: translate(-90px, 0px) scale(0.2); opacity: 0; }
-        }
-        @keyframes cfxrSiphonMote2 {
-          0% { transform: translate(120px, 10px) scale(0.4); opacity: 0; }
-          25% { transform: translate(80px, -15px) scale(1); opacity: 1; filter: drop-shadow(0 0 12px #34d399); }
-          75% { transform: translate(-20px, -5px) scale(0.85); opacity: 0.9; }
-          100% { transform: translate(-85px, 15px) scale(0.2); opacity: 0; }
-        }
-        @keyframes cfxrSiphonMote3 {
-          0% { transform: translate(100px, -40px) scale(0.4); opacity: 0; }
-          25% { transform: translate(50px, -60px) scale(1.1); opacity: 1; filter: drop-shadow(0 0 15px #059669); }
-          75% { transform: translate(-40px, -30px) scale(0.9); opacity: 0.9; }
-          100% { transform: translate(-95px, -10px) scale(0.2); opacity: 0; }
-        }
-        @keyframes cfxrSlashAcross {
-          0% { transform: translate(45px, -45px) rotate(-35deg) scaleX(0.2); opacity: 0; }
-          30% { transform: translate(0, 0) rotate(-35deg) scaleX(1.15); opacity: 1; filter: drop-shadow(0 0 22px #dc2626) brightness(1.5); }
-          70% { transform: translate(-30px, 30px) rotate(-35deg) scaleX(1); opacity: 0.85; }
-          100% { transform: translate(-55px, 55px) rotate(-35deg) scaleX(0.7); opacity: 0; }
-        }
-        @keyframes cfxrImpactBurst {
-          0% { transform: scale(0.3) rotate(-20deg); opacity: 0; }
-          30% { transform: scale(1.32) rotate(0deg); opacity: 1; filter: brightness(2.4); }
-          100% { transform: scale(1.55) rotate(15deg); opacity: 0; }
-        }
-        @keyframes cfxrRadialBurst0 { 0% { transform: translate(0, 0) scale(0.3) rotate(0deg); opacity: 1; } 100% { transform: translate(70px, 0px) scale(1) rotate(45deg); opacity: 0; } }
-        @keyframes cfxrRadialBurst1 { 0% { transform: translate(0, 0) scale(0.3) rotate(0deg); opacity: 1; } 100% { transform: translate(50px, -50px) scale(1) rotate(90deg); opacity: 0; } }
-        @keyframes cfxrRadialBurst2 { 0% { transform: translate(0, 0) scale(0.3) rotate(0deg); opacity: 1; } 100% { transform: translate(0px, -70px) scale(1) rotate(135deg); opacity: 0; } }
-        @keyframes cfxrRadialBurst3 { 0% { transform: translate(0, 0) scale(0.3) rotate(0deg); opacity: 1; } 100% { transform: translate(-50px, -50px) scale(1) rotate(180deg); opacity: 0; } }
-        @keyframes cfxrRadialBurst4 { 0% { transform: translate(0, 0) scale(0.3) rotate(0deg); opacity: 1; } 100% { transform: translate(-70px, 0px) scale(1) rotate(225deg); opacity: 0; } }
-        @keyframes cfxrRadialBurst5 { 0% { transform: translate(0, 0) scale(0.3) rotate(0deg); opacity: 1; } 100% { transform: translate(-50px, 50px) scale(1) rotate(270deg); opacity: 0; } }
-        @keyframes cfxrRadialBurst6 { 0% { transform: translate(0, 0) scale(0.3) rotate(0deg); opacity: 1; } 100% { transform: translate(0px, 70px) scale(1) rotate(315deg); opacity: 0; } }
-        @keyframes cfxrRadialBurst7 { 0% { transform: translate(0, 0) scale(0.3) rotate(0deg); opacity: 1; } 100% { transform: translate(50px, 50px) scale(1) rotate(360deg); opacity: 0; } }
-
-        @keyframes cfxrDebris0 { 0% { transform: translate(0, 0) scale(0.4) rotate(0deg); opacity: 1; } 100% { transform: translate(80px, -60px) scale(1) rotate(180deg); opacity: 0; } }
-        @keyframes cfxrDebris1 { 0% { transform: translate(0, 0) scale(0.4) rotate(0deg); opacity: 1; } 100% { transform: translate(-70px, -70px) scale(0.9) rotate(-160deg); opacity: 0; } }
-        @keyframes cfxrDebris2 { 0% { transform: translate(0, 0) scale(0.4) rotate(0deg); opacity: 1; } 100% { transform: translate(-80px, 40px) scale(1.1) rotate(210deg); opacity: 0; } }
-        @keyframes cfxrDebris3 { 0% { transform: translate(0, 0) scale(0.4) rotate(0deg); opacity: 1; } 100% { transform: translate(75px, 50px) scale(0.8) rotate(-240deg); opacity: 0; } }
-
-        @keyframes cfxrEmberDrift1 {
-          0% { transform: translate(0, 0) rotate(0deg); opacity: 0.2; }
-          50% { transform: translate(15px, -25px) rotate(45deg); opacity: 0.65; }
-          100% { transform: translate(-10px, -50px) rotate(90deg); opacity: 0.1; }
-        }
-        @keyframes cfxrEmberDrift2 {
-          0% { transform: translate(0, 0) rotate(0deg); opacity: 0.15; }
-          50% { transform: translate(-20px, -30px) rotate(-35deg); opacity: 0.7; }
-          100% { transform: translate(10px, -60px) rotate(-70deg); opacity: 0.15; }
-        }
-        @keyframes cfxrSparkleSpin {
-          0% { transform: scale(0.4) rotate(0deg); opacity: 0; }
-          40% { transform: scale(1.25) rotate(120deg); opacity: 1; filter: drop-shadow(0 0 18px #f59e0b); }
-          100% { transform: scale(1.5) rotate(260deg); opacity: 0; }
-        }
-
-        /* Paso adelante del héroe hacia el enemigo al atacar cuerpo a cuerpo */
-        @keyframes heroAttackStep {
-          0% { transform: translate3d(0px, 0px, 0px); }
-          14% { transform: translate3d(-7px, 1px, 0px); }
-          44% { transform: translate3d(84px, -3px, 0px); }
-          56% { transform: translate3d(86px, 0px, 0px); }
-          100% { transform: translate3d(0px, 0px, 0px); }
-        }
-
-        /* Pequeño paso adelante para habilidades a distancia de canalización / drenaje (p. ej. Drenar Maldiciones) */
-        @keyframes heroRangedForwardStep {
-          0% { transform: translate3d(0px, 0px, 0px); }
-          16% { transform: translate3d(-5px, 1px, 0px); }
-          46% { transform: translate3d(28px, -2px, 0px); }
-          64% { transform: translate3d(25px, 0px, 0px); }
-          100% { transform: translate3d(0px, 0px, 0px); }
-        }
-
-        /* Pequeño retroceso hacia atrás por culatazo en disparos, proyectiles y alientos a distancia */
-        @keyframes heroRangedRecoilStep {
-          0% { transform: translate3d(0px, 0px, 0px); }
-          16% { transform: translate3d(6px, -1px, 0px); }
-          42% { transform: translate3d(-22px, 1px, 0px); }
-          62% { transform: translate3d(-18px, 0px, 0px); }
-          100% { transform: translate3d(0px, 0px, 0px); }
-        }
-
-        /* Respiración idle y acento de ataque por sprite */
-        @keyframes combatSpriteBreath {
-          0%, 100% { transform: scaleY(1) scaleX(1); }
-          50% { transform: scaleY(calc(1 - var(--breath-amp, 0.014))) scaleX(calc(1 + var(--breath-amp, 0.014) * 0.7)); }
-        }
-        .combat-sprite-breath {
-          animation: combatSpriteBreath var(--breath-dur, 3.2s) ease-in-out infinite;
-        }
-
-        @keyframes combatSpriteAttack {
-          0% { transform: translateX(0px) scale(1); }
-          38% { transform: translateX(var(--atk-lunge, 5px)) scale(1.03, 0.98); }
-          58% { transform: translateX(calc(var(--atk-lunge, 5px) * 1.15)) scale(1.02, 0.99); }
-          100% { transform: translateX(0px) scale(1); }
-        }
-        .combat-sprite-attack {
-          animation: combatSpriteAttack 0.46s cubic-bezier(0.22, 0.9, 0.3, 1) forwards;
-        }
-
-        @keyframes combatSpriteAttackRigid {
-          0% { transform: translateX(0px); }
-          42% { transform: translateX(var(--atk-lunge, -6px)); }
-          100% { transform: translateX(0px); }
-        }
-        .combat-sprite-attack-rigid {
-          animation: combatSpriteAttackRigid 0.46s cubic-bezier(0.22, 0.9, 0.3, 1) forwards;
-        }
-
-        /* Stariax Pirueta Acrobática 360° en el aire hecha bola */
-        @keyframes stariaxPirouetteSpin {
-          0% { transform: translate3d(0px, 6px, 0px) rotate(0deg) scale(1.06, 0.88); }
-          16% { transform: translate3d(6px, -64px, 0px) rotate(48deg) scale(0.76, 0.62); }
-          36% { transform: translate3d(12px, -98px, 0px) rotate(178deg) scale(0.72, 0.54); }
-          56% { transform: translate3d(10px, -84px, 0px) rotate(312deg) scale(0.74, 0.57); }
-          76% { transform: translate3d(4px, -22px, 0px) rotate(360deg) scale(0.92, 0.94); }
-          88% { transform: translate3d(0px, 4px, 0px) rotate(360deg) scale(1.05, 0.93); }
-          100% { transform: translate3d(0px, 0px, 0px) rotate(360deg) scale(1, 1); }
-        }
-        .combat-sprite-pirouette {
-          animation: stariaxPirouetteSpin 0.58s cubic-bezier(0.22, 0.9, 0.3, 1) forwards;
-        }
-
-        /* AAA Gacha Camera Shake on Impact - Tier 1 Light */
-        @keyframes gachaCameraShakeLight {
-          0%, 100% { transform: translate(0, 0); }
-          25% { transform: translate(-2px, 2px); }
-          50% { transform: translate(2px, -1px); }
-          75% { transform: translate(-1px, -1px); }
-        }
-
-        /* Tier 2 Medium */
-        @keyframes gachaCameraShakeMedium {
-          0%, 100% { transform: translate(0, 0) rotate(0deg); }
-          15% { transform: translate(-4px, 3px) rotate(-0.8deg); }
-          30% { transform: translate(4px, -3px) rotate(0.8deg); }
-          50% { transform: translate(-3px, -2px) rotate(-0.4deg); }
-          70% { transform: translate(3px, 2px) rotate(0.4deg); }
-          85% { transform: translate(-1px, 1px) rotate(-0.2deg); }
-        }
-
-        /* Tier 3 Heavy (Cataclysmic Gacha Ultimate Rumble) */
-        @keyframes gachaCameraShakeHeavy {
-          0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
-          10% { transform: translate(-7px, 6px) rotate(-1.5deg) scale(1.02); }
-          25% { transform: translate(7px, -5px) rotate(1.5deg) scale(1.01); }
-          40% { transform: translate(-6px, 5px) rotate(-1deg); }
-          55% { transform: translate(5px, -4px) rotate(1deg); }
-          70% { transform: translate(-4px, 3px) rotate(-0.5deg); }
-          85% { transform: translate(2px, -2px) rotate(0.3deg); }
-        }
-
-        /* AAA Screen Flash on Hit */
-        @keyframes gachaScreenFlash {
-          0% { opacity: 0; }
-          25% { opacity: 0.85; }
-          100% { opacity: 0; }
-        }
-
-        /* Vertical Thunderbolt Pierce */
-        @keyframes cfxrThunderBolt {
-          0% { transform: translateY(-160px) scaleY(2) scaleX(0.4); opacity: 0; }
-          20% { transform: translateY(0px) scaleY(1.25) scaleX(1.3); opacity: 1; filter: brightness(2.6); }
-          60% { transform: translateY(0px) scaleY(1) scaleX(1.05); opacity: 0.95; }
-          100% { transform: translateY(0px) scaleY(0.7) scaleX(0.2); opacity: 0; }
-        }
-
-        /* Colossal Orbital Sky Beam (Tier 3 Rayo Necrótico) */
-        @keyframes cfxrOrbitalBeam {
-          0% { transform: translateY(-240px) scaleY(2.8) scaleX(0.4); opacity: 0; }
-          22% { transform: translateY(0px) scaleY(1.4) scaleX(1.6); opacity: 1; filter: brightness(2.8) drop-shadow(0 0 45px #00f0ff); }
-          65% { transform: translateY(0px) scaleY(1.1) scaleX(1.25); opacity: 0.95; }
-          100% { transform: translateY(0px) scaleY(0.6) scaleX(0.1); opacity: 0; }
-        }
-
-        /* Dual Sword Trail Cross Slash */
-        @keyframes cfxrCrossSlashA {
-          0% { transform: translate(60px, -60px) rotate(-45deg) scaleX(0.2); opacity: 0; }
-          25% { transform: translate(0, 0) rotate(-45deg) scaleX(1.3); opacity: 1; filter: brightness(2.2); }
-          100% { transform: translate(-50px, 50px) rotate(-45deg) scaleX(0.7); opacity: 0; }
-        }
-        @keyframes cfxrCrossSlashB {
-          0% { transform: translate(-60px, -60px) rotate(45deg) scaleX(0.2); opacity: 0; }
-          25% { transform: translate(0, 0) rotate(45deg) scaleX(1.3); opacity: 1; filter: brightness(2.2); }
-          100% { transform: translate(50px, 50px) rotate(45deg) scaleX(0.7); opacity: 0; }
-        }
-
-        /* Horizontal Cleave (Tier 3 Fortalecer Marioneta) */
-        @keyframes cfxrHorizontalCleave {
-          0% { transform: translateX(80px) scaleX(0.2) scaleY(1.3); opacity: 0; }
-          28% { transform: translateX(0px) scaleX(1.4) scaleY(1.2); opacity: 1; filter: brightness(2.6) drop-shadow(0 0 30px #f59e0b); }
-          100% { transform: translateX(-70px) scaleX(0.8) scaleY(0.5); opacity: 0; }
-        }
-
-        /* Siphon Motes 4, 5, 6 for Tier 3 Drenar Maldiciones */
-        @keyframes cfxrSiphonMote4 {
-          0% { transform: translate(130px, -60px) scale(0.3); opacity: 0; }
-          25% { transform: translate(70px, -85px) scale(1.2); opacity: 1; filter: drop-shadow(0 0 16px #fbbf24); }
-          75% { transform: translate(-30px, -45px) scale(0.9); opacity: 0.9; }
-          100% { transform: translate(-95px, -15px) scale(0.2); opacity: 0; }
-        }
-        @keyframes cfxrSiphonMote5 {
-          0% { transform: translate(110px, 30px) scale(0.3); opacity: 0; }
-          25% { transform: translate(60px, 45px) scale(1); opacity: 1; filter: drop-shadow(0 0 14px #34d399); }
-          75% { transform: translate(-40px, 20px) scale(0.85); opacity: 0.9; }
-          100% { transform: translate(-90px, 20px) scale(0.2); opacity: 0; }
-        }
-        @keyframes cfxrSiphonMote6 {
-          0% { transform: translate(140px, -10px) scale(0.3); opacity: 0; }
-          25% { transform: translate(80px, -30px) scale(1.1); opacity: 1; filter: drop-shadow(0 0 18px #00f0ff); }
-          75% { transform: translate(-25px, -10px) scale(0.9); opacity: 0.9; }
-          100% { transform: translate(-90px, 5px) scale(0.2); opacity: 0; }
-        }
-
-        /* Tier 2 & Tier 3 Cinematic Gacha Banner Drop */
-        @keyframes cfxrTier3Banner {
-          0% { transform: translate(-50%, -24px) scale(0.7); opacity: 0; }
-          25% { transform: translate(-50%, 0px) scale(1.08); opacity: 1; }
-          45% { transform: translate(-50%, 0px) scale(1); opacity: 1; }
-          80% { transform: translate(-50%, 0px) scale(1); opacity: 1; }
-          100% { transform: translate(-50%, -10px) scale(0.95); opacity: 0; }
-        }
-
-
-
-        /* Sequential Status Toast Animation (DE UNO EN UNO CON EMOJIS) */
-        @keyframes statusToastEnter {
-          0% { transform: translate(-50%, -16px) scale(0.85); opacity: 0; }
-          12% { transform: translate(-50%, 0) scale(1.04); opacity: 1; }
-          82% { transform: translate(-50%, 0) scale(1); opacity: 1; }
-          100% { transform: translate(-50%, -10px) scale(0.9); opacity: 0; }
-        }
-
-        /* Pokémon Paralysis Shudder / Twitch (Parálisis clásica) */
-        @keyframes pokemonParalysisTwitch {
-          0%, 100% { transform: translateX(0); }
-          5% { transform: translateX(-4px); }
-          10% { transform: translateX(4px); }
-          15% { transform: translateX(-3px); }
-          20% { transform: translateX(3px); }
-          25% { transform: translateX(0); }
-        }
-
-        /* Medusa Abisal Hover & Floating Animation */
-        @keyframes medusaHoverFloat {
-          0%, 100% { transform: translateY(0px) scale(1) rotate(0deg); }
-          50% { transform: translateY(-12px) scale(1.03) rotate(1.5deg); }
-        }
-
-        /* Instant Visceral Hero Hit Shake (Physical Recoil) */
-        @keyframes heroHitShake {
-          0% {
-            transform: translateX(0px) translateY(0px) scale(1) rotate(0deg);
-          }
-          12% {
-            transform: translateX(-16px) translateY(-4px) scale(0.94) rotate(-3deg);
-          }
-          26% {
-            transform: translateX(13px) translateY(3px) scale(0.96) rotate(2deg);
-          }
-          42% {
-            transform: translateX(-9px) translateY(-2px) scale(0.98) rotate(-1deg);
-          }
-          58% {
-            transform: translateX(6px) translateY(1px) scale(0.99) rotate(0.8deg);
-          }
-          74% {
-            transform: translateX(-3px) translateY(0px) scale(1) rotate(-0.4deg);
-          }
-          88% {
-            transform: translateX(1px) translateY(0px) scale(1) rotate(0deg);
-          }
-          100% {
-            transform: translateX(0px) translateY(0px) scale(1) rotate(0deg);
-          }
-        }
-
-        /* Instant Visceral Enemy Hit Shake (Linear Recoil - Zero Rotation, Zero Deformation) */
-        @keyframes enemyHitShake {
-          0% {
-            transform: translateX(0px);
-          }
-          15% {
-            transform: translateX(18px);
-          }
-          35% {
-            transform: translateX(-12px);
-          }
-          55% {
-            transform: translateX(6px);
-          }
-          75% {
-            transform: translateX(-2px);
-          }
-          100% {
-            transform: translateX(0px);
-          }
-        }
-        @keyframes devoradorRoarTremor {
-          0%, 100% { transform: translate(0px, 0px) scale(1); }
-          15% { transform: translate(-5px, -3px) scale(1.03); }
-          30% { transform: translate(5px, 2px) scale(1.04); }
-          45% { transform: translate(-4px, 2px) scale(1.035); }
-          60% { transform: translate(4px, -2px) scale(1.04); }
-          75% { transform: translate(-3px, 1px) scale(1.025); }
-          90% { transform: translate(2px, -1px) scale(1.015); }
-        }
-        @keyframes devoradorRoarWave {
-          0% { transform: scale(0.35); opacity: 0.95; }
-          65% { transform: scale(1.25); opacity: 0.55; }
-          100% { transform: scale(1.65); opacity: 0; }
-        }
-
-        /* 1. Core Sprite: 100% Solid Pure White Interior with White Core Glow */
-        .dnd-impact-sprite-whiteout {
-          animation: spriteWhiteoutCore 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
-          will-change: filter;
-        }
-
-        .dnd-impact-sprite-cold {
-          animation: spriteColdHitCore 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
-          will-change: filter;
-        }
-
-        @keyframes spriteColdHitCore {
-          0%, 55% {
-            filter: brightness(1.85) saturate(2.5) hue-rotate(150deg) drop-shadow(0 0 22px #38bdf8);
-            opacity: 1;
-          }
-          82% {
-            filter: brightness(1.35) saturate(1.7) drop-shadow(0 0 14px #7dd3fc);
-            opacity: 1;
-          }
-          100% {
-            filter: brightness(1) contrast(1);
-            opacity: 1;
-          }
-        }
-
-        @keyframes spriteWhiteoutCore {
-          0%, 75% {
-            filter: brightness(0) invert(1) drop-shadow(0 0 4px #ffffff);
-            opacity: 1;
-          }
-          90% {
-            filter: brightness(1.6) contrast(1.2);
-            opacity: 1;
-          }
-          100% {
-            filter: brightness(1) contrast(1);
-            opacity: 1;
-          }
-        }
-
-
-
-        /* D&D Impact Overlay Sub-Keyframes (Instant 100% Solid Impact Frame) */
-        @keyframes dndMaskShaderFade {
-          0% { opacity: 1; }
-          28% { opacity: 1; }
-          60% { opacity: 0.65; }
-          85% { opacity: 0.25; }
-          100% { opacity: 0; }
-        }
-        @keyframes dndVectorSubtleAppear {
-          0% { opacity: 1; transform: scale(1); }
-          28% { opacity: 1; transform: scale(1); }
-          60% { opacity: 0.75; transform: scale(1.02); }
-          85% { opacity: 0.35; transform: scale(1.03); }
-          100% { opacity: 0; transform: scale(1.04); }
-        }
-        @keyframes dndShaderPulse {
-          0% { transform: scale(0.92); opacity: 0; }
-          25% { transform: scale(1.08); opacity: 1; }
-          60% { transform: scale(1.02); opacity: 0.9; }
-          100% { transform: scale(1); opacity: 0; }
-        }
-        @keyframes dndSlashCut {
-          0% { transform: translate(-30px, -20px) scale(0.6); opacity: 0; }
-          30% { transform: translate(0, 0) scale(1.15); opacity: 1; }
-          100% { transform: translate(15px, 10px) scale(0.95); opacity: 0; }
-        }
-        @keyframes dndPiercePuncture {
-          0% { transform: scaleY(0.2) scaleX(1.4); opacity: 0; }
-          25% { transform: scaleY(1.2) scaleX(1); opacity: 1; }
-          100% { transform: scale(1); opacity: 0; }
-        }
-        @keyframes dndBluntCrush {
-          0% { transform: scale(0.3) rotate(0deg); opacity: 0; }
-          35% { transform: scale(1.25) rotate(15deg); opacity: 1; }
-          100% { transform: scale(1.4) rotate(30deg); opacity: 0; }
-        }
-        @keyframes dndFireBurst {
-          0% { transform: translateY(20px) scale(0.5); opacity: 0; }
-          35% { transform: translateY(-5px) scale(1.2); opacity: 1; }
-          100% { transform: translateY(-25px) scale(1.35); opacity: 0; }
-        }
-        @keyframes dndFrostFractal {
-          0% { transform: scale(0.4) rotate(0deg); opacity: 0; }
-          30% { transform: scale(1.15) rotate(45deg); opacity: 1; }
-          100% { transform: scale(1.05) rotate(90deg); opacity: 0; }
-        }
-        @keyframes dndLightningArc {
-          0% { transform: scale(0.9); opacity: 0; }
-          15% { transform: scale(1.2) skewX(6deg); opacity: 1; }
-          35% { transform: scale(0.85) skewX(-4deg); opacity: 0.7; }
-          55% { transform: scale(1.15) skewX(3deg); opacity: 1; }
-          100% { transform: scale(1); opacity: 0; }
-        }
-        @keyframes dndThunderRings {
-          0% { transform: scale(0.3); opacity: 0; }
-          40% { transform: scale(1.2); opacity: 1; }
-          100% { transform: scale(1.6); opacity: 0; }
-        }
-        @keyframes dndAcidDissolve {
-          0% { transform: translateY(-10px) scale(0.8); opacity: 0; }
-          35% { transform: translateY(0px) scale(1.1); opacity: 1; }
-          100% { transform: translateY(20px) scale(1.2); opacity: 0; }
-        }
-        @keyframes dndPoisonSwirl {
-          0% { transform: scale(0.6) rotate(0deg); opacity: 0; }
-          40% { transform: scale(1.15) rotate(15deg); opacity: 0.95; }
-          100% { transform: scale(1.3) rotate(30deg); opacity: 0; }
-        }
-        @keyframes dndNecroVoid {
-          0% { transform: scale(0.4) rotate(0deg); opacity: 0; }
-          35% { transform: scale(1.2) rotate(180deg); opacity: 1; }
-          100% { transform: scale(1.4) rotate(360deg); opacity: 0; }
-        }
-        @keyframes dndRadiantFlare {
-          0% { transform: scale(0.2) rotate(0deg); opacity: 0; }
-          30% { transform: scale(1.3) rotate(25deg); opacity: 1; }
-          100% { transform: scale(1.5) rotate(50deg); opacity: 0; }
-        }
-        @keyframes dndForceSingularity {
-          0% { transform: scale(1.6); opacity: 0; }
-          35% { transform: scale(0.85); opacity: 1; }
-          65% { transform: scale(1.2); opacity: 0.9; }
-          100% { transform: scale(1.4); opacity: 0; }
-        }
-        @keyframes dndPsychicWarp {
-          0% { transform: scale(0.6) skewX(-10deg); opacity: 0; }
-          30% { transform: scale(1.2) skewX(8deg); opacity: 1; }
-          100% { transform: scale(1.35) skewX(0deg); opacity: 0; }
-        }
-
-        /* Clean Sprite Defeat Animation (Zero Particles, Clean Fade) */
-        @keyframes spriteDefeatFade {
-          0% {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-          }
-          30% {
-            opacity: 0.85;
-            filter: brightness(1.4);
-            transform: translateY(-2px) scale(0.98);
-          }
-          100% {
-            opacity: 0;
-            transform: translateY(8px) scale(0.92);
-          }
-        }
-
-        /* Hero Ultimate Orb Charge Pop Animation */
-        @keyframes orbChargePop {
-          0% {
-            transform: scale(0.2);
-            filter: brightness(4) drop-shadow(0 0 25px #ffffff);
-            opacity: 0.4;
-          }
-          35% {
-            transform: scale(1.65);
-            filter: brightness(2.8) drop-shadow(0 0 25px #facc15) drop-shadow(0 0 45px #f59e0b);
-            opacity: 1;
-          }
-          65% {
-            transform: scale(0.88);
-            filter: brightness(1.6) drop-shadow(0 0 16px #f59e0b);
-            opacity: 1;
-          }
-          85% {
-            transform: scale(1.12);
-            filter: brightness(1.3) drop-shadow(0 0 12px #f59e0b);
-            opacity: 1;
-          }
-          100% {
-            transform: scale(1);
-            filter: brightness(1) drop-shadow(0 0 8px #f59e0b);
-            opacity: 1;
-          }
-        }
-
-        /* Boss Ultimate Orb Charge Pop Animation */
-        @keyframes enemyOrbChargePop {
-          0% {
-            transform: scale(0.2);
-            filter: brightness(4) drop-shadow(0 0 25px #ffffff);
-            opacity: 0.4;
-          }
-          35% {
-            transform: scale(1.65);
-            filter: brightness(2.8) drop-shadow(0 0 25px #ff4d6d) drop-shadow(0 0 45px #ef4444);
-            opacity: 1;
-          }
-          65% {
-            transform: scale(0.88);
-            filter: brightness(1.6) drop-shadow(0 0 16px #ef4444);
-            opacity: 1;
-          }
-          85% {
-            transform: scale(1.12);
-            filter: brightness(1.3) drop-shadow(0 0 12px #ef4444);
-            opacity: 1;
-          }
-          100% {
-            transform: scale(1);
-            filter: brightness(1) drop-shadow(0 0 8px #ef4444);
-            opacity: 1;
-          }
-        }
-
-        /* ========================================================================= */
-        /* FATE/GRAND ORDER (FGO) NOBLE PHANTASM (宝具) KEYFRAME ANIMATIONS          */
-        /* ========================================================================= */
-        @keyframes fgoLetterboxTop {
-          0% { transform: translateY(-100%); }
-          100% { transform: translateY(0); }
-        }
-        @keyframes fgoLetterboxBottom {
-          0% { transform: translateY(100%); }
-          100% { transform: translateY(0); }
-        }
-        @keyframes fgoSpeedLines {
-          0% { background-position: 0 0; }
-          100% { background-position: -400px -200px; }
-        }
-        @keyframes fgoHeroSlideIn {
-          0% { transform: translateX(-100%) skewX(-10deg) scale(0.85); opacity: 0; filter: blur(6px) brightness(2.5); }
-          60% { transform: translateX(6%) skewX(3deg) scale(1.08); opacity: 1; filter: blur(0px) brightness(1.2); }
-          100% { transform: translateX(0%) skewX(0deg) scale(1); opacity: 1; filter: brightness(1); }
-        }
-        @keyframes fgoEnemySlideIn {
-          0% { transform: translateX(100%) skewX(10deg) scale(0.85); opacity: 0; filter: blur(6px) brightness(2.5); }
-          60% { transform: translateX(-6%) skewX(-3deg) scale(1.08); opacity: 1; filter: blur(0px) brightness(1.2); }
-          100% { transform: translateX(0%) skewX(0deg) scale(1); opacity: 1; filter: brightness(1); }
-        }
-        @keyframes fgoEyeFlare {
-          0% { transform: scale(0); opacity: 0; }
-          30% { transform: scale(2.8); opacity: 1; filter: drop-shadow(0 0 16px #38bdf8) drop-shadow(0 0 30px #ffffff); }
-          70% { transform: scale(1.3); opacity: 0.95; }
-          100% { transform: scale(1); opacity: 0.9; }
-        }
-        @keyframes fgoNpCardSlam {
-          0% { transform: scale(2.2) rotate(-5deg); opacity: 0; filter: brightness(3.5); }
-          65% { transform: scale(0.96) rotate(1deg); opacity: 1; filter: brightness(1.4); }
-          100% { transform: scale(1) rotate(0deg); opacity: 1; filter: brightness(1); }
-        }
-        @keyframes fgoChantFadeIn {
-          0% { opacity: 0; transform: translateY(10px); }
-          100% { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes fgoEnergyGather {
-          0% { transform: scale(3.5) rotate(0deg); opacity: 0; }
-          50% { opacity: 0.95; }
-          100% { transform: scale(0.15) rotate(220deg); opacity: 1; }
-        }
-        @keyframes fgoHitSlam {
-          0% { transform: scale(2.4); opacity: 0; filter: brightness(3.5); }
-          40% { transform: scale(0.88); opacity: 1; }
-          100% { transform: scale(1); opacity: 1; }
-        }
-        @keyframes fgoBeamBlast {
-          0% { transform: scaleY(0.08) scaleX(0.1); opacity: 0.2; }
-          25% { transform: scaleY(1.4) scaleX(1); opacity: 1; filter: brightness(2.5); }
-          75% { transform: scaleY(0.9) scaleX(1); opacity: 1; }
-          100% { transform: scaleY(0) scaleX(1.3); opacity: 0; }
-        }
-        @keyframes fgoTotalDamagePop {
-          0% { transform: scale(0.3) rotate(-4deg); opacity: 0; filter: brightness(3.5); }
-          60% { transform: scale(1.18) rotate(1.5deg); opacity: 1; filter: brightness(1.6); }
-          85% { transform: scale(0.96) rotate(0deg); opacity: 1; }
-          100% { transform: scale(1) rotate(0deg); opacity: 1; }
-        }
-        @keyframes fgoOverkillPulse {
-          0%, 100% { transform: scale(1); filter: drop-shadow(0 0 12px #ef4444); }
-          50% { transform: scale(1.1); filter: drop-shadow(0 0 24px #f59e0b) drop-shadow(0 0 40px #ef4444); }
-        }
-
-        /* SECOND AIR CHAMBER ANIMATED BACKGROUND & ELEMENTAL DE AIRE MOTION */
-        @keyframes airChamberBreath {
-          0%, 100% { transform: scale(1.03) translate3d(0px, 0px, 0px); }
-          50% { transform: scale(1.055) translate3d(-4px, -2px, 0px); }
-        }
-        @keyframes airChamberPortalPulse {
-          0%, 100% { opacity: 0.42; transform: scale(0.95); }
-          50% { opacity: 0.78; transform: scale(1.08); }
-        }
-        @keyframes airElementalFloat {
-          0%, 100% { transform: translateY(0px) rotate(-0.7deg) skewX(-0.9deg) scale(1, 1); }
-          25% { transform: translateY(-6px) rotate(0.9deg) skewX(1.1deg) scale(1.015, 0.988); }
-          50% { transform: translateY(-2px) rotate(-0.4deg) skewX(-0.6deg) scale(0.992, 1.012); }
-          75% { transform: translateY(-8px) rotate(1.1deg) skewX(0.9deg) scale(1.012, 0.99); }
-        }
-        @keyframes airElementalSlipstream {
-          0%, 100% { transform: translate(-2.5px, 0px) scale(1.015) skewX(-1.4deg); opacity: 0.18; }
-          50% { transform: translate(3px, -3.5px) scale(1.035) skewX(1.6deg); opacity: 0.34; }
-        }
-        @keyframes airElementalBaseSpin {
-          0% { transform: rotateX(68deg) rotateZ(0deg) scale(0.96); opacity: 0.55; }
-          50% { transform: rotateX(68deg) rotateZ(180deg) scale(1.06); opacity: 0.85; }
-          100% { transform: rotateX(68deg) rotateZ(360deg) scale(0.96); opacity: 0.55; }
-        }
-        @keyframes airElementalShadowPulse {
-          0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.48; }
-          50% { transform: translateX(-50%) scale(0.9); opacity: 0.34; }
-        }
-
-        /* CRYOVAIN FGO MULTI-PART GIANT DRAGON BOSS KEYFRAMES */
-        @keyframes cryovainBodyBreath {
-          0%, 100% { transform: scaleY(1) scaleX(1); }
-          50% { transform: scaleY(0.986) scaleX(1.014); }
-        }
-        @keyframes cryovainWingBreath {
-          0%, 100% { transform: rotate(-16deg) translate(0px, 0px) scale(1); }
-          50% { transform: rotate(-19deg) translate(-4px, -7px) scale(1.028); }
-        }
-        @keyframes cryovainTailSway {
-          0%, 100% { transform: rotate(0deg) translate(0px, 0px); }
-          50% { transform: rotate(2.4deg) translate(3px, -2px); }
-        }
-        @keyframes cryovainTorsoClawSwipe {
-          0% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
-          20% { transform: translate(10px, -12px) rotate(3deg) scale(1.02); }
-          48% { transform: translate(-28px, 6px) rotate(-4deg) scale(1.04); }
-          76% { transform: translate(-12px, 2px) rotate(-2deg) scale(1.02); }
-          100% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
-        }
-        @keyframes cryovainWingClawFlare {
-          0% { transform: rotate(-16deg) translate(0px, 0px) scale(1); }
-          22% { transform: rotate(-7deg) translate(16px, -22px) scale(1.06); }
-          50% { transform: rotate(-27deg) translate(-44px, 8px) scale(1.08); }
-          74% { transform: rotate(-20deg) translate(-16px, 2px) scale(1.02); }
-          100% { transform: rotate(-16deg) translate(0px, 0px) scale(1); }
-        }
-        @keyframes cryovainTailClawWhip {
-          0% { transform: rotate(0deg) translate(0px, 0px); }
-          22% { transform: rotate(-4deg) translate(16px, -14px); }
-          50% { transform: rotate(7deg) translate(-40px, 6px); }
-          74% { transform: rotate(3deg) translate(-14px, 2px); }
-          100% { transform: rotate(0deg) translate(0px, 0px); }
-        }
-        @keyframes cryovainTorsoDoubleStomp {
-          0% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
-          20% { transform: translate(4px, -14px) rotate(2deg) scale(1.03); }
-          46% { transform: translate(-6px, -22px) rotate(3deg) scale(1.04); }
-          68% { transform: translate(-12px, 12px) rotate(-2deg) scaleY(0.95) scaleX(1.04); }
-          85% { transform: translate(-4px, 4px) rotate(-1deg) scale(1.01); }
-          100% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
-        }
-        @keyframes cryovainWingStompFlare {
-          0% { transform: rotate(-16deg) translate(0px, 0px) scale(1); }
-          14% { transform: rotate(-12deg) translate(2px, 8px) scale(1.02); }
-          38% { transform: rotate(-3deg) translate(-6px, -48px) scale(1.11); }
-          62% { transform: rotate(-26deg) translate(-12px, 14px) scale(1.05); }
-          100% { transform: rotate(-16deg) translate(0px, 0px) scale(1); }
-        }
-        @keyframes cryovainTailStompSlam {
-          0% { transform: rotate(0deg) translate(0px, 0px); }
-          38% { transform: rotate(-6deg) translate(-6px, -40px); }
-          62% { transform: rotate(6deg) translate(-10px, 12px); }
-          100% { transform: rotate(0deg) translate(0px, 0px); }
-        }
-        @keyframes cryovainStompShockwave {
-          0%, 48% { transform: translateX(-50%) scale(0.35); opacity: 0; }
-          62% { transform: translateX(-50%) scale(1.05); opacity: 0.95; }
-          100% { transform: translateX(-50%) scale(1.55); opacity: 0; }
-        }
-        @keyframes cryovainHeadBiteDescend {
-          0% { transform: translate(22px, -220px) rotate(6deg) scale(0.95); opacity: 0; }
-          24% { transform: translate(-4px, 16px) rotate(-2deg) scale(1.01); opacity: 1; }
-          48% { transform: translate(-12px, 34px) rotate(-5deg) scale(1.04); opacity: 1; }
-          78% { transform: translate(-6px, 22px) rotate(-3deg) scale(1.02); opacity: 1; }
-          100% { transform: translate(18px, -210px) rotate(6deg) scale(0.95); opacity: 0; }
-        }
-        @keyframes cryovainHeadBreathDescend {
-          0% { transform: translate(28px, -210px) rotate(8deg) scale(0.95); opacity: 0; }
-          18% { transform: translate(0px, 30px) rotate(-2deg) scale(1.01); opacity: 1; }
-          84% { transform: translate(-4px, 36px) rotate(-3deg) scale(1.03); opacity: 1; }
-          100% { transform: translate(24px, -200px) rotate(8deg) scale(0.95); opacity: 0; }
-        }
-        @keyframes cryovainHeadRoar {
-          0% { transform: translate(22px, -190px) rotate(4deg) scale(0.96); opacity: 0; }
-          22% { transform: translate(-4px, 20px) rotate(4deg) scale(1.04); opacity: 1; }
-          48% { transform: translate(-8px, 14px) rotate(8deg) scale(1.07); opacity: 1; }
-          78% { transform: translate(-4px, 22px) rotate(3deg) scale(1.03); opacity: 1; }
-          100% { transform: translate(20px, -190px) rotate(4deg) scale(0.96); opacity: 0; }
-        }
-        @keyframes cryovainMistDrift {
-          0%, 100% { transform: translate3d(-14px, 0px, 0px) scale(1.04); opacity: 0.65; }
-          50% { transform: translate3d(16px, -6px, 0px) scale(1.1); opacity: 0.88; }
-        }
-        @keyframes cryovainSnowfall {
-          0% { transform: translate3d(18px, -18px, 0px); opacity: 0; }
-          18% { opacity: 0.85; }
-          85% { opacity: 0.75; }
-          100% { transform: translate3d(-65px, 280px, 0px); opacity: 0; }
-        }
-        @keyframes caballeroBlizzardSnowfall {
-          0% { transform: translate3d(28px, -24px, 0px) scale(0.9); opacity: 0; }
-          12% { opacity: 0.96; }
-          88% { opacity: 0.88; }
-          100% { transform: translate3d(-125px, 340px, 0px) scale(1.1); opacity: 0; }
-        }
-
-        /* ARAÑA ACORAZADA: CHASQUIDO DE COLMILLOS Y RESPIRACIÓN EN TELARAÑA, SALTO AL SUELO, ATAQUE EN SUELO Y SALTO DE VUELTA */
-        @keyframes aranaPerchedBreath {
-          0%, 100% { transform: scaleY(1) scaleX(1) translateY(0px); }
-          50% { transform: scaleY(0.982) scaleX(1.018) translateY(2px); }
-        }
-        @keyframes aranaJumpDownArc {
-          0% { transform: translate(0px, 0px) scale(0.94) rotate(0deg); }
-          35% { transform: translate(-28px, -20px) scale(1.04) rotate(-8deg); }
-          75% { transform: translate(-10px, 8px) scale(1.06) rotate(-3deg); }
-          100% { transform: translate(0px, 0px) scale(1.02) rotate(0deg); }
-        }
-        @keyframes aranaJumpUpArc {
-          0% { transform: translate(0px, 10px) scaleX(1.06) scaleY(0.92) rotate(0deg); }
-          35% { transform: translate(-24px, -24px) scale(1.05) rotate(8deg); }
-          75% { transform: translate(-8px, -8px) scale(1.01) rotate(3deg); }
-          100% { transform: translate(0px, 0px) scale(1) rotate(0deg); }
-        }
-        @keyframes aranaGroundBarrido {
-          0% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
-          24% { transform: translate(12px, -8px) rotate(4deg) scale(1.03); }
-          52% { transform: translate(-30px, 4px) rotate(-5deg) scale(1.07); }
-          80% { transform: translate(-12px, 2px) rotate(-2deg) scale(1.03); }
-          100% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
-        }
-        @keyframes aranaCeilingHangSway {
-          0%, 100% { transform: rotate(-1.6deg) translateY(0px) scaleY(1); }
-          50% { transform: rotate(1.8deg) translateY(4px) scaleY(1.015); }
-        }
-        @keyframes aranaBodyBreath {
-          0%, 100% { transform: scaleY(1) scaleX(1) translateY(0px); }
-          50% { transform: scaleY(0.982) scaleX(1.02) translateY(3px); }
-        }
-        @keyframes aranaDiveBarrido {
-          0% { transform: translate(10px, -16px) rotate(6deg) scale(0.98); }
-          32% { transform: translate(-26px, 8px) rotate(-6deg) scale(1.06); }
-          62% { transform: translate(-18px, 4px) rotate(-3deg) scale(1.04); }
-          100% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
-        }
-        @keyframes aranaCeilingSpit {
-          0% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
-          25% { transform: translate(14px, -6px) rotate(5deg) scale(1.03); }
-          55% { transform: translate(-20px, 12px) rotate(-6deg) scale(1.06); }
-          82% { transform: translate(-8px, 5px) rotate(-2deg) scale(1.02); }
-          100% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
-        }
-        @keyframes aranaFlipTumble1 {
-          0% { transform: rotate(0deg) scale(0.96); }
-          100% { transform: rotate(-22deg) scale(1.04); }
-        }
-        @keyframes aranaFlipLand2 {
-          0% { transform: rotate(18deg) scale(1.04); }
-          70% { transform: rotate(-4deg) scale(1.02); }
-          100% { transform: rotate(0deg) scale(1); }
-        }
-        @keyframes aranaSingleSpitLunge {
-          0% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
-          24% { transform: translate(12px, -10px) rotate(3deg) scale(1.02); }
-          54% { transform: translate(-24px, 6px) rotate(-4deg) scale(1.06); }
-          80% { transform: translate(-10px, 2px) rotate(-2deg) scale(1.03); }
-          100% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
-        }
-        @keyframes aranaSingleBreathAttack {
-          0% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
-          18% { transform: translate(14px, -12px) rotate(4deg) scale(1.04); }
-          46% { transform: translate(-22px, 8px) rotate(-3deg) scale(1.07); }
-          82% { transform: translate(-14px, 6px) rotate(-2deg) scale(1.05); }
-          100% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
-        }
-        @keyframes aranaSingleRoar {
-          0% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
-          22% { transform: translate(8px, -16px) rotate(4deg) scale(1.06); }
-          48% { transform: translate(-12px, -8px) rotate(-3deg) scale(1.08); }
-          76% { transform: translate(-6px, -4px) rotate(2deg) scale(1.04); }
-          100% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
-        }
-        @keyframes aranaStompShockwave {
-          0%, 35% { transform: translateX(-50%) scale(0.35); opacity: 0; }
-          58% { transform: translateX(-50%) scale(1.08); opacity: 0.95; }
-          100% { transform: translateX(-50%) scale(1.55); opacity: 0; }
-        }
-        @keyframes aranaFloorSlamShockwave {
-          0% { transform: translateX(-50%) scale(0.3); opacity: 0.95; }
-          60% { transform: translateX(-50%) scale(1.12); opacity: 0.85; }
-          100% { transform: translateX(-50%) scale(1.65); opacity: 0; }
-        }
-        @keyframes aranaEmberRise {
-          0% { transform: translate3d(0px, 20px, 0px) scale(0.9); opacity: 0; }
-          22% { opacity: 0.9; }
-          82% { opacity: 0.72; }
-          100% { transform: translate3d(-24px, -240px, 0px) scale(0.4); opacity: 0; }
-        }
-        @keyframes aranaWebFirePulse {
-          0%, 100% { opacity: 0.82; filter: drop-shadow(0 0 6px rgba(249,115,22,0.85)); }
-          50% { opacity: 1; filter: drop-shadow(0 0 13px rgba(251,191,36,0.98)); }
-        }
-        @keyframes aranaWebFlameLick {
-          0%, 100% { transform: translateY(0px) scaleY(0.92) scaleX(1); opacity: 0.78; }
-          45% { transform: translateY(-6px) scaleY(1.18) scaleX(0.94); opacity: 1; }
-          75% { transform: translateY(-3px) scaleY(1.04) scaleX(1.06); opacity: 0.88; }
-        }
-        @keyframes tenPiedadStompRing {
-          0% { transform: translateX(-50%) scale(0.32); opacity: 0.95; }
-          65% { transform: translateX(-50%) scale(1.18); opacity: 0.8; }
-          100% { transform: translateX(-50%) scale(1.65); opacity: 0; }
-        }
-
-        /* IGNIVRAX: VUELO SUSPENDIDO, PLANEO EN PICADO, CRÁTER EN EL SUELO Y ASALTOS */
-        @keyframes ignivraxHoverFloat {
-          0%, 100% { transform: translateY(0px) scaleY(1) scaleX(1); }
-          50% { transform: translateY(-10px) scaleY(1.018) scaleX(0.99); }
-        }
-        @keyframes ignivraxGroundBreath {
-          0%, 100% { transform: scaleY(1) scaleX(1) translateY(0px); }
-          50% { transform: scaleY(0.984) scaleX(1.018) translateY(2px); }
-        }
-        @keyframes ignivraxGlideDive {
-          0% { transform: translate(18px, -16px) rotate(6deg) scale(0.96); }
-          60% { transform: translate(-22px, 14px) rotate(-6deg) scale(1.05); }
-          100% { transform: translate(-8px, 18px) rotate(-3deg) scale(1.07); }
-        }
-        @keyframes ignivraxCraterImpact {
-          0% { transform: translateY(-22px) scale(1.06); }
-          45% { transform: translateY(6px) scaleX(1.08) scaleY(0.92); }
-          75% { transform: translateY(0px) scaleX(1.03) scaleY(0.97); }
-          100% { transform: translateY(0px) scale(1); }
-        }
-        @keyframes ignivraxTakeoffArc {
-          0% { transform: translateY(10px) scaleX(1.05) scaleY(0.92); }
-          40% { transform: translate(-12px, -22px) scale(1.04) rotate(5deg); }
-          100% { transform: translate(0px, 0px) scale(1) rotate(0deg); }
-        }
-        @keyframes ignivraxFallingTumble {
-          0% { transform: translateY(-12px) rotate(0deg) scale(0.98); }
-          55% { transform: translate(-8px, 10px) rotate(-10deg) scale(1.04); }
-          100% { transform: translate(-14px, 18px) rotate(-14deg) scale(1.05); }
-        }
-        @keyframes ignivraxFireballsCast {
-          0% { transform: translateY(0px) scale(1); }
-          30% { transform: translateY(-12px) scale(1.05) rotate(2deg); }
-          65% { transform: translate(-12px, -4px) scale(1.07) rotate(-3deg); }
-          100% { transform: translateY(0px) scale(1); }
-        }
-        @keyframes ignivraxClawSwipe {
-          0% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
-          26% { transform: translate(14px, -6px) rotate(4deg) scale(1.03); }
-          56% { transform: translate(-32px, 4px) rotate(-5deg) scale(1.07); }
-          100% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
-        }
-        @keyframes ignivraxBiteLunge {
-          0% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
-          24% { transform: translate(16px, -6px) rotate(4deg) scale(1.03); }
-          52% { transform: translate(-34px, 6px) rotate(-6deg) scale(1.08); }
-          100% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
-        }
-
-        /* DEVORADOR DE HIERRO: ANTENAS AL VIENTO COMO PLUMAS Y CHASQUIDO DE COLMILLOS */
-        @keyframes devoradorShellBreath {
-          0%, 100% { transform: scaleY(1) scaleX(1) translateY(0px); }
-          50% { transform: scaleY(0.985) scaleX(1.012) translateY(1.5px); }
-        }
-        @keyframes devoradorAntennaLeftWind {
-          0%, 100% { transform: rotate(0deg) skewY(0deg) scaleY(1); }
-          14% { transform: rotate(-3.8deg) skewY(-1.8deg) scaleY(1.016); }
-          28% { transform: rotate(-1.1deg) skewY(-0.5deg) scaleY(1.004); }
-          44% { transform: rotate(-4.5deg) skewY(-2.2deg) scaleY(1.022); }
-          62% { transform: rotate(1.7deg) skewY(1.1deg) scaleY(0.992); }
-          78% { transform: rotate(-2.2deg) skewY(-1.2deg) scaleY(1.01); }
-        }
-        @keyframes devoradorAntennaRightWind {
-          0%, 100% { transform: rotate(0deg) skewX(0deg) scaleX(1); }
-          16% { transform: rotate(3.9deg) skewX(-1.9deg) scaleX(1.016); }
-          32% { transform: rotate(1.2deg) skewX(-0.5deg) scaleX(1.004); }
-          50% { transform: rotate(4.6deg) skewX(-2.4deg) scaleX(1.022); }
-          68% { transform: rotate(-1.8deg) skewX(1.2deg) scaleX(0.992); }
-          84% { transform: rotate(2.3deg) skewX(-1.1deg) scaleX(1.01); }
-        }
-        @keyframes devoradorFangLeftSnap {
-          0%, 10% { transform: rotate(0deg) scale(1); }
-          16% { transform: rotate(5deg) scale(1); }
-          21% { transform: rotate(-18deg) scale(1.03); }
-          27% { transform: rotate(4deg) scale(1); }
-          32% { transform: rotate(-19deg) scale(1.04); }
-          40%, 66% { transform: rotate(0deg) scale(1); }
-          72% { transform: rotate(3.5deg) scale(1); }
-          77% { transform: rotate(-15deg) scale(1.02); }
-          84%, 100% { transform: rotate(0deg) scale(1); }
-        }
-        @keyframes devoradorFangRightSnap {
-          0%, 10% { transform: rotate(0deg) scale(1); }
-          16% { transform: rotate(-5deg) scale(1); }
-          21% { transform: rotate(18deg) scale(1.03); }
-          27% { transform: rotate(-4deg) scale(1); }
-          32% { transform: rotate(19deg) scale(1.04); }
-          40%, 66% { transform: rotate(0deg) scale(1); }
-          72% { transform: rotate(-3.5deg) scale(1); }
-          77% { transform: rotate(15deg) scale(1.02); }
-          84%, 100% { transform: rotate(0deg) scale(1); }
-        }
-      `}</style>
 
       {/* ========================================================================= */}
       {/* 1. TOP HEADER: BOSS HEALTH BAR & ARAKNOIDE PORTRAIT                       */}
@@ -30740,8 +29637,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           {/* Dynamic Boss Portrait */}
           <div className="relative w-[54px] h-[54px] shrink-0 rounded-lg overflow-hidden border border-amber-600/60 bg-black/60 flex items-center justify-center pointer-events-none z-30 shadow-[0_4px_10px_rgba(0,0,0,0.9)]">
             <img
-              src={currentEnemy.thumbUrl}
-              alt={currentEnemy.name}
+              src={pvp ? (pvp.foe.thumbUrl || pvp.foe.spriteUrl) : currentEnemy.thumbUrl}
+              alt={pvp ? pvp.foe.name : currentEnemy.name}
               className="w-full h-full object-contain filter drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]"
             />
           </div>
@@ -31911,10 +30808,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               <img
                 ref={heroSpriteImgRef}
                 key="hero-sprite-img"
-                src={activeHeroBaseSpriteUrl}
+                src={activeHeroDisplaySpriteUrl}
                 alt={getHeroName()}
                 decoding="sync"
-                style={{ opacity: showHeroIdleBlink ? 0 : 1 }}
                 className="relative h-full w-auto shrink-0 max-w-none max-h-[256px] object-contain pointer-events-none"
               />
               {activeHeroExpressions && (
@@ -32595,9 +31491,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                         targetEnemy.configId === 'escarabajo_aureo' ||
                         targetEnemy.configId === 'arana_coronada'
                       ? 148
+                      : pvp
+                      ? Math.round(142 * getHeroBodyBaseScaleForId(pvp.foe.heroId))
                       : 140,
-                  height: targetEnemy.configId === 'cryovain_boss' ? 38 : targetEnemy.configId === 'ten_piedad' ? 34 : targetEnemy.configId === 'mimico_boss' ? 28 : 18,
-                  bottom: targetEnemy.configId === 'cryovain_boss' ? '6%' : targetEnemy.configId === 'ten_piedad' || targetEnemy.configId === 'mimico_boss' ? '2%' : -9,
+                  height: targetEnemy.configId === 'cryovain_boss' ? 38 : targetEnemy.configId === 'ten_piedad' ? 34 : targetEnemy.configId === 'mimico_boss' ? 28 : pvp ? Math.round(20 * getHeroBodyBaseScaleForId(pvp.foe.heroId)) : 18,
+                  bottom: targetEnemy.configId === 'cryovain_boss' ? '6%' : targetEnemy.configId === 'ten_piedad' || targetEnemy.configId === 'mimico_boss' ? '2%' : pvp ? -Math.round(10 * getHeroBodyBaseScaleForId(pvp.foe.heroId)) : -9,
                 }}
                 className={`absolute left-1/2 transform -translate-x-1/2 object-fill pointer-events-none z-0 transition-opacity duration-1000 ${
                   targetEnemy.isAshDissolving ||

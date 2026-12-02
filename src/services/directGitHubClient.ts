@@ -983,3 +983,70 @@ export const directSyncSocialRelation = async (
   );
   return { synced: commit.synced, relationsByPlayerId: db.relationsByPlayerId };
 };
+
+// =========================================================================
+// PLAYER ACCOUNTS (1 archivo por cuenta de Google Play Games en data/players/)
+// =========================================================================
+
+export interface DirectPlayerAccountPayload {
+  schemaVersion: 2;
+  savedAt: number;
+  playerId: string;
+  gamerTag: string;
+  keyCount: number;
+  summary?: {
+    playerName?: string;
+    clanId?: string | null;
+    clanName?: string | null;
+    gold?: number;
+    heroCount?: number;
+    chapter?: number;
+  };
+  entries: Record<string, string>;
+}
+
+const GUEST_PLAY_GAMES_ID = 'G:0000000000';
+
+export const sanitizeGitHubPlayerId = (playerId: string): string | null => {
+  const raw = String(playerId || '').trim();
+  if (!raw || raw === GUEST_PLAY_GAMES_ID) return null;
+  const safe = raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80);
+  return safe.length >= 3 ? safe : null;
+};
+
+export const directLoadPlayerAccount = async (
+  playerId: string
+): Promise<{ found: boolean; data: DirectPlayerAccountPayload | null; sha: string | null }> => {
+  const safeId = sanitizeGitHubPlayerId(playerId);
+  if (!safeId) return { found: false, data: null, sha: null };
+  const filePath = `data/players/${safeId}.json`;
+  const existing = await readJsonFile<DirectPlayerAccountPayload>(filePath).catch(() => ({
+    data: null,
+    sha: null,
+    htmlUrl: null,
+  }));
+  if (!existing.data || !existing.data.entries || typeof existing.data.entries !== 'object') {
+    return { found: false, data: null, sha: existing.sha };
+  }
+  return { found: true, data: existing.data, sha: existing.sha };
+};
+
+export const directSavePlayerAccount = async (
+  playerId: string,
+  payload: DirectPlayerAccountPayload
+): Promise<{ synced: boolean; url: string; message: string }> => {
+  const safeId = sanitizeGitHubPlayerId(playerId);
+  if (!safeId) {
+    return { synced: false, url: DIRECT_GITHUB_REPO_URL, message: 'Se requiere cuenta de Google Play Games.' };
+  }
+  if (!DIRECT_GITHUB_TOKEN) {
+    return { synced: false, url: DIRECT_GITHUB_REPO_URL, message: 'Token de GitHub no configurado.' };
+  }
+  const filePath = `data/players/${safeId}.json`;
+  const commit = await writeJsonFile(
+    filePath,
+    payload,
+    `chore(player): sync ${payload.gamerTag || safeId} (${payload.keyCount} claves)`
+  );
+  return { synced: commit.synced, url: commit.url, message: commit.message };
+};

@@ -3,14 +3,14 @@ import type { FgoCinematicPhase } from './FgoNoblePhantasmOverlay';
 import type { FgoNoblePhantasmConfig } from '../data/fgoNoblePhantasms';
 
 import arlemFertonStableBgJpg from '../assets/images/arlem_ferton_stable_bg_1795863948177.jpg';
-import arlemPoseTunePng from '../assets/images/arlem_ult_pose_tune.png';
-import arlemPoseStrumPng from '../assets/images/arlem_ult_pose_strum.png';
-import arlemPoseCloseupPng from '../assets/images/arlem_ult_pose_closeup.png';
-import arlemPoseCommandPng from '../assets/images/arlem_ult_pose_command.png';
-import arlemElementalPng from '../assets/images/arlem_ult_elemental.png';
-import arlemNotesAtlasPng from '../assets/images/arlem_ult_notes_atlas.png';
-import arlemMusicWavePng from '../assets/images/arlem_ult_music_wave.png';
-import arlemFireBurstPng from '../assets/images/arlem_ult_fire_burst.png';
+import arlemPoseTunePng from '../assets/images/arlem_ult_pose_tune.webp';
+import arlemPoseStrumPng from '../assets/images/arlem_ult_pose_strum.webp';
+import arlemPoseCloseupPng from '../assets/images/arlem_ult_pose_closeup.webp';
+import arlemPoseCommandPng from '../assets/images/arlem_ult_pose_command.webp';
+import arlemElementalPng from '../assets/images/arlem_ult_elemental.webp';
+import arlemNotesAtlasPng from '../assets/images/arlem_ult_notes_atlas.webp';
+import arlemMusicWavePng from '../assets/images/arlem_ult_music_wave.webp';
+import arlemFireBurstPng from '../assets/images/arlem_ult_fire_burst.webp';
 
 interface ArlemFertonIllusionCinematicProps {
   phase: FgoCinematicPhase;

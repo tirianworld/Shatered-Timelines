@@ -2,7 +2,7 @@ import React from 'react';
 import { preloadIceCrestSprite, useIceCrestSprite } from '../utils/recolorSprite';
 
 const QUEST_SEAL_LOGO_PATH = '/assets/aistudio/logo_cdd_2381f29a.webp';
-const HEROES_LOCK_LOGO_PATH = '/assets/aistudio/LOGO_MOONHAVEN_b955d1a3.png';
+const HEROES_LOCK_LOGO_PATH = '/assets/aistudio/LOGO_MOONHAVEN_b955d1a3.webp';
 void preloadIceCrestSprite(QUEST_SEAL_LOGO_PATH);
 
 /**

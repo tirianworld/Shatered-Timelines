@@ -15,6 +15,9 @@ import { sound } from './services/soundService';
 import { waitForCanvasMenuReady } from './utils/menuImageReadiness';
 import { startBackgroundAssetWarmup } from './utils/assetPreloader';
 import { Capacitor } from '@capacitor/core';
+import { Users, Crown, Gamepad2 } from 'lucide-react';
+import { socialService } from './services/socialService';
+import { playGames } from './services/playGamesService';
 
 // Lazy-loaded views and modals for much faster startup parse/boot time
 const SanctumSummonSequence = React.lazy(() =>
@@ -499,6 +502,64 @@ const GameContent: React.FC = () => {
 
           {/* Central Dynamic View Area */}
           <main className="relative flex-1 w-full overflow-hidden flex flex-col z-10 bg-transparent">
+            {/* Botones rápidos flotantes (Jugadores + Play Games) visibles en todos los Santuarios y en el Mapa del Mundo */}
+            {(displayedTab === 'santuario' || displayedTab === 'camp' || displayedTab === 'world') && (() => {
+              const pendingSocialRequests = socialService.getState().incomingRequestIds.length;
+              const pgProfile = playGames.getProfile();
+              return (
+                <div className="absolute top-3 left-3 z-30 flex flex-col items-center gap-2.5 pointer-events-auto">
+                  <button
+                    type="button"
+                    data-santuario-social-btn="true"
+                    onClick={() => {
+                      sound.playSFX('chime');
+                      navigateTo('social');
+                    }}
+                    className="group flex items-center justify-center cursor-pointer hover:scale-106 active:scale-95 transition-transform focus-visible:outline-none"
+                    title="Salón de Aventureros (Amigos, Jugadores y Top)"
+                    aria-label="Salón de Aventureros"
+                  >
+                    <div className="relative w-13 h-13 sm:w-14 sm:h-14 rounded-full border-[3px] border-[#2A1407] bg-gradient-to-b from-[#fef08a] via-[#E5A93B] to-[#92400e] p-[3.5px] shadow-[0_4px_0_rgba(28,8,3,0.65),0_8px_16px_rgba(0,0,0,0.55)]">
+                      <div className="w-full h-full rounded-full border-[2px] border-[#2A1407] bg-gradient-to-b from-[#1e40af] via-[#1d4ed8] to-[#0f172a] flex items-center justify-center relative overflow-hidden shadow-[inset_0_2px_4px_rgba(255,255,255,0.28)]">
+                        <div className="absolute -top-2 inset-x-1 h-5 rounded-full bg-white/18 blur-[1px] pointer-events-none" />
+                        <Users className="w-6 h-6 text-[#FEF3C7] drop-shadow-[0_2px_0_#140702]" />
+                        <Crown className="w-3 h-3 text-[#FACC15] absolute top-1 right-1.5 drop-shadow-[0_1px_0_#140702]" />
+                      </div>
+                      {pendingSocialRequests > 0 && (
+                        <span className="absolute -top-1 -right-1 min-w-[20px] h-[20px] px-1 rounded-full bg-[#dc2626] border-2 border-[#2A1407] text-white font-mono font-black text-[10px] flex items-center justify-center shadow-[0_2px_0_#160702] animate-bounce">
+                          {pendingSocialRequests}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-santuario-playgames-btn="true"
+                    onClick={() => {
+                      sound.playSFX('chime');
+                      setIsPlayGamesOpen(true);
+                    }}
+                    className="group flex items-center justify-center cursor-pointer hover:scale-106 active:scale-95 transition-transform focus-visible:outline-none"
+                    title={pgProfile.isSignedIn ? `Google Play Games (${pgProfile.gamerTag})` : 'Google Play Games'}
+                    aria-label="Google Play Games"
+                  >
+                    <div className="relative w-13 h-13 sm:w-14 sm:h-14 rounded-full border-[3px] border-[#2A1407] bg-gradient-to-b from-[#fef08a] via-[#E5A93B] to-[#92400e] p-[3.5px] shadow-[0_4px_0_rgba(28,8,3,0.65),0_8px_16px_rgba(0,0,0,0.55)]">
+                      <div className="w-full h-full rounded-full border-[2px] border-[#2A1407] bg-gradient-to-b from-[#10b981] via-[#059669] to-[#064e3b] flex items-center justify-center relative overflow-hidden shadow-[inset_0_2px_4px_rgba(255,255,255,0.28)]">
+                        <div className="absolute -top-2 inset-x-1 h-5 rounded-full bg-white/18 blur-[1px] pointer-events-none" />
+                        <Gamepad2 className="w-6 h-6 text-[#FEF3C7] drop-shadow-[0_2px_0_#140702]" />
+                      </div>
+                      {pgProfile.isSignedIn && (
+                        <span
+                          className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[#34d399] border-2 border-[#2A1407] shadow-[0_0_6px_rgba(52,211,153,0.9)]"
+                          title="Conectado a Google Play Games"
+                        />
+                      )}
+                    </div>
+                  </button>
+                </div>
+              );
+            })()}
             <Suspense fallback={<div data-curtain-suspense-pending="true" className="w-full h-full" />}>
               {(displayedTab === 'santuario' || displayedTab === 'camp') && <SantuarioView />}
               {displayedTab === 'quest' && <QuestView />}

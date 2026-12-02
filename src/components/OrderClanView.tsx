@@ -62,7 +62,7 @@ const renderPerkIcon = (perkId: string) => {
     case 'perk_xp':
       return (
         <img
-          src="/src/assets/images/order_perk_astral.png"
+          src="/src/assets/images/order_perk_astral.webp"
           alt="Sabiduría Astral"
           referrerPolicy="no-referrer"
           draggable={false}
@@ -72,7 +72,7 @@ const renderPerkIcon = (perkId: string) => {
     case 'perk_attack':
       return (
         <img
-          src="/src/assets/images/order_perk_escarcha.png"
+          src="/src/assets/images/order_perk_escarcha.webp"
           alt="Temple de Escarcha"
           referrerPolicy="no-referrer"
           draggable={false}
@@ -82,7 +82,7 @@ const renderPerkIcon = (perkId: string) => {
     case 'perk_defense':
       return (
         <img
-          src="/src/assets/images/order_tab_hermandad.png"
+          src="/src/assets/images/order_tab_hermandad.webp"
           alt="Bastión"
           referrerPolicy="no-referrer"
           draggable={false}
@@ -93,7 +93,7 @@ const renderPerkIcon = (perkId: string) => {
     default:
       return (
         <img
-          src="/src/assets/images/order_tab_bendiciones.png"
+          src="/src/assets/images/order_tab_bendiciones.webp"
           alt="Bendición"
           referrerPolicy="no-referrer"
           draggable={false}
@@ -108,7 +108,7 @@ const renderActivityIcon = (type: string) => {
     case 'achievement':
       return (
         <img
-          src="/src/assets/images/order_tab_ranking.png"
+          src="/src/assets/images/order_tab_ranking.webp"
           alt=""
           referrerPolicy="no-referrer"
           draggable={false}
@@ -129,7 +129,7 @@ const renderActivityIcon = (type: string) => {
     default:
       return (
         <img
-          src="/src/assets/images/order_tab_hermandad.png"
+          src="/src/assets/images/order_tab_hermandad.webp"
           alt=""
           referrerPolicy="no-referrer"
           draggable={false}
@@ -481,10 +481,10 @@ export const OrderClanView: React.FC = () => {
   };
 
   const tabs: { key: TabKey; label: string; iconSrc: string; count?: number }[] = [
-    { key: 'members', label: 'Hermandad', iconSrc: '/src/assets/images/order_tab_hermandad.png', count: clan?.members.length },
-    { key: 'perks', label: 'Bendiciones', iconSrc: '/src/assets/images/order_tab_bendiciones.png', count: clan?.perks.length },
-    { key: 'leaderboard', label: 'Ranking', iconSrc: '/src/assets/images/order_tab_ranking.png', count: allClans.length },
-    { key: 'explore', label: 'Órdenes', iconSrc: '/src/assets/images/order_tab_ordenes.png' },
+    { key: 'members', label: 'Hermandad', iconSrc: '/src/assets/images/order_tab_hermandad.webp', count: clan?.members.length },
+    { key: 'perks', label: 'Bendiciones', iconSrc: '/src/assets/images/order_tab_bendiciones.webp', count: clan?.perks.length },
+    { key: 'leaderboard', label: 'Ranking', iconSrc: '/src/assets/images/order_tab_ranking.webp', count: allClans.length },
+    { key: 'explore', label: 'Órdenes', iconSrc: '/src/assets/images/order_tab_ordenes.webp' },
   ];
 
   const xpProgress = clan ? Math.min(100, (clan.xp / Math.max(1, clan.xpToNextLevel)) * 100) : 0;
@@ -618,7 +618,7 @@ export const OrderClanView: React.FC = () => {
                   <MissionCardFrame />
                   <div className="relative z-10 w-14 h-14 rounded-lg border-2 border-[#E5A93B] mat-wood-dark shadow-[0_3px_0_#160702] flex items-center justify-center mx-auto">
                     <img
-                      src="/src/assets/images/order_tab_hermandad.png"
+                      src="/src/assets/images/order_tab_hermandad.webp"
                       alt="Hermandad"
                       referrerPolicy="no-referrer"
                       draggable={false}
@@ -641,7 +641,7 @@ export const OrderClanView: React.FC = () => {
                     >
                       <EmeraldOrnament />
                       <img
-                        src="/src/assets/images/order_tab_hermandad.png"
+                        src="/src/assets/images/order_tab_hermandad.webp"
                         alt=""
                         referrerPolicy="no-referrer"
                         draggable={false}
@@ -661,7 +661,7 @@ export const OrderClanView: React.FC = () => {
                     >
                       <BrassOrnament />
                       <img
-                        src="/src/assets/images/order_tab_ordenes.png"
+                        src="/src/assets/images/order_tab_ordenes.webp"
                         alt=""
                         referrerPolicy="no-referrer"
                         draggable={false}
@@ -1027,7 +1027,7 @@ export const OrderClanView: React.FC = () => {
                     <div className="relative text-center py-9 px-3.5 rounded-[11px] border-2 border-[#2A1407] bg-white shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702] space-y-2">
                       <MissionCardFrame />
                       <img
-                        src="/src/assets/images/order_tab_ranking.png"
+                        src="/src/assets/images/order_tab_ranking.webp"
                         alt="Ranking"
                         referrerPolicy="no-referrer"
                         draggable={false}
@@ -1136,7 +1136,7 @@ export const OrderClanView: React.FC = () => {
                     <div className="relative text-center py-9 px-3.5 rounded-[11px] border-2 border-[#2A1407] bg-white shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702] space-y-3">
                       <MissionCardFrame />
                       <img
-                        src="/src/assets/images/order_tab_ordenes.png"
+                        src="/src/assets/images/order_tab_ordenes.webp"
                         alt="Órdenes"
                         referrerPolicy="no-referrer"
                         draggable={false}

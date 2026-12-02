@@ -40,6 +40,8 @@ export const HERO_SPRITES_NATURALLY_LEFT = new Set<string>([
   '/assets/combat/arlem_orco_cast_balada.webp',
   '/assets/combat/arlem_orco_cast_estocada.webp',
   '/assets/combat/arlem_orco_cast_inspiracion.webp',
+  '/assets/combat/arlem_dragon_idle.webp',
+  '/assets/combat/arlem_dragon_hurt.webp',
   // Poses individuales de otros héroes cuyo arte original mira a la izquierda
   '/assets/combat/chispo_attack.webp',
   '/assets/combat/lymeir_idle.webp',

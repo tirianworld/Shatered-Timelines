@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import React, { useEffect, useRef } from 'react';
 import { resolveEnemyVfxFrame, type EnemyVfxFrame } from '../utils/enemyVfxFrame';
 import { getHeroAuraScaleStyle, resolveHeroVfxFrame, type HeroVfxFrame } from '../utils/heroVfxFrame';
@@ -46,7 +47,7 @@ export const MidasNinaSkillVfxOverlay: React.FC<MidasNinaSkillVfxOverlayProps> =
 
     const width = container.clientWidth || 407;
     const height = container.clientHeight || 380;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getVfxCanvasDpr();
     canvas.width = width * dpr;
     canvas.height = height * dpr;
 

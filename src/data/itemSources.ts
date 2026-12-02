@@ -481,7 +481,7 @@ export const MATERIAL_ICON_CATALOG: Record<string, MaterialCatalogEntry> = {
     ],
     footerTip: 'Consejo · Repite la Emboscada Goblin en el Bosque para conseguir más.',
   },
-  '/src/assets/images/pot_ing_frost_lotus.png': {
+  '/src/assets/images/pot_ing_frost_lotus.webp': {
     name: 'Loto de Escarcha',
     subtitle: 'Hierba alquímica',
     description: 'Flor helada de las cumbres del norte, base de elixires gélidos y escudos arcanos.',
@@ -492,7 +492,7 @@ export const MATERIAL_ICON_CATALOG: Record<string, MaterialCatalogEntry> = {
     ],
     footerTip: 'Consejo · Puedes comprarlo por 140 oro en la Alacena de la Botica.',
   },
-  '/src/assets/images/pot_ing_silverleaf.png': {
+  '/src/assets/images/pot_ing_silverleaf.webp': {
     name: 'Hojaplata',
     subtitle: 'Hierba medicinal',
     description: 'Hierba medicinal plateada muy apreciada en las primeras fórmulas de curación.',
@@ -503,7 +503,7 @@ export const MATERIAL_ICON_CATALOG: Record<string, MaterialCatalogEntry> = {
     ],
     footerTip: 'Consejo · Base económica (70 oro) en la Alacena de la Botica.',
   },
-  '/src/assets/images/pot_ing_kingsblood.png': {
+  '/src/assets/images/pot_ing_kingsblood.webp': {
     name: 'Flor de Sangrerregia',
     subtitle: 'Hierba vigorizante',
     description: 'Pétalos carmesí reales que avivan la sangre y potencian brebajes de combate.',
@@ -514,7 +514,7 @@ export const MATERIAL_ICON_CATALOG: Record<string, MaterialCatalogEntry> = {
     ],
     footerTip: 'Consejo · Ideal para Poción de Sangre Escarlata y Furia Bárbara.',
   },
-  '/src/assets/images/pot_ing_nether_wart.png': {
+  '/src/assets/images/pot_ing_nether_wart.webp': {
     name: 'Verruga Abisal',
     subtitle: 'Reactivo del inframundo',
     description: 'Hongo carmesí abisal indispensable para catalizar casi cualquier poción clásica.',
@@ -525,7 +525,7 @@ export const MATERIAL_ICON_CATALOG: Record<string, MaterialCatalogEntry> = {
     ],
     footerTip: 'Consejo · Catalizador básico por 85 oro en la Alacena.',
   },
-  '/src/assets/images/pot_ing_blaze_powder.png': {
+  '/src/assets/images/pot_ing_blaze_powder.webp': {
     name: 'Polvo de Blaze',
     subtitle: 'Reactivo ígneo',
     description: 'Polvo ardiente de llamas elementales que enciende encantamientos y aceites ígneos.',
@@ -536,7 +536,7 @@ export const MATERIAL_ICON_CATALOG: Record<string, MaterialCatalogEntry> = {
     ],
     footerTip: 'Consejo · Clave para el Aceite Ígneo de Dragón y Lágrima de Fénix.',
   },
-  '/src/assets/images/pot_ing_magma_cream.png': {
+  '/src/assets/images/pot_ing_magma_cream.webp': {
     name: 'Crema de Magma',
     subtitle: 'Reactivo volcánico',
     description: 'Esfera volcánica incandescente usada en ungüentos protectores y filos ardientes.',
@@ -547,7 +547,7 @@ export const MATERIAL_ICON_CATALOG: Record<string, MaterialCatalogEntry> = {
     ],
     footerTip: 'Consejo · Disponible siempre en la Alacena de la Botica.',
   },
-  '/src/assets/images/pot_ing_ghast_tear.png': {
+  '/src/assets/images/pot_ing_ghast_tear.webp': {
     name: 'Lágrima de Espectro',
     subtitle: 'Reactivo espectral SSR',
     description: 'Gota cristalina etérea de enorme pureza para pociones de regeneración y sellos sagrados.',
@@ -558,7 +558,7 @@ export const MATERIAL_ICON_CATALOG: Record<string, MaterialCatalogEntry> = {
     ],
     footerTip: 'Consejo · Imprescindible para Lágrima de Fénix y Bálsamo del Exorcista.',
   },
-  '/src/assets/images/pot_ing_fermented_eye.png': {
+  '/src/assets/images/pot_ing_fermented_eye.webp': {
     name: 'Ojo Fermentado',
     subtitle: 'Reactivo oscuro',
     description: 'Reactivo corrompido que invierte y oscurece fórmulas en venenos y aceites letales.',
@@ -569,7 +569,7 @@ export const MATERIAL_ICON_CATALOG: Record<string, MaterialCatalogEntry> = {
     ],
     footerTip: 'Consejo · Úsalo para destilar Veneno de Sombra Profana.',
   },
-  '/src/assets/images/pot_ing_glowstone_dust.png': {
+  '/src/assets/images/pot_ing_glowstone_dust.webp': {
     name: 'Polvo Luminoso',
     subtitle: 'Catalizador brillante',
     description: 'Polvo áureo brillante que concentra e intensifica la potencia de las mezclas.',
@@ -580,7 +580,7 @@ export const MATERIAL_ICON_CATALOG: Record<string, MaterialCatalogEntry> = {
     ],
     footerTip: 'Consejo · Potenciador económico para múltiples recetas.',
   },
-  '/src/assets/images/pot_ing_moon_dew.png': {
+  '/src/assets/images/pot_ing_moon_dew.webp': {
     name: 'Rocío Lunar',
     subtitle: 'Catalizador arcano',
     description: 'Ampolla de néctar nocturno refinado usada en encantamientos y elixires de éter.',
@@ -591,7 +591,7 @@ export const MATERIAL_ICON_CATALOG: Record<string, MaterialCatalogEntry> = {
     ],
     footerTip: 'Consejo · Clave para Runas de Concentración y Éter Arcano.',
   },
-  '/src/assets/images/pot_ing_primordial_resin.png': {
+  '/src/assets/images/pot_ing_primordial_resin.webp': {
     name: 'Resina Primordial',
     subtitle: 'Esencia primordial SSR',
     description: 'Ámbar dorado que condensa energía pura de antiguos dominios arcanos.',
@@ -602,7 +602,7 @@ export const MATERIAL_ICON_CATALOG: Record<string, MaterialCatalogEntry> = {
     ],
     footerTip: 'Consejo · Eleva el poder de sellos divinos y elixires áureos.',
   },
-  '/src/assets/images/pot_ing_astral_core.png': {
+  '/src/assets/images/pot_ing_astral_core.webp': {
     name: 'Núcleo Astral',
     subtitle: 'Catalizador legendario SSR',
     description: 'Estrella cristalina de ascensión suprema reservada para fórmulas legendarias.',
@@ -613,7 +613,7 @@ export const MATERIAL_ICON_CATALOG: Record<string, MaterialCatalogEntry> = {
     ],
     footerTip: 'Consejo · Requerido en el Elixir Secreto y Encantamiento Astral.',
   },
-  '/src/assets/images/pot_ing_crystal_vial.png': {
+  '/src/assets/images/pot_ing_crystal_vial.webp': {
     name: 'Vial de Cristal',
     subtitle: 'Recipiente de alquimia',
     description: 'Frasco facetado sellado con corcho y aro de latón capaz de contener cualquier destilado.',
@@ -624,7 +624,7 @@ export const MATERIAL_ICON_CATALOG: Record<string, MaterialCatalogEntry> = {
     ],
     footerTip: 'Consejo · El recipiente básico más usado de toda la Botica.',
   },
-  '/src/assets/images/pot_ing_glistering_melon.png': {
+  '/src/assets/images/pot_ing_glistering_melon.webp': {
     name: 'Melón Reluciente',
     subtitle: 'Reliquia frutal áurea',
     description: 'Rodaja frutal incrustada de pepitas de oro, reactivo clave de curación instantánea.',
@@ -635,7 +635,7 @@ export const MATERIAL_ICON_CATALOG: Record<string, MaterialCatalogEntry> = {
     ],
     footerTip: 'Consejo · Esencial para el Elixir de Rejuvenecimiento.',
   },
-  '/src/assets/images/pot_ing_dragon_breath.png': {
+  '/src/assets/images/pot_ing_dragon_breath.webp': {
     name: 'Aliento Dracónico',
     subtitle: 'Reliquia dracónica SSR',
     description: 'Frasco con niebla púrpura dracónica para aceites persistentes y brebajes maestros.',

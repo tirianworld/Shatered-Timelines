@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { isMobileGpu } from '../utils/canvasDpr';
 import { motion, useAnimationControls, useReducedMotion } from 'motion/react';
 import { SanctumShaderCanvas } from './SanctumShaderCanvas';
 import { sound } from '../services/soundService';
@@ -337,7 +338,7 @@ export const SanctumSummonSequence: React.FC<SanctumSummonSequenceProps> = ({
                         transition: { duration: 0.42, ease: [0.16, 1, 0.3, 1] },
                       }
             }
-            style={{ transformOrigin: '50.13% 58.65%' }}
+            style={{ transformOrigin: '50.13% 58.65%', willChange: 'transform, opacity', backfaceVisibility: 'hidden' }}
             className="relative w-full h-full"
           >
             {/* Cámara de piedra del santuario con iluminación progresiva al encender los orbes */}
@@ -348,7 +349,7 @@ export const SanctumSummonSequence: React.FC<SanctumSummonSequenceProps> = ({
               draggable={false}
               style={{
                 filter: `brightness(${chamberBrightness.toFixed(2)}) contrast(1.06) saturate(1.1)`,
-                transition: 'filter 180ms ease-out',
+                transition: isMobileGpu() ? undefined : 'filter 180ms ease-out',
               }}
               className="w-full h-full object-fill select-none"
             />
@@ -425,15 +426,21 @@ export const SanctumSummonSequence: React.FC<SanctumSummonSequenceProps> = ({
                 }
                 transition={{ duration: 0.38, ease: 'easeOut' }}
                 style={{
+                  willChange: 'transform, opacity',
+                  backfaceVisibility: 'hidden',
                   WebkitMaskImage:
                     'radial-gradient(circle, transparent 0%, transparent 44%, rgba(0,0,0,0.5) 56%, #000 68%)',
                   maskImage:
                     'radial-gradient(circle, transparent 0%, transparent 44%, rgba(0,0,0,0.5) 56%, #000 68%)',
                   filter:
                     isHighTier && litOrbCount > 0
-                      ? visualIsUR
-                        ? `drop-shadow(0 0 ${8 + Math.round(orbProgress * 14)}px rgba(249, 115, 22, 0.92)) drop-shadow(0 0 ${12 + Math.round(orbProgress * 16)}px rgba(225, 29, 72, 0.8)) brightness(${(1.18 + orbProgress * 0.44).toFixed(2)})`
-                        : `drop-shadow(0 0 ${8 + Math.round(orbProgress * 14)}px rgba(103, 232, 249, 0.86)) drop-shadow(0 0 ${12 + Math.round(orbProgress * 16)}px rgba(244, 114, 182, 0.72)) brightness(${(1.12 + orbProgress * 0.42).toFixed(2)})`
+                      ? isMobileGpu()
+                        ? visualIsUR
+                          ? 'drop-shadow(0 0 12px rgba(249, 115, 22, 0.92)) brightness(1.32)'
+                          : 'drop-shadow(0 0 12px rgba(103, 232, 249, 0.88)) brightness(1.26)'
+                        : visualIsUR
+                          ? `drop-shadow(0 0 ${8 + Math.round(orbProgress * 14)}px rgba(249, 115, 22, 0.92)) drop-shadow(0 0 ${12 + Math.round(orbProgress * 16)}px rgba(225, 29, 72, 0.8)) brightness(${(1.18 + orbProgress * 0.44).toFixed(2)})`
+                          : `drop-shadow(0 0 ${8 + Math.round(orbProgress * 14)}px rgba(103, 232, 249, 0.86)) drop-shadow(0 0 ${12 + Math.round(orbProgress * 16)}px rgba(244, 114, 182, 0.72)) brightness(${(1.12 + orbProgress * 0.42).toFixed(2)})`
                       : 'drop-shadow(0 0 8px rgba(94, 234, 212, 0.55)) brightness(1.08)',
                 }}
                 className="w-full h-full object-contain select-none"

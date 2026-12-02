@@ -49,21 +49,21 @@ export interface PotionRecipe {
 }
 
 // Rutas de los 15 ingredientes de alquimia (sprites PNG transparentes)
-const POT_FROST_LOTUS = '/src/assets/images/pot_ing_frost_lotus.png';
-const POT_SILVERLEAF = '/src/assets/images/pot_ing_silverleaf.png';
-const POT_KINGSBLOOD = '/src/assets/images/pot_ing_kingsblood.png';
-const POT_NETHER_WART = '/src/assets/images/pot_ing_nether_wart.png';
-const POT_BLAZE_POWDER = '/src/assets/images/pot_ing_blaze_powder.png';
-const POT_MAGMA_CREAM = '/src/assets/images/pot_ing_magma_cream.png';
-const POT_GHAST_TEAR = '/src/assets/images/pot_ing_ghast_tear.png';
-const POT_FERMENTED_EYE = '/src/assets/images/pot_ing_fermented_eye.png';
-const POT_GLOWSTONE_DUST = '/src/assets/images/pot_ing_glowstone_dust.png';
-const POT_MOON_DEW = '/src/assets/images/pot_ing_moon_dew.png';
-const POT_PRIMORDIAL_RESIN = '/src/assets/images/pot_ing_primordial_resin.png';
-const POT_ASTRAL_CORE = '/src/assets/images/pot_ing_astral_core.png';
-const POT_CRYSTAL_VIAL = '/src/assets/images/pot_ing_crystal_vial.png';
-const POT_GLISTERING_MELON = '/src/assets/images/pot_ing_glistering_melon.png';
-const POT_DRAGON_BREATH = '/src/assets/images/pot_ing_dragon_breath.png';
+const POT_FROST_LOTUS = '/src/assets/images/pot_ing_frost_lotus.webp';
+const POT_SILVERLEAF = '/src/assets/images/pot_ing_silverleaf.webp';
+const POT_KINGSBLOOD = '/src/assets/images/pot_ing_kingsblood.webp';
+const POT_NETHER_WART = '/src/assets/images/pot_ing_nether_wart.webp';
+const POT_BLAZE_POWDER = '/src/assets/images/pot_ing_blaze_powder.webp';
+const POT_MAGMA_CREAM = '/src/assets/images/pot_ing_magma_cream.webp';
+const POT_GHAST_TEAR = '/src/assets/images/pot_ing_ghast_tear.webp';
+const POT_FERMENTED_EYE = '/src/assets/images/pot_ing_fermented_eye.webp';
+const POT_GLOWSTONE_DUST = '/src/assets/images/pot_ing_glowstone_dust.webp';
+const POT_MOON_DEW = '/src/assets/images/pot_ing_moon_dew.webp';
+const POT_PRIMORDIAL_RESIN = '/src/assets/images/pot_ing_primordial_resin.webp';
+const POT_ASTRAL_CORE = '/src/assets/images/pot_ing_astral_core.webp';
+const POT_CRYSTAL_VIAL = '/src/assets/images/pot_ing_crystal_vial.webp';
+const POT_GLISTERING_MELON = '/src/assets/images/pot_ing_glistering_melon.webp';
+const POT_DRAGON_BREATH = '/src/assets/images/pot_ing_dragon_breath.webp';
 
 /** Nombres legibles de los ingredientes que aparecen en las recetas y la alacena. */
 export const POTION_MATERIAL_NAMES: Record<string, string> = {

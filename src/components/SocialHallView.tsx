@@ -1070,115 +1070,176 @@ export const SocialHallView: React.FC = () => {
           </div>
         </div>
 
-      {/* MODAL DE FICHA DE AVENTURERO */}
+      {/* MODAL DE FICHA DE AVENTURERO (REMASTERIZADO CON LA NUEVA UI DE PAPEL Y REMACHES) */}
       {selectedPlayer && (
         <div
-          className="fixed inset-0 z-[120] bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-[120] bg-[#120703]/75 backdrop-blur-[2px] flex items-center justify-center p-4 animate-fade-in"
           onClick={() => setSelectedPlayer(null)}
         >
           <div
-            className="relative w-full max-w-[330px] rounded-[14px] border-[3px] border-[#E5A93B] mat-wood-oak p-3.5 text-[#FEF3C7] shadow-[0_10px_30px_rgba(0,0,0,0.75)] space-y-3"
+            className="relative w-full max-w-[336px] rounded-[16px] border-[3px] border-[#2A1407] bg-gradient-to-b from-[#4A2511] via-[#3A1B0B] to-[#2B1206] p-2 shadow-[inset_0_2px_0_#8E5B32,0_12px_28px_rgba(0,0,0,0.8)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <img
-                  src={selectedPlayer.avatarUrl}
-                  alt={selectedPlayer.name}
-                  referrerPolicy="no-referrer"
-                  className="w-12 h-12 rounded-lg border-2 border-[#E5A93B] object-cover bg-[#1a0b04] shrink-0"
-                />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <h3 className="font-serif font-black text-[14px] text-[#FEF3C7] truncate">
+            {/* Sello de lacre rojo para cerrar */}
+            <button
+              type="button"
+              onClick={() => {
+                sound.playSFX('click');
+                setSelectedPlayer(null);
+              }}
+              title="Cerrar ficha"
+              aria-label="Cerrar ficha"
+              className="absolute -top-3 -right-3 z-30 w-9 h-9 cursor-pointer hover:scale-106 active:scale-90 transition-transform focus-visible:outline-none"
+            >
+              <img
+                src="/assets/ui/sello_cerrar.webp"
+                alt="Cerrar"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="w-full h-full object-contain drop-shadow-[0_3px_4px_rgba(0,0,0,0.65)]"
+              />
+            </button>
+
+            {/* Placa interior principal de papel con marco dorado y 4 remaches */}
+            <div className="relative rounded-[11px] bg-[#FAF1DF] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFFFFF] overflow-hidden">
+              <MissionCardFrame />
+
+              {/* Cabecera heráldica azul zafiro (alto contraste y lectura inmediata) */}
+              <div className="relative z-10 bg-gradient-to-b from-[#1e3a8a] via-[#1b347a] to-[#132559] border-b-2 border-[#2A1407] px-4 py-3.5 flex items-center gap-3 shadow-[inset_0_1.5px_0_rgba(255,244,210,0.28)]">
+                <div className="relative w-14 h-14 rounded-[10px] border-2 border-[#E5A93B] bg-[#1a0b04] p-[2px] shadow-[0_3px_0_#140702] shrink-0">
+                  <img
+                    src={selectedPlayer.avatarUrl}
+                    alt={selectedPlayer.name}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full rounded-[7px] object-cover"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).src = '/assets/portraits/edacorn_icono.webp';
+                    }}
+                  />
+                  <span
+                    className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-[#1a0b04] ${
+                      selectedPlayer.online ? 'bg-[#22c55e]' : 'bg-[#94a3b8]'
+                    }`}
+                  />
+                </div>
+
+                <div className="min-w-0 flex-1 pr-4 space-y-0.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <h3 className="font-serif font-black text-[18px] text-[#FFF8E1] tracking-normal leading-tight truncate [text-shadow:0_2px_0_#0f172a]">
                       {selectedPlayer.name}
                     </h3>
                     {selectedPlayer.orderTag && (
-                      <span className="px-1.5 py-[1px] rounded bg-[#E5A93B] text-[#240F04] font-mono font-black text-[8px]">
+                      <span className="px-1.5 py-[2px] rounded-[4px] border border-[#2A1407] mat-brass bg-[#E5A93B] text-[#1F0B02] font-mono font-black text-[9.5px] shadow-[0_1px_0_#140702] shrink-0">
                         {selectedPlayer.orderTag}
                       </span>
                     )}
                   </div>
-                  <p className="text-[9.5px] font-mono text-[#FDE68A]/85">
-                    {selectedPlayer.uid} · {selectedPlayer.title}
+                  <p className="text-[11px] font-mono font-bold text-[#FEF08A] leading-tight truncate">
+                    {selectedPlayer.uid} · Nv.{selectedPlayer.level}
+                  </p>
+                  <p className="text-[11px] font-serif font-semibold text-white/95 leading-tight truncate">
+                    {selectedPlayer.title}
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedPlayer(null)}
-                className="w-7 h-7 rounded-md border border-[#E5A93B]/60 bg-[#2a1207] flex items-center justify-center text-[#FDE68A] hover:text-white cursor-pointer shrink-0"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
 
-            <div className="p-2.5 rounded-lg bg-[#220e05]/80 border border-[#8E6232]/70 space-y-1.5">
-              <p className="text-[10px] italic text-[#f6e3c2]">"{selectedPlayer.motto}"</p>
-              <div className="grid grid-cols-3 gap-1.5 pt-1 text-center font-mono">
-                <div className="p-1.5 rounded bg-[#36190A] border border-[#6B3A1E]">
-                  <div className="text-[8px] text-[#d6c2a5]">PODER</div>
-                  <div className="text-[11px] font-black text-[#FDE68A]">
-                    {selectedPlayer.squadPower.toLocaleString()}
-                  </div>
+              {/* Cuerpo limpio de alta legibilidad sobre papel claro con remaches en cada placa */}
+              <div className="relative z-10 p-3.5 space-y-2.5 text-[#1F0B02]">
+                {/* Lema del aventurero */}
+                <div className="relative px-4 py-2.5 rounded-[11px] bg-white border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702] text-center">
+                  <MissionCardFrame />
+                  <p className="relative z-10 font-serif italic font-bold text-[12px] text-[#2B1003] leading-snug">
+                    "{selectedPlayer.motto}"
+                  </p>
                 </div>
-                <div className="p-1.5 rounded bg-[#36190A] border border-[#6B3A1E]">
-                  <div className="text-[8px] text-[#d6c2a5]">TROFEOS</div>
-                  <div className="text-[11px] font-black text-[#FDE68A]">
-                    {selectedPlayer.trophies.toLocaleString()}
-                  </div>
-                </div>
-                <div className="p-1.5 rounded bg-[#36190A] border border-[#6B3A1E]">
-                  <div className="text-[8px] text-[#d6c2a5]">MIDAS</div>
-                  <div className="text-[11px] font-black text-[#FDE68A]">
-                    Piso {selectedPlayer.midasBestFloor}
-                  </div>
-                </div>
-              </div>
-              <div className="text-[9.5px] text-[#d6c2a5] pt-0.5 flex items-center justify-between">
-                <span>Héroe insignia: <strong className="text-[#FEF3C7]">{selectedPlayer.favoriteHeroName}</strong></span>
-                <span>{selectedPlayer.orderName || 'Sin Orden'}</span>
-              </div>
-            </div>
 
-            {!selectedPlayer.isCurrentPlayer && (
-              <div className="flex items-center gap-2">
-                {socialState.friendIds.includes(selectedPlayer.id) ? (
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveFriend(selectedPlayer)}
-                    className="flex-1 h-[34px] rounded-lg border-2 border-[#2A0B07] mat-crimson text-white font-serif font-black text-[10.5px] shadow-[0_2px_0_#2A0B07] cursor-pointer flex items-center justify-center gap-1"
-                  >
-                    <UserMinus className="w-3.5 h-3.5" />
-                    Eliminar Amigo
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => handleSendRequest(selectedPlayer)}
-                    className="relative flex-1 h-[34px] rounded-lg border-2 border-[#103824] mat-emerald text-white font-serif font-black text-[10.5px] shadow-[0_2px_0_#103824] cursor-pointer flex items-center justify-center gap-1"
-                  >
-                    <EmeraldOrnament />
-                    <UserPlus className="relative z-10 w-3.5 h-3.5" />
-                    <span className="relative z-10">Añadir Amigo</span>
-                  </button>
+                {/* 3 métricas grandes y nítidas con papel y remaches */}
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="relative px-2 py-3 rounded-[11px] bg-white border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702]">
+                    <MissionCardFrame />
+                    <div className="relative z-10 flex flex-col items-center gap-1">
+                      <Swords className="w-4 h-4 text-[#9a530b]" />
+                      <span className="text-[9.5px] font-mono font-black tracking-wide text-[#6B3A14]">PODER</span>
+                      <span className="font-mono font-black text-[13.5px] text-[#1F0B02] tabular-nums leading-none">
+                        {selectedPlayer.squadPower.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="relative px-2 py-3 rounded-[11px] bg-white border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702]">
+                    <MissionCardFrame />
+                    <div className="relative z-10 flex flex-col items-center gap-1">
+                      <Trophy className="w-4 h-4 text-[#b45309]" />
+                      <span className="text-[9.5px] font-mono font-black tracking-wide text-[#6B3A14]">TROFEOS</span>
+                      <span className="font-mono font-black text-[13.5px] text-[#1F0B02] tabular-nums leading-none">
+                        {selectedPlayer.trophies.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="relative px-2 py-3 rounded-[11px] bg-white border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702]">
+                    <MissionCardFrame />
+                    <div className="relative z-10 flex flex-col items-center gap-1">
+                      <Crown className="w-4 h-4 text-[#c2410c]" />
+                      <span className="text-[9.5px] font-mono font-black tracking-wide text-[#6B3A14]">MIDAS</span>
+                      <span className="font-mono font-black text-[13.5px] text-[#1F0B02] tabular-nums leading-none">
+                        Piso {selectedPlayer.midasBestFloor}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Héroe insignia y Orden con papel y remaches */}
+                <div className="relative px-3.5 py-2.5 rounded-[11px] bg-white border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702] flex items-center justify-between gap-2 text-[11px]">
+                  <MissionCardFrame />
+                  <span className="relative z-10 text-[#5A2A0A] font-medium truncate">
+                    Héroe: <strong className="font-serif font-black text-[#1F0B02]">{selectedPlayer.favoriteHeroName}</strong>
+                  </span>
+                  <span className="relative z-10 inline-flex items-center gap-1 font-serif font-black text-[#8c4b07] shrink-0">
+                    <Shield className="w-3.5 h-3.5" />
+                    {selectedPlayer.orderName || 'Sin Orden'}
+                  </span>
+                </div>
+
+                {/* Botones de acción más grandes y legibles */}
+                {!selectedPlayer.isCurrentPlayer && (
+                  <div className="flex items-center gap-2 pt-0.5">
+                    {socialState.friendIds.includes(selectedPlayer.id) ? (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveFriend(selectedPlayer)}
+                        className="flex-1 h-[40px] rounded-[9px] border-2 border-[#2A0B07] mat-crimson text-white font-serif font-black text-[12px] shadow-[0_3px_0_#2A0B07] hover:brightness-110 active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                      >
+                        <UserMinus className="w-4 h-4" />
+                        Eliminar Amigo
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleSendRequest(selectedPlayer)}
+                        className="relative flex-1 h-[40px] rounded-[9px] border-2 border-[#103824] mat-emerald text-white font-serif font-black text-[12px] shadow-[0_3px_0_#103824] hover:brightness-110 active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                      >
+                        <EmeraldOrnament />
+                        <UserPlus className="relative z-10 w-4 h-4" />
+                        <span className="relative z-10">Añadir Amigo</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sound.playSFX('click');
+                        setSelectedPlayer(null);
+                        navigateTo('pits');
+                      }}
+                      className="relative flex-1 h-[40px] rounded-[9px] border-2 border-[#2A1407] mat-brass text-[#1F0B02] font-serif font-black text-[12px] shadow-[0_3px_0_#160702] hover:brightness-105 active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <BrassOrnament />
+                      <Swords className="relative z-10 w-4 h-4" />
+                      <span className="relative z-10">Los Pozos</span>
+                    </button>
+                  </div>
                 )}
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    sound.playSFX('click');
-                    setSelectedPlayer(null);
-                    navigateTo('pits');
-                  }}
-                  className="relative flex-1 h-[34px] rounded-lg border-2 border-[#2A1407] mat-brass text-[#240F04] font-serif font-black text-[10.5px] shadow-[0_2px_0_#160702] cursor-pointer flex items-center justify-center gap-1"
-                >
-                  <BrassOrnament />
-                  <Swords className="relative z-10 w-3.5 h-3.5" />
-                  <span className="relative z-10">Los Pozos</span>
-                </button>
               </div>
-            )}
+            </div>
           </div>
         </div>
       )}

@@ -1,7 +1,11 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { PluginListenerHandle } from '@capacitor/core';
 
-export const DRIVE_UPDATE_FOLDER_ID = '1wt3JAA3cdWFwULGn8j8yUvK_t0Y8Mr4G';
+export const DRIVE_UPDATE_FOLDER_IDS = [
+  '1wt3JAA3cdWFwULGn8j8yUvK_t0Y8Mr4G',
+  '1kTFFzgql1pMmQ82edPM-5tJDSXLUQDwa',
+] as const;
+export const DRIVE_UPDATE_FOLDER_ID = DRIVE_UPDATE_FOLDER_IDS.join(',');
 
 export interface UpdateCheckResult {
   updateAvailable: boolean;

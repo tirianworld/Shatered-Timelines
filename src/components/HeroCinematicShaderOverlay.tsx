@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import React, { useEffect, useRef } from 'react';
 import type { FgoCinematicPhase } from './FgoNoblePhantasmOverlay';
 
@@ -768,7 +769,7 @@ export const HeroCinematicShaderOverlay: React.FC<HeroCinematicShaderOverlayProp
       const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastMs) / 1000));
       lastMs = nowMs;
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = getVfxCanvasDpr();
       const dw = Math.max(1, Math.round(canvas.clientWidth * dpr));
       const dh = Math.max(1, Math.round(canvas.clientHeight * dpr));
       if (canvas.width !== dw || canvas.height !== dh) {

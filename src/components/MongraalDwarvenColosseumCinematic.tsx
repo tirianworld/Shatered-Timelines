@@ -3,16 +3,16 @@ import type { FgoCinematicPhase } from './FgoNoblePhantasmOverlay';
 import type { FgoNoblePhantasmConfig } from '../data/fgoNoblePhantasms';
 
 import mongraalColosseumBgJpg from '../assets/images/mongraal_dwarven_colosseum_bg_1795887219619.jpg';
-import mongraalPoseStandPng from '../assets/images/mongraal_ult_pose_stand.png';
-import mongraalPoseDrawPng from '../assets/images/mongraal_ult_pose_draw.png';
-import mongraalPoseShootAPng from '../assets/images/mongraal_ult_pose_shoot_a.png';
-import mongraalPoseShootBPng from '../assets/images/mongraal_ult_pose_shoot_b.png';
-import mongraalPoseCloseupPng from '../assets/images/mongraal_ult_pose_closeup.png';
-import mongraalPoseFinisherPng from '../assets/images/mongraal_ult_pose_finisher.png';
-import mongraalEmbersAtlasPng from '../assets/images/mongraal_ult_embers_atlas.png';
-import mongraalMuzzlePng from '../assets/images/mongraal_ult_muzzle.png';
-import mongraalTracerPng from '../assets/images/mongraal_ult_tracer.png';
-import mongraalImpactPng from '../assets/images/mongraal_ult_impact.png';
+import mongraalPoseStandPng from '../assets/images/mongraal_ult_pose_stand.webp';
+import mongraalPoseDrawPng from '../assets/images/mongraal_ult_pose_draw.webp';
+import mongraalPoseShootAPng from '../assets/images/mongraal_ult_pose_shoot_a.webp';
+import mongraalPoseShootBPng from '../assets/images/mongraal_ult_pose_shoot_b.webp';
+import mongraalPoseCloseupPng from '../assets/images/mongraal_ult_pose_closeup.webp';
+import mongraalPoseFinisherPng from '../assets/images/mongraal_ult_pose_finisher.webp';
+import mongraalEmbersAtlasPng from '../assets/images/mongraal_ult_embers_atlas.webp';
+import mongraalMuzzlePng from '../assets/images/mongraal_ult_muzzle.webp';
+import mongraalTracerPng from '../assets/images/mongraal_ult_tracer.webp';
+import mongraalImpactPng from '../assets/images/mongraal_ult_impact.webp';
 
 interface MongraalDwarvenColosseumCinematicProps {
   phase: FgoCinematicPhase;

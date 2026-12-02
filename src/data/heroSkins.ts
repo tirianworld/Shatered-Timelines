@@ -1,20 +1,20 @@
-import heroEquipArlemDiaz from '../assets/images/hero_equip_arlem_diaz.png';
-import heroLevelArlemDiaz from '../assets/images/hero_level_arlem_diaz.png';
-import heroAwakenArlemDiaz from '../assets/images/hero_awaken_arlem_diaz.png';
-import skinArlemMonjeArt from '../assets/images/skin_arlem_monje_art.png';
-import skinArlemMonjeEquip from '../assets/images/skin_arlem_monje_equip.png';
-import skinArlemMonjeLevel from '../assets/images/skin_arlem_monje_level.png';
-import skinArlemMonjeAwaken from '../assets/images/skin_arlem_monje_awaken.png';
-import skinArlemOrcoArt from '../assets/images/skin_arlem_orco_art.png';
-import skinArlemOrcoEquip from '../assets/images/skin_arlem_orco_equip.png';
-import skinArlemOrcoLevel from '../assets/images/skin_arlem_orco_level.png';
-import skinArlemOrcoAwaken from '../assets/images/skin_arlem_orco_awaken.png';
+import heroEquipArlemDiaz from '../assets/images/hero_equip_arlem_diaz.webp';
+import heroLevelArlemDiaz from '../assets/images/hero_level_arlem_diaz.webp';
+import heroAwakenArlemDiaz from '../assets/images/hero_awaken_arlem_diaz.webp';
+import skinArlemMonjeArt from '../assets/images/skin_arlem_monje_art.webp';
+import skinArlemMonjeEquip from '../assets/images/skin_arlem_monje_equip.webp';
+import skinArlemMonjeLevel from '../assets/images/skin_arlem_monje_level.webp';
+import skinArlemMonjeAwaken from '../assets/images/skin_arlem_monje_awaken.webp';
+import skinArlemOrcoArt from '../assets/images/skin_arlem_orco_art.webp';
+import skinArlemOrcoEquip from '../assets/images/skin_arlem_orco_equip.webp';
+import skinArlemOrcoLevel from '../assets/images/skin_arlem_orco_level.webp';
+import skinArlemOrcoAwaken from '../assets/images/skin_arlem_orco_awaken.webp';
 
-import heroEquipEdacorn from '../assets/images/hero_equip_edacorn.png';
-import heroLevelEdacorn from '../assets/images/hero_level_edacorn.png';
-import heroAwakenEdacorn from '../assets/images/hero_awaken_edacorn.png';
+import heroEquipEdacorn from '../assets/images/hero_equip_edacorn.webp';
+import heroLevelEdacorn from '../assets/images/hero_level_edacorn.webp';
+import heroAwakenEdacorn from '../assets/images/hero_awaken_edacorn.webp';
 
-export type HeroSkinId = 'clasico' | 'monje' | 'orco' | 'calavera' | 'escarlata';
+export type HeroSkinId = 'clasico' | 'monje' | 'orco' | 'dragon_blanco' | 'calavera' | 'escarlata';
 
 export interface HeroSkinMaterial {
   id: string;
@@ -48,6 +48,8 @@ export interface HeroSkinDefinition {
     attackPct?: number;
   };
   ownedByDefault: boolean;
+  /** Si es true, se desbloquea al ascender al héroe de rareza (R→SR o SR→SSR) */
+  unlockedByEvolution?: boolean;
   art: string;
   equipArt: string;
   levelArt: string;
@@ -160,6 +162,33 @@ export const ARLEM_SKINS: HeroSkinDefinition[] = [
       { ...SKIN_MATS.hadas, count: 2 },
       { ...SKIN_MATS.talisman, count: 1 },
     ],
+  },
+  {
+    id: 'dragon_blanco',
+    name: 'Armadura de Dragón Blanco',
+    shortName: 'Dragón',
+    subtitle: 'Ascensión a SSR',
+    title: 'ARMADURA DE DRAGÓN BLANCO',
+    description:
+      'Armadura forjada con escamas de dragón blanco y un laúd tallado en hueso ancestral. Símbolo de la ascensión definitiva de Arlem.',
+    bonus: '+20% Defensa y +12% Ataque · desbloqueada al ascender a SSR.',
+    statBoost: { defensePct: 0.2, attackPct: 0.12 },
+    ownedByDefault: false,
+    unlockedByEvolution: true,
+    art: '/assets/combat/arlem_dragon_idle.webp',
+    equipArt: '/assets/combat/arlem_dragon_idle.webp',
+    levelArt: '/assets/combat/arlem_dragon_idle.webp',
+    awakenArt: '/assets/combat/arlem_dragon_idle.webp',
+    portrait: '/assets/portraits/arlem_dragon_icono.webp',
+    combat: {
+      idle: '/assets/combat/arlem_dragon_idle.webp',
+      attack: '/assets/combat/arlem_dragon_idle.webp',
+      hurt: '/assets/combat/arlem_dragon_hurt.webp',
+      cast_balada: '/assets/combat/arlem_dragon_idle.webp',
+      cast_estocada: '/assets/combat/arlem_dragon_idle.webp',
+      cast_inspiracion: '/assets/combat/arlem_dragon_idle.webp',
+    },
+    materials: [],
   },
 ];
 

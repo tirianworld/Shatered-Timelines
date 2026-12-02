@@ -459,19 +459,27 @@ const LEGACY_KITCHEN_ASSET_MAP: Record<string, string> = {
   '/src/assets/images/kitchen_cookbook_medallion.webp': '/src/assets/images/kitchen_cookbook_medallion.webp',
   '/src/assets/images/kitchen_cutting_board.webp': '/src/assets/images/kitchen_cutting_board.webp',
   '/src/assets/images/kitchen_cook_button_bg.webp': '/src/assets/images/kitchen_cook_button_bg.webp',
-  '/src/assets/images/dish_sopas_de_ajo_1795609422834.jpg': '/src/assets/images/dish_sopas_de_ajo_1795609422834.jpg',
+  '/src/assets/images/dish_sopas_de_ajo_1795609422834.jpg': '/src/assets/images/dish_sopas_de_ajo_1795609422834.webp',
+  '/src/assets/images/kitchen_rice_pot_1795608013960.jpg': '/src/assets/images/kitchen_rice_pot_1795608013960.webp',
+  '/src/assets/images/kitchen_rice_paddle_1795608016635.jpg': '/src/assets/images/kitchen_rice_paddle_1795608016635.webp',
+  '/src/assets/images/kitchen_garlic_soup_cazuela_1795609953958.jpg': '/src/assets/images/kitchen_garlic_soup_cazuela_1795609953958.webp',
+  '/src/assets/images/kitchen_cracked_egg_1795609956422.jpg': '/src/assets/images/kitchen_cracked_egg_1795609956422.webp',
+  '/src/assets/images/kitchen_rolling_pin_1795611493205.jpg': '/src/assets/images/kitchen_rolling_pin_1795611493205.webp',
+  '/src/assets/images/kitchen_empanada_raw_1795611495393.jpg': '/src/assets/images/kitchen_empanada_raw_1795611495393.webp',
+  '/src/assets/images/kitchen_empanada_grande_raw_1795614712913.jpg': '/src/assets/images/kitchen_empanada_grande_raw_1795614712913.webp',
+  '/src/assets/images/kitchen_empanada_grande_baked_1795614713107.jpg': '/src/assets/images/kitchen_empanada_grande_baked_1795614713107.webp',
 };
 
 const PRESERVED_KITCHEN_ASSETS = new Set([
-  '/src/assets/images/dish_sopas_de_ajo_1795609422834.jpg',
-  '/src/assets/images/kitchen_rice_pot_1795608013960.jpg',
-  '/src/assets/images/kitchen_rice_paddle_1795608016635.jpg',
-  '/src/assets/images/kitchen_garlic_soup_cazuela_1795609953958.jpg',
-  '/src/assets/images/kitchen_cracked_egg_1795609956422.jpg',
-  '/src/assets/images/kitchen_rolling_pin_1795611493205.jpg',
-  '/src/assets/images/kitchen_empanada_raw_1795611495393.jpg',
-  '/src/assets/images/kitchen_empanada_grande_raw_1795614712913.jpg',
-  '/src/assets/images/kitchen_empanada_grande_baked_1795614713107.jpg',
+  '/src/assets/images/dish_sopas_de_ajo_1795609422834.webp',
+  '/src/assets/images/kitchen_rice_pot_1795608013960.webp',
+  '/src/assets/images/kitchen_rice_paddle_1795608016635.webp',
+  '/src/assets/images/kitchen_garlic_soup_cazuela_1795609953958.webp',
+  '/src/assets/images/kitchen_cracked_egg_1795609956422.webp',
+  '/src/assets/images/kitchen_rolling_pin_1795611493205.webp',
+  '/src/assets/images/kitchen_empanada_raw_1795611495393.webp',
+  '/src/assets/images/kitchen_empanada_grande_raw_1795614712913.webp',
+  '/src/assets/images/kitchen_empanada_grande_baked_1795614713107.webp',
 ]);
 
 export function normalizeKitchenAssetPath(path: string): string {

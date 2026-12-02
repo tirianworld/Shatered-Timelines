@@ -12,13 +12,13 @@ export type PotionVesselKind =
   | 'veneno_calavera';
 
 export const POTION_VESSEL_SPRITES: Record<PotionVesselKind, string> = {
-  pocion_redonda: '/src/assets/images/potion_cat_pociones.png',
+  pocion_redonda: '/src/assets/images/potion_cat_pociones.webp',
   tonico_hoja: '/src/assets/images/potion_res_tonic_round_1795627302098.jpg',
   elixir_reloj: '/src/assets/images/potion_res_elixir_tall_1795627300183.jpg',
   caliz_astral: '/src/assets/images/potion_res_astral_chalice_1795627303497.jpg',
-  pergamino_runa: '/src/assets/images/potion_cat_encantamientos.png',
+  pergamino_runa: '/src/assets/images/potion_cat_encantamientos.webp',
   talismán_runa: '/src/assets/images/potion_res_rune_tablet_1795627302389.jpg',
-  aceite_daga: '/src/assets/images/potion_cat_aceites.png',
+  aceite_daga: '/src/assets/images/potion_cat_aceites.webp',
   aceite_cuero: '/src/assets/images/potion_res_oil_flask_1795627303239.jpg',
   veneno_calavera: '/src/assets/images/potion_res_venom_skull_1795627302017.jpg',
 };

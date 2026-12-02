@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
-import { Swords, FlaskConical, Castle, Users, Crown } from 'lucide-react';
+import { Swords, FlaskConical, Castle } from 'lucide-react';
 import { AuctionHouseModal } from './AuctionHouseModal';
-import { socialService } from '../services/socialService';
 
 export const SantuarioView: React.FC = () => {
   const {
@@ -13,7 +12,6 @@ export const SantuarioView: React.FC = () => {
   } = useGame();
 
   const [showAuctionHouseModal, setShowAuctionHouseModal] = useState(false);
-  const pendingSocialRequests = socialService.getState().incomingRequestIds.length;
   const [undergroundNotice, setUndergroundNotice] = useState<{
     title: string;
     subtitle: string;
@@ -308,43 +306,14 @@ export const SantuarioView: React.FC = () => {
         />
       </div>
 
-      {/* Bottom Row: Social Hall (Amigos & Top) Icon on Left + WORLD Globe Button on Right */}
-      <div className="relative z-20 w-full flex items-end justify-between px-2.5 sm:px-3.5 mb-20 sm:mb-22 pointer-events-none">
-        {/* Bottom Left: Ornate Circular Social Hall (Amigos, Jugadores & Top) Button */}
-        <button
-          type="button"
-          data-santuario-social-btn="true"
-          onClick={() => {
-            sound.playSFX('chime');
-            navigateTo('social');
-          }}
-          className="pointer-events-auto group relative flex flex-col items-center cursor-pointer hover:scale-106 active:scale-95 transition-transform focus-visible:outline-none"
-          title="Salón de Aventureros (Amigos, Jugadores y Top)"
-        >
-          <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full border-[3px] border-[#2A1407] bg-gradient-to-b from-[#fef08a] via-[#E5A93B] to-[#92400e] p-[4px] shadow-[0_5px_0_rgba(28,8,3,0.65),0_8px_16px_rgba(0,0,0,0.55)]">
-            <div className="w-full h-full rounded-full border-[2px] border-[#2A1407] bg-gradient-to-b from-[#1e40af] via-[#1d4ed8] to-[#0f172a] flex items-center justify-center relative overflow-hidden shadow-[inset_0_2px_4px_rgba(255,255,255,0.28)]">
-              <div className="absolute -top-2 inset-x-1 h-5 rounded-full bg-white/18 blur-[1px] pointer-events-none" />
-              <Users className="w-6 h-6 sm:w-7 sm:h-7 text-[#FEF3C7] drop-shadow-[0_2px_0_#140702]" />
-              <Crown className="w-3 h-3 text-[#FACC15] absolute top-1.5 right-2 drop-shadow-[0_1px_0_#140702]" />
-            </div>
-            {pendingSocialRequests > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[20px] h-[20px] px-1 rounded-full bg-[#dc2626] border-2 border-[#2A1407] text-white font-mono font-black text-[10px] flex items-center justify-center shadow-[0_2px_0_#160702] animate-bounce">
-                {pendingSocialRequests}
-              </span>
-            )}
-          </div>
-          <span className="-mt-2 px-2 py-[2px] rounded-md border-2 border-[#2A1407] mat-brass bg-[#E5A93B] text-[#240F04] font-serif font-black text-[9px] uppercase tracking-wider shadow-[0_2px_0_#160702]">
-            Amigos
-          </span>
-        </button>
-
-        {/* Bottom Right: Authentic Circular WORLD Globe Button */}
+      {/* Bottom Right: Authentic Circular WORLD Globe Button */}
+      <div className="relative z-20 self-end mb-20 mr-2 sm:mb-22 sm:mr-3 pointer-events-auto">
         <button
           onClick={() => {
             sound.playSFX('click');
             navigateTo('world');
           }}
-          className="pointer-events-auto group relative flex flex-col items-center cursor-pointer hover:scale-106 active:scale-95 transition-transform"
+          className="group relative flex flex-col items-center cursor-pointer hover:scale-106 active:scale-95 transition-transform"
           title="Abrir Mapa del Mundo"
         >
           <img

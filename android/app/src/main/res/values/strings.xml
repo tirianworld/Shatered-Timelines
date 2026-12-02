@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">CDD Gacha 2</string>
     <string name="title_activity_main">CDD Gacha 2</string>
-    <string name="package_name">com.cddgacha.icespear</string>
-    <string name="custom_url_scheme">com.cddgacha.icespear</string>
+    <string name="package_name">com.Sombrior.CddIdle</string>
+    <string name="custom_url_scheme">com.Sombrior.CddIdle</string>
 </resources>

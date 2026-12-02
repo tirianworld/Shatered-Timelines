@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import {
   clamp,
   DEG2RAD,
@@ -2228,7 +2229,7 @@ export class JmoCfxrWebGL2Engine {
     const gl = this.gl;
     if (!gl || !this.particleProg) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getVfxCanvasDpr();
     const cssW = this.canvas.clientWidth || 420;
     const cssH = this.canvas.clientHeight || 380;
     const w = Math.max(2, Math.round(cssW * dpr));

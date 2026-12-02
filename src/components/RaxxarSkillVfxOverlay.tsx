@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import {
   getEnemyDomPositionStyle,
   getHeroToEnemyVectorPx,
@@ -306,7 +307,7 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
 
     const width = container.clientWidth || 407;
     const height = container.clientHeight || 380;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getVfxCanvasDpr();
     canvas.width = width * dpr;
     canvas.height = height * dpr;
 
@@ -846,123 +847,6 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
           key={`raxxar-vfx-${skillType}-${tier}-${vfxKey}`}
           className="absolute inset-0 pointer-events-none z-[25] overflow-visible select-none"
         >
-          <style>{`
-            /* 1. TAJO DE ESPADA RÚNICA: Tajos curvos carmesí escalonados sin recortes */
-            @keyframes raxxarCrimsonSlashSlice {
-              0% {
-                transform: translateX(-22px) scale(0.45) rotate(-8deg);
-                opacity: 0;
-              }
-              24% {
-                transform: translateX(4px) scale(1.08) rotate(2deg);
-                opacity: 1;
-              }
-              64% {
-                transform: translateX(10px) scale(1.02) rotate(5deg);
-                opacity: 0.94;
-              }
-              100% {
-                transform: translateX(18px) scale(1.1) rotate(9deg);
-                opacity: 0;
-              }
-            }
-
-            @keyframes raxxarSlashOnoPop {
-              0% {
-                transform: scale(0.28) rotate(-14deg);
-                opacity: 0;
-              }
-              26% {
-                transform: scale(1.16) rotate(4deg);
-                opacity: 1;
-              }
-              46% {
-                transform: scale(0.96) rotate(-2deg);
-                opacity: 1;
-              }
-              76% {
-                transform: scale(1.02) rotate(1deg);
-                opacity: 0.9;
-              }
-              100% {
-                transform: scale(1.12) rotate(3deg);
-                opacity: 0;
-              }
-            }
-
-            /* 3. RAYOS DE MAGIA SANGRIENTA: Disparo eléctrico instantáneo desde el dedo */
-            @keyframes raxxarBloodBoltSnap {
-              0% {
-                transform: scaleX(0.14) scaleY(0.5);
-                opacity: 0;
-              }
-              14% {
-                transform: scaleX(1.06) scaleY(1.16);
-                opacity: 1;
-              }
-              36% {
-                transform: scaleX(0.98) scaleY(0.9);
-                opacity: 0.96;
-              }
-              58% {
-                transform: scaleX(1.03) scaleY(1.08);
-                opacity: 1;
-              }
-              82% {
-                transform: scaleX(1.0) scaleY(0.84);
-                opacity: 0.78;
-              }
-              100% {
-                transform: scaleX(0.94) scaleY(0.28);
-                opacity: 0;
-              }
-            }
-
-            @keyframes raxxarImpactBurstPop {
-              0% {
-                transform: scale(0.32) rotate(-10deg);
-                opacity: 0;
-              }
-              22% {
-                transform: scale(1.16) rotate(4deg);
-                opacity: 1;
-              }
-              58% {
-                transform: scale(1.0) rotate(8deg);
-                opacity: 0.92;
-              }
-              100% {
-                transform: scale(1.18) rotate(14deg);
-                opacity: 0;
-              }
-            }
-
-            @keyframes raxxarEnergySweep {
-              0% {
-                opacity: 0;
-                -webkit-mask-position: 120% 0%;
-                mask-position: 120% 0%;
-              }
-              22% {
-                opacity: 1;
-              }
-              76% {
-                opacity: 0.85;
-              }
-              100% {
-                opacity: 0;
-                -webkit-mask-position: -35% 0%;
-                mask-position: -35% 0%;
-              }
-            }
-
-            @keyframes raxxarShieldAuraBloom {
-              0% { transform: scaleX(0.55) scaleY(0.45); opacity: 0; }
-              24% { transform: scaleX(1.08) scaleY(1.05); opacity: 0.92; }
-              64% { transform: scaleX(1.0) scaleY(1.0); opacity: 0.82; }
-              100% { transform: scaleX(1.16) scaleY(1.06); opacity: 0; }
-            }
-          `}</style>
 
           {/* Real-time 60fps Canvas Shader Engine */}
           <canvas

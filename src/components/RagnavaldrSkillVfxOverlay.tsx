@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import {
   getEnemyDomPositionStyle,
   resolveEnemyVfxFrame,
@@ -214,7 +215,7 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
 
     const width = container.clientWidth || 407;
     const height = container.clientHeight || 380;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getVfxCanvasDpr();
     canvas.width = width * dpr;
     canvas.height = height * dpr;
 
@@ -704,120 +705,6 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
           key={`ragnavaldr-vfx-${skillType}-${tier}-${vfxKey}`}
           className="absolute inset-0 pointer-events-none z-[25] overflow-visible select-none"
         >
-          <style>{`
-            /* 1. ESTOCADA DE LANZAS GEMELAS: Estocada cuerpo a cuerpo (melé) directo en el objetivo */
-            @keyframes ragnavaldrMeleeThrustPierce {
-              0% {
-                transform: translateX(-30px) scaleX(0.38) scaleY(0.78);
-                opacity: 0;
-              }
-              22% {
-                transform: translateX(4px) scaleX(1.08) scaleY(1.05);
-                opacity: 1;
-              }
-              62% {
-                transform: translateX(10px) scaleX(1.0) scaleY(0.98);
-                opacity: 0.94;
-              }
-              100% {
-                transform: translateX(18px) scaleX(1.08) scaleY(0.84);
-                opacity: 0;
-              }
-            }
-
-            @keyframes ragnavaldrPrimalEnergySweep {
-              0% {
-                opacity: 0;
-                -webkit-mask-position: 120% 0%;
-                mask-position: 120% 0%;
-              }
-              22% {
-                opacity: 1;
-              }
-              76% {
-                opacity: 0.85;
-              }
-              100% {
-                opacity: 0;
-                -webkit-mask-position: -30% 0%;
-                mask-position: -30% 0%;
-              }
-            }
-
-            @keyframes ragnavaldrOnoPop {
-              0% {
-                transform: scale(0.28) rotate(-14deg);
-                opacity: 0;
-              }
-              26% {
-                transform: scale(1.16) rotate(4deg);
-                opacity: 1;
-              }
-              46% {
-                transform: scale(0.96) rotate(-2deg);
-                opacity: 1;
-              }
-              76% {
-                transform: scale(1.02) rotate(1deg);
-                opacity: 0.9;
-              }
-              100% {
-                transform: scale(1.12) rotate(3deg);
-                opacity: 0;
-              }
-            }
-
-            /* 2. FURIA DRUÍDICA PRIMORDIAL: Aura verde-ígnea detrás del héroe */
-            @keyframes ragnavaldrFuriaAuraBloom {
-              0% { transform: scaleX(0.55) scaleY(0.45); opacity: 0; }
-              24% { transform: scaleX(1.08) scaleY(1.06); opacity: 0.94; }
-              64% { transform: scaleX(1.0) scaleY(1.0); opacity: 0.84; }
-              100% { transform: scaleX(1.18) scaleY(1.08); opacity: 0; }
-            }
-
-            /* 3. CUCHILLO DE HIELO: Caída glacial en picado + estallido de escarcha */
-            @keyframes ragnavaldrIceKnifeDive {
-              0% {
-                transform: translateY(-155px) scale(0.75) rotate(var(--kn-rot, 0deg));
-                opacity: 0;
-              }
-              18% {
-                transform: translateY(-110px) scale(1.05) rotate(var(--kn-rot, 0deg));
-                opacity: 1;
-              }
-              46% {
-                transform: translateY(8px) scale(1.08) rotate(var(--kn-rot, 0deg));
-                opacity: 1;
-              }
-              64% {
-                transform: translateY(2px) scale(1.0) rotate(var(--kn-rot, 0deg));
-                opacity: 0.94;
-              }
-              100% {
-                transform: translateY(10px) scale(0.92) rotate(var(--kn-rot, 0deg));
-                opacity: 0;
-              }
-            }
-
-            @keyframes ragnavaldrFrostShatterPop {
-              0% {
-                transform: scale(0.3) rotate(-10deg);
-                opacity: 0;
-              }
-              22% {
-                transform: scale(1.18) rotate(4deg);
-                opacity: 1;
-              }
-              58% {
-                transform: scale(1.0) rotate(8deg);
-                opacity: 0.9;
-              }
-              100% {
-                transform: scale(1.2) rotate(14deg);
-                opacity: 0;
-              }
-            }
-          `}</style>
 
           {/* Real-time 60fps Canvas Shader Engine */}
           <canvas

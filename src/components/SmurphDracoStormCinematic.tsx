@@ -4,16 +4,16 @@ import type { FgoNoblePhantasmConfig } from '../data/fgoNoblePhantasms';
 import { HeroCinematicShaderOverlay } from './HeroCinematicShaderOverlay';
 
 import smurphStormBgJpg from '../assets/images/smurph_draco_storm_peaks_bg_1795912675848.jpg';
-import smurphPoseStandPng from '../assets/images/smurph_ult_pose_stand.png';
-import smurphPoseDrawPng from '../assets/images/smurph_ult_pose_draw.png';
-import smurphPoseFireballPng from '../assets/images/smurph_ult_pose_fireball.png';
-import smurphPoseBreathPng from '../assets/images/smurph_ult_pose_breath.png';
-import smurphPoseCloseupPng from '../assets/images/smurph_ult_pose_closeup.png';
-import smurphPoseFinisherPng from '../assets/images/smurph_ult_pose_finisher.png';
-import smurphEmbersAtlasPng from '../assets/images/smurph_ult_embers_atlas.png';
-import smurphFireballPng from '../assets/images/smurph_ult_fireball.png';
-import smurphLightningPng from '../assets/images/smurph_ult_lightning.png';
-import smurphImpactPng from '../assets/images/smurph_ult_impact.png';
+import smurphPoseStandPng from '../assets/images/smurph_ult_pose_stand.webp';
+import smurphPoseDrawPng from '../assets/images/smurph_ult_pose_draw.webp';
+import smurphPoseFireballPng from '../assets/images/smurph_ult_pose_fireball.webp';
+import smurphPoseBreathPng from '../assets/images/smurph_ult_pose_breath.webp';
+import smurphPoseCloseupPng from '../assets/images/smurph_ult_pose_closeup.webp';
+import smurphPoseFinisherPng from '../assets/images/smurph_ult_pose_finisher.webp';
+import smurphEmbersAtlasPng from '../assets/images/smurph_ult_embers_atlas.webp';
+import smurphFireballPng from '../assets/images/smurph_ult_fireball.webp';
+import smurphLightningPng from '../assets/images/smurph_ult_lightning.webp';
+import smurphImpactPng from '../assets/images/smurph_ult_impact.webp';
 
 interface SmurphDracoStormCinematicProps {
   phase: FgoCinematicPhase;

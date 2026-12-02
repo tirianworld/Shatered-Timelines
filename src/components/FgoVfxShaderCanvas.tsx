@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import React, { useEffect, useRef } from 'react';
 import type {
   FgoChoreographyType,
@@ -497,7 +498,7 @@ export const FgoVfxShaderCanvas: React.FC<FgoVfxShaderCanvasProps> = ({
     const renderFrame = (nowMs: number) => {
       if (isDisposed) return;
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = getVfxCanvasDpr();
       const displayW = Math.max(1, Math.round(canvas.clientWidth * dpr));
       const displayH = Math.max(1, Math.round(canvas.clientHeight * dpr));
       if (canvas.width !== displayW || canvas.height !== displayH) {

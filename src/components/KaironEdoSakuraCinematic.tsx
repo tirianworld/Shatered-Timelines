@@ -3,15 +3,15 @@ import type { FgoCinematicPhase } from './FgoNoblePhantasmOverlay';
 import type { FgoNoblePhantasmConfig } from '../data/fgoNoblePhantasms';
 
 import kaironEdoVillageBgJpg from '../assets/images/kairon_edo_village_bg_1795862419629.jpg';
-import kaironPoseStandPng from '../assets/images/kairon_ult_pose_stand.png';
-import kaironPoseDrawPng from '../assets/images/kairon_ult_pose_draw.png';
-import kaironPoseFireRPng from '../assets/images/kairon_ult_pose_fire_r.png';
-import kaironPoseFireLPng from '../assets/images/kairon_ult_pose_fire_l.png';
-import kaironPoseCloseupPng from '../assets/images/kairon_ult_pose_closeup.png';
-import kaironPoseFinisherPng from '../assets/images/kairon_ult_pose_finisher.png';
-import kaironSakuraAtlasPng from '../assets/images/kairon_ult_sakura_atlas.png';
-import kaironMuzzlePng from '../assets/images/kairon_ult_muzzle.png';
-import kaironImpactPng from '../assets/images/kairon_ult_impact.png';
+import kaironPoseStandPng from '../assets/images/kairon_ult_pose_stand.webp';
+import kaironPoseDrawPng from '../assets/images/kairon_ult_pose_draw.webp';
+import kaironPoseFireRPng from '../assets/images/kairon_ult_pose_fire_r.webp';
+import kaironPoseFireLPng from '../assets/images/kairon_ult_pose_fire_l.webp';
+import kaironPoseCloseupPng from '../assets/images/kairon_ult_pose_closeup.webp';
+import kaironPoseFinisherPng from '../assets/images/kairon_ult_pose_finisher.webp';
+import kaironSakuraAtlasPng from '../assets/images/kairon_ult_sakura_atlas.webp';
+import kaironMuzzlePng from '../assets/images/kairon_ult_muzzle.webp';
+import kaironImpactPng from '../assets/images/kairon_ult_impact.webp';
 
 interface KaironEdoSakuraCinematicProps {
   phase: FgoCinematicPhase;

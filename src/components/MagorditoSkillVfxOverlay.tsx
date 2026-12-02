@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import {
   getEnemyDomPositionStyle,
   resolveEnemyVfxFrame,
@@ -68,7 +69,7 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
 
     const width = container.clientWidth || 407;
     const height = container.clientHeight || 380;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getVfxCanvasDpr();
     canvas.width = width * dpr;
     canvas.height = height * dpr;
 
@@ -502,81 +503,6 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
           key={`magordito-vfx-${skillType}-${tier}-${vfxKey}`}
           className="absolute inset-0 pointer-events-none z-[25] overflow-hidden select-none"
         >
-          <style>{`
-            /* 1. RAYO VOLTAICO: Impacto eléctrico AAA con almas y sprite único por tier */
-            @keyframes magorditoRayoStrikeAAA {
-              0% { transform: translateY(-115px) scaleY(0.32) scaleX(0.78); opacity: 0; }
-              16% { transform: translateY(-5px) scaleY(1.08) scaleX(1.03); opacity: 1; }
-              28% { transform: translateY(3px) scaleY(1.12) scaleX(1.05); opacity: 1; }
-              42% { transform: translateY(0px) scaleY(0.96) scaleX(1.0) skewX(2.5deg); opacity: 0.84; }
-              58% { transform: translateY(-2px) scaleY(1.05) scaleX(0.98) skewX(-2deg); opacity: 1; }
-              80% { transform: translateY(2px) scaleY(1.0) scaleX(1.02); opacity: 0.9; }
-              100% { transform: translateY(12px) scaleY(0.84) scaleX(1.1); opacity: 0; }
-            }
-
-            @keyframes magorditoRayoGroundRingAAA {
-              0% { transform: scale(0.2); opacity: 0; }
-              22% { transform: scale(1.0); opacity: 0.85; }
-              72% { transform: scale(1.25); opacity: 0.45; }
-              100% { transform: scale(1.55); opacity: 0; }
-            }
-
-            /* 2. DRENAR MALDICIONES: Ecos espectrales del sprite enemigo */
-            @keyframes magorditoEnemyGhostPeelA {
-              0% { transform: translateX(0px) scale(1); opacity: 0; }
-              18% { transform: translateX(-10px) scale(1.03); opacity: 0.85; }
-              56% { transform: translateX(-68px) translateY(-10px) scale(0.92) skewX(-6deg); opacity: 0.58; }
-              100% { transform: translateX(-148px) translateY(-18px) scale(0.54) skewX(-10deg); opacity: 0; }
-            }
-
-            @keyframes magorditoEnemyGhostPeelB {
-              0% { transform: translateX(0px) scale(1); opacity: 0; }
-              26% { transform: translateX(-6px) scale(1.01); opacity: 0.65; }
-              65% { transform: translateX(-48px) translateY(-6px) scale(0.94) skewX(-4deg); opacity: 0.42; }
-              100% { transform: translateX(-120px) translateY(-14px) scale(0.6) skewX(-8deg); opacity: 0; }
-            }
-
-            @keyframes magorditoEnemyGhostPeelC {
-              0% { transform: translateX(0px) scale(1); opacity: 0; }
-              22% { transform: translateX(-14px) translateY(-8px) scale(1.04); opacity: 0.72; }
-              62% { transform: translateX(-92px) translateY(-16px) scale(0.86) skewX(-8deg); opacity: 0.48; }
-              100% { transform: translateX(-178px) translateY(-22px) scale(0.45) skewX(-12deg); opacity: 0; }
-            }
-
-            @keyframes magorditoSiphonVortexSpin {
-              0% { transform: scale(0.35) rotate(0deg); opacity: 0; }
-              25% { transform: scale(1.05) rotate(110deg); opacity: 0.9; }
-              75% { transform: scale(0.95) rotate(280deg); opacity: 0.7; }
-              100% { transform: scale(1.28) rotate(400deg); opacity: 0; }
-            }
-
-            /* 3. PUÑETAZO (fortalecer_marioneta): Impacto compacto + BONK! dejando ver parte del enemigo */
-            @keyframes magorditoPunchImpactAAA {
-              0% { transform: scale(0.2) rotate(-14deg); opacity: 0; }
-              20% { transform: scale(1.1) rotate(4deg); opacity: 0.94; }
-              38% { transform: scale(0.96) rotate(-2deg); opacity: 0.92; }
-              64% { transform: scale(1.05) rotate(2deg); opacity: 0.85; }
-              100% { transform: scale(1.22) rotate(6deg); opacity: 0; }
-            }
-
-            @keyframes magorditoBonkPopAAA {
-              0% { transform: translate(16px, 22px) scale(0.15) rotate(-18deg); opacity: 0; }
-              22% { transform: translate(-6px, -10px) scale(1.16) rotate(-4deg); opacity: 1; }
-              36% { transform: translate(2px, 2px) scale(0.95) rotate(-7deg); opacity: 1; }
-              52% { transform: translate(-1px, -3px) scale(1.04) rotate(-5deg); opacity: 1; }
-              82% { transform: translate(0px, -7px) scale(1.0) rotate(-5deg); opacity: 0.96; }
-              100% { transform: translate(0px, -20px) scale(0.84) rotate(-2deg); opacity: 0; }
-            }
-
-            @keyframes magorditoBonkPopEpicT3 {
-              0% { transform: translate(18px, 24px) scale(0.14) rotate(-20deg); opacity: 0; filter: brightness(1.45); }
-              20% { transform: translate(-8px, -14px) scale(1.24) rotate(-3deg); opacity: 1; filter: brightness(1.25); }
-              34% { transform: translate(3px, 2px) scale(0.95) rotate(-8deg); opacity: 1; filter: brightness(1.08); }
-              50% { transform: translate(-2px, -4px) scale(1.08) rotate(-5deg); opacity: 1; filter: brightness(1.12); }
-              82% { transform: translate(0px, -8px) scale(1.02) rotate(-5deg); opacity: 0.98; filter: brightness(1.02); }
-              100% { transform: translate(0px, -22px) scale(0.86) rotate(-2deg); opacity: 0; }
-            }
-          `}</style>
 
           {/* Real-time 60fps Canvas Shader Particle & Arc Engine */}
           <canvas

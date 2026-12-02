@@ -4,16 +4,16 @@ import type { FgoNoblePhantasmConfig } from '../data/fgoNoblePhantasms';
 import { HeroCinematicShaderOverlay } from './HeroCinematicShaderOverlay';
 
 import stariaxAbyssBgJpg from '../assets/images/stariax_abyss_sanctuary_bg_1795888730469.jpg';
-import stariaxPoseStandPng from '../assets/images/stariax_ult_pose_stand.png';
-import stariaxPoseDrawPng from '../assets/images/stariax_ult_pose_draw.png';
-import stariaxPoseSpinPng from '../assets/images/stariax_ult_pose_spin.png';
-import stariaxPoseLungePng from '../assets/images/stariax_ult_pose_lunge.png';
-import stariaxPoseCloseupPng from '../assets/images/stariax_ult_pose_closeup.png';
-import stariaxPoseFinisherPng from '../assets/images/stariax_ult_pose_finisher.png';
-import stariaxEmbersAtlasPng from '../assets/images/stariax_ult_embers_atlas.png';
-import stariaxSlashPng from '../assets/images/stariax_ult_slash.png';
-import stariaxVortexPng from '../assets/images/stariax_ult_vortex.png';
-import stariaxImpactPng from '../assets/images/stariax_ult_impact.png';
+import stariaxPoseStandPng from '../assets/images/stariax_ult_pose_stand.webp';
+import stariaxPoseDrawPng from '../assets/images/stariax_ult_pose_draw.webp';
+import stariaxPoseSpinPng from '../assets/images/stariax_ult_pose_spin.webp';
+import stariaxPoseLungePng from '../assets/images/stariax_ult_pose_lunge.webp';
+import stariaxPoseCloseupPng from '../assets/images/stariax_ult_pose_closeup.webp';
+import stariaxPoseFinisherPng from '../assets/images/stariax_ult_pose_finisher.webp';
+import stariaxEmbersAtlasPng from '../assets/images/stariax_ult_embers_atlas.webp';
+import stariaxSlashPng from '../assets/images/stariax_ult_slash.webp';
+import stariaxVortexPng from '../assets/images/stariax_ult_vortex.webp';
+import stariaxImpactPng from '../assets/images/stariax_ult_impact.webp';
 
 interface StariaxAbyssExecutionCinematicProps {
   phase: FgoCinematicPhase;

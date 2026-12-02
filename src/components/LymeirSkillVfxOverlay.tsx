@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import {
   getEnemyDomPositionStyle,
   getHeroToEnemyVectorPx,
@@ -109,7 +110,7 @@ export const LymeirSkillVfxOverlay: React.FC<LymeirSkillVfxOverlayProps> = ({
 
     const width = container.clientWidth || 407;
     const height = container.clientHeight || 380;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getVfxCanvasDpr();
     canvas.width = width * dpr;
     canvas.height = height * dpr;
 
@@ -403,71 +404,6 @@ export const LymeirSkillVfxOverlay: React.FC<LymeirSkillVfxOverlayProps> = ({
           key={`lymeir-vfx-${skillType}-${tier}-${vfxKey}`}
           className="absolute inset-0 pointer-events-none z-[25] overflow-visible select-none"
         >
-          <style>{`
-            @keyframes lymeirSaetaFly {
-              0% {
-                transform: translate(0px, 0px) scale(0.55);
-                opacity: 0;
-              }
-              16% {
-                transform: translate(calc(var(--fly-x, 224px) * 0.16), calc(var(--fly-y, 0px) * 0.16)) scale(1.06);
-                opacity: 1;
-              }
-              74% {
-                transform: translate(calc(var(--fly-x, 224px) * 0.86), calc(var(--fly-y, 0px) * 0.86)) scale(1.0);
-                opacity: 1;
-              }
-              100% {
-                transform: translate(var(--fly-x, 224px), var(--fly-y, 0px)) scale(0.84);
-                opacity: 0;
-              }
-            }
-
-            @keyframes lymeirRunasErupt {
-              0% {
-                transform: translateY(20px) scale(0.45) rotate(-18deg);
-                opacity: 0;
-              }
-              24% {
-                transform: translateY(-4px) scale(1.1) rotate(6deg);
-                opacity: 1;
-              }
-              68% {
-                transform: translateY(-10px) scale(1.0) rotate(14deg);
-                opacity: 0.94;
-              }
-              100% {
-                transform: translateY(-20px) scale(0.9) rotate(24deg);
-                opacity: 0;
-              }
-            }
-
-            @keyframes lymeirFarolBloom {
-              0% {
-                transform: translateY(18px) scale(0.5);
-                opacity: 0;
-              }
-              26% {
-                transform: translateY(-4px) scale(1.08);
-                opacity: 1;
-              }
-              70% {
-                transform: translateY(-10px) scale(1.0);
-                opacity: 0.95;
-              }
-              100% {
-                transform: translateY(-20px) scale(1.14);
-                opacity: 0;
-              }
-            }
-
-            @keyframes lymeirAuraBloom {
-              0% { transform: scaleX(0.55) scaleY(0.45); opacity: 0; }
-              24% { transform: scaleX(1.08) scaleY(1.05); opacity: 0.95; }
-              62% { transform: scaleX(1.0) scaleY(1.0); opacity: 0.86; }
-              100% { transform: scaleX(1.18) scaleY(1.08); opacity: 0; }
-            }
-          `}</style>
 
           <canvas
             ref={canvasRef}

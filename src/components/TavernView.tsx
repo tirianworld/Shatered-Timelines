@@ -1,58 +1,221 @@
-import React, { Suspense, useRef, useState } from 'react';
-import { useGame } from '../context/GameContext';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { getMaxedCurrenciesForReward, useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
+import { BlinkingHeroSprite } from './BlinkingHeroSprite';
+import { CANONICAL_HEROES_LIST } from './HeroesView';
+import { HeroAffinityModal, HERO_FULL_ART_MAP } from './HeroAffinityModal';
+import { TEMPORARILY_DISABLED_HERO_IDS } from '../data/heroesData';
+import { useCleanTrimmedSprite } from '../utils/cutoutAsset';
+import { getHeroEffectivePortrait } from '../data/heroSkins';
+import { safeStorage } from '../utils/storage';
+import {
+  PENDING_KITCHEN_RECIPE_KEY,
+  arrangeTavernSeats,
+  getAffinityLevelInfo,
+  getClaimableAffinityCount,
+  getHeroAffinityProgress,
+  getTodayDateKey,
+  loadAllHeroAffinity,
+  loadOrPickTavernVisitors,
+  rotateTavernVisitors,
+  saveAllHeroAffinity,
+  type AffinityMilestoneReward,
+  type HeroAffinityMap,
+} from '../data/heroAffinityData';
+import { buildBondWeaponShelfItem } from '../data/heroBondWeapons';
 const TavernKitchenView = React.lazy(() =>
   import('./TavernKitchenView').then((m) => ({ default: m.TavernKitchenView }))
 );
-import { AlertCircle, Beer, CheckCircle2, UtensilsCrossed, X } from 'lucide-react';
+import {
+  AlertCircle,
+  Beer,
+  CheckCircle2,
+  Heart,
+  RefreshCw,
+  UtensilsCrossed,
+  X,
+} from 'lucide-react';
+import type { Hero } from '../types/game';
 
-type TavernSpeakerId = 'magordito' | 'arlem' | 'pepe_loux';
+interface TavernSeatSpec {
+  seatIndex: 0 | 1 | 2;
+  /** Arte sentado a medida si el héroe coincide con este asiento */
+  bespokeHeroId: string;
+  bespokeSrc: string;
+  bespokeClass: string;
+  /** Posición para cualquier otro héroe sentado en este asiento */
+  genericBoxClass: string;
+  genericImgClass: string;
+  breathAnim: string;
+  /** Zona clicable */
+  hitboxClass: string;
+  /** Posición de la etiqueta de afinidad flotante */
+  badgeClass: string;
+}
 
-const TAVERN_SPEAKERS: Record<
-  TavernSpeakerId,
-  { name: string; lines: readonly string[] }
-> = {
-  magordito: {
-    name: 'Magordito · Nigromante Colosal',
-    lines: [
-      "¿'Magordito'? Un viejo apodo irónico para despistar a los incautos antes de que prueben mis artes oscuras.",
-      'La nigromancia exige una voluntad inquebrantable. Dominar la energía de la muerte no es un juego de niños.',
-      'Si los bandidos o los orcos causan problemas en las afueras, avísame. Mis rayos necróticos tienen hambre.',
-      '¡Sirve otra jarra bien fría! Nada como un buen trago tras doblegar el vacío oscuro.',
-      '¡El fogón de piedra está al rojo vivo! Si traes ingredientes, podemos cocinar banquetes que otorgan bufos brutales en combate.',
-    ],
+const TAVERN_SEATS: readonly TavernSeatSpec[] = [
+  {
+    // Asiento 0: Junto a la mesa principal (Magordito o cualquier héroe desbloqueado)
+    seatIndex: 0,
+    bespokeHeroId: 'magordito',
+    bespokeSrc: '/assets/backgrounds/magordito_sentado_taverna.webp',
+    bespokeClass:
+      'absolute left-[19%] top-[55%] w-[44%] h-auto object-contain pointer-events-none z-[16] drop-shadow-[0_12px_16px_rgba(0,0,0,0.82)]',
+    genericBoxClass:
+      'absolute left-[21%] top-[55%] w-[36%] h-[33%] pointer-events-none z-[16] flex items-end justify-center',
+    genericImgClass:
+      'h-full w-auto max-w-full object-contain object-bottom drop-shadow-[0_12px_16px_rgba(0,0,0,0.82)]',
+    breathAnim: 'tavernHeroBreath 4.2s ease-in-out 0.2s infinite',
+    hitboxClass:
+      'absolute left-[22%] top-[57%] w-[38%] h-[36%] z-[19] rounded-full cursor-pointer focus:outline-none',
+    badgeClass: 'left-[25%] top-[51%] z-[20]',
   },
-  arlem: {
-    name: 'Arlem Díaz · Bardo Errante',
-    lines: [
-      'Una buena balada junto al fuego cura más rápido que cualquier pócima de alquimista.',
-      'He afinado el laúd toda la tarde. Cuando quieras volver al combate, mi Inspiración está lista.',
-      '¿Oyes crujir esa puerta del fondo? Dicen que conduce directo a los tratos oscuros del Santuario Subterráneo.',
-      'Si pasas por el fogón, prepara algo caliente antes de adentrarnos en las mazmorras de Icespear.',
-    ],
+  {
+    // Asiento 1: Taburete izquierdo de la barra (Arlem o cualquier héroe desbloqueado)
+    seatIndex: 1,
+    bespokeHeroId: 'arlem_diaz',
+    bespokeSrc: '/assets/backgrounds/arlem_taverna.webp',
+    bespokeClass:
+      'absolute left-[48%] top-[49%] w-[36%] h-auto object-contain pointer-events-none z-[11] drop-shadow-[0_8px_12px_rgba(0,0,0,0.72)]',
+    genericBoxClass:
+      'absolute left-[49%] top-[49%] w-[30%] h-[28%] pointer-events-none z-[11] flex items-end justify-center',
+    genericImgClass:
+      'h-full w-auto max-w-full object-contain object-bottom drop-shadow-[0_8px_12px_rgba(0,0,0,0.75)]',
+    breathAnim: 'tavernHeroBreath 3.9s ease-in-out infinite',
+    hitboxClass:
+      'absolute left-[53%] top-[51%] w-[23%] h-[24%] z-[18] rounded-full cursor-pointer focus:outline-none',
+    badgeClass: 'left-[50%] top-[45%] z-[20]',
   },
-  pepe_loux: {
-    name: 'Pepe Loux · Maestro de la Forja',
-    lines: [
-      '¡Bwahaha! Esta cerveza de Icespear está tan fría que templa el acero mejor que el agua de Erebor.',
-      'Un enano no pelea con el estómago vacío. ¡Toca la chimenea y echa algo bueno al caldero!',
-      'Mi hacha está afilada y el crisol de oro fundido listo para la próxima batalla. ¡Salud!',
-      'Si te sobran cincuenta monedas, pide una ronda en la barra. La moral del escuadrón lo agradece.',
-    ],
+  {
+    // Asiento 2: Taburete derecho de la barra (Pepe Loux o cualquier héroe desbloqueado)
+    seatIndex: 2,
+    bespokeHeroId: 'pepe_loux',
+    bespokeSrc: '/assets/items/pepe_loux_taburete.webp',
+    bespokeClass:
+      'absolute left-[68%] top-[57%] w-[33%] h-auto object-contain pointer-events-none z-[13] drop-shadow-[0_10px_14px_rgba(0,0,0,0.78)]',
+    genericBoxClass:
+      'absolute left-[69%] top-[57%] w-[30%] h-[29%] pointer-events-none z-[13] flex items-end justify-center',
+    genericImgClass:
+      'h-full w-auto max-w-full object-contain object-bottom drop-shadow-[0_10px_14px_rgba(0,0,0,0.8)]',
+    breathAnim: 'tavernHeroBreath 3.4s ease-in-out 0.6s infinite',
+    hitboxClass:
+      'absolute left-[69%] top-[61%] w-[29%] h-[27%] z-[19] rounded-full cursor-pointer focus:outline-none',
+    badgeClass: 'left-[70%] top-[54%] z-[20]',
   },
+];
+
+interface SeatedHeroSpriteProps {
+  hero: Hero;
+  seat: TavernSeatSpec;
+  equippedSkins: Record<string, string>;
+}
+
+const SeatedHeroSprite: React.FC<SeatedHeroSpriteProps> = ({
+  hero,
+  seat,
+  equippedSkins,
+}) => {
+  const isBespoke = hero.id === seat.bespokeHeroId;
+  const rawArt = isBespoke
+    ? seat.bespokeSrc
+    : HERO_FULL_ART_MAP[hero.id] ||
+      getHeroEffectivePortrait(hero.id, hero.portrait, equippedSkins);
+  const cleanedArt = useCleanTrimmedSprite(isBespoke ? '' : rawArt);
+
+  if (isBespoke) {
+    return (
+      <img
+        src={seat.bespokeSrc}
+        alt={`${hero.name} en la Taberna`}
+        draggable={false}
+        className={seat.bespokeClass}
+        style={{
+          transformOrigin: 'bottom center',
+          animation: seat.breathAnim,
+        }}
+      />
+    );
+  }
+
+  return (
+    <div
+      className={seat.genericBoxClass}
+      style={{
+        transformOrigin: 'bottom center',
+        animation: seat.breathAnim,
+      }}
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 inset-x-4 h-2.5 rounded-full bg-black/55 blur-[3px]"
+      />
+      <BlinkingHeroSprite
+        rawSrc={rawArt}
+        displaySrc={cleanedArt || rawArt}
+        alt={`${hero.name} sentado en la Taberna`}
+        className={seat.genericImgClass}
+      />
+    </div>
+  );
 };
 
 export const TavernView: React.FC = () => {
-  const { gold, addGold, navigateTo, setActiveSanctuary } = useGame();
-  const [activeSpeaker, setActiveSpeaker] = useState<TavernSpeakerId | null>(null);
-  const [dialogueIndices, setDialogueIndices] = useState<Record<TavernSpeakerId, number>>({
-    magordito: 0,
-    arlem: 0,
-    pepe_loux: 0,
-  });
+  const {
+    gold,
+    summonCrystals,
+    astralShards,
+    tieflingTickets,
+    heroes,
+    equippedSkins,
+    addGold,
+    addSummonCrystals,
+    addAstralShards,
+    addTieflingTickets,
+    addShelfItem,
+    navigateTo,
+    setActiveSanctuary,
+  } = useGame();
+
+  const [affinityMap, setAffinityMap] = useState<HeroAffinityMap>(() =>
+    loadAllHeroAffinity()
+  );
+  const [selectedAffinityHeroId, setSelectedAffinityHeroId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isCookingOpen, setIsCookingOpen] = useState(false);
   const toastTimerRef = useRef<number | null>(null);
+
+  // =========================================================================
+  // VISITANTES DESBLOQUEADOS (solo héroes visibles en la pestaña Héroes)
+  // =========================================================================
+  const unlockedHeroIds = useMemo(() => {
+    const heroesTabIds = new Set(CANONICAL_HEROES_LIST.map((h) => h.id));
+    return heroes
+      .map((h) => h.id)
+      .filter((id) => heroesTabIds.has(id) && !TEMPORARILY_DISABLED_HERO_IDS.has(id));
+  }, [heroes]);
+
+  const [visitorIds, setVisitorIds] = useState<string[]>(() =>
+    loadOrPickTavernVisitors(unlockedHeroIds)
+  );
+
+  useEffect(() => {
+    setVisitorIds((prev) => {
+      const allowed = new Set(unlockedHeroIds);
+      const stillValid = prev.filter((id) => allowed.has(id)).slice(0, 3);
+      if (stillValid.length === Math.min(3, unlockedHeroIds.length) && stillValid.length > 0) {
+        return stillValid;
+      }
+      return loadOrPickTavernVisitors(unlockedHeroIds);
+    });
+  }, [unlockedHeroIds]);
+
+  const seatedHeroIds = useMemo(() => arrangeTavernSeats(visitorIds), [visitorIds]);
+
+  const heroById = useMemo(() => {
+    const map = new Map<string, Hero>();
+    for (const h of heroes) map.set(h.id, h);
+    return map;
+  }, [heroes]);
 
   const showToast = (msg: string, durationMs = 3000) => {
     if (toastTimerRef.current) {
@@ -66,16 +229,128 @@ export const TavernView: React.FC = () => {
   };
 
   const isErrorToast = Boolean(
-    toastMessage && (toastMessage.includes('No tienes') || toastMessage.includes('insuficiente'))
+    toastMessage &&
+      (toastMessage.includes('No tienes') ||
+        toastMessage.includes('insuficiente') ||
+        toastMessage.includes('No puedes'))
   );
 
-  const handleTalkHero = (speaker: TavernSpeakerId) => {
+  const handleOpenHeroAffinity = (heroId: string) => {
     sound.playSFX('click');
-    setDialogueIndices((prev) => ({
-      ...prev,
-      [speaker]: (prev[speaker] + 1) % TAVERN_SPEAKERS[speaker].lines.length,
-    }));
-    setActiveSpeaker(speaker);
+    setSelectedAffinityHeroId(heroId);
+  };
+
+  const handleAddAffinity = (heroId: string, points: number) => {
+    setAffinityMap((prev) => {
+      const cur = getHeroAffinityProgress(prev, heroId);
+      const next: HeroAffinityMap = {
+        ...prev,
+        [heroId]: {
+          ...cur,
+          points: cur.points + points,
+          giftedCount: cur.giftedCount + 1,
+        },
+      };
+      saveAllHeroAffinity(next);
+      return next;
+    });
+  };
+
+  const handleCompleteVnTalk = (heroId: string, points: number, talkIndex: number) => {
+    const today = getTodayDateKey();
+    setAffinityMap((prev) => {
+      const cur = getHeroAffinityProgress(prev, heroId);
+      const prevCount = cur.dailyTalkDate === today ? cur.dailyTalkCount ?? 0 : 0;
+      const next: HeroAffinityMap = {
+        ...prev,
+        [heroId]: {
+          ...cur,
+          points: cur.points + Math.max(0, points),
+          dailyTalkDate: today,
+          dailyTalkCount: prevCount + 1,
+          lastTalkIndex: talkIndex,
+        },
+      };
+      saveAllHeroAffinity(next);
+      return next;
+    });
+  };
+
+  const handleClaimMilestone = (heroId: string, milestone: AffinityMilestoneReward): boolean => {
+    const maxed = getMaxedCurrenciesForReward(
+      { gold, summonCrystals, astralShards, tieflingTickets },
+      {
+        gold: milestone.gold,
+        summonCrystals: milestone.summonCrystals,
+        astralShards: milestone.astralShards,
+        tieflingTickets: milestone.tieflingTickets,
+      }
+    );
+    if (maxed.length > 0) {
+      sound.playSFX('hurt');
+      showToast(
+        `No puedes reclamar: ya tienes el máximo de ${maxed.join(' y ')} (99.999.999).`,
+        3200
+      );
+      return false;
+    }
+
+    setAffinityMap((prev) => {
+      const cur = getHeroAffinityProgress(prev, heroId);
+      if (cur.points < milestone.requiredPoints || cur.claimedLevels.includes(milestone.level)) {
+        return prev;
+      }
+      const next: HeroAffinityMap = {
+        ...prev,
+        [heroId]: {
+          ...cur,
+          claimedLevels: [...cur.claimedLevels, milestone.level],
+        },
+      };
+      saveAllHeroAffinity(next);
+      return next;
+    });
+
+    const parts: string[] = [];
+    if (milestone.gold) {
+      addGold(milestone.gold);
+      parts.push(`+${milestone.gold.toLocaleString('es-ES')} Oro`);
+    }
+    if (milestone.summonCrystals) {
+      addSummonCrystals(milestone.summonCrystals);
+      parts.push(`+${milestone.summonCrystals} Cristales`);
+    }
+    if (milestone.astralShards) {
+      addAstralShards(milestone.astralShards);
+      parts.push(`+${milestone.astralShards} Frag. Astrales`);
+    }
+    if (milestone.tieflingTickets) {
+      addTieflingTickets(milestone.tieflingTickets);
+      parts.push(`+${milestone.tieflingTickets} Ticket Tiefling`);
+    }
+    if (milestone.bondRelic) {
+      const hero = heroById.get(heroId);
+      const bondWeaponItem = buildBondWeaponShelfItem(heroId, hero?.name);
+      addShelfItem(bondWeaponItem);
+      parts.push(`Arma de Vínculo UR "${bondWeaponItem.name}"`);
+    }
+    if (parts.length > 0) {
+      showToast(`Recompensa Nv.${milestone.level}: ${parts.join(' · ')}`, 3200);
+    }
+    return true;
+  };
+
+  const handleRotateVisitors = () => {
+    sound.playSFX('click');
+    const nextIds = rotateTavernVisitors(unlockedHeroIds, visitorIds);
+    setVisitorIds(nextIds);
+    const names = nextIds
+      .map((id) => heroById.get(id)?.name)
+      .filter(Boolean)
+      .join(', ');
+    if (names) {
+      showToast(`Nuevos héroes en la taberna: ${names}`, 2800);
+    }
   };
 
   const handleDrinkBeer = () => {
@@ -110,12 +385,6 @@ export const TavernView: React.FC = () => {
       </Suspense>
     );
   }
-
-  const currentSpeakerData = activeSpeaker ? TAVERN_SPEAKERS[activeSpeaker] : null;
-  const currentSpeakerLine =
-    activeSpeaker && currentSpeakerData
-      ? currentSpeakerData.lines[dialogueIndices[activeSpeaker]]
-      : '';
 
   return (
     <div className="relative w-full h-full min-h-[580px] flex-1 flex flex-col justify-between overflow-hidden select-none bg-[#1a0904]">
@@ -170,31 +439,7 @@ export const TavernView: React.FC = () => {
           className="absolute left-[31%] top-[26%] w-[84%] h-auto object-contain pointer-events-none z-[8] drop-shadow-[0_10px_18px_rgba(0,0,0,0.65)]"
         />
 
-        {/* 4. Arlem Díaz descansando en un taburete de la barra */}
-        <img
-          src="/assets/backgrounds/arlem_taverna.webp"
-          alt="Arlem Díaz en la Taberna"
-          draggable={false}
-          className="absolute left-[48%] top-[49%] w-[36%] h-auto object-contain pointer-events-none z-[11] drop-shadow-[0_8px_12px_rgba(0,0,0,0.72)]"
-          style={{
-            transformOrigin: 'bottom center',
-            animation: 'tavernHeroBreath 3.9s ease-in-out infinite',
-          }}
-        />
-
-        {/* 5. Pepe Loux brindando con jarra de cerveza en el taburete derecho */}
-        <img
-          src="/assets/items/pepe_loux_taburete.webp"
-          alt="Pepe Loux bebiendo en la Taberna"
-          draggable={false}
-          className="absolute left-[68%] top-[57%] w-[33%] h-auto object-contain pointer-events-none z-[13] drop-shadow-[0_10px_14px_rgba(0,0,0,0.78)]"
-          style={{
-            transformOrigin: 'bottom center',
-            animation: 'tavernHeroBreath 3.4s ease-in-out 0.6s infinite',
-          }}
-        />
-
-        {/* 6. Mesa redonda de madera en primer plano izquierdo */}
+        {/* 4. Mesa redonda de madera en primer plano izquierdo */}
         <img
           src="/assets/backgrounds/mesa_taverna.webp"
           alt="Mesa de la Taberna"
@@ -202,17 +447,59 @@ export const TavernView: React.FC = () => {
           className="absolute left-[-14%] top-[61%] w-[60%] h-auto object-contain pointer-events-none z-[14] drop-shadow-[0_12px_18px_rgba(0,0,0,0.78)]"
         />
 
-        {/* 7. Magordito sentado pensativo junto a la mesa principal */}
-        <img
-          src="/assets/backgrounds/magordito_sentado_taverna.webp"
-          alt="Magordito sentado en la Taberna"
-          draggable={false}
-          className="absolute left-[19%] top-[55%] w-[44%] h-auto object-contain pointer-events-none z-[16] drop-shadow-[0_12px_16px_rgba(0,0,0,0.82)]"
-          style={{
-            transformOrigin: 'bottom center',
-            animation: 'tavernHeroBreath 4.2s ease-in-out 0.2s infinite',
-          }}
-        />
+        {/* 5. Hasta 3 héroes desbloqueados sentados en la taberna */}
+        {TAVERN_SEATS.map((seat) => {
+          const heroId = seatedHeroIds[seat.seatIndex];
+          if (!heroId) return null;
+          const hero = heroById.get(heroId);
+          if (!hero) return null;
+
+          const prog = getHeroAffinityProgress(affinityMap, hero.id);
+          const lv = getAffinityLevelInfo(prog.points).level;
+          const claimable = getClaimableAffinityCount(prog);
+          const shortName = hero.name.split(' ')[0];
+
+          return (
+            <React.Fragment key={`tavern-seat-${seat.seatIndex}-${hero.id}`}>
+              <SeatedHeroSprite
+                hero={hero}
+                seat={seat}
+                equippedSkins={equippedSkins}
+              />
+
+              {/* Etiqueta interactiva de Afinidad sobre el héroe */}
+              <button
+                type="button"
+                onClick={() => handleOpenHeroAffinity(hero.id)}
+                className={`absolute ${seat.badgeClass} flex items-center gap-1 px-2 py-[2px] rounded-full border-[1.5px] border-[#2A1407] bg-[#FFFAF0]/95 hover:bg-white text-[#240F04] shadow-[0_2px_6px_rgba(0,0,0,0.65)] cursor-pointer active:scale-95 transition-transform`}
+                title={`Abrir Afinidad de ${hero.name}`}
+              >
+                <Heart className="w-2.5 h-2.5 fill-[#e11d48] text-[#e11d48] shrink-0" />
+                <span className="font-serif font-black text-[8.5px] leading-none whitespace-nowrap">
+                  {shortName}
+                </span>
+                <span className="text-[7.5px] font-black text-[#be123c] leading-none">
+                  Nv.{lv}
+                </span>
+                {claimable > 0 && (
+                  <span
+                    aria-label="Recompensa disponible"
+                    className="w-2 h-2 rounded-full bg-[#dc2626] border border-[#2A0B07] animate-pulse shrink-0"
+                  />
+                )}
+              </button>
+
+              {/* Hitbox amplio sobre el cuerpo del héroe */}
+              <button
+                type="button"
+                onClick={() => handleOpenHeroAffinity(hero.id)}
+                className={seat.hitboxClass}
+                title={`Abrir Menú de Afinidad · ${hero.name}`}
+                aria-label={`Abrir Menú de Afinidad de ${hero.name}`}
+              />
+            </React.Fragment>
+          );
+        })}
 
         {/* Zonas táctiles precisas (sin solapamientos de márgenes transparentes) */}
         <button
@@ -236,27 +523,6 @@ export const TavernView: React.FC = () => {
           title="Barra de la Taberna · Toca para Pedir Cerveza (50 Oro)"
           aria-label="Barra de la Taberna"
         />
-        <button
-          type="button"
-          onClick={() => handleTalkHero('arlem')}
-          className="absolute left-[53%] top-[51%] w-[23%] h-[24%] z-[18] rounded-full cursor-pointer focus:outline-none"
-          title="Hablar con Arlem Díaz"
-          aria-label="Hablar con Arlem Díaz"
-        />
-        <button
-          type="button"
-          onClick={() => handleTalkHero('pepe_loux')}
-          className="absolute left-[69%] top-[61%] w-[29%] h-[27%] z-[19] rounded-full cursor-pointer focus:outline-none"
-          title="Hablar con Pepe Loux"
-          aria-label="Hablar con Pepe Loux"
-        />
-        <button
-          type="button"
-          onClick={() => handleTalkHero('magordito')}
-          className="absolute left-[22%] top-[57%] w-[38%] h-[36%] z-[19] rounded-full cursor-pointer focus:outline-none"
-          title="Hablar con Magordito (Nigromante Colosal)"
-          aria-label="Hablar con Magordito"
-        />
 
         {/* Viñeta cálida sutil en los bordes para profundidad atmosférica */}
         <div
@@ -269,11 +535,11 @@ export const TavernView: React.FC = () => {
         />
       </div>
 
-      {/* Toast Alert Notice (Cartoony Parchment Plaque) */}
+      {/* Toast Alert Notice (debajo de los botones superiores para no taparlos) */}
       {toastMessage && (
         <div
           role="status"
-          className="absolute top-3.5 left-1/2 -translate-x-1/2 z-40 w-[min(92%,344px)] min-h-[48px] px-3 py-2 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] flex items-center justify-between gap-2 animate-fade-in"
+          className="absolute top-[148px] left-1/2 -translate-x-1/2 z-40 w-[min(92%,344px)] min-h-[44px] px-3 py-2 rounded-[10px] bg-[#FFFAF0] border-2 border-[#2A1407] shadow-[inset_0_1.5px_0_#FFFFFF,0_3px_0_#160702] flex items-center justify-between gap-2 animate-fade-in"
         >
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <span
@@ -289,7 +555,7 @@ export const TavernView: React.FC = () => {
                 <CheckCircle2 className="w-3.5 h-3.5" />
               )}
             </span>
-            <span className="font-serif font-black text-[10px] text-[#281004] leading-tight line-clamp-2">
+            <span className="font-serif font-black text-[10.5px] text-[#240F04] leading-tight line-clamp-2">
               {toastMessage}
             </span>
           </div>
@@ -312,46 +578,13 @@ export const TavernView: React.FC = () => {
         </div>
       )}
 
-      {/* Interactive Hero Speech Bubble (Magordito / Arlem / Pepe Loux) */}
-      {currentSpeakerData && (
-        <div className="absolute bottom-[20%] left-[5%] right-[5%] z-30 px-5 py-4 text-[#281004] text-xs leading-relaxed font-serif animate-fade-in drop-shadow-[0_10px_20px_rgba(0,0,0,0.85)]">
-          <img
-            src="/src/assets/images/forge_wide_plaque_parchment.png"
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            draggable={false}
-            className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
-          />
-          <div className="relative z-10 flex items-center justify-between pb-1 border-b border-[#7a3e1a]/30 mb-1.5">
-            <span className="font-black text-[#4c240c]">{currentSpeakerData.name}</span>
-            <button
-              type="button"
-              onClick={() => setActiveSpeaker(null)}
-              aria-label="Cerrar diálogo"
-              className="w-6 h-6 cursor-pointer hover:scale-110 active:scale-90 transition-transform"
-            >
-              <img
-                src="/src/assets/images/ui_wax_seal_close.png"
-                alt="Cerrar"
-                referrerPolicy="no-referrer"
-                draggable={false}
-                className="w-full h-full object-contain drop-shadow"
-              />
-            </button>
-          </div>
-          <p className="relative z-10 font-bold text-[#2d1204]">{currentSpeakerLine}</p>
-        </div>
-      )}
-
-      {/* Tavern Action Buttons Row (Top Right) */}
+      {/* HUD Superior Derecho (Botones de acción de Taberna) */}
       <div className="relative z-20 pointer-events-none flex-1 w-full">
         <div className="pointer-events-auto absolute top-3.5 right-3 flex flex-col items-stretch gap-2">
-          {/* Quick Cook Button */}
           <button
             type="button"
             onClick={handleOpenKitchen}
-            className="relative h-[36px] px-3.5 rounded-[9px] border-2 border-[#2A1004] mat-terracotta bg-[#D46224] hover:brightness-110 text-white shadow-[inset_0_2px_0_rgba(253,186,116,0.45),0_3px_0_#160702] flex items-center justify-center gap-1.5 font-serif font-black text-[11px] uppercase tracking-tight cursor-pointer active:translate-y-0.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C542]"
+            className="relative h-[34px] px-3.5 rounded-[9px] border-2 border-[#2A1004] mat-terracotta bg-[#D46224] hover:brightness-110 text-white shadow-[inset_0_2px_0_rgba(253,186,116,0.45),0_3px_0_#160702] flex items-center justify-center gap-1.5 font-serif font-black text-[10.5px] uppercase tracking-tight cursor-pointer active:translate-y-0.5 transition-all"
             title="Abrir Horno de Cocina"
           >
             <UtensilsCrossed className="w-3.5 h-3.5 text-[#FEF08A] shrink-0" />
@@ -360,18 +593,48 @@ export const TavernView: React.FC = () => {
             </span>
           </button>
 
-          {/* Tavern Drink Beer Button */}
           <button
             type="button"
             onClick={handleDrinkBeer}
-            className="relative h-[36px] px-3.5 rounded-[9px] border-2 border-[#2A1407] mat-brass bg-[#E5A93B] hover:brightness-110 text-[#240F04] shadow-[inset_0_2px_0_#FDE68A,0_3px_0_#160702] flex items-center justify-center gap-1.5 font-serif font-black text-[11px] tracking-tight cursor-pointer active:translate-y-0.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C542]"
+            className="relative h-[34px] px-3.5 rounded-[9px] border-2 border-[#2A1407] mat-brass bg-[#E5A93B] hover:brightness-110 text-[#240F04] shadow-[inset_0_2px_0_#FDE68A,0_3px_0_#160702] flex items-center justify-center gap-1.5 font-serif font-black text-[10.5px] tracking-tight cursor-pointer active:translate-y-0.5 transition-all"
             title="Pedir Cerveza Helada (50 Oro)"
           >
             <Beer className="w-3.5 h-3.5 text-[#7C2D12] shrink-0" />
             <span className="whitespace-nowrap">Pedir Trago (50$)</span>
           </button>
+
+          {unlockedHeroIds.length > 3 && (
+            <button
+              type="button"
+              onClick={handleRotateVisitors}
+              className="relative h-[32px] px-3 rounded-[9px] border-2 border-[#2A1407] mat-wood-oak bg-[#5C2D0C] hover:brightness-115 text-[#FEF3C7] shadow-[inset_0_1.5px_0_rgba(253,230,138,0.28),0_3px_0_#160702] flex items-center justify-center gap-1.5 font-serif font-black text-[10px] tracking-tight cursor-pointer active:translate-y-0.5 transition-all"
+              title="Cambiar los héroes sentados en la taberna"
+            >
+              <RefreshCw className="w-3 h-3 text-[#FDE68A] shrink-0" />
+              <span className="whitespace-nowrap">Cambiar Visitas</span>
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Modal de Afinidad del Héroe */}
+      {selectedAffinityHeroId && (
+        <HeroAffinityModal
+          heroId={selectedAffinityHeroId}
+          availableHeroIds={visitorIds}
+          onSelectHero={(nextId) => setSelectedAffinityHeroId(nextId)}
+          affinityMap={affinityMap}
+          onAddAffinity={handleAddAffinity}
+          onCompleteVnTalk={handleCompleteVnTalk}
+          onClaimMilestone={handleClaimMilestone}
+          onGoCook={(recipeKey) => {
+            safeStorage.setItem(PENDING_KITCHEN_RECIPE_KEY, recipeKey);
+            setSelectedAffinityHeroId(null);
+            navigateTo('cooking');
+          }}
+          onClose={() => setSelectedAffinityHeroId(null)}
+        />
+      )}
     </div>
   );
 };

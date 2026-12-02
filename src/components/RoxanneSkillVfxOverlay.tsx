@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import {
   getEnemyDomPositionStyle,
   getHeroToEnemyVectorPx,
@@ -225,7 +226,7 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
 
     const width = container.clientWidth || 407;
     const height = container.clientHeight || 380;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getVfxCanvasDpr();
     canvas.width = width * dpr;
     canvas.height = height * dpr;
 
@@ -726,119 +727,6 @@ export const RoxanneSkillVfxOverlay: React.FC<RoxanneSkillVfxOverlayProps> = ({
           key={`roxanne-vfx-${skillType}-${tier}-${vfxKey}`}
           className="absolute inset-0 pointer-events-none z-[25] overflow-visible select-none"
         >
-          <style>{`
-            @keyframes roxanneRibbonSweep {
-              0% {
-                transform: translate(-10px, 16px) scale(0.55) rotate(-8deg);
-                opacity: 0;
-              }
-              24% {
-                transform: translate(6px, -6px) scale(1.08) rotate(2deg);
-                opacity: 1;
-              }
-              74% {
-                transform: translate(16px, -18px) scale(1.02) rotate(5deg);
-                opacity: 0.94;
-              }
-              100% {
-                transform: translate(26px, -30px) scale(1.12) rotate(8deg);
-                opacity: 0;
-              }
-            }
-
-            @keyframes roxanneMelodyFly {
-              0% {
-                transform: translate(0px, 6px) scale(0.52) rotate(-10deg);
-                opacity: 0;
-              }
-              20% {
-                transform: translate(calc(var(--fly-x, 225px) * 0.2), calc(var(--fly-y, -12px) * 0.2 - 10px)) scale(1.02) rotate(-2deg);
-                opacity: 1;
-              }
-              76% {
-                transform: translate(calc(var(--fly-x, 225px) * 0.85), calc(var(--fly-y, -12px) * 0.85 - 2px)) scale(1.06) rotate(4deg);
-                opacity: 0.95;
-              }
-              100% {
-                transform: translate(var(--fly-x, 225px), var(--fly-y, -12px)) scale(0.84) rotate(8deg);
-                opacity: 0;
-              }
-            }
-
-            @keyframes roxanneCharmPop {
-              0% {
-                transform: scale(0.28) rotate(-12deg);
-                opacity: 0;
-              }
-              24% {
-                transform: scale(1.16) rotate(4deg);
-                opacity: 1;
-              }
-              58% {
-                transform: scale(0.98) rotate(-2deg);
-                opacity: 0.96;
-              }
-              100% {
-                transform: scale(1.14) rotate(5deg);
-                opacity: 0;
-              }
-            }
-
-            @keyframes roxanneSonicThrust {
-              0% {
-                transform: translateX(-28px) scaleX(0.24) scaleY(0.76);
-                opacity: 0;
-              }
-              18% {
-                transform: translateX(18px) scaleX(1.06) scaleY(1.08);
-                opacity: 1;
-              }
-              62% {
-                transform: translateX(30px) scaleX(1.02) scaleY(0.98);
-                opacity: 0.96;
-              }
-              100% {
-                transform: translateX(46px) scaleX(0.94) scaleY(0.42);
-                opacity: 0;
-              }
-            }
-
-            /* AURA DE APOYO (Inspiración Bárdica / Velada Encantadora) */
-            @keyframes roxanneAuraPillarBloom {
-              0% { transform: scaleX(0.55) scaleY(0.45); opacity: 0; }
-              22% { transform: scaleX(1.06) scaleY(1.04); opacity: 0.95; }
-              58% { transform: scaleX(1.0) scaleY(1.0); opacity: 0.85; }
-              100% { transform: scaleX(1.18) scaleY(1.1); opacity: 0; }
-            }
-
-            @keyframes roxanneAuraFeel {
-              0%, 100% { opacity: 0.75; transform: scale(1); }
-              50% { opacity: 1; transform: scale(1.04); }
-            }
-
-            @keyframes roxanneTshkPop {
-              0% {
-                transform: scale(0.24) rotate(-14deg);
-                opacity: 0;
-              }
-              24% {
-                transform: scale(1.18) rotate(3deg);
-                opacity: 1;
-              }
-              46% {
-                transform: scale(0.95) rotate(-2deg);
-                opacity: 1;
-              }
-              78% {
-                transform: scale(1.02) rotate(1deg);
-                opacity: 0.94;
-              }
-              100% {
-                transform: scale(1.12) rotate(4deg);
-                opacity: 0;
-              }
-            }
-          `}</style>
 
           {/* Real-time 60fps Canvas Shader Engine */}
           <canvas

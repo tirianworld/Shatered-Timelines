@@ -8,6 +8,7 @@ import {
   PlayGamesCloudSave,
 } from '../types/playGames';
 import { sound } from '../services/soundService';
+import { exportAllPlayerStorage, importAllPlayerStorage } from '../utils/storage';
 import {
   Trophy,
   Award,
@@ -221,6 +222,7 @@ export const PlayGamesModal: React.FC<PlayGamesModalProps> = ({ isOpen, onClose 
 
   const handleSaveBackup = async () => {
     setIsBackupBusy(true);
+    const fullStorage = exportAllPlayerStorage();
     const snapshot = JSON.stringify({
       gold,
       summonCrystals,
@@ -233,6 +235,7 @@ export const PlayGamesModal: React.FC<PlayGamesModalProps> = ({ isOpen, onClose 
       equipment,
       questProgress,
       activePatrols,
+      fullStorage,
     });
     const backup: PlayGamesCloudSave = {
       slotId: 'slot_primary_cdd',
@@ -247,25 +250,50 @@ export const PlayGamesModal: React.FC<PlayGamesModalProps> = ({ isOpen, onClose 
       squadPower: squadPower(),
       data: snapshot,
     };
-    const res = await playGames.saveCloudBackup(backup);
-    setLastBackup(res.success ? backup : null);
-    setBackupSource(res.cloudSynced ? 'cloud' : res.success ? 'local' : 'none');
+    const [res, fullRes] = await Promise.all([
+      playGames.saveCloudBackup(backup),
+      playGames.saveFullAccountToCloud('manual'),
+    ]);
+    const synced = res.cloudSynced || fullRes.success;
+    setLastBackup(res.success || fullRes.success ? backup : null);
+    setBackupSource(synced ? 'cloud' : res.success ? 'local' : 'none');
     setIsBackupBusy(false);
     setMessage({
-      type: res.success ? 'success' : 'error',
-      text: res.message,
+      type: res.success || fullRes.success ? 'success' : 'error',
+      text: fullRes.success ? fullRes.message : res.message,
     });
   };
 
   const handleRestoreBackup = async () => {
-    if (!lastBackup) return;
     setIsBackupBusy(true);
     try {
+      // 1. Intenta restaurar la cuenta completa desde Google Play Games (Snapshots)
+      if (isNativeAndroid && profile.isSignedIn) {
+        const cloudRes = await playGames.restoreFullAccountFromCloud();
+        if (cloudRes.success) {
+          sound.playSFX('victory');
+          setMessage({ type: 'success', text: `${cloudRes.message} Recargando…` });
+          setTimeout(() => window.location.reload(), 650);
+          return;
+        }
+      }
+      // 2. Fallback a copia de respaldo (con fullStorage si existe o estado clásico)
+      if (!lastBackup) {
+        setMessage({ type: 'error', text: 'No hay ninguna copia de respaldo disponible para restaurar.' });
+        return;
+      }
       const parsed = JSON.parse(lastBackup.data);
+      if (parsed?.fullStorage && typeof parsed.fullStorage === 'object') {
+        importAllPlayerStorage(parsed.fullStorage);
+        sound.playSFX('victory');
+        setMessage({ type: 'success', text: 'Todos los datos restaurados. Recargando…' });
+        setTimeout(() => window.location.reload(), 650);
+        return;
+      }
       const ok = restoreGameState(parsed);
       setMessage({
         type: ok ? 'success' : 'error',
-        text: ok ? 'Partida restaurada desde la copia local del navegador.' : 'La copia no tiene un formato válido.',
+        text: ok ? 'Partida restaurada desde la copia guardada.' : 'La copia no tiene un formato válido.',
       });
       if (ok) sound.playSFX('victory');
     } catch {

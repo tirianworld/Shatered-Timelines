@@ -83,9 +83,16 @@ type SelectionTarget =
 
 interface PartySelectionViewProps {
   onClose?: () => void;
+  pvpLaunch?: {
+    onConfirm: (heroIds: string[]) => void;
+    buttonLabel?: string;
+  };
 }
 
-export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose: _onClose }) => {
+export const PartySelectionView: React.FC<PartySelectionViewProps> = ({
+  onClose: _onClose,
+  pvpLaunch,
+}) => {
   const {
     playerName,
     team,
@@ -597,6 +604,14 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
 
   // Confirma el equipo (o campeón único) y arranca la misión que quedó pendiente al elegirla.
   const handleConfirmMission = () => {
+    if (pvpLaunch) {
+      sound.playSFX('click');
+      const selectedIds = currentSlots.filter((id): id is string => Boolean(id));
+      if (selectedIds.length === 0) return;
+      setEntireTeam(currentSlots);
+      pvpLaunch.onConfirm(selectedIds);
+      return;
+    }
     if (!pendingMissionLaunch) return;
     sound.playSFX('click');
     const { missionId, destination, difficultyTier = 1 } = pendingMissionLaunch;
@@ -1308,11 +1323,12 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
         </div>
       </div>
 
-      {/* 4. CONFIRMAR EQUIPO Y ENTRAR A LA MISIÓN ELEGIDA */}
-      {pendingMissionLaunch && (
+      {/* 4. CONFIRMAR EQUIPO Y ENTRAR A LA MISIÓN ELEGIDA (PvE o Pozos PvP) */}
+      {(pendingMissionLaunch || pvpLaunch) && (
         <div className="relative z-10 mx-4 mb-2 shrink-0">
           <button
             type="button"
+            data-party-confirm-btn="true"
             onClick={handleConfirmMission}
             disabled={!hasHeroInParty}
             className={`w-full rounded-[10px] border-2 py-2.5 font-serif font-black text-sm tracking-wide transition-transform ${
@@ -1322,7 +1338,9 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({ onClose:
             }`}
           >
             {hasHeroInParty
-              ? isDoorBreachMission
+              ? pvpLaunch
+                ? pvpLaunch.buttonLabel || 'Entrar a Los Pozos'
+                : isDoorBreachMission
                 ? 'Forzar la puerta'
                 : isSingleHeroMission
                 ? 'Comenzar concurso'

@@ -2925,3 +2925,21 @@ body::-webkit-scrollbar,
 .sds-callout-wind { animation: sdsCalloutWindFloat 2.4s ease-in-out infinite; }
 .sds-callout-stun { animation: sdsCalloutStunBob 1.7s ease-in-out infinite; }
 .sds-callout-mote { animation: sdsCalloutMoteDrift 1.8s ease-out infinite; }
+
+/* Mobile WebView 60fps GPU compositor hints (zero visual or timing changes) */
+canvas {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.sds-callout-gold,
+.sds-callout-electric,
+.sds-callout-fire,
+.sds-callout-ice,
+.sds-callout-wind,
+.sds-callout-stun,
+.sds-callout-mote {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}

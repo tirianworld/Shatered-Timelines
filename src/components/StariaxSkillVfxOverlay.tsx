@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import React, { useEffect, useRef } from 'react';
 import {
   getEnemyDomPositionStyle,
@@ -56,7 +57,7 @@ export const StariaxSkillVfxOverlay: React.FC<StariaxSkillVfxOverlayProps> = ({
 
     const width = container.clientWidth || 407;
     const height = container.clientHeight || 380;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getVfxCanvasDpr();
     canvas.width = width * dpr;
     canvas.height = height * dpr;
 
@@ -416,33 +417,6 @@ export const StariaxSkillVfxOverlay: React.FC<StariaxSkillVfxOverlayProps> = ({
           key={`stariax-vfx-${skillType}-${tier}-${vfxKey}`}
           className="absolute inset-0 pointer-events-none z-[25] overflow-visible select-none"
         >
-          <style>{`
-            @keyframes stariaxAuraPulse {
-              0% { transform: scaleX(0.55) scaleY(0.45); opacity: 0; }
-              26% { transform: scaleX(1.08) scaleY(1.06); opacity: 0.92; }
-              65% { transform: scaleX(1.0) scaleY(1.0); opacity: 0.8; }
-              100% { transform: scaleX(1.18) scaleY(1.06); opacity: 0; }
-            }
-            @keyframes stariaxSlashSpritePop {
-              0% { transform: scale(0.32) rotate(-14deg); opacity: 0; }
-              22% { transform: scale(1.12) rotate(3deg); opacity: 1; }
-              68% { transform: scale(1.02) rotate(0deg); opacity: 0.95; }
-              100% { transform: scale(1.16) rotate(4deg); opacity: 0; }
-            }
-            @keyframes stariaxWhirlwindSpin {
-              0% { transform: scale(0.3) rotate(-60deg); opacity: 0; }
-              26% { transform: scale(1.08) rotate(130deg); opacity: 1; }
-              76% { transform: scale(1.02) rotate(310deg); opacity: 0.92; }
-              100% { transform: scale(1.22) rotate(430deg); opacity: 0; }
-            }
-            @keyframes stariaxSalivaSplatter {
-              0% { transform: scale(0.18) translateY(-10px); opacity: 0; }
-              32% { transform: scale(0.18) translateY(-10px); opacity: 0; }
-              48% { transform: scale(1.12) translateY(0px); opacity: 1; }
-              74% { transform: scale(1.02) translateY(5px); opacity: 0.94; }
-              100% { transform: scale(1.08) translateY(14px); opacity: 0; }
-            }
-          `}</style>
 
           <canvas
             ref={canvasRef}

@@ -25,7 +25,7 @@ import { SmurphDracoStormCinematic } from './SmurphDracoStormCinematic';
 import { GiovaniShadowFeathersCinematic } from './GiovaniShadowFeathersCinematic';
 import { HeroRosterBespokeCinematic } from './HeroRosterBespokeCinematic';
 import { HERO_BESPOKE_CINEMATICS } from '../data/heroBespokeCinematics';
-import vfxSlashPng from '../assets/images/fgo_vfx_slash.png';
+import vfxSlashPng from '../assets/images/fgo_vfx_slash.webp';
 
 export type FgoCinematicPhase =
   | 'none'

@@ -3,14 +3,14 @@ import type { FgoCinematicPhase } from './FgoNoblePhantasmOverlay';
 import type { FgoNoblePhantasmConfig } from '../data/fgoNoblePhantasms';
 
 import edacornBgJpg from '../assets/images/edacorn_emerald_sky_bg_1795867835101.jpg';
-import edacornPoseStandPng from '../assets/images/edacorn_ult_pose_stand.png';
-import edacornPoseWingsPng from '../assets/images/edacorn_ult_pose_wings.png';
-import edacornPoseCloseupPng from '../assets/images/edacorn_ult_pose_closeup.png';
-import edacornPoseCommandPng from '../assets/images/edacorn_ult_pose_command.png';
-import edacornDragonPng from '../assets/images/edacorn_ult_dragon.png';
-import edacornClawPng from '../assets/images/edacorn_ult_claw.png';
-import edacornBurstPng from '../assets/images/edacorn_ult_burst.png';
-import edacornVfxAtlasPng from '../assets/images/edacorn_ult_vfx_atlas.png';
+import edacornPoseStandPng from '../assets/images/edacorn_ult_pose_stand.webp';
+import edacornPoseWingsPng from '../assets/images/edacorn_ult_pose_wings.webp';
+import edacornPoseCloseupPng from '../assets/images/edacorn_ult_pose_closeup.webp';
+import edacornPoseCommandPng from '../assets/images/edacorn_ult_pose_command.webp';
+import edacornDragonPng from '../assets/images/edacorn_ult_dragon.webp';
+import edacornClawPng from '../assets/images/edacorn_ult_claw.webp';
+import edacornBurstPng from '../assets/images/edacorn_ult_burst.webp';
+import edacornVfxAtlasPng from '../assets/images/edacorn_ult_vfx_atlas.webp';
 
 interface EdacornEmeraldDragonCinematicProps {
   phase: FgoCinematicPhase;

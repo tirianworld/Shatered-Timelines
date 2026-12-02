@@ -26,6 +26,7 @@ import {
 } from '../types/pvp';
 import { pvpSkillCastSprite } from '../data/pvpCards';
 import { CombatView, type PvpCombatBridge } from './CombatView';
+import { PartySelectionView } from './PartySelectionView';
 import { DEFAULT_ENEMY_FRAME, type EnemyVfxFrame } from '../utils/enemyVfxFrame';
 import { ArlemSkillVfxOverlay } from './ArlemSkillVfxOverlay';
 import { BarledSkillVfxOverlay } from './BarledSkillVfxOverlay';
@@ -428,9 +429,11 @@ export const PitArenaView: React.FC = () => {
   }, [phase]);
 
   useEffect(() => {
-    const interval = setInterval(() => setNow(Date.now()), 250);
+    // No re-renderizar PitArenaView + CombatView 4 veces/segundo durante el duelo activo
+    if (phase === 'duel') return;
+    const interval = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(interval);
-  }, []);
+  }, [phase]);
 
   useEffect(() => {
     if (!notice) return;
@@ -518,8 +521,15 @@ export const PitArenaView: React.FC = () => {
     }
   }, [room, seat, rank.rating, rank.bestTier, addGold]);
 
-  const findMatch = async () => {
-    if (squadInputs.length === 0) return;
+  const findMatch = async (overrideHeroIds?: string[]) => {
+    const chosenHeroes = overrideHeroIds?.length
+      ? overrideHeroIds
+          .map((id) => roster.find((h) => h.id === id))
+          .filter((h): h is (typeof roster)[number] => Boolean(h))
+          .slice(0, 4)
+      : squadHeroes;
+    const inputs = chosenHeroes.map((h) => heroInput(h, 0, equippedSkins));
+    if (inputs.length === 0) return;
     setBusy(true);
     setNotice(null);
     setPromotion(null);
@@ -527,7 +537,7 @@ export const PitArenaView: React.FC = () => {
       playerId,
       name: playerName || 'Gladiador',
       rating: rank.rating,
-      heroes: squadInputs,
+      heroes: inputs,
       botPool: [...roster]
         .sort((a, b) => Number(Boolean(heroSpriteId(b.id))) - Number(Boolean(heroSpriteId(a.id))))
         .slice(0, 12)
@@ -844,6 +854,7 @@ export const PitArenaView: React.FC = () => {
           heroMaxHp: me.maxHp,
           orbs: me.orbs,
           activeHeroId: myHero?.heroId ?? '',
+          myHeroIds: me.heroes.map((h) => h.heroId),
           hand: hand.map((card) => ({ uid: card.uid, skillId: card.skillId, tier: card.tier, name: card.name })),
           myStatuses: (me.statuses ?? []).map((status) => ({
             kind: status.kind,
@@ -854,10 +865,13 @@ export const PitArenaView: React.FC = () => {
             hostile: status.hostile,
           })),
           foe: {
-            name: foe.name,
-            title: foe.isBot ? 'Rival de los Pozos' : 'Gladiador',
+            heroId: foeHero?.heroId,
+            rawSpriteUrl: foeHero?.spriteUrl || '',
+            name: foeHero?.heroName ? `${foeHero.heroName} (${foe.name})` : foe.name,
+            title: foe.isBot ? 'Rival de los Pozos' : 'Gladiador PvP',
             hp: foe.hp,
             maxHp: foe.maxHp,
+            orbs: foe.orbs,
             spriteUrl: foeArt.sprite || foeHero?.spriteUrl || '',
             attackSpriteUrl: foeArt.attack || foeHero?.attackSpriteUrl,
             hurtSpriteUrl: foeArt.attack || foeHero?.attackSpriteUrl,
@@ -869,6 +883,13 @@ export const PitArenaView: React.FC = () => {
               turns: status.turns,
               stacks: status.stacks,
               hostile: status.hostile,
+            })),
+            benchHeroes: foe.heroes.map((h, idx) => ({
+              heroId: h.heroId,
+              heroName: h.heroName,
+              thumbUrl: h.portraitUrl || h.spriteUrl,
+              spriteUrl: h.spriteUrl || h.portraitUrl,
+              active: idx === foe.activeIndex,
             })),
           },
           myTurn,
@@ -959,7 +980,50 @@ export const PitArenaView: React.FC = () => {
         </div>
       )}
 
-      {(phase === 'lobby' || phase === 'searching') && (
+      {phase === 'lobby' && (
+        <div className="relative z-10 flex-1 min-h-0 flex flex-col overflow-hidden">
+          {/* Barra compacta de rango PvP encima de la selección de héroes PvE */}
+          <div className="mx-2.5 mt-1 mb-0.5 rounded-lg border-2 border-[#E5A93B] mat-wood-oak px-2.5 py-1.5 shadow-[0_2px_0_#160702] flex items-center gap-2 shrink-0">
+            <div
+              className="w-7 h-7 rounded-md flex items-center justify-center text-sm border shrink-0"
+              style={{ borderColor: rankInfo.tier.color, background: `${rankInfo.tier.color}22` }}
+            >
+              {rankInfo.tier.icon}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-baseline gap-1.5 leading-none">
+                <span className="text-[10.5px] font-black" style={{ color: rankInfo.tier.color }}>
+                  {rankInfo.tier.name}
+                </span>
+                <span className="text-[8.5px] font-mono font-bold text-[#FDE68A]">{rank.rating} pts</span>
+                <span className="ml-auto text-[8px] font-mono font-bold text-stone-300">
+                  {rank.wins}V · {rank.losses}D
+                </span>
+              </div>
+              <div className="h-1 mt-1 rounded-full bg-stone-900 border border-black/60 overflow-hidden">
+                <div
+                  className="h-full transition-all duration-500"
+                  style={{ width: `${rankInfo.progress * 100}%`, background: rankInfo.tier.color }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Misma pestaña de selección de héroes que en combate PvE */}
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            <PartySelectionView
+              pvpLaunch={{
+                onConfirm: (heroIds) => {
+                  void findMatch(heroIds);
+                },
+                buttonLabel: busy ? 'Entrando a Los Pozos…' : '¡Entrar a Los Pozos!',
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {phase === 'searching' && (
         <div className="relative z-10 flex-1 flex flex-col justify-center px-3 gap-2 overflow-y-auto">
           {/* Rango */}
           <div className="rounded-xl border-2 border-[#E5A93B] mat-wood-oak p-2.5 shadow-[0_4px_0_#160702]">
@@ -1028,37 +1092,11 @@ export const PitArenaView: React.FC = () => {
                 );
               })}
               <div className="text-[7.5px] text-stone-300 leading-tight flex-1">
-                {playerName || 'Gladiador'} · {squadHeroes.length}/3 héroes
+                {playerName || 'Gladiador'} · {squadHeroes.length}/4 héroes
                 <br />
                 Cada héroe lleva sus cartas de la campaña.
               </div>
             </div>
-
-            {phase === 'lobby' && (
-              <div className="flex gap-1 mt-1.5 overflow-x-auto pb-1">
-                {roster.slice(0, 10).map((hero) => {
-                  const active = squadHeroes.some((h) => h.id === hero.id);
-                  const thumbPortrait = getHeroEffectivePortrait(hero.id, hero.portrait, equippedSkins);
-                  return (
-                    <button
-                      key={hero.id}
-                      onClick={() => toggleSquad(hero.id)}
-                      className={`shrink-0 relative w-9 h-9 rounded-lg border-2 overflow-hidden cursor-pointer transition-transform hover:scale-105 ${
-                        active ? 'border-[#F5C542] ring-1 ring-[#F5C542]' : 'border-[#2A1407] opacity-65'
-                      }`}
-                      title={`${hero.name} · nivel ${hero.level}`}
-                    >
-                      <img src={thumbPortrait} alt={hero.name} className="w-full h-full object-cover" />
-                      {active && (
-                        <span className="absolute bottom-0 right-0 text-[7px] bg-[#E5A93B] text-[#240F04] font-black px-0.5">
-                          ✓
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
 
             <div className="mt-1.5 space-y-1">
               <div className="text-[8px] uppercase tracking-widest text-amber-200/80 font-black">
@@ -1089,36 +1127,26 @@ export const PitArenaView: React.FC = () => {
             </div>
           </div>
 
-          {phase === 'lobby' ? (
-            <button
-              onClick={findMatch}
-              disabled={busy || squadHeroes.length === 0}
-              className="w-full py-2.5 rounded-lg border-2 border-[#2A1407] mat-brass text-[#240F04] font-black tracking-wide text-sm shadow-[0_3px_0_#2A1407] cursor-pointer disabled:opacity-50 active:translate-y-0.5"
-            >
-              ⚔️ BUSCAR RIVAL
-            </button>
-          ) : (
-            <div className="flex flex-col items-center gap-1.5">
-              <div className="relative w-14 h-14">
-                <div className="absolute inset-0 rounded-full border-4 border-amber-500/70 animate-ping" />
-                <div className="absolute inset-0 rounded-full border-4 border-[#F5C542] mat-wood-oak flex items-center justify-center text-xl">
-                  ⚔️
-                </div>
+          <div className="flex flex-col items-center gap-1.5">
+            <div className="relative w-14 h-14">
+              <div className="absolute inset-0 rounded-full border-4 border-amber-500/70 animate-ping" />
+              <div className="absolute inset-0 rounded-full border-4 border-[#F5C542] mat-wood-oak flex items-center justify-center text-xl">
+                ⚔️
               </div>
-              <div className="text-[11px] font-black text-amber-200 animate-pulse">Buscando rival en los Pozos…</div>
-              <div className="text-[8.5px] text-stone-300 font-bold text-center px-3">
-                {waiting > 1
-                  ? `${waiting} gladiadores en la cola`
-                  : 'Si no aparece nadie en unos segundos, entra un escuadrón bot'}
-              </div>
-              <button
-                onClick={cancelSearch}
-                className="mt-0.5 px-3 py-1 rounded-md border-2 border-[#201D20] mat-iron text-stone-100 text-[10px] font-bold shadow-[0_2px_0_#160702] cursor-pointer active:translate-y-0.5"
-              >
-                Cancelar
-              </button>
             </div>
-          )}
+            <div className="text-[11px] font-black text-amber-200 animate-pulse">Buscando rival en los Pozos…</div>
+            <div className="text-[8.5px] text-stone-300 font-bold text-center px-3">
+              {waiting > 1
+                ? `${waiting} gladiadores en la cola`
+                : 'Si no aparece nadie en unos segundos, entra un escuadrón bot'}
+            </div>
+            <button
+              onClick={cancelSearch}
+              className="mt-0.5 px-3 py-1 rounded-md border-2 border-[#201D20] mat-iron text-stone-100 text-[10px] font-bold shadow-[0_2px_0_#160702] cursor-pointer active:translate-y-0.5"
+            >
+              Cancelar
+            </button>
+          </div>
 
           <div className="text-[7.5px] leading-snug text-stone-500 text-center px-2">
             Ganas 250 de oro por victoria (60 por derrota) y tu rango sube o baja según el Elo.

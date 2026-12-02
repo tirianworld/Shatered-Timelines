@@ -25,7 +25,10 @@ import { CookingIngredientIcon } from './CookingIngredientIcon';
 import { DishIcon } from './DishIcon';
 import { CookingSteamParticles } from './CookingSteamParticles';
 import { resolveCookingMethod, resolvePreparationCategory } from '../utils/cookingMethod';
+import { PENDING_KITCHEN_RECIPE_KEY, getTodayDateKey } from '../data/heroAffinityData';
 import { safeStorage } from '../utils/storage';
+
+const FREE_RATIONS_DATE_KEY = 'cdd_kitchen_free_rations_date_v1';
 
 const GrandCrossCookingAnimation = React.lazy(() =>
   import('./GrandCrossCookingAnimation').then((m) => ({ default: m.GrandCrossCookingAnimation }))
@@ -145,6 +148,15 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
   const [recipePageLimit, setRecipePageLimit] = useState<number>(50);
   const [isPantryOpen, setIsPantryOpen] = useState(false);
   const [isAffectionModalOpen, setIsAffectionModalOpen] = useState(false);
+  const [quickBuyModal, setQuickBuyModal] = useState<{
+    recipeName: string;
+    recipeIcon: string;
+    ingredients: CookingIngredient[];
+    batchCount: number;
+  } | null>(null);
+  const [rationsClaimedToday, setRationsClaimedToday] = useState<boolean>(
+    () => safeStorage.getItem(FREE_RATIONS_DATE_KEY) === getTodayDateKey()
+  );
 
   // Primera visita al fogón: cinemática de Paco (una sola vez).
   const kitchenIntroLaunched = useRef(false);
@@ -165,6 +177,28 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
     safeStorage.removeItem(KITCHEN_MONSTERS_INTRO_PENDING_KEY);
     setSelectedCategory('monstruos');
     setViewMode('subcategories');
+  }, []);
+
+  // Si llegamos desde el botón "Cocinar" del Menú de Afinidad, pre-cargamos los 3 ingredientes si la receta ya fue descubierta.
+  useEffect(() => {
+    const pendingKey = safeStorage.getItem(PENDING_KITCHEN_RECIPE_KEY);
+    if (!pendingKey) return;
+    safeStorage.removeItem(PENDING_KITCHEN_RECIPE_KEY);
+
+    const discovered = loadDiscoveredRecipes();
+    const expectedId = `rec_${pendingKey}`;
+    if (!discovered.includes(expectedId)) return;
+
+    const ingIds = pendingKey.split('__');
+    const resolved = ingIds
+      .map((id) => COOKING_INGREDIENTS.find((ing) => ing.id === id) ?? null)
+      .filter((ing): ing is CookingIngredient => ing !== null);
+
+    if (resolved.length === 3) {
+      setSlots([resolved[0], resolved[1], resolved[2]]);
+      setActiveSlotIndex(0);
+      showNotice('¡Ingredientes de la comida favorita listos en la tabla!');
+    }
   }, []);
 
   // La cocina de monstruos arranca cerrada: se abre al conseguir el primer componente.
@@ -508,6 +542,13 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
     for (const [id, count] of Object.entries(neededCounts)) {
       if ((stock[id] || 0) < count) {
         sound.playSFX('hurt');
+        const recipe = matchCookingRecipe(slottedIngredients);
+        setQuickBuyModal({
+          recipeName: recipe.name,
+          recipeIcon: recipe.icon,
+          ingredients: slottedIngredients,
+          batchCount: Math.max(1, cookQuantity),
+        });
         showNotice('¡Faltan ingredientes en la despensa!');
         return;
       }
@@ -593,8 +634,13 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
     setActiveSlotIndex(0);
   };
 
-  // Quick auto-fill recipe from Cookbook
+  // Quick auto-fill recipe from Cookbook (solo recetas ya descubiertas)
   const handleAutoFillRecipe = (recipe: CookingRecipe) => {
+    if (!discoveredSet.has(recipe.id)) {
+      sound.playSFX('hurt');
+      showNotice(`Primero debes descubrir «${recipe.name}» cocinándola.`);
+      return;
+    }
     let ing1: CookingIngredient | null = null;
     let ing2: CookingIngredient | null = null;
     let ing3: CookingIngredient | null = null;
@@ -643,8 +689,13 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
     }
   };
 
-  // Buy ingredient from Pantry
+  // Buy ingredient from Pantry (los ingredientes de monstruo nunca se pueden comprar)
   const handleBuyIngredient = (ingredient: CookingIngredient) => {
+    if (ingredient.category === 'monstruos') {
+      sound.playSFX('hurt');
+      showNotice('Los ingredientes de monstruo solo se consiguen derrotando enemigos.');
+      return;
+    }
     if (gold < ingredient.priceGold) {
       sound.playSFX('hurt');
       showNotice('¡No tienes suficiente oro para comprar este ingrediente!');
@@ -658,15 +709,84 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
     }));
   };
 
-  // Claim daily free rations
+  // Compra en lote de todos los ingredientes comprables que faltan para la receta actual
+  const handleConfirmQuickBuy = () => {
+    if (!quickBuyModal) return;
+    const { ingredients, batchCount, recipeName } = quickBuyModal;
+    const toBuy: Array<{ ing: CookingIngredient; qty: number; cost: number }> = [];
+    let totalCost = 0;
+    let hasUnbuyableMonster = false;
+
+    for (const ing of ingredients) {
+      const owned = stock[ing.id] || 0;
+      const missing = Math.max(0, batchCount - owned);
+      if (missing <= 0) continue;
+      if (ing.category === 'monstruos') {
+        hasUnbuyableMonster = true;
+        continue;
+      }
+      const cost = missing * ing.priceGold;
+      toBuy.push({ ing, qty: missing, cost });
+      totalCost += cost;
+    }
+
+    if (toBuy.length === 0) {
+      sound.playSFX('hurt');
+      showNotice(
+        hasUnbuyableMonster
+          ? 'Los ingredientes de monstruo solo se consiguen derrotando enemigos.'
+          : '¡Ya tienes todos los ingredientes necesarios!'
+      );
+      setQuickBuyModal(null);
+      return;
+    }
+
+    if (gold < totalCost) {
+      sound.playSFX('hurt');
+      showNotice(`¡Oro insuficiente! Necesitas ${totalCost.toLocaleString('es-ES')} de oro.`);
+      return;
+    }
+
+    sound.playSFX('coin');
+    addGold(-totalCost);
+    setStock((prev) => {
+      const next = { ...prev };
+      for (const entry of toBuy) {
+        next[entry.ing.id] = (next[entry.ing.id] || 0) + entry.qty;
+      }
+      return next;
+    });
+    if (!hasUnbuyableMonster) {
+      setCookQuantity(batchCount);
+    }
+    setQuickBuyModal(null);
+    showNotice(
+      hasUnbuyableMonster
+        ? `Comprados los ingredientes normales (-${totalCost.toLocaleString('es-ES')} Oro). Faltan materiales de monstruo.`
+        : `¡Ingredientes comprados para ${recipeName} ×${batchCount}!`
+    );
+  };
+
+  // Claim daily free rations (solo una vez al día, +2 de cada ingrediente normal, sin monstruos)
   const handleClaimFreeRations = () => {
+    const today = getTodayDateKey();
+    if (rationsClaimedToday || safeStorage.getItem(FREE_RATIONS_DATE_KEY) === today) {
+      setRationsClaimedToday(true);
+      sound.playSFX('hurt');
+      showNotice('Ya has reclamado tus raciones diarias de hoy. ¡Vuelve mañana!');
+      return;
+    }
+
     sound.playSFX('powerup');
     const updated = { ...stock };
     COOKING_INGREDIENTS.forEach((ing) => {
+      if (ing.category === 'monstruos') return;
       updated[ing.id] = (updated[ing.id] || 0) + 2;
     });
     setStock(updated);
-    showNotice('¡Raciones frescas añadidas a la despensa!');
+    safeStorage.setItem(FREE_RATIONS_DATE_KEY, today);
+    setRationsClaimedToday(true);
+    showNotice('¡+2 de cada ingrediente normal añadidos a la despensa (sin monstruos)!');
   };
 
   return (
@@ -1557,7 +1677,7 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 leading-tight">
                             <span className="font-serif font-black text-[11px] text-[#281004] truncate">
-                              {isDiscovered ? rec.name : '??? Receta Secreta'}
+                              {rec.name}
                             </span>
                             <span className="text-[8.5px] font-mono font-black px-1 rounded mat-wood-oak bg-[#4A2511] text-[#FDE68A] shrink-0">
                               {rec.rarity}
@@ -1578,13 +1698,23 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => handleAutoFillRecipe(rec)}
-                        className="px-2.5 py-1.5 rounded-[6px] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] border-2 border-[#2A1407] text-[10px] font-serif font-black text-[#240F04] shadow-[0_2px_0_#241005] active:translate-y-0.5 transition-transform cursor-pointer shrink-0"
-                      >
-                        Colocar
-                      </button>
+                      {isDiscovered ? (
+                        <button
+                          type="button"
+                          onClick={() => handleAutoFillRecipe(rec)}
+                          className="px-2.5 py-1.5 rounded-[6px] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] border-2 border-[#2A1407] text-[10px] font-serif font-black text-[#240F04] shadow-[0_2px_0_#241005] active:translate-y-0.5 transition-transform cursor-pointer shrink-0"
+                        >
+                          Colocar
+                        </button>
+                      ) : (
+                        <span
+                          title="Descúbrela cocinando para poder colocarla"
+                          className="px-2 py-1.5 rounded-[6px] bg-[#C9B086] border-2 border-[#7A5934] text-[9.5px] font-serif font-black text-[#5C3A1B] flex items-center gap-1 shrink-0 select-none opacity-85"
+                        >
+                          <Lock className="w-3 h-3 shrink-0" />
+                          Bloqueada
+                        </span>
+                      )}
                     </div>
                   );
                 })
@@ -1676,21 +1806,28 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
                     Raciones Diarias Gratuitas
                   </span>
                   <span className="text-[9.5px] font-semibold text-[#D1FAE5] block">
-                    +2 de cada ingrediente para la despensa
+                    {rationsClaimedToday
+                      ? 'Ya reclamadas hoy · Vuelve mañana (+2 por ingrediente normal)'
+                      : '+2 de cada ingrediente normal al día (sin monstruos)'}
                   </span>
                 </div>
                 <button
                   type="button"
+                  disabled={rationsClaimedToday}
                   onClick={handleClaimFreeRations}
-                  className="px-3 py-1.5 rounded-[6px] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] border-2 border-[#2A1407] font-serif font-black text-[10.5px] text-[#240F04] shadow-[0_2px_0_#160702] active:translate-y-0.5 transition-transform cursor-pointer shrink-0"
+                  className={`px-3 py-1.5 rounded-[6px] border-2 font-serif font-black text-[10.5px] shrink-0 transition-transform ${
+                    rationsClaimedToday
+                      ? 'bg-[#0F3D2B] border-[#0A291D] text-[#A7F3D0]/80 cursor-not-allowed'
+                      : 'mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] border-[#2A1407] text-[#240F04] shadow-[0_2px_0_#160702] active:translate-y-0.5 cursor-pointer'
+                  }`}
                 >
-                  Reclamar
+                  {rationsClaimedToday ? 'Reclamado ✓' : 'Reclamar'}
                 </button>
               </div>
 
-              {/* Lista de Ingredientes */}
+              {/* Lista de Ingredientes (excluye ingredientes de monstruos: solo por botín) */}
               <div className="flex-1 min-h-0 overflow-y-auto pt-2 pr-1 space-y-1.5 [scrollbar-width:thin] [scrollbar-color:#78350f_transparent]">
-              {COOKING_INGREDIENTS.map((ing) => {
+              {COOKING_INGREDIENTS.filter((ing) => ing.category !== 'monstruos').map((ing) => {
                 const count = stock[ing.id] || 0;
                 return (
                   <div
@@ -1844,6 +1981,263 @@ export const TavernKitchenView: React.FC<TavernKitchenViewProps> = ({ onClose })
           </div>
         </div>
       )}
+      {/* ================================================================= */}
+      {/* MINIMENÚ "ORDEN URGENTE" (Nota de pergamino viejo al faltar stock) */}
+      {/* ================================================================= */}
+      {quickBuyModal && (() => {
+        const rows = quickBuyModal.ingredients.map((ing) => {
+          const owned = stock[ing.id] || 0;
+          const missing = Math.max(0, quickBuyModal.batchCount - owned);
+          const isMonster = ing.category === 'monstruos';
+          const cost = isMonster ? 0 : missing * ing.priceGold;
+          return { ing, owned, missing, isMonster, cost };
+        });
+        const purchasableRows = rows.filter((r) => !r.isMonster && r.missing > 0);
+        const monsterMissingRows = rows.filter((r) => r.isMonster && r.missing > 0);
+        const totalCost = purchasableRows.reduce((sum, r) => sum + r.cost, 0);
+        const canAfford = gold >= totalCost;
+
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Orden urgente de ingredientes"
+            className="fixed inset-0 z-[130] flex items-center justify-center bg-black/75 p-3 animate-fade-in"
+            onClick={() => {
+              sound.playSFX('click');
+              setQuickBuyModal(null);
+            }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-[356px] text-[#2B1406] drop-shadow-[0_14px_30px_rgba(0,0,0,0.85)]"
+            >
+              {/* Fondo de pergamino viejo enrollado */}
+              <img
+                src="/assets/ui/rates_parchment_scroll.webp"
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+              />
+
+              {/* Sello de lacre para cerrar */}
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playSFX('click');
+                  setQuickBuyModal(null);
+                }}
+                aria-label="Cerrar orden urgente"
+                className="absolute top-[8px] right-[8px] z-20 w-9 h-9 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
+              >
+                <img
+                  src="/assets/ui/sello_cerrar.webp"
+                  alt="Cerrar"
+                  draggable={false}
+                  className="w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)]"
+                />
+              </button>
+
+              {/* Contenido interior encuadrado dentro del papel viejo */}
+              <div className="relative z-10 pt-[54px] pb-[56px] px-[34px] space-y-2.5">
+                {/* Encabezado caligráfico de nota de encargo */}
+                <div className="flex items-center gap-2.5 pb-2 border-b border-dashed border-[#6E4520]/55">
+                  <img
+                    src={quickBuyModal.recipeIcon}
+                    alt={quickBuyModal.recipeName}
+                    draggable={false}
+                    className="w-10 h-10 rounded-[7px] border border-[#6E4520]/60 bg-[#3B200E]/15 object-contain p-1 shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.3)]"
+                  />
+                  <div className="min-w-0 flex-1 pr-3">
+                    <span className="block font-serif font-black text-[13px] uppercase tracking-[0.08em] text-[#8B1E14] leading-tight">
+                      Orden Urgente
+                    </span>
+                    <span className="block font-serif font-bold italic text-[11px] text-[#3B1D0A] truncate leading-snug">
+                      {quickBuyModal.recipeName}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Selector de raciones */}
+                <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-[6px] bg-[#5C3414]/[0.09] border border-[#7A4E26]/40">
+                  <span className="font-serif font-black text-[10px] text-[#4A2511] uppercase tracking-wide">
+                    Raciones:
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {([1, 3, 5] as const).map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => {
+                          sound.playSFX('click');
+                          setQuickBuyModal((prev) =>
+                            prev ? { ...prev, batchCount: preset } : prev
+                          );
+                        }}
+                        className={`px-2 py-0.5 rounded-[4px] border text-[10px] font-serif font-black cursor-pointer transition-colors ${
+                          quickBuyModal.batchCount === preset
+                            ? 'border-[#3B1805] bg-[#8B1E14] text-[#FFF8EB]'
+                            : 'border-[#7A4E26]/55 bg-[#FBF2DF]/70 text-[#4A2511] hover:bg-[#FFF9EC]'
+                        }`}
+                      >
+                        ×{preset}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sound.playSFX('click');
+                        setQuickBuyModal((prev) =>
+                          prev
+                            ? { ...prev, batchCount: Math.max(1, prev.batchCount - 1) }
+                            : prev
+                        );
+                      }}
+                      className="w-6 h-6 rounded-[4px] border border-[#3B1805] bg-[#4A2511] text-[#FEF3C7] font-black text-[12px] flex items-center justify-center cursor-pointer active:scale-95"
+                      aria-label="Menos raciones"
+                    >
+                      -
+                    </button>
+                    <span className="min-w-[20px] text-center font-mono font-black text-[11px] text-[#281004]">
+                      {quickBuyModal.batchCount}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sound.playSFX('click');
+                        setQuickBuyModal((prev) =>
+                          prev
+                            ? { ...prev, batchCount: Math.min(20, prev.batchCount + 1) }
+                            : prev
+                        );
+                      }}
+                      className="w-6 h-6 rounded-[4px] border border-[#3B1805] bg-[#4A2511] text-[#FEF3C7] font-black text-[12px] flex items-center justify-center cursor-pointer active:scale-95"
+                      aria-label="Más raciones"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                {/* Lista de víveres en estilo tinta sobre pergamino */}
+                <div className="divide-y divide-dashed divide-[#6E4520]/40 rounded-[6px] bg-[#5C3414]/[0.06] border border-[#7A4E26]/35 px-2">
+                  {rows.map(({ ing, owned, missing, isMonster, cost }) => (
+                    <div
+                      key={ing.id}
+                      className="flex items-center justify-between gap-2 py-1.5"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <img
+                          src={ing.icon}
+                          alt={ing.name}
+                          draggable={false}
+                          className="w-8 h-8 rounded-[5px] border border-[#7A4E26]/45 bg-[#FBF2DF]/60 object-contain p-0.5 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <span className="block font-serif font-black text-[11px] text-[#2B1406] truncate leading-tight">
+                            {ing.name}
+                          </span>
+                          <span className="block font-serif text-[9.5px] font-bold text-[#6E3E1B] leading-tight">
+                            Tienes: {owned} · Necesitas: {quickBuyModal.batchCount}
+                          </span>
+                        </div>
+                      </div>
+
+                      {missing === 0 ? (
+                        <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#166534]/15 border border-[#166534]/40 text-[#166534] font-serif font-black text-[9.5px]">
+                          ✓ Listo
+                        </span>
+                      ) : isMonster ? (
+                        <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#8B1E14]/15 border border-[#8B1E14]/45 text-[#8B1E14] font-serif font-black text-[8.5px]">
+                          Solo monstruos
+                        </span>
+                      ) : (
+                        <div className="shrink-0 flex flex-col items-end">
+                          <span className="font-serif text-[9.5px] font-black text-[#8B1E14] leading-tight">
+                            Faltan ×{missing}
+                          </span>
+                          <span className="flex items-center gap-1 font-mono font-black text-[10px] text-[#281004]">
+                            <img
+                              src="/assets/items/moneda_de_moonhaven.webp"
+                              alt="Oro"
+                              draggable={false}
+                              className="w-3.5 h-3.5 object-contain"
+                            />
+                            {cost.toLocaleString('es-ES')}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {monsterMissingRows.length > 0 && (
+                  <p className="font-serif italic text-[9.5px] font-bold text-[#8B1E14] bg-[#8B1E14]/[0.09] border border-[#8B1E14]/35 rounded-[6px] px-2.5 py-1.5 leading-snug">
+                    Los ingredientes de monstruo no se pueden encargar en la despensa; se obtienen derrotando enemigos.
+                  </p>
+                )}
+
+                {/* Resumen de oro en tinta */}
+                <div className="flex items-center justify-between text-[10.5px] font-serif font-black text-[#4A2511] pt-1 border-t border-dashed border-[#6E4520]/50">
+                  <span>Tu oro: {gold.toLocaleString('es-ES')}</span>
+                  {purchasableRows.length > 0 && (
+                    <span className="flex items-center gap-1 text-[#281004]">
+                      Total:
+                      <img
+                        src="/assets/items/moneda_de_moonhaven.webp"
+                        alt="Oro"
+                        draggable={false}
+                        className="w-3.5 h-3.5 object-contain"
+                      />
+                      {totalCost.toLocaleString('es-ES')}
+                    </span>
+                  )}
+                </div>
+
+                {/* Botón de confirmación de la Orden Urgente */}
+                <div className="flex items-center gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playSFX('click');
+                      setQuickBuyModal(null);
+                    }}
+                    className="px-3 py-2 rounded-[7px] border-2 border-[#3B1805] bg-[#4A2511]/90 hover:bg-[#5C2D0C] text-[#FEF3C7] font-serif font-black text-[10.5px] uppercase cursor-pointer active:translate-y-0.5"
+                  >
+                    Cerrar
+                  </button>
+
+                  {purchasableRows.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleConfirmQuickBuy}
+                      disabled={!canAfford}
+                      className={`flex-1 py-2 px-3 rounded-[7px] border-2 font-serif font-black text-[10.5px] uppercase tracking-wide flex items-center justify-center gap-1.5 transition-transform ${
+                        canAfford
+                          ? 'mat-crimson bg-[#A3261B] hover:bg-[#BC3124] border-[#3B100A] text-[#FFF8EB] shadow-[inset_0_1.5px_0_rgba(254,240,138,0.35),0_2.5px_0_#240A06] cursor-pointer active:translate-y-0.5'
+                          : 'bg-[#8C7A62]/70 border-[#574938] text-[#3B2F22] cursor-not-allowed opacity-75'
+                      }`}
+                    >
+                      <img
+                        src="/assets/items/moneda_de_moonhaven.webp"
+                        alt=""
+                        draggable={false}
+                        className="w-4 h-4 object-contain"
+                      />
+                      <span>
+                        {canAfford
+                          ? `Pedir todo (${totalCost.toLocaleString('es-ES')})`
+                          : 'Oro insuficiente'}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

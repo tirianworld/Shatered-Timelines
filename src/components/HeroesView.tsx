@@ -1,6 +1,11 @@
 import React, { useState, useMemo, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { useGame } from '../context/GameContext';
+import {
+  getAffinityLevelInfo,
+  getHeroAffinityProgress,
+  loadAllHeroAffinity,
+} from '../data/heroAffinityData';
 import { sound } from '../services/soundService';
 import { Zap, Shield, Sparkles, BookOpen, Lock, Search, X, ArrowUpDown, Scale } from 'lucide-react';
 import { INITIAL_HEROES, TEMPORARILY_DISABLED_HERO_IDS } from '../data/heroesData';
@@ -70,11 +75,11 @@ const RELIGION_ORDER = [
 ] as const;
 
 const RELIGION_EMBLEM_ICONS: Record<string, string> = {
-  'Culto a la Piedad': '/assets/aistudio/piedad_b78b4911.png',
-  'Guerreros de la Luz Solar': '/assets/aistudio/luz_solar_45eb08e4.png',
-  'Seguidores de la Luna Oscura': '/assets/aistudio/luna_oscura_3c3fc382.png',
-  'Culto a los Dragones': '/assets/aistudio/culto_a_los_dragones_7858c2ba.png',
-  'Iglesia de los Tres Sables': '/assets/aistudio/tres_sables_0bdbdaf0.png',
+  'Culto a la Piedad': '/assets/aistudio/piedad_b78b4911.webp',
+  'Guerreros de la Luz Solar': '/assets/aistudio/luz_solar_45eb08e4.webp',
+  'Seguidores de la Luna Oscura': '/assets/aistudio/luna_oscura_3c3fc382.webp',
+  'Culto a los Dragones': '/assets/aistudio/culto_a_los_dragones_7858c2ba.webp',
+  'Iglesia de los Tres Sables': '/assets/aistudio/tres_sables_0bdbdaf0.webp',
 };
 
 const RELIGION_FILTER_STYLES: Record<string, string> = {
@@ -141,11 +146,11 @@ const ORGANIZATION_ORDER = [
 ] as const;
 
 const ORG_EMBLEM_ICONS: Record<string, string> = {
-  'Caldo de Dragón': '/assets/aistudio/cdd_atributo_110d5eae.png',
-  'Consejo Omega': '/assets/aistudio/consejo_omega_deb63eda.png',
-  'Mercado Negro': '/assets/aistudio/mercado_negro_abc03f99.png',
-  'Expedición de Moonhaven': '/assets/aistudio/moonhaven_eeeda3e2.png',
-  'Portadores de Marcas': '/assets/aistudio/portadores_f7cc31f5.png',
+  'Caldo de Dragón': '/assets/aistudio/cdd_atributo_110d5eae.webp',
+  'Consejo Omega': '/assets/aistudio/consejo_omega_deb63eda.webp',
+  'Mercado Negro': '/assets/aistudio/mercado_negro_abc03f99.webp',
+  'Expedición de Moonhaven': '/assets/aistudio/moonhaven_eeeda3e2.webp',
+  'Portadores de Marcas': '/assets/aistudio/portadores_f7cc31f5.webp',
 };
 
 const ORG_FILTER_STYLES: Record<string, string> = {
@@ -208,15 +213,26 @@ const RARITY_FILTER_ACTIVE_STYLES: Record<string, string> = {
 
 const HERO_AFFECTION_KEY = 'cdd_hero_affection_v1';
 
-const AFFECTION_REF_IMG = '/assets/aistudio/image_0c6e322d.png';
+const AFFECTION_REF_IMG = '/assets/aistudio/image_0c6e322d.webp';
 
-/** Corazón 100% idéntico al sprite original de image_0c6e322d.png (x:187..231, y:173..217) */
-const AffectionHeartIcon: React.FC<{ filled?: boolean }> = ({ filled = false }) => (
+/** Corazón 100% idéntico al sprite original de image_0c6e322d.png (x:187..231, y:173..217)
+ *  - empty: gris oscuro (sin desbloquear)
+ *  - normal: rosa/carmesí (Niveles 1 al 5)
+ *  - gold: dorado brillante (Niveles 6 al 10)
+ */
+const AffectionHeartIcon: React.FC<{ state?: 'empty' | 'normal' | 'gold' }> = ({
+  state = 'empty',
+}) => (
   <svg
     viewBox="187 173 45 45"
     className="w-[37px] h-[37px] shrink-0 select-none pointer-events-none"
     style={
-      filled
+      state === 'gold'
+        ? {
+            filter:
+              'sepia(1) saturate(5.2) hue-rotate(8deg) brightness(1.48) drop-shadow(0 0 4px rgba(250,204,21,0.75))',
+          }
+        : state === 'normal'
         ? { filter: 'sepia(1) saturate(6.5) hue-rotate(-38deg) brightness(1.22)' }
         : undefined
     }
@@ -788,7 +804,7 @@ export const HeroesView: React.FC = () => {
   const ownedHeroIds = useMemo(() => new Set(ownedHeroes.map((h) => h.id)), [ownedHeroes]);
 
   const [activeFilterId, setActiveFilterId] = useState<string>('cc');
-  const [showStats, setShowStats] = useState(false);
+  const [showStats, setShowStats] = useState(true);
   const [partyMode, setPartyMode] = useState(false);
   const [selectedHero, setSelectedHero] = useState<CanonicalHeroItem | null>(null);
   const [passiveModalHero, setPassiveModalHero] = useState<CanonicalHeroItem | null>(null);
@@ -813,9 +829,9 @@ export const HeroesView: React.FC = () => {
   const [previewStatus, setPreviewStatus] = useState<CleanVFXStatus>('frozen');
   const [showDndCodex, setShowDndCodex] = useState(false);
   const [selectedDndCodexType, setSelectedDndCodexType] = useState<DndDamageType | undefined>(undefined);
-  const heroAffection = useMemo(
-    () => safeGetJSON<Record<string, number>>(HERO_AFFECTION_KEY, {}),
-    []
+  const heroAffinityMap = useMemo(
+    () => loadAllHeroAffinity(),
+    [activeFilterId]
   );
 
   const toggleMultiFilter = (
@@ -894,8 +910,17 @@ export const HeroesView: React.FC = () => {
       const liveAtk = Math.round(live.stats.attack);
       const liveDef = Math.round(live.stats.defense);
       const liveCc = Math.round(liveHp * 0.4 + liveAtk * 2.2 + liveDef * 1.8 + (live.level - 1) * 40);
+      const liveRarity = live.rarity;
+      const liveFrame =
+        liveRarity === 'UR' || liveRarity === 'SSR'
+          ? '/assets/ui/marco_ssr.webp'
+          : liveRarity === 'R'
+          ? '/assets/ui/marco_r.webp'
+          : '/assets/ui/marco_sr.webp';
       return {
         ...base,
+        rarity: liveRarity,
+        frame: liveFrame,
         level: live.level,
         hp: liveHp,
         attack: liveAtk,
@@ -1118,7 +1143,10 @@ export const HeroesView: React.FC = () => {
                 <TornEdgeCap edge="top" />
                 {sortedHeroes.map((hero, idx) => {
                   const isLocked = !ownedHeroIds.has(hero.id);
-                  const affectionHearts = Math.max(0, Math.min(5, heroAffection[hero.id] ?? 0));
+                  const affinityProg = getHeroAffinityProgress(heroAffinityMap, hero.id);
+                  const affinityLevel = isLocked
+                    ? 0
+                    : getAffinityLevelInfo(affinityProg.points).level;
 
                   return (
                     <React.Fragment key={hero.id}>
@@ -1143,7 +1171,11 @@ export const HeroesView: React.FC = () => {
                             ? 'cursor-not-allowed opacity-75'
                             : 'cursor-pointer hover:bg-[#0f0906] active:brightness-95'
                         }`}
-                        title={isLocked ? `${hero.name} · bloqueado` : `${hero.name} · Afecto ${affectionHearts}/5`}
+                        title={
+                          isLocked
+                            ? `${hero.name} · bloqueado`
+                            : `${hero.name} · Afinidad Nv.${affinityLevel}/10 (${affinityProg.points.toLocaleString('es-ES')} pts)`
+                        }
                       >
                         {/* Retrato del héroe a la izquierda con fondo acorde a su rareza */}
                         <div
@@ -1179,14 +1211,19 @@ export const HeroesView: React.FC = () => {
                           )}
                         </div>
 
-                        {/* 5 corazones de afecto sobre fondo negro */}
+                        {/* 5 corazones de afecto sobre fondo negro (1-5 normales, 6-10 dorados) */}
                         <div className="flex-1 h-full flex items-center justify-evenly px-2.5">
-                          {[0, 1, 2, 3, 4].map((heartIdx) => (
-                            <AffectionHeartIcon
-                              key={heartIdx}
-                              filled={!isLocked && heartIdx < affectionHearts}
-                            />
-                          ))}
+                          {[0, 1, 2, 3, 4].map((heartIdx) => {
+                            const heartState: 'empty' | 'normal' | 'gold' =
+                              !isLocked && affinityLevel >= 6 + heartIdx
+                                ? 'gold'
+                                : !isLocked && affinityLevel >= 1 + heartIdx
+                                ? 'normal'
+                                : 'empty';
+                            return (
+                              <AffectionHeartIcon key={heartIdx} state={heartState} />
+                            );
+                          })}
                         </div>
                       </div>
                       {idx < sortedHeroes.length - 1 ? (
@@ -1283,12 +1320,43 @@ export const HeroesView: React.FC = () => {
                         }`}
                       />
 
-                      {/* Nivel actual del héroe cuando ha subido de nivel */}
-                      {!isLocked && hero.level > 1 && (
-                        <span className="absolute top-[2px] left-[2px] z-20 rounded-[3px] bg-[#160a04]/90 border border-[#d69e2e]/75 px-1 py-[0.5px] text-[7px] font-black leading-none text-[#fde68a] pointer-events-none shadow">
-                          Nv.{hero.level}
+                      {/* Nivel actual del héroe con etiqueta de papel y remache del estilo nuevo */}
+                      {!isLocked && showStats && (
+                        <span className="absolute top-[2px] left-[2px] z-20 inline-flex items-center gap-[2px] rounded-[4px] bg-[#FFFAF0] border-[1.5px] border-[#2A1407] px-1 py-[1px] font-serif text-[7px] font-black leading-none text-[#240F04] tabular-nums pointer-events-none shadow-[0_1.5px_0_#160702]">
+                          <span aria-hidden="true" className="w-[3px] h-[3px] rounded-full bg-[#E5A93B] border border-[#2A1407] shrink-0" />
+                          <span>Nv.{hero.level}</span>
                         </span>
                       )}
+
+                      {/* Estrellas de Despertar del héroe (1..5) */}
+                      {!isLocked && showStats && (() => {
+                        const owned = ownedHeroMap.get(hero.id);
+                        const heroStars = Math.min(5, Math.max(1, owned?.stars ?? 1));
+                        const hasStatSortBar =
+                          sortField === 'hp' || sortField === 'attack' || sortField === 'defense';
+                        return (
+                          <div
+                            aria-label={`${heroStars} de 5 estrellas`}
+                            className={`absolute left-1/2 -translate-x-1/2 z-20 inline-flex items-center justify-center gap-[0.5px] pointer-events-none drop-shadow-[0_1px_1.5px_rgba(0,0,0,0.95)] ${
+                              hasStatSortBar ? 'bottom-[13px]' : 'bottom-[3px]'
+                            }`}
+                          >
+                            {Array.from({ length: 5 }).map((_, starIdx) => (
+                              <img
+                                key={starIdx}
+                                src={
+                                  starIdx < heroStars
+                                    ? '/assets/ui/estrella_llena.webp'
+                                    : '/assets/ui/estrella_hueca.webp'
+                                }
+                                alt=""
+                                draggable={false}
+                                className="w-[9px] h-[9px] object-contain"
+                              />
+                            ))}
+                          </div>
+                        );
+                      })()}
 
                       {/* Candado de héroe bloqueado */}
                       {isLocked && (
@@ -1301,16 +1369,14 @@ export const HeroesView: React.FC = () => {
                         </div>
                       )}
 
-                      {/* Stats overlay if stats button is toggled or stat sort active */}
-                      {(showStats || (sortField !== 'default' && sortField !== 'name')) && !isLocked && (
+                      {/* Barra de estadística solo cuando se ordena por PS / ATQ / DEF (sin CC) */}
+                      {(sortField === 'hp' || sortField === 'attack' || sortField === 'defense') && !isLocked && (
                         <div className="absolute inset-x-0 bottom-0 z-20 bg-[#1a0b05]/90 border-t border-amber-700/50 text-center text-[7.5px] font-mono font-bold text-amber-200 py-0.2">
                           {sortField === 'hp'
                             ? `PS:${hero.hp}`
                             : sortField === 'attack'
                             ? `ATQ:${hero.attack}`
-                            : sortField === 'defense'
-                            ? `DEF:${hero.defense}`
-                            : `CC:${hero.cc}`}
+                            : `DEF:${hero.defense}`}
                         </div>
                       )}
                     </div>
@@ -1406,8 +1472,10 @@ export const HeroesView: React.FC = () => {
                 </h3>
                 <p className="text-xs text-[#6e3713] font-semibold">{selectedHero.title}</p>
                 <div className="flex items-center gap-2 mt-1">
-                  <span className="mat-wood-dark px-2 py-0.5 rounded-md border border-[#2A1407] text-[10px] font-black text-[#F4E1C1]">
-                    NIVEL {selectedHero.level}
+                  <span className="inline-flex items-center gap-1.5 bg-[#FFFAF0] px-2 py-0.5 rounded-md border-[1.5px] border-[#2A1407] font-serif text-[10px] font-black text-[#240F04] shadow-[0_2px_0_#160702]">
+                    <span aria-hidden="true" className="w-[4px] h-[4px] rounded-full bg-[#E5A93B] border border-[#2A1407]" />
+                    <span>NIVEL {selectedHero.level}</span>
+                    <span aria-hidden="true" className="w-[4px] h-[4px] rounded-full bg-[#E5A93B] border border-[#2A1407]" />
                   </span>
                   <span className="mat-terracotta px-2 py-0.5 rounded-md border border-[#2A1407] text-[10px] font-black text-white">
                     {selectedHero.attribute}

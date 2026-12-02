@@ -20,9 +20,9 @@ export const BOTICA_TUTORIAL_GOLD = 200;
 
 /** Materiales apartados sobre el alambique para la primera poción. */
 export const BOTICA_TUTORIAL_MATERIALS = [
-  { name: 'Hojaplata', icon: '/src/assets/images/pot_ing_silverleaf.png', count: 2 },
-  { name: 'Verruga Abisal', icon: '/src/assets/images/pot_ing_nether_wart.png', count: 1 },
-  { name: 'Vial de Cristal', icon: '/src/assets/images/pot_ing_crystal_vial.png', count: 1 },
+  { name: 'Hojaplata', icon: '/src/assets/images/pot_ing_silverleaf.webp', count: 2 },
+  { name: 'Verruga Abisal', icon: '/src/assets/images/pot_ing_nether_wart.webp', count: 1 },
+  { name: 'Vial de Cristal', icon: '/src/assets/images/pot_ing_crystal_vial.webp', count: 1 },
 ] as const;
 
 const BOTICA_BACKGROUND = '/src/assets/images/potion_apothecary_bg.webp';

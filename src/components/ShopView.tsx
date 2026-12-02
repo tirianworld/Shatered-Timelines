@@ -450,7 +450,7 @@ const HeroesShelfDivider: React.FC<{ isFirst?: boolean }> = ({ isFirst = false }
     }`}
   >
     <img
-      src="/assets/items/shop_shelf_quest_v8.png"
+      src="/assets/items/shop_shelf_quest_v8.webp"
       alt=""
       referrerPolicy="no-referrer"
       draggable={false}
@@ -870,7 +870,7 @@ export const ShopView: React.FC = () => {
                 }`}
               >
                 <img
-                  src="/assets/items/shop_tab_plaque_v9.png"
+                  src="/assets/items/shop_tab_plaque_v9.webp"
                   alt=""
                   referrerPolicy="no-referrer"
                   draggable={false}
@@ -927,7 +927,7 @@ export const ShopView: React.FC = () => {
                     >
                       {/* Pinned Heroes-Style Aged Speckled Parchment Sheet */}
                       <img
-                        src="/assets/items/shop_heroes_paper_v7.png"
+                        src="/assets/items/shop_heroes_paper_v7.webp"
                         alt=""
                         referrerPolicy="no-referrer"
                         draggable={false}

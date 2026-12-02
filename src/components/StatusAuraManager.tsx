@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import React, { useId, useLayoutEffect, useMemo, useRef } from 'react';
 import type { ActiveGachaEffect, GachaEffectType } from '../types/gachaCombatEffects';
 
@@ -1146,7 +1147,7 @@ function drawSpriteSilhouetteOutline(
   mirrored: boolean,
   config: StatusAuraConfig
 ) {
-  const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
+  const dpr = typeof window !== 'undefined' ? getVfxCanvasDpr() : 1;
   const cssW = Math.max(8, spriteW + padPx * 2);
   const cssH = Math.max(8, spriteH + padPx * 2);
   const dstW = Math.max(1, Math.round(cssW * dpr));
@@ -1564,86 +1565,6 @@ export const StatusAuraManager: React.FC<StatusAuraManagerProps> = ({
 
   return (
     <>
-      <style>{`
-        @keyframes statusOutlinePersistentPulse {
-          0%, 100% { opacity: 0.86; }
-          50% { opacity: 1; }
-        }
-        @keyframes statusOutlineStandardPulse {
-          0% { opacity: 0; }
-          18% { opacity: 0.96; }
-          74% { opacity: 0.90; }
-          100% { opacity: 0; }
-        }
-        @keyframes statusOutlineFirePulse {
-          0% { opacity: 0; transform: translateY(2px); }
-          20% { opacity: 0.98; transform: translateY(-1px); }
-          55% { opacity: 0.94; transform: translateY(-2.5px); }
-          80% { opacity: 0.86; transform: translateY(-1px); }
-          100% { opacity: 0; transform: translateY(-3px); }
-        }
-        @keyframes statusOutlineDripPulse {
-          0% { opacity: 0; transform: translateY(-1px); }
-          20% { opacity: 0.98; transform: translateY(0px); }
-          74% { opacity: 0.92; transform: translateY(2px); }
-          100% { opacity: 0; transform: translateY(3px); }
-        }
-        @keyframes statusOutlineVoltFlicker {
-          0% { opacity: 0; }
-          15% { opacity: 1; }
-          30% { opacity: 0.55; }
-          48% { opacity: 1; }
-          72% { opacity: 0.88; }
-          100% { opacity: 0; }
-        }
-        @keyframes statusAuraHaloOrbit {
-          0% { transform: translate(-50%, -50%) rotate(-14deg) scale(0.84); opacity: 0; }
-          18% { transform: translate(-50%, -50%) rotate(-2deg) scale(1.03); opacity: 0.9; }
-          52% { transform: translate(-50%, -50%) rotate(8deg) scale(1.0); opacity: 0.9; }
-          78% { transform: translate(-50%, -50%) rotate(16deg) scale(1.02); opacity: 0.84; }
-          100% { transform: translate(-50%, -50%) rotate(22deg) scale(0.96); opacity: 0; }
-        }
-        @keyframes statusAuraWindStreamFlow {
-          0% { stroke-dashoffset: 64; opacity: 0.15; }
-          35% { opacity: 0.92; }
-          80% { opacity: 0.78; }
-          100% { stroke-dashoffset: -64; opacity: 0.1; }
-        }
-        @keyframes statusAuraVoltaicFlicker {
-          0% { opacity: 0; transform: scale(0.92); }
-          14% { opacity: 0.95; transform: scale(1.03); }
-          28% { opacity: 0.3; transform: scale(0.98); }
-          44% { opacity: 1; transform: scale(1.04); }
-          62% { opacity: 0.45; transform: scale(0.99); }
-          80% { opacity: 0.9; transform: scale(1.02); }
-          100% { opacity: 0; transform: scale(1.04); }
-        }
-        @keyframes statusAuraBubbleRise {
-          0% { opacity: 0; transform: translateY(6px) scale(0.45); }
-          22% { opacity: 0.92; transform: translateY(1px) scale(1.04); }
-          68% { opacity: 0.88; transform: translateY(-8px) scale(1.08); }
-          86% { opacity: 0.95; transform: translateY(-11px) scale(1.16); }
-          100% { opacity: 0; transform: translateY(-14px) scale(0.25); }
-        }
-        @keyframes statusAuraFlameRise {
-          0% { opacity: 0; transform: translateY(4px) scale(0.55, 0.7); }
-          24% { opacity: 0.96; transform: translateY(-3px) scale(1.05, 1.15); }
-          68% { opacity: 0.88; transform: translateY(-12px) scale(0.9, 1.25); }
-          100% { opacity: 0; transform: translateY(-19px) scale(0.35, 0.8); }
-        }
-        @keyframes statusAuraBloodDropFall {
-          0% { opacity: 0; transform: translateY(-6px) scale(0.7, 0.85); }
-          18% { opacity: 0.96; transform: translateY(-1px) scale(1, 1); }
-          72% { opacity: 0.92; transform: translateY(12px) scale(0.93, 1.14); }
-          100% { opacity: 0; transform: translateY(20px) scale(0.85, 1.22); }
-        }
-        @keyframes statusAuraFrostGlint {
-          0% { opacity: 0; transform: scale(0.4) rotate(0deg); }
-          28% { opacity: 0.96; transform: scale(1.1) rotate(22deg); }
-          72% { opacity: 0.88; transform: scale(0.95) rotate(45deg); }
-          100% { opacity: 0; transform: scale(0.3) rotate(68deg); }
-        }
-      `}</style>
 
       {/* Capa 1: Delineado hueco pixel-a-pixel extraído del canal alfa real del sprite */}
       <canvas

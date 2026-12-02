@@ -10,6 +10,7 @@ import { BANNERS, PATROLS, INITIAL_INVENTORY, INITIAL_EQUIPMENT, SHOP_ITEMS, GAC
 import { DAILY_REWARDS } from '../data/dailyRewardsData';
 import { DAILY_PRESENTERS, DEFAULT_PRESENTER_ID } from '../data/dailyRewardPresenters';
 import { sound } from '../services/soundService';
+import { canHeroEquipWeapon } from '../data/heroWeaponTypes';
 import {
   clearGoldRunMission,
   GOLD_RUN_BOONS,
@@ -19,7 +20,7 @@ import {
   loadGoldRun,
   saveGoldRun,
 } from '../data/goldRun';
-import { safeStorage, safeGetJSON } from '../utils/storage';
+import { safeStorage, safeGetJSON, safeSetJSONDeferred } from '../utils/storage';
 import { playGames } from '../services/playGamesService';
 import type { ItemSourceQuery, ShopCategoryTarget } from '../data/itemSources';
 import { normalizeKitchenAssetPath } from '../data/cookingData';
@@ -397,6 +398,12 @@ interface GameContextType {
   awakenHero: (heroId: string, materials: { id: string; count: number }[], goldCost: number) => boolean;
   /** Mejora el movimiento definitivo gastando 1 dupe del héroe y oro o cristales del recuerdo. */
   upgradeHeroUltimate: (heroId: string, payment: 'gold' | 'crystals') => boolean;
+  /** Asciende la rareza del héroe (R→SR o SR→SSR, máx. SSR) cuando tiene Nv.60, 5★ y Ult.6. Reinicia a Nv.1/★1/Ult.1 con mayores stats base y desbloquea skin. */
+  evolveHeroRarity: (heroId: string) => {
+    ok: boolean;
+    nextRarity?: 'SR' | 'SSR';
+    unlockedSkinName?: string;
+  };
   equippedSkins: Record<string, string>;
   unlockedSkins: Record<string, string[]>;
   getEquippedSkinId: (heroId: string) => string;
@@ -420,6 +427,29 @@ const STORAGE_KEY = 'cdd_gacha_2_save_v1';
 export const MAX_CURRENCY = 99_999_999;
 const clampCurrency = (value: number) =>
   Math.min(MAX_CURRENCY, Math.max(0, Math.round(Number.isFinite(value) ? value : 0)));
+
+/** Devuelve los nombres de las divisas de una recompensa que ya están al máximo (99.999.999). */
+export const getMaxedCurrenciesForReward = (
+  current: {
+    gold: number;
+    summonCrystals: number;
+    astralShards: number;
+    tieflingTickets?: number;
+  },
+  reward: {
+    gold?: number;
+    summonCrystals?: number;
+    astralShards?: number;
+    tieflingTickets?: number;
+  }
+): string[] => {
+  const maxed: string[] = [];
+  if ((reward.gold ?? 0) > 0 && current.gold >= MAX_CURRENCY) maxed.push('Oro');
+  if ((reward.summonCrystals ?? 0) > 0 && current.summonCrystals >= MAX_CURRENCY) maxed.push('Diamantes');
+  if ((reward.astralShards ?? 0) > 0 && current.astralShards >= MAX_CURRENCY) maxed.push('Fragmentos Astrales');
+  if ((reward.tieflingTickets ?? 0) > 0 && (current.tieflingTickets ?? 0) >= MAX_CURRENCY) maxed.push('Tickets Tiefling');
+  return maxed;
+};
 
 const DEFAULT_MAIL: MailItem[] = [
   {
@@ -940,7 +970,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           name: 'Hojaplata',
           category: 'materials',
           count: 8,
-          icon: '/src/assets/images/pot_ing_silverleaf.png',
+          icon: '/src/assets/images/pot_ing_silverleaf.webp',
           rarity: 'R',
           description: 'Hierba medicinal plateada muy apreciada en las primeras fórmulas de curación.',
           priceGold: 35,
@@ -950,7 +980,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           name: 'Verruga Abisal',
           category: 'materials',
           count: 6,
-          icon: '/src/assets/images/pot_ing_nether_wart.png',
+          icon: '/src/assets/images/pot_ing_nether_wart.webp',
           rarity: 'R',
           description: 'Hongo carmesí abisal indispensable para catalizar casi cualquier poción clásica.',
           priceGold: 42,
@@ -960,7 +990,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           name: 'Vial de Cristal',
           category: 'materials',
           count: 8,
-          icon: '/src/assets/images/pot_ing_crystal_vial.png',
+          icon: '/src/assets/images/pot_ing_crystal_vial.webp',
           rarity: 'R',
           description: 'Frasco facetado sellado con corcho y aro de latón capaz de contener cualquier destilado.',
           priceGold: 28,
@@ -970,7 +1000,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           name: 'Loto de Escarcha',
           category: 'materials',
           count: 4,
-          icon: '/src/assets/images/pot_ing_frost_lotus.png',
+          icon: '/src/assets/images/pot_ing_frost_lotus.webp',
           rarity: 'SR',
           description: 'Flor helada de las cumbres del norte, base de elixires gélidos y escudos arcanos.',
           priceGold: 70,
@@ -980,7 +1010,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           name: 'Flor de Sangrerregia',
           category: 'materials',
           count: 4,
-          icon: '/src/assets/images/pot_ing_kingsblood.png',
+          icon: '/src/assets/images/pot_ing_kingsblood.webp',
           rarity: 'SR',
           description: 'Pétalos carmesí reales que avivan la sangre y potencian brebajes de combate.',
           priceGold: 55,
@@ -990,7 +1020,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           name: 'Polvo de Blaze',
           category: 'materials',
           count: 4,
-          icon: '/src/assets/images/pot_ing_blaze_powder.png',
+          icon: '/src/assets/images/pot_ing_blaze_powder.webp',
           rarity: 'SR',
           description: 'Polvo ardiente de llamas elementales que enciende encantamientos y aceites ígneos.',
           priceGold: 75,
@@ -1000,7 +1030,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           name: 'Polvo Luminoso',
           category: 'materials',
           count: 6,
-          icon: '/src/assets/images/pot_ing_glowstone_dust.png',
+          icon: '/src/assets/images/pot_ing_glowstone_dust.webp',
           rarity: 'R',
           description: 'Polvo áureo brillante que concentra e intensifica la potencia de las mezclas.',
           priceGold: 48,
@@ -1010,7 +1040,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           name: 'Rocío Lunar',
           category: 'materials',
           count: 4,
-          icon: '/src/assets/images/pot_ing_moon_dew.png',
+          icon: '/src/assets/images/pot_ing_moon_dew.webp',
           rarity: 'SR',
           description: 'Ampolla de néctar nocturno refinado usada en encantamientos y elixires de éter.',
           priceGold: 90,
@@ -1344,7 +1374,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [tieflingTickets]);
 
   useEffect(() => {
-    safeStorage.setItem(`${STORAGE_KEY}_heroes`, JSON.stringify(heroes));
+    safeSetJSONDeferred(`${STORAGE_KEY}_heroes`, heroes);
   }, [heroes]);
 
   useEffect(() => {
@@ -1364,15 +1394,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [teamSupports]);
 
   useEffect(() => {
-    safeStorage.setItem(`${STORAGE_KEY}_inventory`, JSON.stringify(inventory));
+    safeSetJSONDeferred(`${STORAGE_KEY}_inventory`, inventory);
   }, [inventory]);
 
   useEffect(() => {
-    safeStorage.setItem(`${STORAGE_KEY}_equipment`, JSON.stringify(equipment));
+    safeSetJSONDeferred(`${STORAGE_KEY}_equipment`, equipment);
   }, [equipment]);
 
   useEffect(() => {
-    safeStorage.setItem(`${STORAGE_KEY}_patrols`, JSON.stringify(activePatrols));
+    safeSetJSONDeferred(`${STORAGE_KEY}_patrols`, activePatrols);
   }, [activePatrols]);
 
   // Idle gold calculation (5 gold per 10 seconds idle, up to 1000 max)
@@ -1924,6 +1954,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       item = real;
     }
 
+    if (item.type === 'weapon' && !canHeroEquipWeapon(heroId, item).allowed) {
+      sound.playSFX('hurt');
+      return;
+    }
+
     setHeroes((prev) =>
       prev.map((h) => {
         if (h.id !== heroId) return h;
@@ -2348,6 +2383,79 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     sound.playSFX('upgrade');
     sound.playSFX('crystal', { volume: 0.55, rate: 1.08 });
     return true;
+  };
+
+  const evolveHeroRarity = (
+    heroId: string
+  ): { ok: boolean; nextRarity?: 'SR' | 'SSR'; unlockedSkinName?: string } => {
+    const hero = heroes.find((h) => h.id === heroId);
+    if (!hero) return { ok: false };
+    if (hero.rarity !== 'R' && hero.rarity !== 'SR') {
+      sound.playSFX('hurt');
+      return { ok: false };
+    }
+    const atMaxLevel = (hero.level ?? 1) >= MAX_HERO_LEVEL;
+    const atMaxStars = (hero.stars ?? 1) >= 5;
+    const atMaxUlt = (hero.ultimateLevel ?? 1) >= 6;
+    if (!atMaxLevel || !atMaxStars || !atMaxUlt) {
+      sound.playSFX('hurt');
+      return { ok: false };
+    }
+
+    const nextRarity: 'SR' | 'SSR' = hero.rarity === 'R' ? 'SR' : 'SSR';
+    const canonical = INITIAL_HEROES.find((h) => h.id === heroId);
+    const origRarity = canonical?.rarity ?? hero.rarity;
+    const rankNum = (r: string) => (r === 'UR' ? 3 : r === 'SSR' ? 2 : r === 'SR' ? 1 : 0);
+    const evolutionSteps = Math.max(1, rankNum(nextRarity) - rankNum(origRarity));
+    // Cada ascensión incrementa permanentemente las stats base (+38% por tier de rareza)
+    const baseMult = Math.pow(1.38, evolutionSteps);
+    const refStats = canonical?.stats ?? hero.stats;
+    const newMaxHp = Math.round(refStats.maxHp * baseMult);
+    const newAttack = Math.round(refStats.attack * baseMult);
+    const newDefense = Math.round(refStats.defense * baseMult);
+    const newSpeed = Math.round(refStats.speed + evolutionSteps * 5);
+    const newCritRate = Math.min(0.65, Number((refStats.critRate + evolutionSteps * 0.025).toFixed(3)));
+
+    setHeroes((prev) =>
+      prev.map((h) =>
+        h.id === heroId
+          ? {
+              ...h,
+              rarity: nextRarity,
+              level: 1,
+              currentXp: 0,
+              xpToNextLevel: 100,
+              stars: 1,
+              ultimateLevel: 1,
+              stats: {
+                ...h.stats,
+                hp: newMaxHp,
+                maxHp: newMaxHp,
+                attack: newAttack,
+                defense: newDefense,
+                speed: newSpeed,
+                critRate: newCritRate,
+              },
+            }
+          : h
+      )
+    );
+
+    // Desbloquear la skin de ascensión del héroe (p. ej. Armadura de Dragón Blanco para Arlem)
+    let unlockedSkinName: string | undefined;
+    const heroSkinsList = HERO_SKINS_BY_HERO[normalizeSkinHeroId(heroId)] ?? [];
+    const evoSkin =
+      heroSkinsList.find((s) => s.unlockedByEvolution) ??
+      heroSkinsList.find((s) => !s.ownedByDefault && !isSkinUnlocked(heroId, s.id));
+    if (evoSkin) {
+      unlockHeroSkin(heroId, evoSkin.id);
+      equipHeroSkin(heroId, evoSkin.id);
+      unlockedSkinName = evoSkin.name;
+    }
+
+    sound.playSFX('powerup');
+    sound.playSFX('sparkle', { volume: 0.7 });
+    return { ok: true, nextRarity, unlockedSkinName };
   };
 
   const resetInventory = () => {
@@ -3143,6 +3251,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const claimMailReward = (id: string) => {
+    const target = mailItems.find((m) => m.id === id);
+    if (!target || target.claimed) return;
+    const maxed = getMaxedCurrenciesForReward(
+      { gold, summonCrystals, astralShards, tieflingTickets },
+      { gold: target.rewardGold, astralShards: target.rewardCrystals }
+    );
+    if (maxed.length > 0) {
+      sound.playSFX('hurt');
+      return;
+    }
     setMailItems((prev) =>
       prev.map((m) => {
         if (m.id !== id || m.claimed) return m;
@@ -3211,6 +3329,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (dailyRewardClaimedToday) return false;
     const reward = DAILY_REWARDS.find((r) => r.day === dailyRewardDay) ?? DAILY_REWARDS[0];
     if (!reward) return false;
+    const maxed = getMaxedCurrenciesForReward(
+      { gold, summonCrystals, astralShards, tieflingTickets },
+      { gold: reward.gold, astralShards: reward.crystals }
+    );
+    if (maxed.length > 0) {
+      sound.playSFX('hurt');
+      return false;
+    }
     if (reward.gold) addGold(reward.gold);
     if (reward.crystals) addCrystals(reward.crystals);
     reward.items?.forEach((item) => addShelfItem({ ...item }));
@@ -3354,6 +3480,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (newPlayerEventUnlockedSteps <= index) return false;
     const step = NEW_PLAYER_EVENT_STEPS[index];
     if (!step || step.heroChoice) return false;
+    const maxed = getMaxedCurrenciesForReward(
+      { gold, summonCrystals, astralShards, tieflingTickets },
+      { gold: step.gold, astralShards: step.crystals }
+    );
+    if (maxed.length > 0) {
+      sound.playSFX('hurt');
+      return false;
+    }
     if (step.gold) addGold(step.gold);
     if (step.crystals) addCrystals(step.crystals);
     step.items?.forEach((item) => addShelfItem({ ...item }));
@@ -3514,6 +3648,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         useInventoryItem,
         awakenHero,
         upgradeHeroUltimate,
+        evolveHeroRarity,
         equippedSkins,
         unlockedSkins,
         getEquippedSkinId,

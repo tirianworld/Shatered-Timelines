@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   getEnemyDomPositionStyle,
@@ -254,7 +255,7 @@ export const MongraalSkillVfxOverlay: React.FC<MongraalSkillVfxOverlayProps> = (
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getVfxCanvasDpr();
     const width = container.clientWidth || 720;
     const height = container.clientHeight || 380;
     canvas.width = Math.floor(width * dpr);
@@ -593,75 +594,6 @@ export const MongraalSkillVfxOverlay: React.FC<MongraalSkillVfxOverlayProps> = (
           key={`mongraal-vfx-${skillType}-${tier}-${vfxKey}`}
           className="absolute inset-0 pointer-events-none z-[25] overflow-visible select-none"
         >
-          <style>{`
-            @keyframes mongraalBulletFly {
-              0% {
-                transform: translate(0px, 0px) scale(0.55);
-                opacity: 0;
-              }
-              14% {
-                transform: translate(calc(var(--fly-x, 240px) * 0.16), calc(var(--fly-y, 0px) * 0.16)) scale(1.08);
-                opacity: 1;
-              }
-              76% {
-                transform: translate(calc(var(--fly-x, 240px) * 0.88), calc(var(--fly-y, 0px) * 0.88)) scale(1.0);
-                opacity: 1;
-              }
-              100% {
-                transform: translate(var(--fly-x, 240px), var(--fly-y, 0px)) scale(0.84);
-                opacity: 0;
-              }
-            }
-
-            @keyframes mongraalMuzzleBurst {
-              0% {
-                transform: scale(0.22) rotate(var(--blast-rot, 0deg));
-                opacity: 0;
-              }
-              24% {
-                transform: scale(1.18) rotate(calc(var(--blast-rot, 0deg) + 12deg));
-                opacity: 1;
-              }
-              68% {
-                transform: scale(0.96) rotate(calc(var(--blast-rot, 0deg) + 18deg));
-                opacity: 0.9;
-              }
-              100% {
-                transform: scale(1.26) rotate(calc(var(--blast-rot, 0deg) + 28deg));
-                opacity: 0;
-              }
-            }
-
-            @keyframes mongraalReloadSpin {
-              0% { transform: translate(-50%, 50%) scale(0.45) rotate(0deg); opacity: 0; }
-              32% { transform: translate(-50%, 50%) scale(1.15) rotate(145deg); opacity: 1; }
-              84% { transform: translate(-50%, 50%) scale(0.96) rotate(320deg); opacity: 0.92; }
-              100% { transform: translate(-50%, 50%) scale(1.35) rotate(360deg); opacity: 0; }
-            }
-
-            @keyframes mongraalComicPop {
-              0% {
-                transform: scale(0.24) rotate(-14deg);
-                opacity: 0;
-              }
-              24% {
-                transform: scale(1.2) rotate(4deg);
-                opacity: 1;
-              }
-              44% {
-                transform: scale(0.95) rotate(-2deg);
-                opacity: 1;
-              }
-              76% {
-                transform: scale(1.05) rotate(1deg);
-                opacity: 0.96;
-              }
-              100% {
-                transform: translateY(-10px) scale(1.14) rotate(5deg);
-                opacity: 0;
-              }
-            }
-          `}</style>
 
           {/* Motor de partículas 60fps: chispas, humo de pólvora y casquillos giratorios */}
           <canvas

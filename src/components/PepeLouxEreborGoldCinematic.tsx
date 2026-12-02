@@ -3,14 +3,14 @@ import type { FgoCinematicPhase } from './FgoNoblePhantasmOverlay';
 import type { FgoNoblePhantasmConfig } from '../data/fgoNoblePhantasms';
 
 import pepeEreborMinesBgJpg from '../assets/images/pepe_erebor_mines_bg_1795866535285.jpg';
-import pepePoseStandPng from '../assets/images/pepe_ult_pose_stand.png';
-import pepePoseSignalPng from '../assets/images/pepe_ult_pose_signal.png';
-import pepePoseCloseupPng from '../assets/images/pepe_ult_pose_closeup.png';
-import pepePoseOrderPng from '../assets/images/pepe_ult_pose_order.png';
-import pepeCruciblePng from '../assets/images/pepe_ult_crucible.png';
-import pepeGoldCascadePng from '../assets/images/pepe_ult_gold_cascade.png';
-import pepeGoldSplashPng from '../assets/images/pepe_ult_gold_splash.png';
-import pepeGoldDropsAtlasPng from '../assets/images/pepe_ult_gold_drops_atlas.png';
+import pepePoseStandPng from '../assets/images/pepe_ult_pose_stand.webp';
+import pepePoseSignalPng from '../assets/images/pepe_ult_pose_signal.webp';
+import pepePoseCloseupPng from '../assets/images/pepe_ult_pose_closeup.webp';
+import pepePoseOrderPng from '../assets/images/pepe_ult_pose_order.webp';
+import pepeCruciblePng from '../assets/images/pepe_ult_crucible.webp';
+import pepeGoldCascadePng from '../assets/images/pepe_ult_gold_cascade.webp';
+import pepeGoldSplashPng from '../assets/images/pepe_ult_gold_splash.webp';
+import pepeGoldDropsAtlasPng from '../assets/images/pepe_ult_gold_drops_atlas.webp';
 
 interface PepeLouxEreborGoldCinematicProps {
   phase: FgoCinematicPhase;

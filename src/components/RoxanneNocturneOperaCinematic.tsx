@@ -3,14 +3,14 @@ import type { FgoCinematicPhase } from './FgoNoblePhantasmOverlay';
 import type { FgoNoblePhantasmConfig } from '../data/fgoNoblePhantasms';
 
 import roxanneNocturneBgJpg from '../assets/images/roxanne_nocturne_bg_1795885079621.jpg';
-import roxannePoseStandPng from '../assets/images/roxanne_ult_pose_stand.png';
-import roxannePoseDrawPng from '../assets/images/roxanne_ult_pose_draw.png';
-import roxannePoseStrikeRPng from '../assets/images/roxanne_ult_pose_strike_r.png';
-import roxannePoseStrikeLPng from '../assets/images/roxanne_ult_pose_strike_l.png';
-import roxannePoseCloseupPng from '../assets/images/roxanne_ult_pose_closeup.png';
-import roxannePoseFinisherPng from '../assets/images/roxanne_ult_pose_finisher.png';
-import roxannePetalsAtlasPng from '../assets/images/roxanne_ult_petals_atlas.png';
-import roxanneImpactPng from '../assets/images/roxanne_ult_impact.png';
+import roxannePoseStandPng from '../assets/images/roxanne_ult_pose_stand.webp';
+import roxannePoseDrawPng from '../assets/images/roxanne_ult_pose_draw.webp';
+import roxannePoseStrikeRPng from '../assets/images/roxanne_ult_pose_strike_r.webp';
+import roxannePoseStrikeLPng from '../assets/images/roxanne_ult_pose_strike_l.webp';
+import roxannePoseCloseupPng from '../assets/images/roxanne_ult_pose_closeup.webp';
+import roxannePoseFinisherPng from '../assets/images/roxanne_ult_pose_finisher.webp';
+import roxannePetalsAtlasPng from '../assets/images/roxanne_ult_petals_atlas.webp';
+import roxanneImpactPng from '../assets/images/roxanne_ult_impact.webp';
 
 interface RoxanneNocturneOperaCinematicProps {
   phase: FgoCinematicPhase;

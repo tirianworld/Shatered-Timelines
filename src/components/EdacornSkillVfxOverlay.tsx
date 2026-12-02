@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import {
   getEnemyDomPositionStyle,
   resolveEnemyVfxFrame,
@@ -181,7 +182,7 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
 
     const width = container.clientWidth || 407;
     const height = container.clientHeight || 380;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getVfxCanvasDpr();
     canvas.width = width * dpr;
     canvas.height = height * dpr;
 
@@ -721,93 +722,6 @@ export const EdacornSkillVfxOverlay: React.FC<EdacornSkillVfxOverlayProps> = ({
           key={`edacorn-vfx-${skillType}-${tier}-${vfxKey}`}
           className="absolute inset-0 pointer-events-none z-[25] overflow-visible select-none"
         >
-          <style>{`
-            /* 1. CORTES CURVOS DE DAGAS (ataque_furtivo & riposte): sprite íntegro sin recortes de clip-path */
-            @keyframes edacornDaggerCutSlice {
-              0% {
-                transform: translateX(-16px) scaleX(0.45) scaleY(0.76);
-                opacity: 0;
-              }
-              24% {
-                transform: translateX(2px) scaleX(1.06) scaleY(1.04);
-                opacity: 1;
-              }
-              64% {
-                transform: translateX(6px) scaleX(1.0) scaleY(0.98);
-                opacity: 0.94;
-              }
-              100% {
-                transform: translateX(12px) scaleX(1.08) scaleY(0.84);
-                opacity: 0;
-              }
-            }
-
-            @keyframes edacornDaggerSweep {
-              0% {
-                opacity: 0;
-                -webkit-mask-position: 120% 0%;
-                mask-position: 120% 0%;
-              }
-              22% {
-                opacity: 1;
-              }
-              76% {
-                opacity: 0.85;
-              }
-              100% {
-                opacity: 0;
-                -webkit-mask-position: -30% 0%;
-                mask-position: -30% 0%;
-              }
-            }
-
-            /* Comic SLASH! / SLOSH! Pop Onomatopeya */
-            @keyframes edacornOnoPopCartoony {
-              0% {
-                transform: scale(0.26) rotate(-14deg);
-                opacity: 0;
-              }
-              24% {
-                transform: scale(1.16) rotate(4deg);
-                opacity: 1;
-              }
-              44% {
-                transform: scale(0.96) rotate(-2deg);
-                opacity: 1;
-              }
-              76% {
-                transform: scale(1.03) rotate(1deg);
-                opacity: 0.95;
-              }
-              100% {
-                transform: translateY(-10px) scale(1.1) rotate(5deg);
-                opacity: 0;
-              }
-            }
-
-            /* 2. CONTRAATAQUE: Pilar/Aura Esmeralda de Guardia */
-            @keyframes edacornCounterAuraBloom {
-              0% { transform: scaleX(0.55) scaleY(0.45); opacity: 0; }
-              24% { transform: scaleX(1.08) scaleY(1.05); opacity: 0.95; }
-              62% { transform: scaleX(1.0) scaleY(1.0); opacity: 0.86; }
-              100% { transform: scaleX(1.18) scaleY(1.08); opacity: 0; }
-            }
-
-            /* 3. SIGILO: Nubes de humo expandiéndose a los pies */
-            @keyframes edacornSmokeBillowMain {
-              0% { transform: translateY(8px) scale(0.35); opacity: 0; }
-              20% { transform: translateY(0px) scale(1.08); opacity: 0.96; }
-              68% { transform: translateY(-2px) scale(1.14); opacity: 0.9; }
-              100% { transform: translateY(-4px) scale(1.22); opacity: 0.72; }
-            }
-
-            @keyframes edacornSmokeBillowSide {
-              0% { transform: translateX(0px) scale(0.3) scaleX(-1); opacity: 0; }
-              24% { transform: translateX(-14px) scale(1.04) scaleX(-1); opacity: 0.88; }
-              72% { transform: translateX(-22px) scale(1.12) scaleX(-1); opacity: 0.72; }
-              100% { transform: translateX(-28px) scale(1.2) scaleX(-1); opacity: 0; }
-            }
-          `}</style>
 
           {/* Real-time 60fps Canvas Shader Engine */}
           <canvas

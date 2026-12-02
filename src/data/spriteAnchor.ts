@@ -722,7 +722,7 @@ export const SPRITE_ANCHOR: Record<string, SpriteAnchor> = {
   '/assets/combat/golem_vikingo_saqueador_hurt.webp': { c: 0.561, b: 0.984, hx: 0.688, hy: 0.205 },
   '/assets/portraits/golem_vikingo_saqueador_thumb.webp': { c: 0.5, b: 1, hx: 0.5, hy: 0.35 },
   // === HÉROE JUGABLE: STARIAX ===
-  '/assets/aistudio/image_ca9b246a.png': { c: 0.495, b: 0.995, hx: 0.495, hy: 0.138 },
+  '/assets/aistudio/image_ca9b246a.webp': { c: 0.495, b: 0.995, hx: 0.495, hy: 0.138 },
   '/assets/combat/stariax_idle.webp': { c: 0.499, b: 0.99, hx: 0.497, hy: 0.126 },
   '/assets/combat/stariax_attack.webp': { c: 0.499, b: 0.99, hx: 0.602, hy: 0.126 },
   '/assets/combat/stariax_cast_pirueta.webp': { c: 0.499, b: 0.988, hx: 0.482, hy: 0.128 },
@@ -741,7 +741,7 @@ export const SPRITE_ANCHOR: Record<string, SpriteAnchor> = {
   '/assets/combat/perseo_vfx_ice_slash.webp': { c: 0.507, b: 0.995, hx: 0.763, hy: 0.122 },
   '/assets/combat/perseo_vfx_ice_shatter.webp': { c: 0.5, b: 0.995, hx: 0.5, hy: 0.12 },
   // === HÉROE JUGABLE: MONGRAAL ===
-  '/assets/aistudio/mongraal_app_f1255bd3.png': { c: 0.519, b: 0.94, hx: 0.489, hy: 0.206 },
+  '/assets/aistudio/mongraal_app_f1255bd3.webp': { c: 0.519, b: 0.94, hx: 0.489, hy: 0.206 },
   '/assets/portraits/mongraal_icono.webp': { c: 0.499, b: 1, hx: 0.499, hy: 0.16 },
   '/assets/combat/mongraal_idle.webp': { c: 0.575, b: 0.979, hx: 0.549, hy: 0.174 },
   '/assets/combat/mongraal_attack.webp': { c: 0.372, b: 0.978, hx: 0.539, hy: 0.175 },

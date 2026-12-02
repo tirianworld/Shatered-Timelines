@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import {
   getEnemyDomPositionStyle,
   getHeroToEnemyVectorPx,
@@ -224,7 +225,7 @@ export const PerseoSkillVfxOverlay: React.FC<PerseoSkillVfxOverlayProps> = ({
 
     const width = container.clientWidth || 407;
     const height = container.clientHeight || 380;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getVfxCanvasDpr();
     canvas.width = width * dpr;
     canvas.height = height * dpr;
 
@@ -502,159 +503,6 @@ export const PerseoSkillVfxOverlay: React.FC<PerseoSkillVfxOverlayProps> = ({
           key={`perseo-vfx-${skillType || 'det'}-${tier}-${vfxKey}-${activeDetonationKey}`}
           className="absolute inset-0 pointer-events-none z-[25] overflow-visible select-none"
         >
-          <style>{`
-            @keyframes perseoIceBoltFly {
-              0% {
-                transform: translate(0px, 0px) scale(0.5);
-                opacity: 0;
-              }
-              16% {
-                transform: translate(calc(var(--fly-x, 224px) * 0.16), calc(var(--fly-y, 0px) * 0.16)) scale(1.1);
-                opacity: 1;
-              }
-              74% {
-                transform: translate(calc(var(--fly-x, 224px) * 0.86), calc(var(--fly-y, 0px) * 0.86)) scale(1.0);
-                opacity: 1;
-              }
-              100% {
-                transform: translate(var(--fly-x, 224px), var(--fly-y, 0px)) scale(0.84);
-                opacity: 0;
-              }
-            }
-
-            @keyframes perseoIceSlashArc {
-              0% {
-                transform: scaleX(0.38) scaleY(0.45) rotate(var(--slash-rot, -18deg));
-                opacity: 0;
-              }
-              22% {
-                transform: scaleX(1.14) scaleY(1.1) rotate(calc(var(--slash-rot, -18deg) + 6deg));
-                opacity: 1;
-              }
-              62% {
-                transform: scaleX(1.02) scaleY(1.0) rotate(calc(var(--slash-rot, -18deg) + 10deg));
-                opacity: 0.98;
-              }
-              100% {
-                transform: scaleX(1.12) scaleY(0.9) rotate(calc(var(--slash-rot, -18deg) + 16deg));
-                opacity: 0;
-              }
-            }
-
-            @keyframes perseoIceOrbFlight {
-              0% {
-                transform: translate(0px, 6px) scale(0.32);
-                opacity: 0;
-              }
-              14% {
-                transform: translate(calc(var(--fly-x, 224px) * 0.12), calc(var(--fly-y, 0px) * 0.12 - 12px)) scale(0.86);
-                opacity: 1;
-              }
-              42% {
-                transform: translate(var(--fly-x, 224px), var(--fly-y, 0px)) scale(1.16);
-                opacity: 1;
-              }
-              68% {
-                transform: translate(var(--fly-x, 224px), calc(var(--fly-y, 0px) - 3px)) scale(1.04);
-                opacity: 1;
-              }
-              100% {
-                transform: translate(var(--fly-x, 224px), calc(var(--fly-y, 0px) - 8px)) scale(1.38);
-                opacity: 0;
-              }
-            }
-
-            @keyframes perseoIceOrbCoreSpin {
-              0% { transform: rotate(-25deg) scale(0.92); }
-              50% { transform: rotate(155deg) scale(1.06); }
-              100% { transform: rotate(340deg) scale(1.18); }
-            }
-
-            @keyframes perseoIceOrbRingCounter {
-              0% { transform: rotate(20deg) scale(0.75); opacity: 0.75; }
-              50% { transform: rotate(-160deg) scale(1.12); opacity: 1; }
-              100% { transform: rotate(-340deg) scale(1.32); opacity: 0; }
-            }
-
-            @keyframes perseoCastSealPop {
-              0% { transform: scale(0.2) rotate(-45deg); opacity: 0; }
-              25% { transform: scale(1.1) rotate(25deg); opacity: 0.98; }
-              70% { transform: scale(1.0) rotate(95deg); opacity: 0.78; }
-              100% { transform: scale(1.3) rotate(145deg); opacity: 0; }
-            }
-
-            @keyframes perseoFrostDomeShield {
-              0% { transform: scale(0.55); opacity: 0; }
-              24% { transform: scale(1.06); opacity: 0.95; }
-              72% { transform: scale(1.0); opacity: 0.85; }
-              100% { transform: scale(1.08); opacity: 0; }
-            }
-
-            @keyframes perseoOrbImpactMandala {
-              0% { transform: scale(0.22) rotate(-25deg); opacity: 0; }
-              32% { transform: scale(0.28) rotate(0deg); opacity: 0; }
-              46% { transform: scale(1.16) rotate(22deg); opacity: 1; }
-              75% { transform: scale(1.24) rotate(52deg); opacity: 0.88; }
-              100% { transform: scale(1.42) rotate(82deg); opacity: 0; }
-            }
-
-            @keyframes perseoCometTrailStreak {
-              0% { transform: scaleX(0.15) scaleY(0.5); opacity: 0; }
-              22% { transform: scaleX(1.05) scaleY(1.0); opacity: 0.92; }
-              48% { transform: scaleX(0.85) scaleY(0.85); opacity: 0.55; }
-              70% { transform: scaleX(0.3) scaleY(0.4); opacity: 0; }
-              100% { transform: scaleX(0.1) scaleY(0.2); opacity: 0; }
-            }
-
-            @keyframes perseoCartoonPop {
-              0% {
-                transform: scale(0.22) rotate(-14deg);
-                opacity: 0;
-              }
-              25% {
-                transform: scale(1.2) rotate(4deg);
-                opacity: 1;
-              }
-              45% {
-                transform: scale(0.95) rotate(-2deg);
-                opacity: 1;
-              }
-              78% {
-                transform: scale(1.04) rotate(1deg);
-                opacity: 0.96;
-              }
-              100% {
-                transform: translateY(-10px) scale(1.12) rotate(4deg);
-                opacity: 0;
-              }
-            }
-
-            @keyframes perseoShatterBurst {
-              0% {
-                transform: scale(0.2) rotate(-12deg);
-                opacity: 0;
-              }
-              22% {
-                transform: scale(1.22) rotate(5deg);
-                opacity: 1;
-              }
-              55% {
-                transform: scale(1.06) rotate(-2deg);
-                opacity: 1;
-              }
-              100% {
-                transform: scale(1.32) rotate(8deg);
-                opacity: 0;
-              }
-            }
-
-            @keyframes perseoCartoonHaloPop {
-              0% { transform: scale(0.55); opacity: 0; }
-              26% { transform: scale(1.08); opacity: 0.9; }
-              68% { transform: scale(1.0); opacity: 0.72; }
-              100% { transform: scale(1.16); opacity: 0; }
-            }
-          `}</style>
 
           <canvas
             ref={canvasRef}

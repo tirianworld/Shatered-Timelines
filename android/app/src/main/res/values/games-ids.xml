@@ -5,10 +5,10 @@
 -->
 <resources>
     <!-- ID numérico del proyecto de Play Games Services (Project ID de Play Console) -->
-    <string name="game_services_project_id" translatable="false">000000000000</string>
+    <string name="game_services_project_id" translatable="false">826219893083</string>
 
-    <!-- Opcional: OAuth 2.0 Web Client ID si usas autenticación server-side con server.ts -->
-    <string name="play_games_server_client_id" translatable="false"></string>
+    <!-- Opcional: OAuth 2.0 Client ID -->
+    <string name="play_games_server_client_id" translatable="false">826219893083-3lr5u54sj8256ns41qlvk5fmmre8mejv.apps.googleusercontent.com</string>
 
     <!-- Logros (Achievements) - reemplaza cada CgkI... por el ID generado en Play Console -->
     <string name="ach_first_summon" translatable="false"></string>

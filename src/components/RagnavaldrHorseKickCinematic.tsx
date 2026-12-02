@@ -2,13 +2,13 @@ import React, { useEffect, useRef } from 'react';
 import type { FgoCinematicPhase } from './FgoNoblePhantasmOverlay';
 import type { FgoNoblePhantasmConfig } from '../data/fgoNoblePhantasms';
 import ragnavaldrBgJpg from '../assets/images/ragnavaldr_ash_desert_bg_1795872546539.jpg';
-import ragnavaldrHumanPng from '../assets/images/hero_ult_ragnavaldr.png';
-import ragnavaldrHorseRearPng from '../assets/images/ragnavaldr_ult_horse_rear.png';
-import ragnavaldrHorseCloseupPng from '../assets/images/ragnavaldr_ult_horse_closeup.png';
-import ragnavaldrHorseKickPng from '../assets/images/ragnavaldr_ult_horse_kick.png';
-import ragnavaldrImpactPng from '../assets/images/ragnavaldr_ult_impact.png';
-import ragnavaldrShatterPng from '../assets/images/ragnavaldr_ult_shatter.png';
-import ragnavaldrVfxAtlasPng from '../assets/images/ragnavaldr_ult_vfx_atlas.png';
+import ragnavaldrHumanPng from '../assets/images/hero_ult_ragnavaldr.webp';
+import ragnavaldrHorseRearPng from '../assets/images/ragnavaldr_ult_horse_rear.webp';
+import ragnavaldrHorseCloseupPng from '../assets/images/ragnavaldr_ult_horse_closeup.webp';
+import ragnavaldrHorseKickPng from '../assets/images/ragnavaldr_ult_horse_kick.webp';
+import ragnavaldrImpactPng from '../assets/images/ragnavaldr_ult_impact.webp';
+import ragnavaldrShatterPng from '../assets/images/ragnavaldr_ult_shatter.webp';
+import ragnavaldrVfxAtlasPng from '../assets/images/ragnavaldr_ult_vfx_atlas.webp';
 
 interface RagnavaldrHorseKickCinematicProps {
   phase: FgoCinematicPhase;

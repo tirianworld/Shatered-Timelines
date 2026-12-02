@@ -4,13 +4,13 @@ android {
     namespace "com.cddgacha.icespear"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.cddgacha.icespear"
+        applicationId "com.Sombrior.CddIdle"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2030510
-        versionName "2.3.5.8"
+        versionCode 2030512
+        versionName "2.3.5.10"
         buildConfigField "long", "APK_BUILD_TIME_MS", "${System.currentTimeMillis()}L"
-        buildConfigField "String", "DRIVE_UPDATE_FOLDER_ID", "\"1wt3JAA3cdWFwULGn8j8yUvK_t0Y8Mr4G\""
+        buildConfigField "String", "DRIVE_UPDATE_FOLDER_ID", "\"1wt3JAA3cdWFwULGn8j8yUvK_t0Y8Mr4G,1kTFFzgql1pMmQ82edPM-5tJDSXLUQDwa\""
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

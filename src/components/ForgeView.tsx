@@ -21,6 +21,20 @@ import {
 } from 'lucide-react';
 import { ForgeMaskedSlider } from './ForgeMaskedSlider';
 import { ForgeMilestonesModal, FORGE_MILESTONES, ForgeMilestoneStats } from './ForgeMilestonesModal';
+
+/** Marco interior dorado-tostado y 4 remaches de latón en las esquinas (UI unificada de papel) */
+const ForgeCardFrame: React.FC = () => (
+  <>
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-[3px] rounded-[8px] border border-[#C89F68]/75 z-0"
+    />
+    <span aria-hidden="true" className="pointer-events-none absolute top-1.5 left-1.5 w-1.5 h-1.5 rounded-full bg-[#E5A93B] border border-[#2A1407] z-20" />
+    <span aria-hidden="true" className="pointer-events-none absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#E5A93B] border border-[#2A1407] z-20" />
+    <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-1.5 w-1.5 h-1.5 rounded-full bg-[#E5A93B] border border-[#2A1407] z-20" />
+    <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#E5A93B] border border-[#2A1407] z-20" />
+  </>
+);
 import { NormalizedItemIcon } from './NormalizedItemIcon';
 import { safeStorage } from '../utils/storage';
 import type { EquipmentItem } from '../types/game';
@@ -547,35 +561,35 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
       id: 'Armas',
       name: 'Armas',
       description: 'Espadas, dagas, lanzas, hachas y más',
-      showcaseIcon: '/src/assets/images/forge_icon_armas.png',
+      showcaseIcon: '/src/assets/images/forge_icon_armas.webp',
       tabIcon: Swords,
     },
     {
       id: 'Armaduras',
       name: 'Armaduras',
       description: 'Corazas de hierro, plata, oro, electrum y quitina.',
-      showcaseIcon: '/src/assets/images/forge_icon_armaduras.png',
+      showcaseIcon: '/src/assets/images/forge_icon_armaduras.webp',
       tabIcon: Shield,
     },
     {
       id: 'Cascos',
       name: 'Cascos',
       description: 'Yelmos nórdicos y celadas de hierro.',
-      showcaseIcon: '/src/assets/images/forge_icon_cascos.png',
+      showcaseIcon: '/src/assets/images/forge_icon_cascos.webp',
       tabIcon: Crown,
     },
     {
       id: 'Anillos',
       name: 'Anillos',
       description: 'Sortijas rúnicas de oro y gemas.',
-      showcaseIcon: '/src/assets/images/forge_icon_anillos.png',
+      showcaseIcon: '/src/assets/images/forge_icon_anillos.webp',
       tabIcon: Gem,
     },
     {
       id: 'Abalorios',
       name: 'Abalorios',
       description: 'Amuletos e insignias templadas.',
-      showcaseIcon: '/src/assets/images/forge_icon_abalorios.png',
+      showcaseIcon: '/src/assets/images/forge_icon_abalorios.webp',
       tabIcon: Sparkles,
     },
   ];
@@ -586,7 +600,7 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
       id: 'Pociones',
       name: 'Pociones',
       description: 'Elixires curativos y brebajes de alquimia.',
-      showcaseIcon: '/src/assets/images/potion_cat_pociones.png',
+      showcaseIcon: '/src/assets/images/potion_cat_pociones.webp',
       tabIcon: Flame,
     },
     {
@@ -1949,8 +1963,8 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
       stars: 2,
       defense: 24,
       hp: 140,
-      portrait: '/src/assets/images/armor_hierro.png',
-      icon: '/src/assets/images/armor_hierro.png',
+      portrait: '/src/assets/images/armor_hierro.webp',
+      icon: '/src/assets/images/armor_hierro.webp',
       costGold: 550,
       ingredients: {
         ingotIcon: '/assets/items/lingote_app.webp',
@@ -1974,8 +1988,8 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
       hp: 220,
       element: 'Natural',
       elementOrb: '/assets/items/atributo_natural.webp',
-      portrait: '/src/assets/images/armor_quitina.png',
-      icon: '/src/assets/images/armor_quitina.png',
+      portrait: '/src/assets/images/armor_quitina.webp',
+      icon: '/src/assets/images/armor_quitina.webp',
       costGold: 1300,
       ingredients: {
         ingotIcon: '/assets/items/fragmento de quitina.webp',
@@ -1999,8 +2013,8 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
       hp: 310,
       element: 'Divino',
       elementOrb: '/assets/items/atributo_fe.webp',
-      portrait: '/src/assets/images/armor_plata.png',
-      icon: '/src/assets/images/armor_plata.png',
+      portrait: '/src/assets/images/armor_plata.webp',
+      icon: '/src/assets/images/armor_plata.webp',
       costGold: 2200,
       ingredients: {
         ingotIcon: '/assets/items/lingote_plata_app.webp',
@@ -2024,8 +2038,8 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
       hp: 420,
       element: 'Arcano',
       elementOrb: '/assets/items/atributo_arcano.webp',
-      portrait: '/src/assets/images/armor_electrum.png',
-      icon: '/src/assets/images/armor_electrum.png',
+      portrait: '/src/assets/images/armor_electrum.webp',
+      icon: '/src/assets/images/armor_electrum.webp',
       costGold: 3400,
       ingredients: {
         ingotIcon: '/assets/items/lingote_electrum_app.webp',
@@ -2049,8 +2063,8 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
       hp: 560,
       element: 'Profano',
       elementOrb: '/assets/items/atributo_oscuro.webp',
-      portrait: '/src/assets/images/armor_oro.png',
-      icon: '/src/assets/images/armor_oro.png',
+      portrait: '/src/assets/images/armor_oro.webp',
+      icon: '/src/assets/images/armor_oro.webp',
       costGold: 5000,
       ingredients: {
         ingotIcon: '/assets/items/lingote_oro_app.webp',
@@ -2429,8 +2443,8 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
       maxAtk: 1800,
       element: 'Divino',
       elementOrb: '/assets/items/atributo_fe.webp',
-      portrait: '/src/assets/images/potion_cat_pociones.png',
-      icon: '/src/assets/images/potion_cat_pociones.png',
+      portrait: '/src/assets/images/potion_cat_pociones.webp',
+      icon: '/src/assets/images/potion_cat_pociones.webp',
       costGold: 1800,
       ingredients: {
         ingotIcon: '/assets/items/planta_xp.webp',
@@ -2529,8 +2543,8 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
       maxAtk: 85,
       element: 'Arcano',
       elementOrb: '/assets/items/atributo_arcano.webp',
-      portrait: '/src/assets/images/potion_cat_pociones.png',
-      icon: '/src/assets/images/potion_cat_pociones.png',
+      portrait: '/src/assets/images/potion_cat_pociones.webp',
+      icon: '/src/assets/images/potion_cat_pociones.webp',
       costGold: 2600,
       ingredients: {
         ingotIcon: '/assets/items/planta_xp.webp',
@@ -3411,15 +3425,30 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
         className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none z-0"
       />
 
-      {/* 1. CARTEL COLGANTE SUPERIOR (FIJO EN TODA LA FORJA) */}
-      <div className="absolute left-[26.2%] right-[26.2%] top-[5.0%] h-[8.3%] z-20 flex items-center justify-center px-2 overflow-hidden">
-        <div className="text-center leading-tight">
-          <h1 className="font-serif font-black text-[13px] text-[#FEF3C7] tracking-tight [text-shadow:0_2px_0_#160702] truncate">
+      {/* 1. CARTEL COLGANTE SUPERIOR (FIJO EN TODA LA FORJA — GRABADO EN ORO FORJADO SOBRE MADERA) */}
+      <div className="absolute left-[25.5%] right-[25.5%] top-[4.8%] h-[8.6%] z-20 flex items-center justify-center px-2 overflow-hidden">
+        <div className="text-center leading-none flex flex-col items-center justify-center">
+          <h1
+            className="font-serif font-black text-[15px] tracking-wide uppercase truncate bg-gradient-to-b from-[#FFF9E2] via-[#F7C962] to-[#C97C1D] bg-clip-text text-transparent"
+            style={{
+              filter:
+                'drop-shadow(0 1.5px 0 #1C0802) drop-shadow(0 -0.5px 0 rgba(255,244,210,0.35)) drop-shadow(0 0 6px rgba(251,146,60,0.3))',
+            }}
+          >
             {isPotionShop ? 'Botica de Icespear' : 'Forja de Icespear'}
           </h1>
-          <p className="text-[8.5px] font-bold uppercase tracking-widest text-[#FDE68A] [text-shadow:0_1.5px_0_#160702] leading-none mt-0.5">
-            {isPotionShop ? 'Alambique de Icespear' : `Yunque de ${workshopNpcName}`}
-          </p>
+          <div className="flex items-center justify-center gap-1.5 mt-1">
+            <span className="w-3.5 h-[1px] bg-gradient-to-r from-transparent via-[#E5A93B]/80 to-[#FDE68A]" />
+            <p
+              className="font-serif text-[8px] font-black uppercase tracking-[0.2em] text-[#F5C56B]/95 leading-none"
+              style={{
+                textShadow: '0 1px 0 #1B0702, 0 0 4px rgba(245,158,11,0.28)',
+              }}
+            >
+              {isPotionShop ? 'Alambique de Icespear' : `Yunque de ${workshopNpcName}`}
+            </p>
+            <span className="w-3.5 h-[1px] bg-gradient-to-l from-transparent via-[#E5A93B]/80 to-[#FDE68A]" />
+          </div>
         </div>
       </div>
 
@@ -3427,9 +3456,10 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
       {toastMessage ? (
         <div
           role="status"
-          className="absolute left-[10.5%] right-[10.5%] top-[14.8%] z-30 min-h-[50px] px-3 py-2 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] flex items-center justify-between gap-2 animate-fade-in"
+          className="absolute left-[10.5%] right-[10.5%] top-[14.8%] z-30 min-h-[50px] px-3 py-2 rounded-[11px] bg-white border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702] flex items-center justify-between gap-2 animate-fade-in"
         >
-          <div className="flex items-center gap-2 min-w-0 flex-1">
+          <ForgeCardFrame />
+          <div className="relative z-10 flex items-center gap-2 min-w-0 flex-1">
             <span
               className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${
                 isErrorToast
@@ -3461,8 +3491,9 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
           </button>
         </div>
       ) : forgeTutorialStep >= 0 ? (
-        <div className="absolute left-[10.5%] right-[10.5%] top-[14.8%] z-30 min-h-[48px] px-3 py-2 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+        <div className="absolute left-[10.5%] right-[10.5%] top-[14.8%] z-30 min-h-[48px] px-3 py-2 rounded-[11px] bg-white border-2 border-[#2A1407] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702] flex items-center justify-between gap-2">
+          <ForgeCardFrame />
+          <div className="relative z-10 flex items-center gap-2 min-w-0">
             <span className="w-6 h-6 rounded-full border-2 border-[#2A1004] mat-terracotta bg-[#D46224] text-white flex items-center justify-center shrink-0">
               <Hammer className="w-3.5 h-3.5" />
             </span>
@@ -3486,29 +3517,38 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
         </div>
       ) : null}
 
-      {/* 1.5 MINICARTEL INTEGRADO EN EL FONDO (ESTACIONES, CATEGORÍA Y ATRIBUTOS) */}
-      <div className="absolute left-[14.8%] right-[15.8%] top-[28.8%] h-[4.7%] z-20 px-2.5 flex items-center justify-between gap-1.5 overflow-hidden">
+      {/* 1.5 MINICARTEL INTEGRADO EN EL FONDO (ESTACIONES, CATEGORÍA Y ATRIBUTOS — TALLADO EN ORO) */}
+      <div className="absolute left-[14.8%] right-[15.8%] top-[28.6%] h-[5.0%] z-20 px-3 flex items-center justify-between gap-1.5 overflow-hidden">
         {!tier1Category ? (
           <>
-            <span className="font-serif font-black text-[11.5px] text-[#FEF3C7] [text-shadow:0_1.5px_0_#160702] truncate">
+            <span
+              className="font-serif font-black text-[12px] uppercase tracking-wider truncate bg-gradient-to-b from-[#FFF8DC] via-[#F4C45E] to-[#C77E24] bg-clip-text text-transparent"
+              style={{ filter: 'drop-shadow(0 1.5px 0 #1A0802)' }}
+            >
               {isPotionShop ? 'Estaciones de Botica' : 'Estaciones de Forja'}
             </span>
-            <span className="text-[9.5px] font-mono tabular-nums font-black text-[#FDE68A] [text-shadow:0_1.5px_0_#160702] whitespace-nowrap shrink-0">
+            <span className="px-1.5 py-[1px] rounded border border-[#C88D32]/65 bg-[#2A1105]/65 text-[8.5px] font-mono tabular-nums font-black text-[#FDE68A] [text-shadow:0_1px_0_#140602] whitespace-nowrap shrink-0">
               {mainCategories.length} categorías
             </span>
           </>
         ) : tier1Category === 'Armas' && !tier2Subcategory ? (
           <>
-            <span className="font-serif font-black text-[11.5px] text-[#FEF3C7] [text-shadow:0_1.5px_0_#160702] truncate">
+            <span
+              className="font-serif font-black text-[12px] uppercase tracking-wider truncate bg-gradient-to-b from-[#FFF8DC] via-[#F4C45E] to-[#C77E24] bg-clip-text text-transparent"
+              style={{ filter: 'drop-shadow(0 1.5px 0 #1A0802)' }}
+            >
               Armería de {workshopNpcName}
             </span>
-            <span className="text-[9.5px] font-mono tabular-nums font-black text-[#FDE68A] [text-shadow:0_1.5px_0_#160702] whitespace-nowrap shrink-0">
+            <span className="px-1.5 py-[1px] rounded border border-[#C88D32]/65 bg-[#2A1105]/65 text-[8.5px] font-mono tabular-nums font-black text-[#FDE68A] [text-shadow:0_1px_0_#140602] whitespace-nowrap shrink-0">
               {weaponSubcategories.length} tipos
             </span>
           </>
         ) : (
           <>
-            <span className="font-serif font-black text-[11.5px] text-[#FEF3C7] [text-shadow:0_1.5px_0_#160702] truncate">
+            <span
+              className="font-serif font-black text-[12.5px] uppercase tracking-wider truncate bg-gradient-to-b from-[#FFF8DC] via-[#F4C45E] to-[#C77E24] bg-clip-text text-transparent"
+              style={{ filter: 'drop-shadow(0 1.5px 0 #1A0802)' }}
+            >
               {tier2Subcategory || tier1Category}
             </span>
 
@@ -3548,7 +3588,7 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
                 })}
               </div>
             ) : (
-              <span className="text-[9.5px] font-mono tabular-nums font-black text-[#FDE68A] [text-shadow:0_1.5px_0_#160702] whitespace-nowrap shrink-0">
+              <span className="px-1.5 py-[1px] rounded border border-[#C88D32]/65 bg-[#2A1105]/65 text-[8.5px] font-mono tabular-nums font-black text-[#FDE68A] [text-shadow:0_1px_0_#140602] whitespace-nowrap shrink-0">
                 {currentCategoryItems.length} planos
               </span>
             )}
@@ -3585,21 +3625,22 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
                         setTier2Subcategory(null);
                         setElementFilters([]);
                       }}
-                      className={`group relative w-full min-h-[78px] px-3 py-2 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 ${
+                      className={`group relative w-full min-h-[78px] px-3 py-2 rounded-[11px] bg-white border-2 ${
                         isTarget ? 'border-[#FACC15] ring-2 ring-[#FACC15]' : 'border-[#2A1407]'
-                      } shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] flex items-center gap-2.5 transition-transform duration-150 cursor-pointer ${
+                      } shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702] flex items-center gap-2.5 transition-transform duration-150 cursor-pointer ${
                         isLocked
                           ? 'opacity-35 grayscale cursor-not-allowed'
                           : 'hover:-translate-y-0.5 active:translate-y-0.5'
                       }`}
                     >
+                      <ForgeCardFrame />
                       {isTarget && (
                         <span className="absolute -top-2 right-2.5 z-30 px-2 py-[1px] rounded-[4px] mat-terracotta bg-[#D46224] border-2 border-[#2A1004] text-white font-serif font-black text-[8.5px] uppercase tracking-wide shadow-[0_2px_0_#160702]">
                           Toca aquí
                         </span>
                       )}
 
-                      <div className="w-[46px] h-[46px] rounded-[8px] mat-iron bg-[#3A3539] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#1E1B1E] flex items-center justify-center shrink-0">
+                      <div className="relative z-10 w-[46px] h-[46px] rounded-[8px] mat-iron bg-[#3A3539] border-2 border-[#2A1407] shadow-[inset_0_2px_0_#1E1B1E] flex items-center justify-center shrink-0">
                         <NormalizedItemIcon
                           src={primary.showcaseIcon}
                           alt={primary.name}
@@ -3608,7 +3649,7 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
                         />
                       </div>
 
-                      <div className="min-w-0 flex-1 text-left space-y-0.5">
+                      <div className="relative z-10 min-w-0 flex-1 text-left space-y-0.5">
                         <div className="font-serif font-black text-[13px] text-[#281004] leading-tight">
                           {primary.name}
                         </div>
@@ -3664,21 +3705,22 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
                           setTier2Subcategory(null);
                           setElementFilters([]);
                         }}
-                        className={`group relative w-full min-h-[72px] px-2 py-1.5 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 ${
+                        className={`group relative w-full min-h-[72px] px-2 py-1.5 rounded-[11px] bg-white border-2 ${
                           isTutorialTarget ? 'border-[#FACC15] ring-2 ring-[#FACC15]' : 'border-[#2A1407]'
-                        } shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] flex flex-col items-center justify-center gap-1 transition-transform duration-150 cursor-pointer ${
+                        } shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702] flex flex-col items-center justify-center gap-1 transition-transform duration-150 cursor-pointer ${
                           isTutorialLocked
                             ? 'opacity-35 grayscale cursor-not-allowed'
                             : 'hover:-translate-y-0.5 active:translate-y-0.5'
                         }`}
                       >
+                        <ForgeCardFrame />
                         {isTutorialTarget && (
                           <span className="absolute -top-2 right-1.5 z-30 px-1.5 py-[1px] rounded-[4px] mat-terracotta bg-[#D46224] border-2 border-[#2A1004] text-white font-serif font-black text-[8px] uppercase tracking-wide shadow-[0_2px_0_#160702]">
                             Toca aquí
                           </span>
                         )}
 
-                        <div className="w-[34px] h-[34px] rounded-[7px] mat-iron bg-[#3A3539] border-2 border-[#2A1407] flex items-center justify-center shrink-0">
+                        <div className="relative z-10 w-[34px] h-[34px] rounded-[7px] mat-iron bg-[#3A3539] border-2 border-[#2A1407] flex items-center justify-center shrink-0">
                           <NormalizedItemIcon
                             src={cat.showcaseIcon}
                             alt={cat.name}
@@ -3687,7 +3729,7 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
                           />
                         </div>
 
-                        <div className="text-center leading-none space-y-0.5">
+                        <div className="relative z-10 text-center leading-none space-y-0.5">
                           <div className="font-serif font-black text-[10px] text-[#281004]">
                             {cat.name}
                           </div>
@@ -3735,21 +3777,22 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
                       }
                       setTier2Subcategory(sub.id);
                     }}
-                    className={`group relative w-full min-h-[76px] px-2 py-1.5 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 ${
+                    className={`group relative w-full min-h-[76px] px-2 py-1.5 rounded-[11px] bg-white border-2 ${
                       isTutorialTarget ? 'border-[#FACC15] ring-2 ring-[#FACC15]' : 'border-[#2A1407]'
-                    } shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] flex flex-col items-center justify-center gap-1 transition-transform duration-150 cursor-pointer ${
+                    } shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702] flex flex-col items-center justify-center gap-1 transition-transform duration-150 cursor-pointer ${
                       isTutorialLocked
                         ? 'opacity-35 grayscale cursor-not-allowed'
                         : 'hover:-translate-y-0.5 active:translate-y-0.5'
                     }`}
                   >
+                    <ForgeCardFrame />
                     {isTutorialTarget && (
                       <span className="absolute -top-2 right-1.5 z-30 px-1.5 py-[1px] rounded-[4px] mat-terracotta bg-[#D46224] border-2 border-[#2A1004] text-white font-serif font-black text-[8px] uppercase tracking-wide shadow-[0_2px_0_#160702]">
                         Toca aquí
                       </span>
                     )}
 
-                    <div className="w-[34px] h-[34px] rounded-[7px] mat-iron bg-[#3A3539] border-2 border-[#2A1407] flex items-center justify-center shrink-0">
+                    <div className="relative z-10 w-[34px] h-[34px] rounded-[7px] mat-iron bg-[#3A3539] border-2 border-[#2A1407] flex items-center justify-center shrink-0">
                       <NormalizedItemIcon
                         src={sub.showcaseIcon}
                         alt={sub.name}
@@ -3758,7 +3801,7 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
                       />
                     </div>
 
-                    <div className="text-center leading-none space-y-0.5">
+                    <div className="relative z-10 text-center leading-none space-y-0.5">
                       <div className="font-serif font-black text-[10px] text-[#281004]">
                         {sub.name}
                       </div>
@@ -3782,8 +3825,9 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
         {tier1Category && (tier1Category !== 'Armas' || tier2Subcategory) && (
           <ForgeMaskedSlider hideScrollbar className="flex-1 min-h-0" contentClassName="space-y-1.5 pb-1.5 pt-0.5">
               {currentCategoryItems.length === 0 ? (
-                <div className="text-center py-7 px-3 rounded-[10px] border-2 border-[#2A1407] mat-parchment bg-[#F4E1C1] shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] space-y-2">
-                  <p className="text-[11px] font-serif font-black text-[#4A2511]">
+                <div className="relative text-center py-7 px-3 rounded-[11px] border-2 border-[#2A1407] bg-white shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702] space-y-2">
+                  <ForgeCardFrame />
+                  <p className="relative z-10 text-[11px] font-serif font-black text-[#4A2511]">
                     No hay planos con este filtro elemental en {tier2Subcategory || tier1Category}.
                   </p>
                   <button
@@ -3792,7 +3836,7 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
                       sound.playSFX('click');
                       setElementFilters([]);
                     }}
-                    className="px-3 py-1 rounded-[5px] border-2 border-[#2A1407] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] shadow-[inset_0_1px_0_#FDE68A,0_2px_0_#241005] font-serif font-black text-[10px] text-[#240F04] cursor-pointer"
+                    className="relative z-10 px-3 py-1 rounded-[5px] border-2 border-[#2A1407] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] shadow-[inset_0_1px_0_#FDE68A,0_2px_0_#241005] font-serif font-black text-[10px] text-[#240F04] cursor-pointer"
                   >
                     Mostrar todos
                   </button>
@@ -3838,15 +3882,16 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
                         sound.playSFX('click');
                         handleItemPick(item);
                       }}
-                      className={`group relative w-full min-h-[66px] px-2.5 py-1.5 rounded-[10px] mat-parchment bg-[#F4E1C1] border-2 ${
+                      className={`group relative w-full min-h-[66px] px-2.5 py-1.5 rounded-[11px] bg-white border-2 ${
                         isTutorialItemTarget ? 'border-[#FACC15] ring-2 ring-[#FACC15]' : 'border-[#2A1407]'
-                      } shadow-[inset_0_2px_0_#FFF6E5,0_3px_0_#160702] text-left flex items-center gap-2 transition-transform duration-150 cursor-pointer ${
+                      } shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#160702] text-left flex items-center gap-2 transition-transform duration-150 cursor-pointer ${
                         isTutorialItemLocked
                           ? 'opacity-30 grayscale cursor-not-allowed'
                           : 'hover:-translate-y-0.5 active:translate-y-0.5'
                       }`}
                       title={`${item.name} · Pulsa para abrir el plano de forja`}
                     >
+                      <ForgeCardFrame />
                       {isTutorialItemTarget && (
                         <span className="absolute -top-2 right-2 z-30 px-2 py-[1px] rounded-[4px] mat-terracotta bg-[#D46224] border-2 border-[#2A1004] text-white font-serif font-black text-[8px] uppercase tracking-wide shadow-[0_2px_0_#160702]">
                           Toca aquí

@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import {
   getEnemyDomPositionStyle,
   getHeroToEnemyVectorPx,
@@ -147,7 +148,7 @@ export const BarledSkillVfxOverlay: React.FC<BarledSkillVfxOverlayProps> = ({
 
     const width = container.clientWidth || 407;
     const height = container.clientHeight || 380;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getVfxCanvasDpr();
     canvas.width = width * dpr;
     canvas.height = height * dpr;
 
@@ -642,96 +643,6 @@ export const BarledSkillVfxOverlay: React.FC<BarledSkillVfxOverlayProps> = ({
           key={`barled-vfx-${skillType}-${tier}-${vfxKey}`}
           className="absolute inset-0 pointer-events-none z-[25] overflow-visible select-none"
         >
-          <style>{`
-            /* 1 & 3. INSPIRACIÓN BÁRDICA & CURACIÓN EN MASA: Ondas del Oud ascendiendo */
-            @keyframes barledMelodyRise {
-              0% {
-                transform: translateY(22px) scale(0.45) rotate(var(--mel-rot, 0deg));
-                opacity: 0;
-              }
-              24% {
-                transform: translateY(-4px) scale(1.06) rotate(var(--mel-rot, 0deg));
-                opacity: 1;
-              }
-              68% {
-                transform: translateY(-16px) scale(1.0) rotate(calc(var(--mel-rot, 0deg) + 4deg));
-                opacity: 0.92;
-              }
-              100% {
-                transform: translateY(-30px) scale(1.1) rotate(calc(var(--mel-rot, 0deg) + 8deg));
-                opacity: 0;
-              }
-            }
-
-            /* 2. FUEGO FEÉRICO: Destellos desde la lanza + vórtice feérico sobre el enemigo */
-            @keyframes barledFaerieBoltFly {
-              0% {
-                transform: translate(0px, 0px) scale(0.5);
-                opacity: 0;
-              }
-              16% {
-                transform: translate(calc(var(--fly-x, 222px) * 0.16), calc(var(--fly-y, 0px) * 0.16)) scale(1.05);
-                opacity: 1;
-              }
-              74% {
-                transform: translate(calc(var(--fly-x, 222px) * 0.86), calc(var(--fly-y, 0px) * 0.86)) scale(1.0);
-                opacity: 1;
-              }
-              100% {
-                transform: translate(var(--fly-x, 222px), var(--fly-y, 0px)) scale(0.84);
-                opacity: 0;
-              }
-            }
-
-            @keyframes barledFaerieVortexErupt {
-              0% {
-                transform: translateY(22px) scaleX(0.42) scaleY(0.28);
-                opacity: 0;
-              }
-              22% {
-                transform: translateY(-4px) scaleX(1.08) scaleY(1.08);
-                opacity: 1;
-              }
-              58% {
-                transform: translateY(-8px) scaleX(1.0) scaleY(1.02);
-                opacity: 0.96;
-              }
-              84% {
-                transform: translateY(-14px) scaleX(1.05) scaleY(0.98);
-                opacity: 0.8;
-              }
-              100% {
-                transform: translateY(-22px) scaleX(0.92) scaleY(1.1);
-                opacity: 0;
-              }
-            }
-
-            @keyframes barledFaerieEnergySweep {
-              0% {
-                opacity: 0;
-                -webkit-mask-position: 0% 120%;
-                mask-position: 0% 120%;
-              }
-              24% {
-                opacity: 1;
-              }
-              76% {
-                opacity: 0.85;
-              }
-              100% {
-                opacity: 0;
-                -webkit-mask-position: 0% -35%;
-                mask-position: 0% -35%;
-              }
-            }
-
-            @keyframes barledAuraBloom {
-              0% { transform: scaleX(0.55) scaleY(0.45); opacity: 0; }
-              24% { transform: scaleX(1.08) scaleY(1.05); opacity: 0.95; }
-              62% { transform: scaleX(1.0) scaleY(1.0); opacity: 0.86; }
-              100% { transform: scaleX(1.18) scaleY(1.08); opacity: 0; }
-            }
-          `}</style>
 
           {/* Real-time 60fps Canvas Shader Engine */}
           <canvas

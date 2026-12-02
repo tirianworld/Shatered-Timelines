@@ -3,18 +3,18 @@ import type { FgoCinematicPhase } from './FgoNoblePhantasmOverlay';
 import type { FgoNoblePhantasmConfig } from '../data/fgoNoblePhantasms';
 
 import magorditoDesertBgJpg from '../assets/images/magordito_black_desert_bg_1795858917440.jpg';
-import magorditoPoseStandPng from '../assets/images/magordito_ult_pose_stand.png';
-import magorditoPoseSlamPng from '../assets/images/magordito_ult_pose_slam.png';
-import magorditoPoseCastPng from '../assets/images/magordito_ult_pose_cast.png';
-import magorditoPoseCloseupPng from '../assets/images/magordito_ult_pose_closeup.png';
-import magorditoPoseDragPng from '../assets/images/magordito_ult_pose_drag.png';
-import magorditoPoseSealPng from '../assets/images/magordito_ult_pose_seal.png';
-import magorditoRiftPng from '../assets/images/magordito_ult_rift.png';
-import magorditoHand0Png from '../assets/images/magordito_ult_hand_0.png';
-import magorditoHand1Png from '../assets/images/magordito_ult_hand_1.png';
-import magorditoHand2Png from '../assets/images/magordito_ult_hand_2.png';
-import magorditoHand3Png from '../assets/images/magordito_ult_hand_3.png';
-import magorditoSoulsAtlasPng from '../assets/images/magordito_ult_souls_atlas.png';
+import magorditoPoseStandPng from '../assets/images/magordito_ult_pose_stand.webp';
+import magorditoPoseSlamPng from '../assets/images/magordito_ult_pose_slam.webp';
+import magorditoPoseCastPng from '../assets/images/magordito_ult_pose_cast.webp';
+import magorditoPoseCloseupPng from '../assets/images/magordito_ult_pose_closeup.webp';
+import magorditoPoseDragPng from '../assets/images/magordito_ult_pose_drag.webp';
+import magorditoPoseSealPng from '../assets/images/magordito_ult_pose_seal.webp';
+import magorditoRiftPng from '../assets/images/magordito_ult_rift.webp';
+import magorditoHand0Png from '../assets/images/magordito_ult_hand_0.webp';
+import magorditoHand1Png from '../assets/images/magordito_ult_hand_1.webp';
+import magorditoHand2Png from '../assets/images/magordito_ult_hand_2.webp';
+import magorditoHand3Png from '../assets/images/magordito_ult_hand_3.webp';
+import magorditoSoulsAtlasPng from '../assets/images/magordito_ult_souls_atlas.webp';
 
 interface MagorditoAbyssRiftCinematicProps {
   phase: FgoCinematicPhase;

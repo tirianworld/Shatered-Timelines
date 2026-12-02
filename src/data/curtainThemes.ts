@@ -319,7 +319,7 @@ export const PRIORITY_CURTAIN_ASSETS: string[] = Array.from(
       SANTUARIO_THEME.leftArt,
       QUEST_THEME.leftArt,
       HEROES_THEME.leftArt,
-      '/assets/aistudio/LOGO_MOONHAVEN_b955d1a3.png',
+      '/assets/aistudio/LOGO_MOONHAVEN_b955d1a3.webp',
       GACHA_THEME.leftArt,
       SHOP_THEME.leftArt,
     ].filter((x): x is string => Boolean(x))

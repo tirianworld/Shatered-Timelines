@@ -4,16 +4,16 @@ import type { FgoNoblePhantasmConfig } from '../data/fgoNoblePhantasms';
 import { HeroCinematicShaderOverlay } from './HeroCinematicShaderOverlay';
 
 import giovaniRooftopsBgJpg from '../assets/images/giovani_gothic_rooftops_bg_1795912679282.jpg';
-import giovaniPoseStandPng from '../assets/images/giovani_ult_pose_stand.png';
-import giovaniPoseDrawPng from '../assets/images/giovani_ult_pose_draw.png';
-import giovaniPoseFeathersPng from '../assets/images/giovani_ult_pose_feathers.png';
-import giovaniPoseLungePng from '../assets/images/giovani_ult_pose_lunge.png';
-import giovaniPoseCloseupPng from '../assets/images/giovani_ult_pose_closeup.png';
-import giovaniPoseFinisherPng from '../assets/images/giovani_ult_pose_finisher.png';
-import giovaniEmbersAtlasPng from '../assets/images/giovani_ult_embers_atlas.png';
-import giovaniSlashPng from '../assets/images/giovani_ult_slash.png';
-import giovaniVortexPng from '../assets/images/giovani_ult_vortex.png';
-import giovaniImpactPng from '../assets/images/giovani_ult_impact.png';
+import giovaniPoseStandPng from '../assets/images/giovani_ult_pose_stand.webp';
+import giovaniPoseDrawPng from '../assets/images/giovani_ult_pose_draw.webp';
+import giovaniPoseFeathersPng from '../assets/images/giovani_ult_pose_feathers.webp';
+import giovaniPoseLungePng from '../assets/images/giovani_ult_pose_lunge.webp';
+import giovaniPoseCloseupPng from '../assets/images/giovani_ult_pose_closeup.webp';
+import giovaniPoseFinisherPng from '../assets/images/giovani_ult_pose_finisher.webp';
+import giovaniEmbersAtlasPng from '../assets/images/giovani_ult_embers_atlas.webp';
+import giovaniSlashPng from '../assets/images/giovani_ult_slash.webp';
+import giovaniVortexPng from '../assets/images/giovani_ult_vortex.webp';
+import giovaniImpactPng from '../assets/images/giovani_ult_impact.webp';
 
 interface GiovaniShadowFeathersCinematicProps {
   phase: FgoCinematicPhase;

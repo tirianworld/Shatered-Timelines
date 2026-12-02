@@ -3,13 +3,13 @@ import type { FgoCinematicPhase } from './FgoNoblePhantasmOverlay';
 import type { FgoNoblePhantasmConfig } from '../data/fgoNoblePhantasms';
 
 import perseoTundraBgJpg from '../assets/images/perseo_tundra_bg_1795853175461.jpg';
-import perseoIcebergPng from '../assets/images/perseo_ult_iceberg.png';
-import perseoPoseStandPng from '../assets/images/perseo_ult_pose_stand.png';
-import perseoPoseRaisePng from '../assets/images/perseo_ult_pose_raise.png';
-import perseoPoseDropPng from '../assets/images/perseo_ult_pose_drop.png';
-import perseoReentryBowshockPng from '../assets/images/perseo_ult_reentry_bowshock.png';
-import perseoFireVfxAtlasPng from '../assets/images/perseo_ult_fire_vfx_atlas.png';
-import vfxPerseoSpikesPng from '../assets/images/vfx_np_perseo.png';
+import perseoIcebergPng from '../assets/images/perseo_ult_iceberg.webp';
+import perseoPoseStandPng from '../assets/images/perseo_ult_pose_stand.webp';
+import perseoPoseRaisePng from '../assets/images/perseo_ult_pose_raise.webp';
+import perseoPoseDropPng from '../assets/images/perseo_ult_pose_drop.webp';
+import perseoReentryBowshockPng from '../assets/images/perseo_ult_reentry_bowshock.webp';
+import perseoFireVfxAtlasPng from '../assets/images/perseo_ult_fire_vfx_atlas.webp';
+import vfxPerseoSpikesPng from '../assets/images/vfx_np_perseo.webp';
 
 interface PerseoTundraIcebergCinematicProps {
   phase: FgoCinematicPhase;

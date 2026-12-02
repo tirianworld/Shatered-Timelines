@@ -1,3 +1,4 @@
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import React, { useEffect, useRef } from 'react';
 import { useReducedMotion } from 'motion/react';
 
@@ -616,7 +617,7 @@ export const SanctumShaderCanvas: React.FC<SanctumShaderCanvasProps> = ({
     let lastMode = mode;
 
     const syncSize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = getVfxCanvasDpr();
       const rect = canvas.getBoundingClientRect();
       const targetW = Math.max(1, Math.round((rect.width || 407) * dpr));
       const targetH = Math.max(1, Math.round((rect.height || 792) * dpr));

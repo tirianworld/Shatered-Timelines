@@ -2935,6 +2935,98 @@ app.post('/api/social/relation', async (req: Request, res: Response) => {
   }
 });
 
+// =========================================================================
+// PLAYER ACCOUNTS IN GITHUB (data/players/<playGamesId>.json)
+// =========================================================================
+
+const sanitizePlayerAccountKey = (raw: string): string | null => {
+  const clean = String(raw || '').trim();
+  if (!clean || clean === 'G:0000000000') return null;
+  const safe = clean.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80);
+  return safe.length >= 3 ? safe : null;
+};
+
+app.get('/api/players/:playerId', async (req: Request, res: Response) => {
+  const safeId = sanitizePlayerAccountKey(String(req.params.playerId || ''));
+  if (!safeId) {
+    return res.status(400).json({ success: false, found: false, message: 'ID de Play Games inválido.' });
+  }
+  const ghPath = `data/players/${safeId}.json`;
+  try {
+    const remote = await fetchFileFromGitHub<any>(
+      ORDERS_GITHUB_OWNER,
+      ORDERS_GITHUB_REPO,
+      ORDERS_GITHUB_BRANCH,
+      ghPath
+    );
+    if (remote && remote.entries && typeof remote.entries === 'object') {
+      return res.json({ success: true, found: true, source: 'github', data: remote });
+    }
+    return res.json({ success: true, found: false, source: 'github', data: null });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, found: false, message: err?.message || 'Error leyendo cuenta.' });
+  }
+});
+
+app.put('/api/players/:playerId', async (req: Request, res: Response) => {
+  const safeId = sanitizePlayerAccountKey(String(req.params.playerId || ''));
+  const payload = req.body;
+  if (!safeId || !payload || typeof payload.entries !== 'object') {
+    return res.status(400).json({ success: false, message: 'Datos de cuenta inválidos.' });
+  }
+  if (!GITHUB_TOKEN) {
+    return res.json({ success: false, synced: false, message: 'GITHUB_TOKEN no configurado.' });
+  }
+  const ghPath = `data/players/${safeId}.json`;
+  try {
+    const apiUrlStr = `https://api.github.com/repos/${ORDERS_GITHUB_OWNER}/${ORDERS_GITHUB_REPO}/contents/${ghPath}`;
+    let existingSha: string | undefined;
+    const headRes = await fetch(`${apiUrlStr}?ref=${encodeURIComponent(ORDERS_GITHUB_BRANCH)}&t=${Date.now()}`, {
+      headers: {
+        Authorization: `Bearer ${GITHUB_TOKEN}`,
+        Accept: 'application/vnd.github.v3+json',
+      },
+    });
+    if (headRes.ok) {
+      const meta: any = await headRes.json().catch(() => ({}));
+      if (typeof meta?.sha === 'string') existingSha = meta.sha;
+    }
+    const contentB64 = Buffer.from(JSON.stringify(payload, null, 2), 'utf8').toString('base64');
+    const putBody: Record<string, unknown> = {
+      message: `chore(player): sync ${String(payload.gamerTag || safeId).slice(0, 32)}`,
+      content: contentB64,
+      branch: ORDERS_GITHUB_BRANCH,
+    };
+    if (existingSha) putBody.sha = existingSha;
+
+    const putRes = await fetch(apiUrlStr, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${GITHUB_TOKEN}`,
+        Accept: 'application/vnd.github.v3+json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(putBody),
+    });
+    if (!putRes.ok) {
+      const errJson: any = await putRes.json().catch(() => ({}));
+      return res.status(putRes.status).json({
+        success: false,
+        synced: false,
+        message: errJson?.message || `GitHub respondió ${putRes.status}`,
+      });
+    }
+    return res.json({
+      success: true,
+      synced: true,
+      path: ghPath,
+      message: 'Cuenta sincronizada en GitHub.',
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, synced: false, message: err?.message || 'Error guardando cuenta.' });
+  }
+});
+
 // --- PVP: POZOS DE PELEA (COMBATE DE CAMPAÑA, BOTS Y RANGO) ---
 // Adaptación del combate de PvE al coliseo: vida compartida del escuadrón, mano de 4 cartas
 // de habilidad por héroe (las mismas cartas de la historia), 5 orbes dorados y definitiva al
@@ -3072,7 +3164,7 @@ const PVP_BOT_SEARCH_MS = 4000;
 
 const PVP_K_FACTOR = 28;
 
-const PVP_MAX_SQUAD = 3;
+const PVP_MAX_SQUAD = 4;
 
 const PVP_MAX_RATING = 6000;
 
@@ -3144,8 +3236,8 @@ const pvpSanitizeCard = (raw: any, heroId: string): PvpCardSeed | null => {
     skillId,
     tier,
     name: pvpCleanText(raw?.name, 'Habilidad', 34),
-    damage: pvpClamp(raw?.damage, 0, 100, 0),
-    heal: pvpClamp(raw?.heal, 0, 100, 0),
+    damage: pvpClamp(raw?.damage, 0, 35, 0),
+    heal: pvpClamp(raw?.heal, 0, 28, 0),
     effects,
   };
 };
@@ -3415,8 +3507,8 @@ const pvpTickStatuses = (room: PvpRoom, fighter: PvpFighter) => {
   let damage = 0;
   let heal = 0;
   fighter.statuses.forEach((status) => {
-    if (status.kind === 'dot') damage += Math.round(fighter.maxHp * 0.04 * status.stacks);
-    if (status.kind === 'hot') heal += Math.round(fighter.maxHp * 0.04 * status.stacks);
+    if (status.kind === 'dot') damage += Math.min(Math.round(fighter.maxHp * 0.08), Math.round(fighter.maxHp * 0.02 * status.stacks));
+    if (status.kind === 'hot') heal += Math.min(Math.round(fighter.maxHp * 0.08), Math.round(fighter.maxHp * 0.025 * status.stacks));
   });
   if (damage > 0) {
     fighter.hp = Math.max(0, fighter.hp - damage);
@@ -3552,7 +3644,7 @@ const pvpResolveAction = (room: PvpRoom, action: PvpActionInput) => {
   if (!isMidasSupportUlt && !missed && card.damage > 0) {
     const outgoing = pvpOutgoingMultiplier(attacker.statuses.map((status) => status.kind as never));
     const incoming = pvpIncomingMultiplier(defender.statuses.map((status) => status.kind as never));
-    let damage = card.damage * scale * 0.9 * variance * (crit ? 1.6 : 1) * outgoing * incoming;
+    let damage = card.damage * scale * 0.9 * variance * (crit ? 1.35 : 1) * outgoing * incoming;
     const blocked = defender.guard;
     if (blocked) {
       damage *= 0.45;
