@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": 1796286086760,
+  "updatedAt": 1796304888386,
   "players": [
     {
       "id": "105651703120298141582",
@@ -24,15 +24,15 @@
       "name": "Zer0_NadA",
       "title": "Héroe de Icespear",
       "motto": "¡Nos vemos en la Plaza de Icespear!",
-      "avatarUrl": "/assets/portraits/arlem_diaz_icono.webp",
-      "level": 60,
-      "squadPower": 358302,
-      "trophies": 23290,
-      "midasBestFloor": 48,
+      "avatarUrl": "/assets/portraits/perseo_blanco_icono.webp",
+      "level": 4,
+      "squadPower": 4724,
+      "trophies": 800,
+      "midasBestFloor": 3,
       "online": true,
       "lastActive": "En línea",
-      "favoriteHeroName": "Arlem Díaz",
-      "updatedAt": 1796286086760
+      "favoriteHeroName": "Perseo",
+      "updatedAt": 1796304888386
     },
     {
       "id": "realm_valeria_sol",
