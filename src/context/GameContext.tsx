@@ -1581,14 +1581,23 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       pulled.push(picked);
     }
 
+    // Compute duplicates & bonus shards synchronously (React 19 updaters may run lazily)
+    const seenIds = new Set(heroesRef.current.map((h) => h.id));
+    pulled.forEach((hero) => {
+      if (seenIds.has(hero.id)) {
+        duplicates++;
+        bonusCoins += hero.rarity === 'UR' ? 50 : hero.rarity === 'SSR' ? 25 : hero.rarity === 'SR' ? 10 : 3;
+      } else {
+        seenIds.add(hero.id);
+      }
+    });
+
     // Merge into owned heroes or award bonus stars/coins
     setHeroes((prev) => {
       const updated = [...prev];
       pulled.forEach((hero) => {
         const existingIdx = updated.findIndex((h) => h.id === hero.id);
         if (existingIdx >= 0) {
-          duplicates++;
-          bonusCoins += hero.rarity === 'UR' ? 50 : hero.rarity === 'SSR' ? 25 : hero.rarity === 'SR' ? 10 : 3;
           // Suma 1 dupe para mejorar el movimiento definitivo y mejora estrella/estadísticas
           updated[existingIdx] = {
             ...updated[existingIdx],
@@ -1603,7 +1612,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             },
           };
         } else {
-          updated.push({ ...hero, level: 1, currentXp: 0, ultimateLevel: 1, dupes: 0 });
+          updated.push({
+            ...hero,
+            level: 1,
+            currentXp: 0,
+            ultimateLevel: 1,
+            dupes: 0,
+            equipped: {},
+            portrait: getHeroEffectivePortrait(hero.id, hero.portrait, equippedSkins),
+          });
         }
       });
       return updated;
@@ -1618,13 +1635,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (pulled.some((h) => h.rarity === 'UR' || h.rarity === 'SSR')) {
       playGames.unlockAchievement('ach_rarity_ssr');
     }
-    setTimeout(() => {
-      setHeroes((curr) => {
-        if (curr.length >= 6) playGames.unlockAchievement('ach_hero_collector');
-        if (curr.length >= 12) playGames.unlockAchievement('ach_hero_master');
-        return curr;
-      });
-    }, 100);
+    if (seenIds.size >= 6) playGames.unlockAchievement('ach_hero_collector');
+    if (seenIds.size >= 12) playGames.unlockAchievement('ach_hero_master');
 
     return { pulled, duplicates, bonusCoins, entries };
   };

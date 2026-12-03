@@ -51,7 +51,8 @@ export const HERO_SPRITES_NATURALLY_LEFT = new Set<string>([
   '/assets/combat/prometeo_idle.webp',
   '/assets/combat/prometeo_idle_blink.webp',
   '/assets/combat/raxxar_hurt.webp',
-  '/assets/combat/roxanne_cast.webp',
+  '/assets/combat/raxxar_dorado_hurt.webp',
+  '/assets/combat/raxxar_rubi_hurt.webp',
   '/assets/combat/smurph_hurt.webp',
   '/assets/combat/stariax_attack.webp',
 ]);
@@ -184,7 +185,6 @@ export const HERO_IDLE_BLINK_MAP: Readonly<Record<string, string>> = {
   '/assets/combat/prometeo_idle.webp': '/assets/combat/prometeo_idle_blink.webp',
   '/assets/combat/ragnavaldr_idle.webp': '/assets/combat/ragnavaldr_idle_blink.webp',
   '/assets/combat/raxxar_idle.webp': '/assets/combat/raxxar_idle_blink.webp',
-  '/assets/combat/roxanne_idle.webp': '/assets/combat/roxanne_idle_blink.webp',
   '/assets/combat/smurph_idle.webp': '/assets/combat/smurph_idle_blink.webp',
   '/assets/combat/stariax_idle.webp': '/assets/combat/stariax_idle_blink.webp',
 };
@@ -277,11 +277,6 @@ export const HERO_IDLE_EXPRESSION_MAP: Readonly<Record<string, HeroIdleExpressio
     focus: '/assets/combat/raxxar_idle_focus.webp',
     strained: '/assets/combat/raxxar_idle_strained.webp',
     expr: '/assets/combat/raxxar_idle_expr.webp',
-  },
-  '/assets/combat/roxanne_idle.webp': {
-    focus: '/assets/combat/roxanne_idle_focus.webp',
-    strained: '/assets/combat/roxanne_idle_strained.webp',
-    expr: '/assets/combat/roxanne_idle_expr.webp',
   },
   '/assets/combat/smurph_idle.webp': {
     focus: '/assets/combat/smurph_idle_focus.webp',

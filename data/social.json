@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": 1796217782518,
+  "updatedAt": 1796286086760,
   "players": [
     {
       "id": "105651703120298141582",
@@ -24,17 +24,15 @@
       "name": "Zer0_NadA",
       "title": "Héroe de Icespear",
       "motto": "¡Nos vemos en la Plaza de Icespear!",
-      "avatarUrl": "/assets/portraits/prometeo.webp",
+      "avatarUrl": "/assets/portraits/arlem_diaz_icono.webp",
       "level": 60,
-      "squadPower": 365605,
-      "trophies": 23764,
+      "squadPower": 358302,
+      "trophies": 23290,
       "midasBestFloor": 48,
-      "orderName": "Sombrior",
-      "orderTag": "DND",
       "online": true,
       "lastActive": "En línea",
-      "favoriteHeroName": "Prometeo",
-      "updatedAt": 1796217782518
+      "favoriteHeroName": "Arlem Díaz",
+      "updatedAt": 1796286086760
     },
     {
       "id": "realm_valeria_sol",

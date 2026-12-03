@@ -63,8 +63,20 @@ import {
 import {
   ALL_ARLEM_SKIN_COMBAT_URLS,
   ALL_EDACORN_SKIN_COMBAT_URLS,
+  ALL_PERSEO_SKIN_COMBAT_URLS,
+  ALL_PROMETEO_SKIN_COMBAT_URLS,
+  ALL_RAXXAR_SKIN_COMBAT_URLS,
+  ALL_PEPE_LOUX_SKIN_COMBAT_URLS,
+  ALL_ROXANNE_SKIN_COMBAT_URLS,
+  ALL_BARLED_SKIN_COMBAT_URLS,
   getArlemCombatSprite,
   getEdacornCombatSprite,
+  getPerseoCombatSprite,
+  getPrometeoCombatSprite,
+  getRaxxarCombatSprite,
+  getPepeLouxCombatSprite,
+  getRoxanneCombatSprite,
+  getBarledCombatSprite,
   getHeroEffectivePortrait,
 } from '../data/heroSkins';
 import {
@@ -10649,6 +10661,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   } = useGame();
   const arlemSkinId = equippedSkins.arlem_diaz ?? 'clasico';
   const edacornSkinId = equippedSkins.edacorn ?? 'clasico';
+  const perseoSkinId = equippedSkins.perseo ?? 'clasico';
+  const prometeoSkinId = equippedSkins.prometeo ?? 'clasico';
+  const raxxarSkinId = equippedSkins.raxxar ?? 'clasico';
+  const pepeSkinId = equippedSkins.pepe_loux ?? 'clasico';
+  const roxanneSkinId = equippedSkins.roxanne ?? 'clasico';
+  const barledSkinId = equippedSkins.barled ?? 'clasico';
 
   const activeFoodBuffRef = useRef<ActiveCombatFoodBuff | null>(null);
   const addGold = useCallback(
@@ -11710,15 +11728,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       '/assets/skills/raxxar_lanza_tier_1.webp',
       '/assets/skills/raxxar_lanza_tier_2.webp',
       '/assets/skills/raxxar_lanza_tier_3.webp',
-      '/assets/combat/barled_idle.webp',
-      '/assets/combat/barled_hurt.webp',
-      '/assets/combat/barled_attack.webp',
-      '/assets/combat/barled_cast.webp',
+      ...ALL_BARLED_SKIN_COMBAT_URLS,
       '/assets/combat/raxxar_idle.webp',
       '/assets/combat/raxxar_hurt.webp',
       '/assets/combat/raxxar_attack.webp',
       '/assets/combat/raxxar_shield.webp',
       '/assets/combat/raxxar_spear.webp',
+      ...ALL_RAXXAR_SKIN_COMBAT_URLS,
       '/assets/combat/barled_vfx_inspiracion.webp',
       '/assets/combat/barled_vfx_destello.webp',
       '/assets/combat/barled_vfx_feerico.webp',
@@ -12100,22 +12116,34 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const getHeroSplashartUrl = (): string => {
     if (isLymeirCombat) return '/assets/portraits/lymeir_icono.webp';
     if (isMongraalCombat) return MONGRAAL_PORTRAIT_URL;
-    if (isPerseoCombat) return '/assets/portraits/perseo_icono.webp';
+    if (isPerseoCombat) {
+      return getHeroEffectivePortrait('perseo', '/assets/portraits/perseo_icono.webp', equippedSkins);
+    }
     if (isStariaxCombat) return '/assets/portraits/stariax_icono.webp';
     if (isMidasNinaCombat) return '/assets/portraits/midas_nina_icono.webp';
     if (isSmurphCombat) return '/assets/portraits/smurph_draco.webp';
-    if (isRoxanneCombat) return '/assets/portraits/roxanne.webp';
-    if (isBarledCombat) return '/assets/portraits/barled.webp';
-    if (isRaxxarCombat) return '/assets/portraits/raxxar.webp';
+    if (isRoxanneCombat) {
+      return getHeroEffectivePortrait('roxanne', '/assets/portraits/roxanne_icono_v2.webp', equippedSkins);
+    }
+    if (isBarledCombat) {
+      return getHeroEffectivePortrait('barled', '/assets/portraits/barled.webp', equippedSkins);
+    }
+    if (isRaxxarCombat) {
+      return getHeroEffectivePortrait('raxxar', '/assets/portraits/raxxar.webp', equippedSkins);
+    }
     if (isRagnavaldrCombat) return '/assets/portraits/ragnavaldr.webp';
     if (isKaironCombat) return '/assets/portraits/kairon.webp';
-    if (isPrometeoCombat) return '/assets/portraits/prometeo.webp';
+    if (isPrometeoCombat) {
+      return getHeroEffectivePortrait('prometeo', '/assets/portraits/prometeo.webp', equippedSkins);
+    }
     if (isChispoCombat) return '/assets/portraits/chispo_deez_icono.webp';
     if (isGiovaniCombat) return '/assets/portraits/giovani_vazquez_icono.webp';
     if (isEdacornCombat) {
       return getHeroEffectivePortrait('edacorn', '/assets/portraits/edacorn_icono.webp', equippedSkins);
     }
-    if (isPepeCombat) return '/assets/portraits/pepe_loux.webp';
+    if (isPepeCombat) {
+      return getHeroEffectivePortrait('pepe_loux', '/assets/portraits/pepe_loux.webp', equippedSkins);
+    }
     if (isArlemCombat) {
       return getHeroEffectivePortrait('arlem_diaz', '/assets/portraits/arlem_diaz_icono.webp', equippedSkins);
     }
@@ -12663,71 +12691,71 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       return '/assets/combat/smurph_idle.webp';
     }
 
-    // 0. Roxanne: Barda con lira, magia rosada y rapier
+    // 0. Roxanne: Barda con lira, magia rosada y rapier (soporta skin equipada)
     if (isRoxanneCombat) {
       if (heroAnimation === 'hit' || isHeroHitShaking) {
-        return '/assets/combat/roxanne_hurt.webp';
+        return getRoxanneCombatSprite('hurt', roxanneSkinId);
       }
       if (heroCastSkill) {
         switch (heroCastSkill) {
           case 'roxanne_estocada':
-            return '/assets/combat/roxanne_attack.webp';
+            return getRoxanneCombatSprite('attack', roxanneSkinId);
           case 'roxanne_inspiracion':
           case 'roxanne_velada':
-            return '/assets/combat/roxanne_cast.webp';
+            return getRoxanneCombatSprite('cast', roxanneSkinId);
           default:
-            return '/assets/combat/roxanne_attack.webp';
+            return getRoxanneCombatSprite('attack', roxanneSkinId);
         }
       }
       if (heroAnimation === 'lunge' || tier3Cinematic || isUltimateCinematicActive) {
-        return '/assets/combat/roxanne_attack.webp';
+        return getRoxanneCombatSprite('attack', roxanneSkinId);
       }
-      return '/assets/combat/roxanne_idle.webp';
+      return getRoxanneCombatSprite('idle', roxanneSkinId);
     }
 
     // 0.05 Barled: Bardo con Lanza y Oud (Laúd Árabe)
     if (isBarledCombat) {
       if (heroAnimation === 'hit' || isHeroHitShaking) {
-        return '/assets/combat/barled_hurt.webp';
+        return getBarledCombatSprite('hurt', barledSkinId);
       }
       if (heroCastSkill) {
         switch (heroCastSkill) {
           case 'barled_fuego_feerico':
-            return '/assets/combat/barled_attack.webp';
+            return getBarledCombatSprite('attack', barledSkinId);
           case 'barled_inspiracion':
           case 'barled_curacion':
-            return '/assets/combat/barled_cast.webp';
+            return getBarledCombatSprite('cast', barledSkinId);
           default:
-            return '/assets/combat/barled_attack.webp';
+            return getBarledCombatSprite('attack', barledSkinId);
         }
       }
       if (heroAnimation === 'lunge' || tier3Cinematic || isUltimateCinematicActive) {
-        return '/assets/combat/barled_attack.webp';
+        return getBarledCombatSprite('attack', barledSkinId);
       }
-      return '/assets/combat/barled_idle.webp';
+      return getBarledCombatSprite('idle', barledSkinId);
     }
 
     // 0.08 Raxxar: Leonín Rojo con Espada Rúnica Morfable (Espada / Escudo Antidisturbios / Lanza Sangrienta)
     if (isRaxxarCombat) {
       if (heroAnimation === 'hit' || isHeroHitShaking) {
-        return '/assets/combat/raxxar_hurt.webp';
+        return getRaxxarCombatSprite('hurt', raxxarSkinId);
       }
       if (heroCastSkill) {
         switch (heroCastSkill) {
           case 'raxxar_espada':
-            return '/assets/combat/raxxar_attack.webp';
+            return getRaxxarCombatSprite('attack', raxxarSkinId);
           case 'raxxar_escudo':
-            return '/assets/combat/raxxar_shield.webp';
+            return getRaxxarCombatSprite('shield', raxxarSkinId);
           case 'raxxar_lanza':
-            return '/assets/combat/raxxar_spear.webp';
+            return getRaxxarCombatSprite('spear', raxxarSkinId);
           default:
-            return '/assets/combat/raxxar_attack.webp';
+            return getRaxxarCombatSprite('attack', raxxarSkinId);
         }
       }
       if (heroAnimation === 'lunge' || tier3Cinematic || isUltimateCinematicActive) {
-        return '/assets/combat/raxxar_attack.webp';
+        return getRaxxarCombatSprite('attack', raxxarSkinId);
       }
-      return '/assets/combat/raxxar_idle.webp';
+      return getRaxxarCombatSprite('idle', raxxarSkinId);
     }
 
     // 0.1 Ragnavaldr: Bárbaro Druida con dos lanzas
@@ -12827,52 +12855,52 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       return '/assets/combat/giovani_idle.webp';
     }
 
-    // 3. Prometeo: Cazador de Sangre (Blood Hunter) / Magia de Fuego
+    // 3. Prometeo: Cazador de Sangre (Blood Hunter) / Magia de Fuego (soporta skin equipada)
     if (isPrometeoCombat) {
       if (heroAnimation === 'hit' || isHeroHitShaking) {
-        return '/assets/combat/prometeo_hurt.webp';
+        return getPrometeoCombatSprite('hurt', prometeoSkinId);
       }
       if (heroCastSkill) {
         switch (heroCastSkill) {
           case 'prometeo_espada_verde':
-            return '/assets/combat/prometeo_attack.webp';
+            return getPrometeoCombatSprite('attack', prometeoSkinId);
           case 'prometeo_bola_fuego':
           case 'prometeo_fire_bolt':
             return heroCastReleased
-              ? '/assets/combat/prometeo_cast_release_v2.webp'
-              : '/assets/combat/prometeo_cast.webp';
+              ? getPrometeoCombatSprite('cast_release', prometeoSkinId)
+              : getPrometeoCombatSprite('cast', prometeoSkinId);
           default:
-            return '/assets/combat/prometeo_attack.webp';
+            return getPrometeoCombatSprite('attack', prometeoSkinId);
         }
       }
       if (heroAnimation === 'lunge' || tier3Cinematic || isUltimateCinematicActive) {
-        return '/assets/combat/prometeo_attack.webp';
+        return getPrometeoCombatSprite('attack', prometeoSkinId);
       }
-      return '/assets/combat/prometeo_idle.webp';
+      return getPrometeoCombatSprite('idle', prometeoSkinId);
     }
 
-    // 3b. Perseo: Cazador de Sangre Glacial (Hielo & Congelación)
+    // 3b. Perseo: Cazador de Sangre Glacial (Hielo & Congelación, soporta skin equipada)
     if (isPerseoCombat) {
       if (heroAnimation === 'hit' || isHeroHitShaking) {
-        return '/assets/combat/perseo_hurt.webp';
+        return getPerseoCombatSprite('hurt', perseoSkinId);
       }
       if (heroCastSkill) {
         switch (heroCastSkill) {
           case 'perseo_espada_hielo':
-            return '/assets/combat/perseo_attack.webp';
+            return getPerseoCombatSprite('attack', perseoSkinId);
           case 'perseo_bola_hielo':
           case 'perseo_proyectil_hielo':
             return heroCastReleased
-              ? '/assets/combat/perseo_cast_release_v2.webp'
-              : '/assets/combat/perseo_cast.webp';
+              ? getPerseoCombatSprite('cast_release', perseoSkinId)
+              : getPerseoCombatSprite('cast', perseoSkinId);
           default:
-            return '/assets/combat/perseo_attack.webp';
+            return getPerseoCombatSprite('attack', perseoSkinId);
         }
       }
       if (heroAnimation === 'lunge' || tier3Cinematic || isUltimateCinematicActive) {
-        return '/assets/combat/perseo_attack.webp';
+        return getPerseoCombatSprite('attack', perseoSkinId);
       }
-      return '/assets/combat/perseo_idle.webp';
+      return getPerseoCombatSprite('idle', perseoSkinId);
     }
 
     // 3. Edacorn: Idle, Hurt & Per-Skill transparent combat sprites (supports equipped skin)
@@ -12907,27 +12935,27 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       return getEdacornCombatSprite('idle', edacornSkinId);
     }
 
-    // 4. Pepe Loux: Guerrero enano con hacha de combate (sin espada, sin magia)
+    // 4. Pepe Loux: Guerrero enano con hacha de combate (soporta skin equipada)
     if (isPepeCombat) {
       if (heroAnimation === 'hit' || isHeroHitShaking) {
-        return '/assets/combat/pepe_loux_hurt.webp';
+        return getPepeLouxCombatSprite('hurt', pepeSkinId);
       }
       if (heroCastSkill) {
         switch (heroCastSkill) {
           case 'pepe_ataque':
-            return '/assets/combat/pepe_loux_cast_hacha.webp';
+            return getPepeLouxCombatSprite('cast_hacha', pepeSkinId);
           case 'pepe_remo':
-            return '/assets/combat/pepe_loux_cast_remo.webp';
+            return getPepeLouxCombatSprite('cast_remo', pepeSkinId);
           case 'pepe_escudo':
-            return '/assets/combat/pepe_loux_cast_escudo.webp';
+            return getPepeLouxCombatSprite('cast_escudo', pepeSkinId);
           default:
-            return '/assets/combat/pepe_loux_attack.webp';
+            return getPepeLouxCombatSprite('attack', pepeSkinId);
         }
       }
       if (heroAnimation === 'lunge' || tier3Cinematic || isUltimateCinematicActive) {
-        return '/assets/combat/pepe_loux_cast_hacha.webp';
+        return getPepeLouxCombatSprite('cast_hacha', pepeSkinId);
       }
-      return '/assets/combat/pepe_loux_idle.webp';
+      return getPepeLouxCombatSprite('idle', pepeSkinId);
     }
 
     // 5. Arlem Díaz: Bardo con laúd y rapier, Idle, Hurt & Per-Skill transparent combat sprites
@@ -14127,13 +14155,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       // Hero Combat Sprites (Edacorn, Pepe Loux, Arlem, Magordito)
       ...ALL_EDACORN_SKIN_COMBAT_URLS,
       '/assets/skills/golpe_hacha.webp',
-      '/assets/combat/pepe_loux_idle.webp',
-      '/assets/combat/pepe_loux_hurt.webp',
-      '/assets/combat/pepe_loux_attack.webp',
-      '/assets/combat/pepe_loux_cast_hacha.webp',
-      '/assets/combat/pepe_loux_cast_mandoble.webp',
-      '/assets/combat/pepe_loux_cast_remo.webp',
-      '/assets/combat/pepe_loux_cast_escudo.webp',
+      ...ALL_PEPE_LOUX_SKIN_COMBAT_URLS,
       ...ALL_ARLEM_SKIN_COMBAT_URLS,
       '/assets/combat/magordito_idle.webp',
       '/assets/combat/magordito_hurt.webp',
@@ -14146,11 +14168,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       '/assets/combat/prometeo_attack.webp',
       '/assets/combat/prometeo_cast.webp',
       '/assets/combat/prometeo_cast_release_v2.webp',
+      ...ALL_PROMETEO_SKIN_COMBAT_URLS,
       '/assets/combat/perseo_idle.webp',
       '/assets/combat/perseo_hurt.webp',
       '/assets/combat/perseo_attack.webp',
       '/assets/combat/perseo_cast.webp',
       '/assets/combat/perseo_cast_release_v2.webp',
+      ...ALL_PERSEO_SKIN_COMBAT_URLS,
       '/assets/combat/chispo_idle.webp',
       '/assets/combat/chispo_hurt.webp',
       '/assets/combat/chispo_attack.webp',
@@ -14164,10 +14188,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       '/assets/combat/kairon_attack.webp',
       '/assets/combat/kairon_attack_dual.webp',
       '/assets/combat/kairon_cast.webp',
-      '/assets/combat/barled_idle.webp',
-      '/assets/combat/barled_hurt.webp',
-      '/assets/combat/barled_attack.webp',
-      '/assets/combat/barled_cast.webp',
+      ...ALL_BARLED_SKIN_COMBAT_URLS,
       '/assets/combat/ragnavaldr_idle.webp',
       '/assets/combat/ragnavaldr_hurt.webp',
       '/assets/combat/ragnavaldr_attack.webp',
@@ -14178,10 +14199,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       '/assets/combat/raxxar_attack.webp',
       '/assets/combat/raxxar_shield.webp',
       '/assets/combat/raxxar_spear.webp',
-      '/assets/combat/roxanne_idle.webp',
-      '/assets/combat/roxanne_hurt.webp',
-      '/assets/combat/roxanne_attack.webp',
-      '/assets/combat/roxanne_cast.webp',
+      ...ALL_RAXXAR_SKIN_COMBAT_URLS,
+      ...ALL_ROXANNE_SKIN_COMBAT_URLS,
       '/assets/combat/smurph_idle.webp',
       '/assets/combat/smurph_hurt.webp',
       '/assets/combat/smurph_attack.webp',
@@ -33347,13 +33366,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   heroId === 'smurph_draco' || heroId === 'smurph'
                     ? '/assets/portraits/smurph_draco.webp'
                     : heroId === 'roxanne'
-                    ? '/assets/portraits/roxanne.webp'
+                    ? getHeroEffectivePortrait('roxanne', '/assets/portraits/roxanne_icono_v2.webp', equippedSkins)
                     : heroId === 'ragnavaldr'
                     ? '/assets/portraits/ragnavaldr.webp'
                     : heroId === 'barled'
-                    ? '/assets/portraits/barled.webp'
+                    ? getHeroEffectivePortrait('barled', '/assets/portraits/barled.webp', equippedSkins)
                     : heroId === 'raxxar'
-                    ? '/assets/portraits/raxxar.webp'
+                    ? getHeroEffectivePortrait('raxxar', '/assets/portraits/raxxar.webp', equippedSkins)
                     : heroId === 'kairon'
                     ? '/assets/portraits/kairon.webp'
                     : heroId === 'chispo_deez' || heroId === 'chispo'
@@ -33361,11 +33380,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                     : heroId === 'giovani' || heroId === 'giovani_vazquez'
                     ? '/assets/portraits/giovani_vazquez_icono.webp'
                     : heroId === 'prometeo'
-                    ? '/assets/portraits/prometeo.webp'
+                    ? getHeroEffectivePortrait('prometeo', '/assets/portraits/prometeo.webp', equippedSkins)
                     : heroId === 'perseo'
-                    ? '/assets/portraits/perseo_icono.webp'
+                    ? getHeroEffectivePortrait('perseo', '/assets/portraits/perseo_icono.webp', equippedSkins)
                     : heroId === 'pepe_loux'
-                    ? '/assets/portraits/pepe_loux.webp'
+                    ? getHeroEffectivePortrait('pepe_loux', '/assets/portraits/pepe_loux.webp', equippedSkins)
                     : heroId === 'arlem' || heroId === 'arlem_diaz'
                     ? getHeroEffectivePortrait('arlem_diaz', '/assets/portraits/arlem_diaz_icono.webp', equippedSkins)
                     : heroId === 'edacorn'
@@ -33989,6 +34008,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             '/assets/skills/magordito_ultimate.webp',
             '/assets/skills/pepe_loux_ultimate.webp',
             '/assets/skills/prometeo_ultimate.webp',
+            getHeroEffectivePortrait('prometeo', '/assets/portraits/prometeo.webp', equippedSkins),
+            ...ALL_PROMETEO_SKIN_COMBAT_URLS,
             '/assets/skills/ragnavaldr_ultimate.webp',
             '/assets/skills/raxxar_ultimate.webp',
             '/assets/skills/roxanne_ultimate.webp',
@@ -34022,11 +34043,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             '/assets/skills/stariax_escupitajo_tier_1.webp',
             '/assets/skills/stariax_escupitajo_tier_2.webp',
             '/assets/skills/stariax_escupitajo_tier_3.webp',
-            '/assets/portraits/perseo_icono.webp',
-            '/assets/combat/perseo_idle.webp',
-            '/assets/combat/perseo_attack.webp',
-            '/assets/combat/perseo_cast.webp',
-            '/assets/combat/perseo_hurt.webp',
+            getHeroEffectivePortrait('perseo', '/assets/portraits/perseo_icono.webp', equippedSkins),
+            ...ALL_PERSEO_SKIN_COMBAT_URLS,
             '/assets/combat/perseo_vfx_ice_bolt.webp',
             '/assets/combat/perseo_vfx_ice_slash.webp',
             '/assets/combat/perseo_vfx_ice_orb.webp',

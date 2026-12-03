@@ -14,7 +14,7 @@ import { DND_DAMAGE_TYPES_REGISTRY, DndDamageType, DND_DAMAGE_TYPES_LIST } from 
 import { DND_DAMAGE_ICONS } from '../data/dndDamageIcons';
 import { DndDamageCodexModal } from './DndDamageCodexModal';
 import { HeroPageView } from './HeroPageView';
-import { HeroAttribute } from '../types/game';
+import { Hero, HeroAttribute } from '../types/game';
 import { MONGRAAL_PORTRAIT_URL } from '../data/mongraalCardArt';
 import { getHeroEffectivePortrait } from '../data/heroSkins';
 import { ExclusivePassiveModal } from './ExclusivePassiveModal';
@@ -123,6 +123,7 @@ const HERO_ORGANIZATION_MAP: Record<string, string> = {
   barled: 'Expedición de Moonhaven',
   arthorius: 'Expedición de Moonhaven',
   sven: 'Expedición de Moonhaven',
+  perseo: 'Expedición de Moonhaven',
   // El Tribunal
   chispo_deez: 'El Tribunal',
   pepe_loux: 'El Tribunal',
@@ -130,7 +131,6 @@ const HERO_ORGANIZATION_MAP: Record<string, string> = {
   borroco: 'El Tribunal',
   // Portadores de Marcas
   prometeo: 'Portadores de Marcas',
-  perseo: 'Portadores de Marcas',
   raxxar: 'Portadores de Marcas',
   gromock: 'Portadores de Marcas',
   onan: 'Portadores de Marcas',
@@ -658,7 +658,7 @@ const RAW_CANONICAL_HEROES_LIST: CanonicalHeroItem[] = [
     title: 'Barda de la Lira y el Rapier',
     rarity: 'R',
     attribute: 'Arcano',
-    portrait: '/assets/portraits/roxanne.webp',
+    portrait: '/assets/portraits/roxanne_icono_v2.webp',
     frame: '/assets/ui/marco_r.webp',
     orb: '/assets/items/atributo arcano.webp',
     level: 1,
@@ -735,7 +735,7 @@ const RAW_CANONICAL_HEROES_LIST: CanonicalHeroItem[] = [
   {
     id: 'perseo',
     name: 'Perseo',
-    title: 'Pícaro Gélido',
+    title: 'Sangre de Escarcha',
     rarity: 'SR',
     attribute: 'Natural',
     portrait: '/assets/portraits/perseo_icono.webp',
@@ -780,11 +780,157 @@ const RAW_CANONICAL_HEROES_LIST: CanonicalHeroItem[] = [
     cc: 1380,
     bio: 'Erudito mago arakokra de plumaje negro y ojos cian luminosos. Dispara saetas arcanas con su varita, desata runas desde su grimorio de tres gemas y purifica al equipo con la luz dorada de su farol vigilante.',
   },
+  {
+    id: 'aeliana',
+    name: 'Aeliana',
+    title: 'Archimaga Astral',
+    rarity: 'SR',
+    attribute: 'Arcano',
+    portrait: '/assets/portraits/aeliana.webp',
+    frame: '/assets/ui/marco_sr.webp',
+    orb: '/assets/items/atributo arcano.webp',
+    level: 1,
+    hp: 920,
+    attack: 315,
+    defense: 140,
+    cc: 1313,
+    bio: 'Archimaga del Consejo Omega especializada en magia astral pura y conjuros arcanos.',
+  },
+  {
+    id: 'arthorius',
+    name: 'Arthorius',
+    title: 'Caballero del Escudo Real',
+    rarity: 'SR',
+    attribute: 'Sagrado',
+    portrait: '/assets/portraits/arthorius.webp',
+    frame: '/assets/ui/marco_sr.webp',
+    orb: '/assets/items/atributo fe.webp',
+    level: 1,
+    hp: 1350,
+    attack: 210,
+    defense: 240,
+    cc: 1434,
+    bio: 'Noble caballero de la Expedición de Moonhaven, baluarte inquebrantable de la vanguardia.',
+  },
+  {
+    id: 'borroco',
+    name: 'Borroco',
+    title: 'Minero de Hierro Negro',
+    rarity: 'SR',
+    attribute: 'Natural',
+    portrait: '/assets/portraits/borroco_icono.webp',
+    frame: '/assets/ui/marco_sr.webp',
+    orb: '/assets/items/atributo natural.webp',
+    level: 1,
+    hp: 1100,
+    attack: 215,
+    defense: 190,
+    cc: 1255,
+    bio: 'Incansable minero del Tribunal cuyo pesado pico aplasta tanto roca sólida como armaduras enemigas.',
+  },
+  {
+    id: 'sven',
+    name: 'Sven',
+    title: 'El Guardián del Cuerno Solar',
+    rarity: 'SR',
+    attribute: 'Sagrado',
+    portrait: '/assets/portraits/sven_icono.webp',
+    frame: '/assets/ui/marco_sr.webp',
+    orb: '/assets/items/atributo fe.webp',
+    level: 1,
+    hp: 1280,
+    attack: 270,
+    defense: 210,
+    cc: 1484,
+    bio: 'Guerrero bendecido por la Luz Solar que inspira a sus aliados con el estruendo de su cuerno.',
+  },
+  {
+    id: 'onan',
+    name: 'Onan Vindland',
+    title: 'Guardián Umbrío',
+    rarity: 'SR',
+    attribute: 'Profano',
+    portrait: '/assets/portraits/onan_vindland_icono.webp',
+    frame: '/assets/ui/marco_sr.webp',
+    orb: '/assets/items/atributo OSCURO.webp',
+    level: 1,
+    hp: 1320,
+    attack: 255,
+    defense: 220,
+    cc: 1485,
+    bio: 'Paladín de los Portadores de Marcas que canaliza energía sombría en contundentes golpes de maza.',
+  },
+  {
+    id: 'kaladin',
+    name: 'Kaladin',
+    title: 'Heraldo de las Tormentas',
+    rarity: 'SR',
+    attribute: 'Arcano',
+    portrait: '/assets/portraits/kaladin_icono.webp',
+    frame: '/assets/ui/marco_sr.webp',
+    orb: '/assets/items/atributo arcano.webp',
+    level: 1,
+    hp: 1200,
+    attack: 305,
+    defense: 180,
+    cc: 1475,
+    bio: 'Veloz lancero del Consejo Omega capaz de atravesar líneas enemigas con la fuerza del viento.',
+  },
+  {
+    id: 'whisky',
+    name: 'Whisky',
+    title: 'Arakokra Archivero Astral',
+    rarity: 'SR',
+    attribute: 'Arcano',
+    portrait: '/assets/portraits/whisky_icono.webp',
+    frame: '/assets/ui/marco_sr.webp',
+    orb: '/assets/items/atributo arcano.webp',
+    level: 1,
+    hp: 910,
+    attack: 300,
+    defense: 140,
+    cc: 1276,
+    bio: 'Erudito arakokra del Códice Estelar que purifica desventajas y desata destellos arcanos.',
+  },
 ];
 
-export const CANONICAL_HEROES_LIST: CanonicalHeroItem[] = RAW_CANONICAL_HEROES_LIST.filter(
-  (h) => !TEMPORARILY_DISABLED_HERO_IDS.has(h.id)
-);
+const getFrameForRarity = (rarity: Hero['rarity']): string =>
+  rarity === 'UR' || rarity === 'SSR'
+    ? '/assets/ui/marco_ssr.webp'
+    : rarity === 'R'
+    ? '/assets/ui/marco_r.webp'
+    : '/assets/ui/marco_sr.webp';
+
+export const heroToCanonicalItem = (hero: Hero): CanonicalHeroItem => {
+  const hp = Math.round(hero.stats.maxHp);
+  const attack = Math.round(hero.stats.attack);
+  const defense = Math.round(hero.stats.defense);
+  const level = Math.max(1, hero.level ?? 1);
+  const cc = Math.round(hp * 0.4 + attack * 2.2 + defense * 1.8 + (level - 1) * 40);
+  return {
+    id: hero.id,
+    name: hero.name,
+    title: hero.title,
+    rarity: hero.rarity,
+    attribute: hero.attribute,
+    portrait: hero.portrait,
+    frame: getFrameForRarity(hero.rarity),
+    orb: ATTR_ORB_ICONS[hero.attribute] || ATTR_ORB_ICONS.Arcano,
+    level,
+    hp,
+    attack,
+    defense,
+    cc,
+    bio: hero.bio,
+  };
+};
+
+const RAW_CANONICAL_IDS = new Set(RAW_CANONICAL_HEROES_LIST.map((h) => h.id));
+
+export const CANONICAL_HEROES_LIST: CanonicalHeroItem[] = [
+  ...RAW_CANONICAL_HEROES_LIST,
+  ...INITIAL_HEROES.filter((h) => !RAW_CANONICAL_IDS.has(h.id)).map(heroToCanonicalItem),
+].filter((h) => !TEMPORARILY_DISABLED_HERO_IDS.has(h.id));
 
 export const HeroesView: React.FC = () => {
   const {
@@ -903,7 +1049,12 @@ export const HeroesView: React.FC = () => {
 
   // Filter and optionally sort while keeping unlocked heroes ahead of locked ones
   const sortedHeroes = useMemo(() => {
-    let list = CANONICAL_HEROES_LIST.map((base) => {
+    const canonicalIds = new Set(CANONICAL_HEROES_LIST.map((h) => h.id));
+    const dynamicOwnedExtras = ownedHeroes
+      .filter((h) => !canonicalIds.has(h.id) && !TEMPORARILY_DISABLED_HERO_IDS.has(h.id))
+      .map(heroToCanonicalItem);
+
+    let list = [...CANONICAL_HEROES_LIST, ...dynamicOwnedExtras].map((base) => {
       const live = ownedHeroMap.get(base.id);
       if (!live) return base;
       const liveHp = Math.round(live.stats.maxHp);
@@ -911,12 +1062,7 @@ export const HeroesView: React.FC = () => {
       const liveDef = Math.round(live.stats.defense);
       const liveCc = Math.round(liveHp * 0.4 + liveAtk * 2.2 + liveDef * 1.8 + (live.level - 1) * 40);
       const liveRarity = live.rarity;
-      const liveFrame =
-        liveRarity === 'UR' || liveRarity === 'SSR'
-          ? '/assets/ui/marco_ssr.webp'
-          : liveRarity === 'R'
-          ? '/assets/ui/marco_r.webp'
-          : '/assets/ui/marco_sr.webp';
+      const liveFrame = getFrameForRarity(liveRarity);
       return {
         ...base,
         rarity: liveRarity,
@@ -984,6 +1130,7 @@ export const HeroesView: React.FC = () => {
     sortDir,
     ownedHeroIds,
     ownedHeroMap,
+    ownedHeroes,
   ]);
 
   const handleToggleTeam = (heroId: string) => {
@@ -1102,7 +1249,10 @@ export const HeroesView: React.FC = () => {
           Modo Equipo Activo: Toca un héroe para añadirlo o quitarlo de las 4 ranuras de combate.
           <div className="flex items-center justify-center gap-1.5 mt-1">
             {team.map((slotId, idx) => {
-              const h = CANONICAL_HEROES_LIST.find((hero) => hero.id === slotId);
+              const liveOwned = slotId ? ownedHeroMap.get(slotId) : undefined;
+              const h =
+                CANONICAL_HEROES_LIST.find((hero) => hero.id === slotId) ??
+                (liveOwned ? heroToCanonicalItem(liveOwned) : undefined);
               return (
                 <div
                   key={idx}

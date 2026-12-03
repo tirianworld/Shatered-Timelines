@@ -13,6 +13,13 @@ export const TEMPORARILY_DISABLED_HERO_IDS = new Set<string>([
   'widow',
   'luminor',
   'alma_fellas',
+  'arthorius',
+  'borroco',
+  'sven',
+  'onan',
+  'kaladin',
+  'aeliana',
+  'whisky',
 ]);
 
 export const getHeroById = (heroId: string): Hero | undefined => INITIAL_HEROES.find((h) => h.id === heroId);
@@ -483,7 +490,7 @@ const ALL_HEROES_CATALOG: Hero[] = [
         dndDamageType: 'piercing',
       },
     ],
-    portrait: '/assets/portraits/roxanne.webp',
+    portrait: '/assets/portraits/roxanne_icono_v2.webp',
     backgroundArt: '/assets/backgrounds/fondo_cartas.webp',
     quote: '¡Siente el compás de mi lira y el filo de mi rapier!',
     bio: 'Virtuosa barda vulpin que combina el encanto hipnótico de su lira dorada con magia rosada y la velocidad letal de su rapier.',
@@ -1524,11 +1531,11 @@ const ALL_HEROES_CATALOG: Hero[] = [
   {
     id: 'perseo',
     name: 'Perseo',
-    title: 'Pícaro Gélido',
+    title: 'Sangre de Escarcha',
     rarity: 'SR',
     heroClass: 'Pícaro',
     attribute: 'Natural',
-    alliance: 'Portadores de Marcas',
+    alliance: 'Expedición de Moonhaven',
     level: 1,
     currentXp: 0,
     xpToNextLevel: 100,
