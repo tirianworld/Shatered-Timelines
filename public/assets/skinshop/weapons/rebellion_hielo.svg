@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <g transform="translate(168 71) rotate(45 100 260)">
+  <defs>
+    <linearGradient id="blade" x1="64" y1="0" x2="140" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0f4265"/>
+      <stop offset=".22" stop-color="#2f86bb"/>
+      <stop offset=".5" stop-color="#8fdcf7"/>
+      <stop offset=".62" stop-color="#dff8ff"/>
+      <stop offset=".8" stop-color="#5cb8e6"/>
+      <stop offset="1" stop-color="#123f60"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="50" y1="360" x2="150" y2="430">
+      <stop offset="0" stop-color="#3f92ba"/>
+      <stop offset=".45" stop-color="#164763"/>
+      <stop offset="1" stop-color="#08202f"/>
+    </linearGradient>
+    <linearGradient id="grip" x1="88" y1="0" x2="112" y2="0">
+      <stop offset="0" stop-color="#0f2c42"/>
+      <stop offset=".5" stop-color="#2b5c78"/>
+      <stop offset="1" stop-color="#0a1e2c"/>
+    </linearGradient>
+    <radialGradient id="aura" cx=".5" cy=".45" r=".55">
+      <stop offset="0" stop-color="#8fe8ff" stop-opacity=".4"/>
+      <stop offset="1" stop-color="#8fe8ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <ellipse cx="100" cy="200" rx="66" ry="196" fill="url(#aura)"/>
+
+  <!-- Hoja ancha -->
+  <path d="M100 6l34 88 6 186 4 76-44 12-44-12 4-76 6-186z"
+        fill="url(#blade)" stroke="#082b41" stroke-width="3"/>
+  <!-- Vaciado central -->
+  <path d="M100 40l22 62 4 174 2 60-28 8-28-8 2-60 4-174z"
+        fill="#e8fcff" opacity=".28"/>
+  <path d="M100 52v296" stroke="#ffffff" stroke-opacity=".55" stroke-width="2"/>
+  <!-- Mella de la punta -->
+  <path d="M100 6l34 88-16 6-18-54-18 54-16-6z" fill="#bfeefc" opacity=".45"/>
+
+  <!-- Guarda alada -->
+  <path d="M56 356c-24 6-42 20-52 40 20 0 42-8 58-20z" fill="url(#metal)" stroke="#061b28" stroke-width="3"/>
+  <path d="M144 356c24 6 42 20 52 40-20 0-42-8-58-20z" fill="url(#metal)" stroke="#061b28" stroke-width="3"/>
+  <path d="M58 372c-14 2-26 8-36 16" stroke="#8fdcf7" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M142 372c14 2 26 8 36 16" stroke="#8fdcf7" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M52 362c22-14 74-14 96 0-14 18-34 26-48 26s-34-8-48-26z"
+        fill="url(#metal)" stroke="#061b28" stroke-width="3"/>
+
+  <!-- Calavera central -->
+  <path d="M100 352c11 0 20 7 20 16 0 6-3 11-9 13l-2 8H91l-2-8c-6-2-9-7-9-13 0-9 9-16 20-16z"
+        fill="#e8fcff" opacity=".92" stroke="#0a2c40" stroke-width="2"/>
+  <ellipse cx="93" cy="368" rx="4.5" ry="5.5" fill="#0a2c40"/>
+  <ellipse cx="107" cy="368" rx="4.5" ry="5.5" fill="#0a2c40"/>
+  <path d="M100 376v6" stroke="#0a2c40" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Empuñadura larga -->
+  <rect x="85" y="392" width="30" height="82" rx="9" fill="url(#grip)" stroke="#061b28" stroke-width="3"/>
+  <g stroke="#9fe6ff" stroke-opacity=".5" stroke-width="2">
+    <path d="M87 408h26M87 424h26M87 440h26M87 456h26"/>
+  </g>
+
+  <!-- Pomo -->
+  <path d="M100 476l18 12-18 22-18-22z" fill="url(#metal)" stroke="#061b28" stroke-width="3"/>
+  <circle cx="100" cy="498" r="5" fill="#bff4ff"/>
+  </g>
+</svg>

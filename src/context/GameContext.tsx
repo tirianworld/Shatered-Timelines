@@ -34,6 +34,13 @@ import {
   heroHasSkins,
   normalizeSkinHeroId,
 } from '../data/heroSkins';
+import {
+  EQUIPPED_WEAPON_SKINS_STORAGE_KEY,
+  UNLOCKED_WEAPON_SKINS_STORAGE_KEY,
+  WEAPON_SKINS,
+  getWeaponSkin,
+  getWeaponSkinsForHero,
+} from '../data/weaponSkins';
 
 interface ActivePatrol {
   patrolId: string;
@@ -410,6 +417,13 @@ interface GameContextType {
   isSkinUnlocked: (heroId: string, skinId: string) => boolean;
   unlockHeroSkin: (heroId: string, skinId: string) => void;
   equipHeroSkin: (heroId: string, skinId: string) => boolean;
+  /** Skins de arma cosméticas (independientes del arma equipada). */
+  equippedWeaponSkins: Record<string, string>;
+  unlockedWeaponSkins: string[];
+  getEquippedWeaponSkinId: (heroId: string) => string | null;
+  isWeaponSkinUnlocked: (skinId: string) => boolean;
+  unlockWeaponSkin: (skinId: string) => void;
+  equipWeaponSkin: (heroId: string, skinId: string | null) => boolean;
   setHeroes: React.Dispatch<React.SetStateAction<Hero[]>>;
   banners: SummonBanner[];
   setBanners: React.Dispatch<React.SetStateAction<SummonBanner[]>>;
@@ -632,6 +646,28 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     for (const heroKey of Object.keys(HERO_SKINS_BY_HERO)) {
       const raw = saved?.[heroKey];
       next[heroKey] = typeof raw === 'string' && getHeroSkinDefinition(heroKey, raw) ? raw : 'clasico';
+    }
+    return next;
+  });
+
+  const defaultUnlockedWeaponSkins = (): string[] =>
+    WEAPON_SKINS.filter((skin) => skin.ownedByDefault).map((skin) => skin.id);
+
+  const [unlockedWeaponSkins, setUnlockedWeaponSkins] = useState<string[]>(() => {
+    const saved = safeGetJSON<string[] | null>(UNLOCKED_WEAPON_SKINS_STORAGE_KEY, null);
+    const list = Array.isArray(saved)
+      ? saved.filter((id): id is string => typeof id === 'string' && Boolean(getWeaponSkin(id)))
+      : [];
+    return Array.from(new Set([...defaultUnlockedWeaponSkins(), ...list]));
+  });
+
+  const [equippedWeaponSkins, setEquippedWeaponSkins] = useState<Record<string, string>>(() => {
+    const saved = safeGetJSON<Record<string, unknown> | null>(EQUIPPED_WEAPON_SKINS_STORAGE_KEY, null);
+    const next: Record<string, string> = {};
+    if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+      for (const [heroId, skinId] of Object.entries(saved)) {
+        if (typeof skinId === 'string' && getWeaponSkin(skinId)) next[heroId] = skinId;
+      }
     }
     return next;
   });
@@ -1384,6 +1420,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     safeStorage.setItem(EQUIPPED_SKINS_STORAGE_KEY, JSON.stringify(equippedSkins));
   }, [equippedSkins]);
+
+  useEffect(() => {
+    safeStorage.setItem(UNLOCKED_WEAPON_SKINS_STORAGE_KEY, JSON.stringify(unlockedWeaponSkins));
+  }, [unlockedWeaponSkins]);
+
+  useEffect(() => {
+    safeStorage.setItem(EQUIPPED_WEAPON_SKINS_STORAGE_KEY, JSON.stringify(equippedWeaponSkins));
+  }, [equippedWeaponSkins]);
 
   useEffect(() => {
     safeStorage.setItem(`${STORAGE_KEY}_team`, JSON.stringify(team));
@@ -2850,6 +2894,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
     setUnlockedSkins(defaultUnlockedSkins());
     setEquippedSkins({ arlem_diaz: 'clasico' });
+    setUnlockedWeaponSkins(defaultUnlockedWeaponSkins());
+    setEquippedWeaponSkins({});
     setTeam(['edacorn', 'arlem_diaz', 'magordito', 'pepe_loux']);
     setTeamSupports([null, null, null, null]);
     setInventory(INITIAL_INVENTORY);
@@ -3393,6 +3439,44 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return equippedSkins[canonicalId] ?? 'clasico';
   };
 
+  const isWeaponSkinUnlocked = (skinId: string): boolean => {
+    const skin = getWeaponSkin(skinId);
+    if (!skin) return false;
+    if (skin.ownedByDefault) return true;
+    return unlockedWeaponSkins.includes(skinId);
+  };
+
+  const unlockWeaponSkin = (skinId: string): void => {
+    if (!getWeaponSkin(skinId)) return;
+    setUnlockedWeaponSkins((prev) => (prev.includes(skinId) ? prev : [...prev, skinId]));
+  };
+
+  const getEquippedWeaponSkinId = (heroId: string): string | null => {
+    const canonicalId = normalizeSkinHeroId(heroId);
+    return equippedWeaponSkins[canonicalId] ?? null;
+  };
+
+  const equipWeaponSkin = (heroId: string, skinId: string | null): boolean => {
+    const canonicalId = normalizeSkinHeroId(heroId);
+    if (!canonicalId) return false;
+    if (
+      skinId &&
+      (!isWeaponSkinUnlocked(skinId) ||
+        !getWeaponSkinsForHero(canonicalId).some((skin) => skin.id === skinId))
+    ) {
+      sound.playSFX('hurt');
+      return false;
+    }
+    setEquippedWeaponSkins((prev) => {
+      const next = { ...prev };
+      if (skinId) next[canonicalId] = skinId;
+      else delete next[canonicalId];
+      return next;
+    });
+    sound.playSFX('upgrade');
+    return true;
+  };
+
   const isSkinUnlocked = (heroId: string, skinId: string): boolean => {
     const canonicalId = normalizeSkinHeroId(heroId);
     if (!heroHasSkins(canonicalId)) return skinId === 'clasico';
@@ -3663,6 +3747,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         evolveHeroRarity,
         equippedSkins,
         unlockedSkins,
+        equippedWeaponSkins,
+        unlockedWeaponSkins,
+        getEquippedWeaponSkinId,
+        isWeaponSkinUnlocked,
+        unlockWeaponSkin,
+        equipWeaponSkin,
         getEquippedSkinId,
         isSkinUnlocked,
         unlockHeroSkin,

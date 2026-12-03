@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" fill="none">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff6da"/>
+      <stop offset=".22" stop-color="#f2d493"/>
+      <stop offset=".5" stop-color="#c99a42"/>
+      <stop offset=".78" stop-color="#8b6021"/>
+      <stop offset="1" stop-color="#523308"/>
+    </linearGradient>
+    <linearGradient id="goldSoft" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffeec2"/>
+      <stop offset="1" stop-color="#b07f2c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy="0" r=".85">
+      <stop offset="0" stop-color="#9f8bff" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#9f8bff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Borde exterior oscuro + filo dorado grueso de la carta -->
+  <rect x="3.5" y="3.5" width="293" height="393" rx="12" stroke="#170f2e" stroke-width="7"/>
+  <rect x="7" y="7" width="286" height="386" rx="10" stroke="url(#gold)" stroke-width="9"/>
+  <rect x="14.5" y="14.5" width="271" height="371" rx="8" stroke="#ffeec2" stroke-opacity=".55" stroke-width="1.5"/>
+  <rect x="19" y="19" width="262" height="362" rx="5" stroke="#2b1f4d" stroke-width="2.5"/>
+  <rect x="19" y="19" width="262" height="92" rx="5" fill="url(#glow)"/>
+
+  <!-- Filete inferior tenue: marca la cartela sin tapar el texto -->
+  <path d="M30 348h240" stroke="url(#goldSoft)" stroke-opacity=".22" stroke-width="1.4"/>
+
+  <!-- Diamantes de esquina del ventanal interior (sustituyen a los arcos) -->
+  <g stroke="#241539" stroke-width="1.6">
+    <path d="M19 19l11 11-11 11-11-11z" fill="url(#goldSoft)"/>
+    <path d="M281 19l11 11-11 11-11-11z" fill="url(#goldSoft)"/>
+    <path d="M19 381l11 11-11 11-11-11z" fill="url(#goldSoft)"/>
+    <path d="M281 381l11 11-11 11-11-11z" fill="url(#goldSoft)"/>
+  </g>
+  <g fill="#fff6da" opacity=".92">
+    <path d="M19 25l5 5-5 5-5-5z"/>
+    <path d="M281 25l5 5-5 5-5-5z"/>
+    <path d="M19 375l5 5-5 5-5-5z"/>
+    <path d="M281 375l5 5-5 5-5-5z"/>
+  </g>
+
+  <!-- Remate superior: gema de la casa -->
+  <path d="M150 3l11 11-11 11-11-11z" fill="#9fe6ff" stroke="#241539" stroke-width="1.8"/>
+  <path d="M150 8l6 6-6 6-6-6z" fill="#f2fdff" opacity=".92"/>
+
+  <!-- Remate inferior: sello dorado -->
+  <path d="M150 386l9 8-9 8-9-8z" fill="url(#goldSoft)" stroke="#241539" stroke-width="1.6"/>
+
+  <!-- Clavos laterales -->
+  <circle cx="26" cy="200" r="3.6" fill="#9fe6ff" stroke="#241539" stroke-width="1.2"/>
+  <circle cx="274" cy="200" r="3.6" fill="#9fe6ff" stroke="#241539" stroke-width="1.2"/>
+</svg>

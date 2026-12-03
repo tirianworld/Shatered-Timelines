@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 120" fill="none">
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff1c4"/>
+      <stop offset=".2" stop-color="#f0cf8c"/>
+      <stop offset=".46" stop-color="#d3a44e"/>
+      <stop offset=".72" stop-color="#a4762a"/>
+      <stop offset=".93" stop-color="#7c5218"/>
+      <stop offset="1" stop-color="#5d3a0d"/>
+    </linearGradient>
+    <linearGradient id="gem" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8fbff"/>
+      <stop offset=".5" stop-color="#8fe6ff"/>
+      <stop offset="1" stop-color="#2a86b8"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="3" y="3" width="594" height="114" rx="20" fill="url(#plate)" stroke="#37200a" stroke-width="4"/>
+  <rect x="11" y="10" width="578" height="96" rx="15" stroke="#fff6d8" stroke-opacity=".55" stroke-width="2"/>
+  <rect x="11" y="10" width="578" height="46" rx="15" fill="#fffdf2" opacity=".16"/>
+  <path d="M16 98c90 12 478 12 568 0" stroke="#3d2408" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
+  <path d="M16 26c90-10 478-10 568 0" stroke="#fffdf2" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>
+
+  <path d="M40 60l11 12-11 12-11-12z" fill="url(#gem)" stroke="#23133a" stroke-width="2"/>
+  <path d="M40 65l6 7-6 7-6-7z" fill="#f6feff" opacity=".85"/>
+  <path d="M560 60l11 12-11 12-11-12z" fill="url(#gem)" stroke="#23133a" stroke-width="2"/>
+  <path d="M560 65l6 7-6 7-6-7z" fill="#f6feff" opacity=".85"/>
+</svg>

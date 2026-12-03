@@ -662,7 +662,8 @@ async function buildDynamicEquippedSpriteAsync(
           } else {
             wlCtx.scale(scale, scale);
           }
-          wlCtx.drawImage(weaponImg, -gx, -gy);
+          // Tamaño explícito: con ctx.scale() muchos navegadores no rasterizan SVG con drawImage de 3 argumentos
+          wlCtx.drawImage(weaponImg, -gx, -gy, ww, wh);
           wlCtx.restore();
         }
 

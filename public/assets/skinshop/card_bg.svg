@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" fill="none">
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2=".25" y2="1">
+      <stop offset="0" stop-color="#2a1f58"/>
+      <stop offset=".55" stop-color="#150f30"/>
+      <stop offset="1" stop-color="#0a0718"/>
+    </linearGradient>
+    <radialGradient id="topGlow" cx=".5" cy="0" r=".8">
+      <stop offset="0" stop-color="#8f7bff" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#8f7bff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="floorGlow" cx=".5" cy="1" r=".75">
+      <stop offset="0" stop-color="#c9a353" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#c9a353" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9f8bff" stop-opacity=".1"/>
+      <stop offset=".5" stop-color="#9f8bff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#ffeec2" stop-opacity=".06"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="300" height="400" rx="10" fill="url(#base)"/>
+  <rect width="300" height="400" rx="10" fill="url(#topGlow)"/>
+  <rect width="300" height="400" rx="10" fill="url(#floorGlow)"/>
+  <rect width="300" height="400" rx="10" fill="url(#sheen)"/>
+
+  <!-- Grabado de carta: rombo central y filetes inferiores -->
+  <path d="M150 148l54 62-54 62-54-62z" stroke="#c9a353" stroke-opacity=".09" stroke-width="2"/>
+  <path d="M150 166l40 44-40 44-40-44z" stroke="#c9a353" stroke-opacity=".07" stroke-width="1.4"/>
+  <g stroke="#c9a353" stroke-opacity=".1" stroke-width="1">
+    <path d="M30 356h240"/>
+    <path d="M46 366h208"/>
+    <path d="M62 376h176"/>
+  </g>
+</svg>
