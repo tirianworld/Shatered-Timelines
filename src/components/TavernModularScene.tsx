@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Flame, DoorOpen, Beer, Maximize2, Compass } from 'lucide-react';
+import { Flame, DoorOpen, Wine, Maximize2, Compass } from 'lucide-react';
 import { sound } from '../services/soundService';
 import { useModularPropCutout, type ModularCropRect } from '../utils/modularPropCutout';
 
@@ -88,7 +88,7 @@ export const TAVERN_WAYPOINTS: readonly TavernWaypoint[] = [
     zoom: 1.18,
     dotX: 74.0,
     dotY: 56.5,
-    actionLabel: 'Pedir Cerveza (50$)',
+    actionLabel: 'Mezclar Cócteles',
   },
 ];
 
@@ -101,7 +101,7 @@ interface CameraState {
 interface TavernModularSceneProps {
   onOpenSecretDoor: () => void;
   onOpenKitchen: () => void;
-  onDrinkBeer: () => void;
+  onOpenBar: () => void;
   hideUi?: boolean;
   behindBarChildren?: React.ReactNode;
   children?: React.ReactNode;
@@ -355,7 +355,7 @@ export const TavernModularBackdrop: React.FC<TavernModularBackdropProps> = ({
 export const TavernModularScene: React.FC<TavernModularSceneProps> = ({
   onOpenSecretDoor,
   onOpenKitchen,
-  onDrinkBeer,
+  onOpenBar,
   hideUi = false,
   behindBarChildren,
   children,
@@ -713,7 +713,7 @@ export const TavernModularScene: React.FC<TavernModularSceneProps> = ({
   const handleTriggerWaypointAction = (id: TavernWaypointId) => {
     if (id === 'door') onOpenSecretDoor();
     else if (id === 'fireplace') onOpenKitchen();
-    else if (id === 'bar') onDrinkBeer();
+    else if (id === 'bar') onOpenBar();
   };
 
   return (
@@ -783,12 +783,23 @@ export const TavernModularScene: React.FC<TavernModularSceneProps> = ({
           type="button"
           data-tavern-interactive="true"
           onClick={() => {
-            focusOnNormalizedPoint(0.80, 0.60, 1.20, 'bar');
-            onDrinkBeer();
+            focusOnNormalizedPoint(0.785, 0.58, 1.18, 'bar');
+            onOpenBar();
           }}
           className="absolute left-[88.5%] top-[27.5%] w-[10.8%] h-[22%] z-[16] rounded-xl cursor-pointer focus:outline-none hover:bg-amber-400/10 transition-colors"
-          title="Barriles y Barra · Pedir Cerveza (50 Oro)"
-          aria-label="Pedir Cerveza en la Barra"
+          title="Barriles y Estantería · Barra de Cócteles"
+          aria-label="Abrir Barra de Cócteles desde Barriles"
+        />
+        <button
+          type="button"
+          data-tavern-interactive="true"
+          onClick={() => {
+            focusOnNormalizedPoint(0.785, 0.58, 1.18, 'bar');
+            onOpenBar();
+          }}
+          className="absolute left-[59.5%] top-[59.5%] w-[38%] h-[16%] z-[15] rounded-xl cursor-pointer focus:outline-none hover:bg-amber-400/10 transition-colors"
+          title="Barra de la Taberna · Alcoholes y Cócteles"
+          aria-label="Abrir Barra de la Taberna para fabricar alcoholes y cócteles"
         />
 
         {/* 11. INTERACTIVE CAMERA WAYPOINT DOTS IN THE SCENE */}
@@ -866,7 +877,7 @@ export const TavernModularScene: React.FC<TavernModularSceneProps> = ({
           >
             {activeWaypoint.id === 'fireplace' && <Flame className="w-3.5 h-3.5 text-[#9A3412]" />}
             {activeWaypoint.id === 'door' && <DoorOpen className="w-3.5 h-3.5 text-[#7C2D12]" />}
-            {activeWaypoint.id === 'bar' && <Beer className="w-3.5 h-3.5 text-[#7C2D12]" />}
+            {activeWaypoint.id === 'bar' && <Wine className="w-3.5 h-3.5 text-[#7C2D12]" />}
             <span>{activeWaypoint.actionLabel}</span>
           </button>
         )}

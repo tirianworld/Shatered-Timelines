@@ -2943,23 +2943,3 @@ canvas {
   will-change: transform, opacity;
   backface-visibility: hidden;
 }
-
-@keyframes skinShopCardFloat {
-  0%, 100% { transform: translate3d(0, 0px, 0); }
-  50% { transform: translate3d(0, -2.5px, 0); }
-}
-
-@keyframes skinShopSpriteBob {
-  0%, 100% { transform: translate3d(0, 0px, 0); }
-  50% { transform: translate3d(0, 2.5px, 0); }
-}
-
-.animate-skinshop-card-float {
-  will-change: transform;
-  animation: skinShopCardFloat 3.6s ease-in-out infinite;
-}
-
-.animate-skinshop-sprite-bob {
-  will-change: transform;
-  animation: skinShopSpriteBob 3s ease-in-out infinite;
-}

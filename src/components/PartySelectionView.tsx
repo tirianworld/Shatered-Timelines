@@ -783,7 +783,8 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({
                           selectedSoloCanonical.id,
                           selectedSoloCanonical.portrait,
                           equippedSkins
-                        )
+                        ),
+                        equippedSkins
                       )}
                       alt={selectedSoloCanonical.name}
                       referrerPolicy="no-referrer"
@@ -914,7 +915,8 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({
                         <img
                           src={getHeroPartyPose(
                             hero.id,
-                            getHeroEffectivePortrait(hero.id, hero.portrait, equippedSkins)
+                            getHeroEffectivePortrait(hero.id, hero.portrait, equippedSkins),
+                            equippedSkins
                           )}
                           alt={hero.name}
                           referrerPolicy="no-referrer"

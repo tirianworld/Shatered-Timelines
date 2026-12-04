@@ -3,6 +3,7 @@ import { BookOpen, Shirt, Sparkles, Package, Bone, Shield } from 'lucide-react';
 import { ITEM_TRIM_BOUNDS, ItemTrimMetric } from '../data/itemTrimBounds';
 import { useModularDishUrl } from '../utils/modularDishCompositor';
 import { usePotionSpriteUrl } from '../utils/potionSpriteCompositor';
+import { useCocktailSpriteUrl } from '../utils/cocktailSpriteCompositor';
 
 const runtimeBoundsCache = new Map<string, ItemTrimMetric>();
 
@@ -83,7 +84,8 @@ export const NormalizedItemIcon: React.FC<NormalizedItemIconProps> = ({
   draggable = false,
 }) => {
   const modularSrc = useModularDishUrl(src);
-  const resolvedSrc = usePotionSpriteUrl(modularSrc);
+  const potionSrc = usePotionSpriteUrl(modularSrc);
+  const resolvedSrc = useCocktailSpriteUrl(potionSrc);
   const boundsKey = resolvedSrc.startsWith('data:') ? src : resolvedSrc;
   const staticMetric = ITEM_TRIM_BOUNDS[boundsKey] ?? runtimeBoundsCache.get(boundsKey) ?? null;
   const [metric, setMetric] = useState<ItemTrimMetric | null>(staticMetric);
@@ -118,7 +120,7 @@ export const NormalizedItemIcon: React.FC<NormalizedItemIconProps> = ({
           draggable={draggable}
           onError={() => setErrored(true)}
           onLoad={(e) => {
-            if (src.includes('#potion=') && !resolvedSrc.startsWith('data:')) return;
+            if ((src.includes('#potion=') || src.includes('#cocktail=')) && !resolvedSrc.startsWith('data:')) return;
             if (ITEM_TRIM_BOUNDS[boundsKey] || runtimeBoundsCache.has(boundsKey)) return;
             const measured = measureImageTrimBounds(e.currentTarget);
             if (measured) {

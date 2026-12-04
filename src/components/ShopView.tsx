@@ -6,9 +6,8 @@ import { NormalizedItemIcon } from './NormalizedItemIcon';
 import { TIEFLING_TICKET_ICON } from '../data/gameContent';
 import { TieflingTicketIcon } from '../utils/ticketIcon';
 import { ShopPurchaseModal } from './ShopPurchaseModal';
-import { SkinShopView } from './SkinShopView';
 
-type ShopCategory = 'oro' | 'mejora' | 'fabricacion' | 'comida' | 'trajes';
+type ShopCategory = 'oro' | 'mejora' | 'fabricacion' | 'comida';
 
 export interface ShopItem {
   id: string;
@@ -755,7 +754,7 @@ export const ShopView: React.FC = () => {
 
   // Category specific items chunked into rows of 4
   const categoryRows: ShopItem[][] = useMemo(() => {
-    if (selectedCategory === 'oro' || selectedCategory === 'trajes') return canonicalRows;
+    if (selectedCategory === 'oro') return canonicalRows;
 
     const fixedForCategory = FIXED_CORE_ITEMS.filter((i) => i.category === selectedCategory);
     const dailyForCategory = dailyRotatingItems[selectedCategory];
@@ -838,12 +837,7 @@ export const ShopView: React.FC = () => {
     { id: 'mejora', label: 'MEJORA', icon: '/assets/items/shop_icon_mejora.webp' },
     { id: 'fabricacion', label: 'FORJA', icon: '/assets/items/lingote_plata_app.webp' },
     { id: 'comida', label: 'COMIDA', icon: '/assets/items/ramen.webp' },
-    { id: 'trajes', label: 'TRAJES', icon: '/assets/heropage/skinmat_arapos.webp' },
   ];
-
-  if (selectedCategory === 'trajes') {
-    return <SkinShopView onClose={() => setSelectedCategory('oro')} />;
-  }
 
   return (
     <div className="relative w-full h-full flex-1 bg-[#4a200b] select-none overflow-hidden overscroll-none">
@@ -858,7 +852,7 @@ export const ShopView: React.FC = () => {
 
       {/* 1. BUTTONS MASKED STRICTLY INSIDE THE UPPER INTEGRATED FRAME */}
       <div className="absolute left-[13.5%] right-[13.5%] top-[5.7%] h-[7.4%] z-20 overflow-hidden flex items-center justify-center px-1 rounded-[3px]">
-        <div className="grid grid-cols-5 gap-1 w-full items-center">
+        <div className="grid grid-cols-4 gap-1 w-full items-center">
           {categoryTabs.map((tab) => {
             const isActive = selectedCategory === tab.id;
             return (

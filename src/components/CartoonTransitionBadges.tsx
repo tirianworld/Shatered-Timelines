@@ -304,23 +304,24 @@ export const CartoonMenuMedallion: React.FC<{ themeId: string }> = ({ themeId })
       );
       break;
 
-    case 'potions':
-      fieldColor = '#184A3E';
-      fieldShadow = '#0D2E26';
+    case 'bar':
+      fieldColor = '#581C4C';
+      fieldShadow = '#310C2A';
       symbol = (
         <g>
-          <rect x="50" y="23" width="16" height="10" rx="2" fill="#B57A42" stroke="#1C0B04" strokeWidth="2.8" />
           <path
-            d="M 48 33 L 68 33 L 68 44 L 83 68 C 85 76 79 84 69 84 L 47 84 C 37 84 31 76 33 68 L 48 44 Z"
-            fill="#8DE4CE"
+            d="M 32 30 L 84 30 L 58 60 Z"
+            fill="#F472B6"
             stroke="#1C0B04"
             strokeWidth="3.2"
             strokeLinejoin="round"
           />
-          <path d="M 38 66 L 78 66 L 81 72 C 81 78 75 81 69 81 L 47 81 C 41 81 35 78 35 72 Z" fill="#22C55E" stroke="#1C0B04" strokeWidth="1.8" />
-          <circle cx="52" cy="73" r="3.5" fill="#86EFAC" />
-          <circle cx="66" cy="75" r="2.5" fill="#86EFAC" />
-          <path d="M 43 57 L 48 48" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
+          <path d="M 39 36 L 77 36 L 58 57 Z" fill="#FB923C" stroke="#1C0B04" strokeWidth="1.6" />
+          <line x1="58" y1="60" x2="58" y2="82" stroke="#1C0B04" strokeWidth="5.5" strokeLinecap="round" />
+          <line x1="58" y1="60" x2="58" y2="82" stroke="#FDE047" strokeWidth="2.5" strokeLinecap="round" />
+          <rect x="43" y="80" width="30" height="6" rx="3" fill="#FDE047" stroke="#1C0B04" strokeWidth="2.4" />
+          <circle cx="71" cy="27" r="6" fill="#38BDF8" stroke="#1C0B04" strokeWidth="2.2" />
+          <path d="M 62 42 L 73 22" stroke="#FEF08A" strokeWidth="2.6" strokeLinecap="round" />
         </g>
       );
       break;

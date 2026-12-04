@@ -38,6 +38,10 @@ import heroEquipBarled from '../assets/images/hero_equip_barled.webp';
 import heroLevelBarled from '../assets/images/hero_level_barled.webp';
 import heroAwakenBarled from '../assets/images/hero_awaken_barled.webp';
 
+import heroEquipKairon from '../assets/images/hero_equip_kairon.webp';
+import heroLevelKairon from '../assets/images/hero_level_kairon.webp';
+import heroAwakenKairon from '../assets/images/hero_awaken_kairon.webp';
+
 export type HeroSkinId =
   | 'clasico'
   | 'monje'
@@ -56,7 +60,9 @@ export type HeroSkinId =
   | 'pirata'
   | 'vaquera'
   | 'urbana'
-  | 'futurista';
+  | 'futurista'
+  | 'nacido_bruma'
+  | 'steampunk';
 
 export interface HeroSkinMaterial {
   id: string;
@@ -68,6 +74,7 @@ export interface HeroSkinMaterial {
 export interface HeroSkinCombatSprites {
   idle: string;
   attack: string;
+  attack_dual?: string;
   hurt: string;
   cast_balada?: string;
   cast_estocada?: string;
@@ -897,9 +904,128 @@ export const BARLED_SKINS: HeroSkinDefinition[] = [
   },
 ];
 
+export const KAIRON_SKINS: HeroSkinDefinition[] = [
+  {
+    id: 'clasico',
+    name: 'Clásico',
+    shortName: 'Clásico',
+    subtitle: 'Aspecto base del héroe',
+    title: 'CLÁSICO',
+    description: 'Gabardina oscura rasgada de pistolero tiefling con revólveres gemelos, moneda dorada y mandoble de acero.',
+    bonus: 'Sin bonificación adicional.',
+    ownedByDefault: true,
+    art: '/assets/heropage/arte_kairon.webp',
+    equipArt: heroEquipKairon,
+    levelArt: heroLevelKairon,
+    awakenArt: heroAwakenKairon,
+    portrait: '/assets/portraits/kairon.webp',
+    combat: {
+      idle: '/assets/combat/kairon_idle.webp',
+      attack: '/assets/combat/kairon_attack.webp',
+      attack_dual: '/assets/combat/kairon_attack_dual.webp',
+      hurt: '/assets/combat/kairon_hurt.webp',
+      cast: '/assets/combat/kairon_cast.webp',
+    },
+    materials: [
+      { ...SKIN_MATS.arapos, count: 2 },
+      { ...SKIN_MATS.paquetes, count: 1 },
+      { ...SKIN_MATS.hadas, count: 1 },
+      { ...SKIN_MATS.colmillos, count: 1 },
+    ],
+  },
+  {
+    id: 'nacido_bruma',
+    name: 'Nacido de la Bruma',
+    shortName: 'Mistborn',
+    subtitle: 'Capa de Bruma y Alomancia',
+    title: 'NACIDO DE LA BRUMA',
+    description: 'Capa de bruma cenicienta cortada en tiras flotantes, jubón oscuro de Scadrial, bandolera con viales de metales alománticos, monedas impulsadas con acero, pistolas de duelo y gran espada de obsidiana.',
+    bonus: '+15% al Ataque · canaliza acero, peltre y empujones alománticos en cada ráfaga.',
+    statBoost: { attackPct: 0.15 },
+    ownedByDefault: true,
+    art: '/assets/combat/kairon_mistborn_idle.webp?v=2',
+    equipArt: '/assets/combat/kairon_mistborn_idle.webp?v=2',
+    levelArt: '/assets/combat/kairon_mistborn_attack.webp?v=2',
+    awakenArt: '/assets/combat/kairon_mistborn_cast.webp?v=2',
+    portrait: '/assets/portraits/kairon_mistborn_icono.webp?v=2',
+    combat: {
+      idle: '/assets/combat/kairon_mistborn_idle.webp?v=2',
+      attack: '/assets/combat/kairon_mistborn_attack.webp?v=2',
+      attack_dual: '/assets/combat/kairon_mistborn_attack_dual.webp?v=2',
+      hurt: '/assets/combat/kairon_mistborn_hurt.webp?v=2',
+      cast: '/assets/combat/kairon_mistborn_cast.webp?v=2',
+    },
+    materials: [
+      { ...SKIN_MATS.arapos, count: 3 },
+      { ...SKIN_MATS.paquetes, count: 2 },
+      { ...SKIN_MATS.hadas, count: 2 },
+      { ...SKIN_MATS.libro, count: 1 },
+    ],
+  },
+  {
+    id: 'steampunk',
+    name: 'Artífice del Vapor',
+    shortName: 'Steampunk',
+    subtitle: 'Engranajes y Pistolas de Vapor',
+    title: 'ARTÍFICE DEL VAPOR',
+    description: 'Gabardina victoriana de cuero con hombrera de engranajes de latón y chimeneas de vapor, gafas de aviador, viales presurizados, revólveres dobles de cobre y mandoble mecánico de relojería.',
+    bonus: '+15% al Ataque · dispara descargas presurizadas y tajos de engranajes dorados.',
+    statBoost: { attackPct: 0.15 },
+    ownedByDefault: true,
+    art: '/assets/combat/kairon_steampunk_idle.webp?v=2',
+    equipArt: '/assets/combat/kairon_steampunk_idle.webp?v=2',
+    levelArt: '/assets/combat/kairon_steampunk_attack.webp?v=2',
+    awakenArt: '/assets/combat/kairon_steampunk_cast.webp?v=2',
+    portrait: '/assets/portraits/kairon_steampunk_icono.webp?v=2',
+    combat: {
+      idle: '/assets/combat/kairon_steampunk_idle.webp?v=2',
+      attack: '/assets/combat/kairon_steampunk_attack.webp?v=2',
+      attack_dual: '/assets/combat/kairon_steampunk_attack_dual.webp?v=2',
+      hurt: '/assets/combat/kairon_steampunk_hurt.webp?v=2',
+      cast: '/assets/combat/kairon_steampunk_cast.webp?v=2',
+    },
+    materials: [
+      { ...SKIN_MATS.arapos, count: 3 },
+      { ...SKIN_MATS.paquetes, count: 2 },
+      { ...SKIN_MATS.colmillos, count: 2 },
+      { ...SKIN_MATS.talisman, count: 1 },
+    ],
+  },
+  {
+    id: 'futurista',
+    name: 'Cazador Neón',
+    shortName: 'Futurista',
+    subtitle: 'Armamento Cibernético de Plasma',
+    title: 'CAZADOR NEÓN',
+    description: 'Gabardina táctica negra con circuitos de neón cian y magenta, hombrera holográfica, células de energía en bandolera, pistolas de plasma y mandoble energético monomolecular.',
+    bonus: '+15% al Ataque · libera ráfagas de plasma y tajos cibernéticos de alta frecuencia.',
+    statBoost: { attackPct: 0.15 },
+    ownedByDefault: true,
+    art: '/assets/combat/kairon_futurista_idle.webp?v=2',
+    equipArt: '/assets/combat/kairon_futurista_idle.webp?v=2',
+    levelArt: '/assets/combat/kairon_futurista_attack.webp?v=2',
+    awakenArt: '/assets/combat/kairon_futurista_cast.webp?v=2',
+    portrait: '/assets/portraits/kairon_futurista_icono.webp?v=2',
+    combat: {
+      idle: '/assets/combat/kairon_futurista_idle.webp?v=2',
+      attack: '/assets/combat/kairon_futurista_attack.webp?v=2',
+      attack_dual: '/assets/combat/kairon_futurista_attack_dual.webp?v=2',
+      hurt: '/assets/combat/kairon_futurista_hurt.webp?v=2',
+      cast: '/assets/combat/kairon_futurista_cast.webp?v=2',
+    },
+    materials: [
+      { ...SKIN_MATS.arapos, count: 2 },
+      { ...SKIN_MATS.paquetes, count: 2 },
+      { ...SKIN_MATS.hadas, count: 2 },
+      { ...SKIN_MATS.talisman, count: 1 },
+    ],
+  },
+];
+
 export const HERO_SKINS_BY_HERO: Record<string, HeroSkinDefinition[]> = {
   arlem_diaz: ARLEM_SKINS,
   edacorn: EDACORN_SKINS,
+  kairon: KAIRON_SKINS,
   perseo: PERSEO_SKINS,
   prometeo: PROMETEO_SKINS,
   raxxar: RAXXAR_SKINS,
@@ -1061,6 +1187,15 @@ export const getBarledCombatSprite = (
   return skin.combat[pose] ?? BARLED_SKINS[0].combat[pose] ?? BARLED_SKINS[0].combat.idle;
 };
 
+export const getKaironCombatSprite = (
+  pose: 'idle' | 'attack' | 'attack_dual' | 'hurt' | 'cast',
+  skinId?: string | null
+): string => {
+  const resolvedSkinId = skinId ?? getEquippedSkinIdFromStorage('kairon');
+  const skin = getHeroSkinDefinition('kairon', resolvedSkinId) ?? KAIRON_SKINS[0];
+  return skin.combat[pose] ?? KAIRON_SKINS[0].combat[pose] ?? KAIRON_SKINS[0].combat.idle;
+};
+
 export const ALL_ARLEM_SKIN_COMBAT_URLS: string[] = ARLEM_SKINS.flatMap((s) =>
   Object.values(s.combat).filter((v): v is string => Boolean(v))
 );
@@ -1090,5 +1225,9 @@ export const ALL_ROXANNE_SKIN_COMBAT_URLS: string[] = ROXANNE_SKINS.flatMap((s) 
 );
 
 export const ALL_BARLED_SKIN_COMBAT_URLS: string[] = BARLED_SKINS.flatMap((s) =>
+  Object.values(s.combat).filter((v): v is string => Boolean(v))
+);
+
+export const ALL_KAIRON_SKIN_COMBAT_URLS: string[] = KAIRON_SKINS.flatMap((s) =>
   Object.values(s.combat).filter((v): v is string => Boolean(v))
 );

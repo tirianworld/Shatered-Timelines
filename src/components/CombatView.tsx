@@ -69,6 +69,7 @@ import {
   ALL_PEPE_LOUX_SKIN_COMBAT_URLS,
   ALL_ROXANNE_SKIN_COMBAT_URLS,
   ALL_BARLED_SKIN_COMBAT_URLS,
+  ALL_KAIRON_SKIN_COMBAT_URLS,
   getArlemCombatSprite,
   getEdacornCombatSprite,
   getPerseoCombatSprite,
@@ -77,6 +78,7 @@ import {
   getPepeLouxCombatSprite,
   getRoxanneCombatSprite,
   getBarledCombatSprite,
+  getKaironCombatSprite,
   getHeroEffectivePortrait,
 } from '../data/heroSkins';
 import {
@@ -127,6 +129,7 @@ import { DishIcon } from './DishIcon';
 import {
   ActiveCombatFoodBuff,
   CombatConsumableDefinition,
+  resolveConvertedDndDamageType,
 } from '../types/combatConsumables';
 import { loadTavernCookingStock, saveTavernCookingStock } from '../data/cookingData';
 import { SPRITE_POSE_SCALE } from '../data/spriteContentRatio';
@@ -9754,9 +9757,11 @@ export interface LootSackDrop {
 /** Escala la pose actual del enemigo para que el personaje mida lo mismo que en su idle.
  *  El factor viene medido del arte (radio de giro de la silueta), asi que no depende de si
  *  la pose es agachada, de pie o esta cayendo. */
+const stripUrlQuery = (url: string): string => url.split('?')[0];
+
 const getEnemyStateSpriteScale = (_baseUrl?: string | null, currentUrl?: string | null): number => {
   if (!currentUrl) return 1;
-  return SPRITE_POSE_SCALE[currentUrl] ?? 1;
+  return SPRITE_POSE_SCALE[stripUrlQuery(currentUrl)] ?? 1;
 };
 
 const LootSackIcon: React.FC<{ className?: string }> = ({ className }) => (
@@ -10697,6 +10702,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const pepeSkinId = equippedSkins.pepe_loux ?? 'clasico';
   const roxanneSkinId = equippedSkins.roxanne ?? 'clasico';
   const barledSkinId = equippedSkins.barled ?? 'clasico';
+  const kaironSkinId = equippedSkins.kairon ?? 'clasico';
 
   const activeFoodBuffRef = useRef<ActiveCombatFoodBuff | null>(null);
   const addGold = useCallback(
@@ -11725,6 +11731,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       '/assets/combat/kairon_attack.webp',
       '/assets/combat/kairon_attack_dual.webp',
       '/assets/combat/kairon_cast.webp',
+      ...ALL_KAIRON_SKIN_COMBAT_URLS,
       '/assets/combat/ragnavaldr_idle.webp',
       '/assets/combat/ragnavaldr_hurt.webp',
       '/assets/combat/ragnavaldr_attack.webp',
@@ -12162,7 +12169,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       return getHeroEffectivePortrait('raxxar', '/assets/portraits/raxxar.webp', equippedSkins);
     }
     if (isRagnavaldrCombat) return '/assets/portraits/ragnavaldr.webp';
-    if (isKaironCombat) return '/assets/portraits/kairon.webp';
+    if (isKaironCombat) {
+      return getHeroEffectivePortrait('kairon', '/assets/portraits/kairon.webp', equippedSkins);
+    }
     if (isPrometeoCombat) {
       return getHeroEffectivePortrait('prometeo', '/assets/portraits/prometeo.webp', equippedSkins);
     }
@@ -12811,27 +12820,27 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       return '/assets/combat/ragnavaldr_idle.webp';
     }
 
-    // 0.1 Kairon: Gunslinger (Pistolas duales y espada larga)
+    // 0.1 Kairon: Gunslinger (Pistolas duales y espada larga) — soporta skin equipada
     if (isKaironCombat) {
       if (heroAnimation === 'hit' || isHeroHitShaking) {
-        return '/assets/combat/kairon_hurt.webp';
+        return getKaironCombatSprite('hurt', kaironSkinId);
       }
       if (heroCastSkill) {
         switch (heroCastSkill) {
           case 'kairon_tiro_doble':
-            return '/assets/combat/kairon_attack.webp';
+            return getKaironCombatSprite('attack', kaironSkinId);
           case 'kairon_disparo_dual':
-            return '/assets/combat/kairon_attack_dual.webp';
+            return getKaironCombatSprite('attack_dual', kaironSkinId);
           case 'kairon_espadazo_largo':
-            return '/assets/combat/kairon_cast.webp';
+            return getKaironCombatSprite('cast', kaironSkinId);
           default:
-            return '/assets/combat/kairon_attack.webp';
+            return getKaironCombatSprite('attack', kaironSkinId);
         }
       }
       if (heroAnimation === 'lunge' || tier3Cinematic || isUltimateCinematicActive) {
-        return '/assets/combat/kairon_cast.webp';
+        return getKaironCombatSprite('cast', kaironSkinId);
       }
-      return '/assets/combat/kairon_idle.webp';
+      return getKaironCombatSprite('idle', kaironSkinId);
     }
 
     // 1. Chispo Deez: Paladín Enano Alado / Divino
@@ -13046,7 +13055,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
    * sin importar cuánto alarguen el recorte el arma, la capa o los efectos de la pose.
    */
   const getSpriteAnchorTransform = (url: string, scale: number, mirrorX = false): string => {
-    const anchor = SPRITE_ANCHOR[url] ?? { c: 0.5, b: 1 };
+    const anchor = SPRITE_ANCHOR[stripUrlQuery(url)] ?? { c: 0.5, b: 1 };
     const effectiveC = mirrorX ? 1 - anchor.c : anchor.c;
     const dx = (0.5 - effectiveC) * scale * 100;
     const dy = (1 - anchor.b) * scale * 100;
@@ -13075,7 +13084,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     const rect = (img ?? wrapper).getBoundingClientRect();
     const imgSrc = img?.getAttribute('src') ?? '';
     const isMirroredSprite = shouldFlipEnemySprite(imgSrc, 'left');
-    const rawAnchor = SPRITE_ANCHOR[imgSrc] ?? { c: 0.5, b: 1, hx: 0.5, hy: 0.15 };
+    const rawAnchor = SPRITE_ANCHOR[stripUrlQuery(imgSrc)] ?? { c: 0.5, b: 1, hx: 0.5, hy: 0.15 };
     const anchor = isMirroredSprite
       ? {
           ...rawAnchor,
@@ -13351,7 +13360,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
    * en idle, ataque, daño y habilidades independientemente del padding o efectos del canvas.
    */
   const getHeroSpriteRenderScale = (): number => {
-    const poseScale = SPRITE_POSE_SCALE[getHeroSpriteUrl()] ?? 1;
+    const poseScale = SPRITE_POSE_SCALE[stripUrlQuery(getHeroSpriteUrl())] ?? 1;
     return getHeroBodyBaseScale() * poseScale;
   };
 
@@ -13363,7 +13372,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     const url = getHeroSpriteUrl();
     const scale = getHeroSpriteRenderScale();
     const isMirrored = shouldFlipHeroSprite(url, 'right');
-    const anchor = SPRITE_ANCHOR[url] ?? { c: 0.5, b: 1 };
+    const anchor = SPRITE_ANCHOR[stripUrlQuery(url)] ?? { c: 0.5, b: 1 };
     const effectiveC = isMirrored ? 1 - anchor.c : anchor.c;
     const dx = (0.5 - effectiveC) * scale * 100;
     const dy = (1 - anchor.b) * scale * 100;
@@ -13408,7 +13417,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     const url = getEnemySpriteUrl(enemy);
     if (pvp && enemy.uid === 'pvp_rival') {
       const rawUrl = pvp.foe.rawSpriteUrl || url;
-      const s = getHeroBodyBaseScaleForId(pvp.foe.heroId) * (SPRITE_POSE_SCALE[rawUrl] ?? 1);
+      const s = getHeroBodyBaseScaleForId(pvp.foe.heroId) * (SPRITE_POSE_SCALE[stripUrlQuery(rawUrl)] ?? 1);
       const isFlippedByMirror = Boolean(url && url.startsWith('data:'));
       const isMirrored = !isFlippedByMirror && shouldFlipHeroSprite(rawUrl, 'left');
       return `${getSpriteAnchorTransform(rawUrl, s, isFlippedByMirror || isMirrored)} ${
@@ -14218,6 +14227,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       '/assets/combat/kairon_attack.webp',
       '/assets/combat/kairon_attack_dual.webp',
       '/assets/combat/kairon_cast.webp',
+      ...ALL_KAIRON_SKIN_COMBAT_URLS,
       ...ALL_BARLED_SKIN_COMBAT_URLS,
       '/assets/combat/ragnavaldr_idle.webp',
       '/assets/combat/ragnavaldr_hurt.webp',
@@ -17334,7 +17344,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         });
       }
 
-      // 5. Register active food buff state
+      // 5. Register active food/cocktail buff state
       const nextBuff: ActiveCombatFoodBuff = {
         id: item.id,
         name: item.name,
@@ -17353,14 +17363,20 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         evadeNextHit: def.evadeNextHit,
         lifestealRate: def.lifestealRate,
         goldXpMultiplier: def.goldXpMultiplier,
+        damageConversion: def.damageConversion,
+        cocktailMutator: def.cocktailMutator,
+        cocktailMutatorLabel: def.cocktailMutatorLabel,
       };
       setActiveFoodBuff(nextBuff);
 
       // 6. Proc Banner Notification
+      const isCocktail = def.foodBuffType === 'damage_conversion';
       setDndProcBanner({
-        text: `🍽️ BANQUETE: ${def.foodEffectTitle.toUpperCase()}`,
-        color: '#f59e0b',
-        icon: '🍽️',
+        text: isCocktail
+          ? `🍸 CÓCTEL: ${def.foodEffectTitle.toUpperCase()}`
+          : `🍽️ BANQUETE: ${def.foodEffectTitle.toUpperCase()}`,
+        color: isCocktail ? '#38bdf8' : '#f59e0b',
+        icon: isCocktail ? '🍸' : '🍽️',
       });
       setTimeout(() => setDndProcBanner(null), 3200);
     },
@@ -25328,6 +25344,33 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       heroHpRef.current = Math.max(0, heroHpRef.current - dmg);
       let nextHp = heroHpRef.current;
       setHeroHp(nextHp);
+      if (nextHp > 0 && dmg > 0 && activeFoodBuff?.cocktailMutator === 'thorns_counter' && actingEnemy.hp > 0) {
+        const reflectDmg = Math.max(1, Math.round(dmg * 0.22));
+        const reflectType = activeFoodBuff.damageConversion?.to || 'fire';
+        const reflectMeta = DND_DAMAGE_TYPES_REGISTRY[reflectType];
+        const enemyIdx = activeEnemiesRef.current.findIndex((e) => e.uid === actingEnemy.uid);
+        activeEnemiesRef.current = activeEnemiesRef.current.map((e) =>
+          e.uid === actingEnemy.uid ? { ...e, hp: Math.max(0, e.hp - reflectDmg) } : e
+        );
+        setActiveEnemies((prev) =>
+          prev.map((e) =>
+            e.uid === actingEnemy.uid ? { ...e, hp: Math.max(0, e.hp - reflectDmg) } : e
+          )
+        );
+        window.setTimeout(() => {
+          spawnFloating(
+            `-${reflectDmg}`,
+            true,
+            false,
+            2,
+            false,
+            enemyIdx >= 0 ? enemyIdx : undefined,
+            reflectType,
+            `🍸 REFLEJO ${reflectMeta.icon}`,
+            reflectMeta.colorHex
+          );
+        }, 120);
+      }
       if (nextHp > 0) {
         queueRaxxarCounterOnEnemyAttack(actingEnemy.uid);
       }
@@ -26444,7 +26487,20 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           enemyDefBuff.stacks >= 3 ? 0.55 : enemyDefBuff.stacks === 2 ? 0.65 : 0.75;
         dmg = Math.max(1, Math.round(dmg * resistFactor));
       }
-      dmg = applySavanaImpaleColdAndDr(e, dmg, npConfig.dndDamageType).finalDamage;
+      const ultConversion = resolveConvertedDndDamageType(
+        npConfig.dndDamageType,
+        activeFoodBuff?.damageConversion
+      );
+      const effectiveUltDndType = ultConversion.type;
+      if (
+        activeFoodBuff?.damageConversion?.convertedBonusPct &&
+        (ultConversion.wasConverted ||
+          (activeFoodBuff.damageConversion.boostNativeToo &&
+            npConfig.dndDamageType === activeFoodBuff.damageConversion.to))
+      ) {
+        dmg = Math.round(dmg * (1 + activeFoodBuff.damageConversion.convertedBonusPct));
+      }
+      dmg = applySavanaImpaleColdAndDr(e, dmg, effectiveUltDndType).finalDamage;
 
       // Perseo: su Definitiva también añade +2 Cargas de Hielo y detona si llega a 5
       let nextPerseoCharges = e.perseoIceCharges ?? 0;
@@ -26629,7 +26685,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           }
 
           if (!isMidasSupportUlt) {
-            triggerEnemyHitReaction(npConfig.dndDamageType);
+            const effectiveUltBarrageType = resolveConvertedDndDamageType(
+              npConfig.dndDamageType,
+              activeFoodBuff?.damageConversion
+            ).type;
+            triggerEnemyHitReaction(effectiveUltBarrageType);
             spawnFloating(
               partDmg.toLocaleString('es-ES'),
               true,
@@ -26637,7 +26697,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               isFinalHit ? 3 : 2,
               isFinalHit || hitNum >= Math.ceil(hitParts.length * 0.6),
               undefined,
-              npConfig.dndDamageType
+              effectiveUltBarrageType
             );
           }
         }, 40 + idx * hitSpacingMs);
@@ -28194,9 +28254,23 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         });
       }
 
-      // --- D&D 5E GACHA DAMAGE & MECHANIC EXECUTION ---
-      const dndEval = evaluateDndDamageMechanic(
+      // --- D&D 5E GACHA DAMAGE & COCKTAIL ELEMENTAL CONVERSION ---
+      const cocktailConv = resolveConvertedDndDamageType(
         skillDef.dndDamageType,
+        activeFoodBuff?.damageConversion
+      );
+      const effectiveDndDamageType = cocktailConv.type;
+      if (
+        activeFoodBuff?.damageConversion?.convertedBonusPct &&
+        (cocktailConv.wasConverted ||
+          (activeFoodBuff.damageConversion.boostNativeToo &&
+            skillDef.dndDamageType === activeFoodBuff.damageConversion.to))
+      ) {
+        baseDmg = Math.round(baseDmg * (1 + activeFoodBuff.damageConversion.convertedBonusPct));
+      }
+
+      const dndEval = evaluateDndDamageMechanic(
+        effectiveDndDamageType,
         baseDmg,
         card.tier,
         target.conditions.map((c) => ({ type: c.type, stacks: c.stacks })),
@@ -28206,9 +28280,27 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       let finalCalculatedDamage = dndEval.finalDamage;
       const isCriticalHit = isCrit || dndEval.isCrit;
 
-      // Crit Damage Boost (Quesarito / Doritos)
+      // Crit Damage Boost (Quesarito / Doritos / Cócteles)
       if (isCriticalHit && activeFoodBuff?.critDamageBonus) {
         finalCalculatedDamage = Math.round(finalCalculatedDamage * (1 + activeFoodBuff.critDamageBonus));
+      }
+
+      // Cocktail Mutator: Choque Térmico (+15% vs Ardor o Escarcha)
+      if (
+        activeFoodBuff?.cocktailMutator === 'thermal_shock' &&
+        target.conditions.some((c) => ['burn', 'chilled', 'chill', 'frozen'].includes(c.type))
+      ) {
+        finalCalculatedDamage = Math.round(finalCalculatedDamage * 1.15);
+      }
+
+      // Cocktail Mutator: Eco Elemental (+18% Daño Verdadero)
+      if (activeFoodBuff?.cocktailMutator === 'echo_detonate' && finalCalculatedDamage > 0) {
+        finalCalculatedDamage += Math.max(1, Math.round(finalCalculatedDamage * 0.18));
+      }
+
+      // Cocktail Mutator: Égida Crítica (+18 Escudo en Crítico)
+      if (activeFoodBuff?.cocktailMutator === 'crit_shield' && isCriticalHit) {
+        setFoodShieldHp((prev) => prev + Math.round(18 * HP_DAMAGE_SCALE));
       }
 
       // Jefe de las puertas selladas: Las ultis le hacen un 50% de daño
@@ -28237,7 +28329,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         : applySavanaImpaleColdAndDr(
             target,
             finalCalculatedDamage,
-            skillDef.dndDamageType,
+            effectiveDndDamageType,
             targetSlot >= 0 ? targetSlot : undefined
           );
       finalCalculatedDamage = savanaImpaleOutcome.finalDamage;
@@ -28251,7 +28343,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         setTimeout(() => setDndProcBanner(null), 2200);
       }
 
-      triggerEnemyHitReaction(skillDef.dndDamageType);
+      const origMeta = DND_DAMAGE_TYPES_REGISTRY[skillDef.dndDamageType];
+      triggerEnemyHitReaction(effectiveDndDamageType);
       spawnFloating(
         finalCalculatedDamage.toString(),
         true,
@@ -28259,13 +28352,15 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         card.tier,
         isCriticalHit || isTargetMimicKnockedOut || isDefenseIgnoringSkill,
         targetSlot >= 0 ? targetSlot : undefined,
-        skillDef.dndDamageType,
+        effectiveDndDamageType,
         isTargetMimicKnockedOut
           ? '📦 ¡COFRE NOQUEADO · x2 DAÑO!'
           : isDefenseIgnoringSkill
           ? '🌀 IGNORA DEFENSA'
           : savanaImpaleOutcome.drPct > 0
           ? `🛡️ BLINDAJE SOLAR -${savanaImpaleOutcome.drPct}%`
+          : cocktailConv.wasConverted
+          ? `${origMeta.icon}→${dndEval.meta.icon} ${dndEval.meta.nameEs.toUpperCase()}`
           : `${dndEval.meta.icon} ${dndEval.meta.nameEs.toUpperCase()}`,
         isTargetMimicKnockedOut
           ? '#fbbf24'
@@ -28293,10 +28388,13 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         setTimeout(() => setDndProcBanner(null), 2400);
       }
 
-      // Handle Lifesteal / Healing (Necrotic Vampiric Leech, Arepas, or skill base heal)
+      // Handle Lifesteal / Healing (Necrotic Vampiric Leech, Arepas, Sifón Carmesí, or skill base heal)
       let foodLifesteal = 0;
       if (activeFoodBuff?.lifestealRate && finalCalculatedDamage > 0) {
         foodLifesteal = Math.max(3, Math.round(finalCalculatedDamage * activeFoodBuff.lifestealRate));
+      }
+      if (activeFoodBuff?.cocktailMutator === 'vampiric_siphon' && finalCalculatedDamage > 0) {
+        foodLifesteal += Math.max(3, Math.round(finalCalculatedDamage * 0.15));
       }
       // El heal base de la habilidad está escrito para 100 PV; el lifesteal ya sale del daño real.
       const totalHeal = Math.round((tierInfo.heal || 0) * targetHpScale) + (dndEval.lifestealHealed || 0) + foodLifesteal;
@@ -28324,14 +28422,25 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         activeHealTargetRef.current = null;
       }
 
-      // Handle bonus orbs (Force Arcane Damage)
-      if (dndEval.orbsGainedBonus) {
-        addUltimateOrb(dndEval.orbsGainedBonus);
+      // Handle bonus orbs (Force Arcane Damage & Sobrecarga Etérea cocktail mutator)
+      let extraOrbs = dndEval.orbsGainedBonus || 0;
+      if (
+        activeFoodBuff?.cocktailMutator === 'overload_orb' &&
+        (isCriticalHit || Math.random() < 0.45)
+      ) {
+        extraOrbs += 1;
+      }
+      if (extraOrbs > 0) {
+        addUltimateOrb(extraOrbs);
       }
 
-      // Handle enemy orb drain (Thunder Sonic Disruption or Tier-3 Attack / CC)
+      // Handle enemy orb drain (Thunder Sonic Disruption, Sifón de Orbes, or Tier-3 Attack / CC)
       let enemyDrainAmount = dndEval.enemyOrbsDrained || 0;
-      if (card.tier === 3 || card.skillId === 'cataclismo_astral') {
+      if (
+        card.tier === 3 ||
+        card.skillId === 'cataclismo_astral' ||
+        activeFoodBuff?.cocktailMutator === 'drain_enemy_orb'
+      ) {
         enemyDrainAmount = Math.max(enemyDrainAmount, 1);
       }
       if (enemyDrainAmount > 0) {
@@ -28390,6 +28499,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       const baseEffects = tierInfo.gachaEffectsApplied || tierInfo.dndConditionsApplied || [];
       const extraEffects = dndEval.extraStatusEffects || [];
       const allEffectsToApply = [...baseEffects, ...extraEffects];
+      if (activeFoodBuff?.cocktailMutator === 'cross_corrosion') {
+        allEffectsToApply.push({
+          type: 'def_break',
+          duration: 2,
+          stacks: 1,
+          target: 'enemy',
+        });
+      }
 
       // Stariax Dagas Dobles: probabilidad de romper la defensa (50% T1, 70% T2, 90% o crítico T3)
       if (card.skillId === 'stariax_dagas_dobles') {
@@ -28439,7 +28556,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       if (
         target.configId === 'conejo_tundra' &&
         finalCalculatedDamage > 0 &&
-        skillDef.dndDamageType !== 'fire'
+        effectiveDndDamageType !== 'fire'
       ) {
         addFrostCharge('conejo');
         const nextFrozenOrbs = Math.min(MAX_ULTIMATE_ORBS, frozenUltOrbsRef.current + 1);
@@ -28528,10 +28645,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           if (isTargetMimicKnockedOut) {
             burstDmg = Math.round(burstDmg * 2);
           }
+          const perseoBurstType = resolveConvertedDndDamageType(
+            'cold',
+            activeFoodBuff?.damageConversion
+          ).type;
           burstDmg = applySavanaImpaleColdAndDr(
             target,
             burstDmg,
-            'cold',
+            perseoBurstType,
             targetSlot >= 0 ? targetSlot : undefined
           ).finalDamage;
 
@@ -33343,6 +33464,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               <button
                 key="active-food-buff"
                 type="button"
+                title={
+                  activeFoodBuff.damageConversion
+                    ? `${activeFoodBuff.name} · ${activeFoodBuff.damageConversion.label}`
+                    : activeFoodBuff.foodEffectTitle
+                }
                 onClick={() => {
                   sound.playSFX('click');
                   setShowInventoryModal(true);
@@ -33357,6 +33483,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 {foodShieldHp > 0 ? (
                   <span className="absolute -top-1.5 -right-1 px-1 py-0.2 rounded-[4px] bg-cyan-400 text-slate-950 text-[8px] font-black font-mono leading-none border border-[#160702]">
                     {foodShieldHp}
+                  </span>
+                ) : activeFoodBuff.damageConversion ? (
+                  <span className="absolute -bottom-1.5 -right-1 px-1 py-0.2 rounded-[4px] bg-sky-900 text-sky-200 text-[8px] font-bold font-mono leading-none border border-[#2A1407]">
+                    {DND_DAMAGE_TYPES_REGISTRY[activeFoodBuff.damageConversion.to]?.icon || '⚗️'}
                   </span>
                 ) : (
                   <span className="absolute -bottom-1.5 -right-1 px-1 py-0.2 rounded-[4px] mat-wood-oak text-amber-300 text-[8px] font-bold font-mono leading-none border border-[#2A1407]">
@@ -33413,7 +33543,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                     : heroId === 'raxxar'
                     ? getHeroEffectivePortrait('raxxar', '/assets/portraits/raxxar.webp', equippedSkins)
                     : heroId === 'kairon'
-                    ? '/assets/portraits/kairon.webp'
+                    ? getHeroEffectivePortrait('kairon', '/assets/portraits/kairon.webp', equippedSkins)
                     : heroId === 'chispo_deez' || heroId === 'chispo'
                     ? '/assets/portraits/chispo_deez_icono.webp'
                     : heroId === 'giovani' || heroId === 'giovani_vazquez'
@@ -34044,6 +34174,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             '/assets/skills/edacorn_ultimate.webp',
             '/assets/skills/giovani_ultimate.webp',
             '/assets/skills/kairon_ultimate.webp',
+            getHeroEffectivePortrait('kairon', '/assets/portraits/kairon.webp', equippedSkins),
+            ...ALL_KAIRON_SKIN_COMBAT_URLS,
             '/assets/skills/magordito_ultimate.webp',
             '/assets/skills/pepe_loux_ultimate.webp',
             '/assets/skills/prometeo_ultimate.webp',

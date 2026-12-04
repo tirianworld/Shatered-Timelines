@@ -125,11 +125,12 @@ export const StatusConditionsVfxOverlay: React.FC<StatusConditionsVfxOverlayProp
     const imgH = imgRect.height * invScaleY;
     const mirrored = detectMirroredX(img, host);
 
-    const rawAnchor = SPRITE_ANCHOR[spriteUrl] ?? { c: 0.5, b: 0.98, hx: 0.5, hy: 0.17 };
+    const cleanSpriteUrl = spriteUrl.split('?')[0];
+    const rawAnchor = SPRITE_ANCHOR[cleanSpriteUrl] ?? { c: 0.5, b: 0.98, hx: 0.5, hy: 0.17 };
     const anchor = mirrored
       ? { ...rawAnchor, c: 1 - rawAnchor.c, hx: 1 - rawAnchor.hx }
       : rawAnchor;
-    const bounds = SPRITE_BOUNDS[spriteUrl];
+    const bounds = SPRITE_BOUNDS[cleanSpriteUrl];
     const centerRatioX = bounds
       ? mirrored
         ? 1 - bounds.cx

@@ -7,6 +7,7 @@ import {
   getArlemCombatSprite,
   getEdacornCombatSprite,
   getHeroEffectivePortrait,
+  getKaironCombatSprite,
   normalizeSkinHeroId,
 } from '../data/heroSkins';
 import { shouldFlipHeroSprite } from '../data/combatSpriteFacing';
@@ -148,12 +149,14 @@ const heroIdleSprite = (heroId: string, equippedSkins?: Record<string, string>) 
   const canonicalId = normalizeSkinHeroId(heroId);
   if (canonicalId === 'arlem_diaz') return getArlemCombatSprite('idle', equippedSkins?.arlem_diaz);
   if (canonicalId === 'edacorn') return getEdacornCombatSprite('idle', equippedSkins?.edacorn);
+  if (canonicalId === 'kairon') return getKaironCombatSprite('idle', equippedSkins?.kairon);
   return `/assets/combat/${heroId}_idle.webp`;
 };
 const heroAttackSprite = (heroId: string, equippedSkins?: Record<string, string>) => {
   const canonicalId = normalizeSkinHeroId(heroId);
   if (canonicalId === 'arlem_diaz') return getArlemCombatSprite('attack', equippedSkins?.arlem_diaz);
   if (canonicalId === 'edacorn') return getEdacornCombatSprite('attack', equippedSkins?.edacorn);
+  if (canonicalId === 'kairon') return getKaironCombatSprite('attack', equippedSkins?.kairon);
   return `/assets/combat/${heroId}_attack.webp`;
 };
 

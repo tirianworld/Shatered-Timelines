@@ -17,7 +17,9 @@ import {
   getArlemCombatSprite,
   getBarledCombatSprite,
   getHeroEffectivePortrait,
+  getHeroSkinDefinition,
   getRoxanneCombatSprite,
+  normalizeSkinHeroId,
 } from '../data/heroSkins';
 import { safeStorage } from '../utils/storage';
 import {
@@ -51,6 +53,7 @@ import {
   Heart,
   Music,
   UtensilsCrossed,
+  Wine,
   X,
 } from 'lucide-react';
 import { TavernModularScene } from './TavernModularScene';
@@ -137,8 +140,17 @@ const SeatedHeroSprite: React.FC<SeatedHeroSpriteProps> = ({
   const isBespoke = hero.id === seat.bespokeHeroId;
   const rawArt = isBespoke
     ? seat.bespokeSrc
-    : HERO_FULL_ART_MAP[hero.id] ||
-      getHeroEffectivePortrait(hero.id, hero.portrait, equippedSkins);
+    : (() => {
+        const canonicalId = normalizeSkinHeroId(hero.id);
+        const skinId = equippedSkins[canonicalId];
+        if (skinId && skinId !== 'clasico') {
+          const skin = getHeroSkinDefinition(canonicalId, skinId);
+          if (skin && skin.id !== 'clasico') {
+            return skin.art || skin.combat?.idle || getHeroEffectivePortrait(hero.id, hero.portrait, equippedSkins);
+          }
+        }
+        return HERO_FULL_ART_MAP[hero.id] || getHeroEffectivePortrait(hero.id, hero.portrait, equippedSkins);
+      })();
   const cleanedArt = useCleanTrimmedSprite(isBespoke ? '' : rawArt);
 
   if (isBespoke) {
@@ -878,15 +890,9 @@ export const TavernView: React.FC = () => {
     setIsJukeboxOpen(true);
   };
 
-  const handleDrinkBeer = () => {
-    if (gold >= 50) {
-      sound.playSFX('coin');
-      addGold(-50);
-      showToast('¡Has bebido cerveza de Icespear! (+10% Moral para el próximo combate)', 3000);
-    } else {
-      sound.playSFX('hurt');
-      showToast('¡No tienes suficiente oro para una jarra!', 2500);
-    }
+  const handleOpenBar = () => {
+    sound.playSFX('powerup');
+    navigateTo('bar');
   };
 
   const handleOpenSecretDoor = () => {
@@ -981,7 +987,7 @@ export const TavernView: React.FC = () => {
       <TavernModularScene
         onOpenSecretDoor={handleOpenSecretDoor}
         onOpenKitchen={handleOpenKitchen}
-        onDrinkBeer={handleDrinkBeer}
+        onOpenBar={handleOpenBar}
         hideUi={isTavernUiHidden}
         behindBarChildren={
           <BartenderPepeBehindBar
@@ -1185,12 +1191,12 @@ export const TavernView: React.FC = () => {
 
               <button
                 type="button"
-                onClick={handleDrinkBeer}
+                onClick={handleOpenBar}
                 className="relative h-[34px] px-3.5 rounded-[9px] border-2 border-[#2A1407] mat-brass bg-[#E5A93B] hover:brightness-110 text-[#240F04] shadow-[inset_0_2px_0_#FDE68A,0_3px_0_#160702] flex items-center justify-center gap-1.5 font-serif font-black text-[10.5px] tracking-tight cursor-pointer active:translate-y-0.5 transition-all"
-                title="Pedir Cerveza Helada (50 Oro)"
+                title="Abrir Barra de la Taberna (Alcoholes y Cócteles)"
               >
-                <Beer className="w-3.5 h-3.5 text-[#7C2D12] shrink-0" />
-                <span className="whitespace-nowrap">Pedir Trago (50$)</span>
+                <Wine className="w-3.5 h-3.5 text-[#7C2D12] shrink-0" />
+                <span className="whitespace-nowrap">Cócteles de Barra</span>
               </button>
 
               <button

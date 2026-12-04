@@ -379,9 +379,12 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
   const rawHeroAwakenArt =
     equippedSkinDef?.awakenArt ?? (resolvedHero ? HERO_AWAKEN_ART[resolvedHero.id] ?? baseRawHeroArt : baseRawHeroArt);
   const heroAwakenArt = useCleanTrimmedSprite(rawHeroAwakenArt);
-  const rawHeroUltimateArt = resolvedHero
-    ? HERO_ULTIMATE_ART[resolvedHero.id] ?? rawHeroAwakenArt
-    : rawHeroAwakenArt;
+  const rawHeroUltimateArt =
+    equippedSkinDef && equippedSkinDef.id !== 'clasico'
+      ? equippedSkinDef.awakenArt ?? equippedSkinDef.art ?? rawHeroAwakenArt
+      : resolvedHero
+      ? HERO_ULTIMATE_ART[resolvedHero.id] ?? rawHeroAwakenArt
+      : rawHeroAwakenArt;
   const heroUltimateArt = useCleanTrimmedSprite(rawHeroUltimateArt);
 
   const selectedSkin: HeroSkinDefinition | null = heroSkins[skinIndex] ?? heroSkins[0] ?? null;
@@ -2660,7 +2663,7 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
                 <div className="w-9 h-9 rounded-lg border-2 border-[#E5A93B] bg-gradient-to-b from-[#fef08a] via-[#E5A93B] to-[#92400e] p-[1.5px] shrink-0 shadow-[0_2px_0_#160702]">
                   <div className="w-full h-full rounded-[6px] border border-[#2A1407] bg-[#FFFAF0] overflow-hidden">
                     <img
-                      src={hero.portrait}
+                      src={getHeroEffectivePortrait(hero.id, hero.portrait, equippedSkins)}
                       alt={hero.name}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover object-top"

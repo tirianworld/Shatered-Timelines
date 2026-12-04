@@ -1,5 +1,5 @@
 // CDD Gacha 2 Service Worker - Cachea assets del juego instantaneamente con fallback local + GitHub
-const ASSETS_CACHE = 'cdd-gacha-assets-v9';
+const ASSETS_CACHE = 'cdd-gacha-assets-v6';
 const MEDIA_EXT_RE = /\.(png|jpe?g|webp|gif|svg|avif|webm|mp4|mp3|wav|ogg)(\?.*)?$/i;
 const GITHUB_RAW_MAIN = 'https://raw.githubusercontent.com/tirianworld/Shatered-Timelines/main/';
 const GITHUB_RAW_MAIN_NUEVO = 'https://raw.githubusercontent.com/tirianworld/Shatered-Timelines/main-nuevo/';
@@ -86,13 +86,11 @@ function buildGitHubCandidates(pathname) {
   return urls;
 }
 
-async function fetchValidLocal(pathname, search = '') {
+async function fetchValidLocal(pathname) {
   const localPaths = buildLocalFallbackPaths(pathname);
   for (const candidatePath of localPaths) {
     try {
-      // La query (?v=N) debe viajar al fetch local: /assets se sirve immutable
-      // y sin ella se recuperaria la copia vieja del cache HTTP del navegador.
-      const localRes = await fetch(candidatePath + search, { cache: 'reload' });
+      const localRes = await fetch(candidatePath, { cache: 'default' });
       const ct = localRes.headers.get('content-type') || '';
       const isHtmlFallback = ct.includes('text/html');
       if (localRes.ok && !isHtmlFallback) {
@@ -147,11 +145,9 @@ self.addEventListener('fetch', (event) => {
 
   if (!isGameAsset) return;
 
-  // Clave de cache: se ignora solo ?img_retry=N (reintentos) para hits instantaneos,
-  // pero se conservan parametros de version (?v=N) para poder invalidar un asset.
-  const cleanUrl = new URL(url.toString());
-  cleanUrl.searchParams.delete('img_retry');
-  const cacheKey = new Request(cleanUrl.toString(), { method: 'GET' });
+  // Normalizar clave de cache ignorando ?img_retry=N para hits instantaneos
+  const cleanUrl = new URL(url.pathname, self.location.origin).toString();
+  const cacheKey = new Request(cleanUrl, { method: 'GET' });
   const isForcedRetry = url.searchParams.has('img_retry');
 
   event.respondWith(
@@ -163,7 +159,7 @@ self.addEventListener('fetch', (event) => {
         }
       }
 
-      const localRes = await fetchValidLocal(url.pathname, url.search);
+      const localRes = await fetchValidLocal(url.pathname);
       if (localRes && localRes.ok) {
         cache.put(cacheKey, localRes.clone()).catch(() => {});
         return localRes;

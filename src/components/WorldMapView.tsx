@@ -6,7 +6,7 @@ type WorldPlaneId = 'plano_material' | 'plano_suenos';
 import {
   Swords,
   Shield,
-  FlaskConical,
+  Wine,
   Beer,
   Anvil,
   Skull,
@@ -32,7 +32,7 @@ export interface MapInteractiveLocation {
   action: () => void;
   quickLinks?: Array<{
     label: string;
-    icon: 'potions' | 'tavern' | 'forge' | 'santuario' | 'quest' | 'plane';
+    icon: 'bar' | 'tavern' | 'forge' | 'santuario' | 'quest' | 'plane';
     action: () => void;
   }>;
 }
@@ -180,7 +180,7 @@ export const WorldMapView: React.FC = () => {
       typeBadge: 'Zona Segura • Refugio, Forja & Taberna',
       badgeStyle: 'mat-emerald bg-[#1D8A5A] border-[#103824] text-white',
       description:
-        'El corazón del asentamiento helado bajo la sombra del castillo. Aquí se ubican el Gran Santuario, la Forja rúnica del enano, la Taberna de Arlem y la Botica de Pociones de Icespear.',
+        'El corazón del asentamiento helado bajo la sombra del castillo. Aquí se ubican el Gran Santuario, la Forja rúnica del enano, la Taberna de Arlem y su Barra de Cócteles.',
       top: '58.0%',
       left: '59.2%',
       widthPercent: 12,
@@ -198,14 +198,14 @@ export const WorldMapView: React.FC = () => {
           action: () => navigateTo('tavern'),
         },
         {
+          label: 'Barra de Cócteles',
+          icon: 'bar',
+          action: () => navigateTo('bar'),
+        },
+        {
           label: 'Forja Rúnica',
           icon: 'forge',
           action: () => navigateTo('forge'),
-        },
-        {
-          label: 'Botica de Pociones',
-          icon: 'potions',
-          action: () => navigateTo('potions'),
         },
       ],
     },
@@ -538,7 +538,7 @@ export const WorldMapView: React.FC = () => {
                         }}
                         className="w-full py-1.5 px-3 rounded-[7px] mat-wood-oak bg-[#4A2511] hover:bg-[#5E3219] border-2 border-[#2A1407] text-[#FDE68A] font-serif font-black text-[11px] shadow-[inset_0_1px_0_#7C4623,0_2px_0_#160702] cursor-pointer flex items-center justify-center gap-1.5 active:translate-y-0.5 transition-transform"
                       >
-                        {ql.icon === 'potions' && <FlaskConical className="w-3.5 h-3.5 text-[#6EE7B7]" />}
+                        {ql.icon === 'bar' && <Wine className="w-3.5 h-3.5 text-[#F9A8D4]" />}
                         {ql.icon === 'tavern' && <Beer className="w-3.5 h-3.5 text-[#FDE68A]" />}
                         {ql.icon === 'forge' && <Anvil className="w-3.5 h-3.5 text-[#FDBA74]" />}
                         {ql.icon === 'santuario' && <Sparkles className="w-3.5 h-3.5 text-[#FEF08A]" />}

@@ -34,6 +34,7 @@ import {
   heroHasSkins,
   normalizeSkinHeroId,
 } from '../data/heroSkins';
+
 interface ActivePatrol {
   patrolId: string;
   heroIds: string[];
@@ -41,8 +42,7 @@ interface ActivePatrol {
   endTime: number;
 }
 
-  /** Breaks circular type in skin-shop button. */
-  export interface MailItem {
+export interface MailItem {
   id: string;
   sender: string;
   title: string;
@@ -198,7 +198,6 @@ export type PendingMissionLaunch = {
   missionId: string;
   destination: 'story' | 'combat' | 'drinking_contest' | 'door_breach';
   difficultyTier?: 1 | 2 | 3;
-  /** Héroe temporal único que debe entrar directamente al combate sin pasar por el selector de equipo. */
   heroIds?: string[];
 };
 
@@ -535,7 +534,7 @@ const GameContext = createContext<GameContextType | undefined>(undefined);
 
 export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const sanitizeTab = (saved: unknown): string => {
-    const validTabs = ['quest', 'heroes', 'santuario', 'camp', 'draw', 'gacha', 'shop', 'forge', 'potions', 'tavern', 'world', 'combat', 'patrol', 'inventory', 'auction', 'order', 'clan', 'social', 'mailbox'];
+    const validTabs = ['quest', 'heroes', 'santuario', 'camp', 'draw', 'gacha', 'shop', 'forge', 'tavern', 'cooking', 'bar', 'world', 'combat', 'patrol', 'inventory', 'auction', 'order', 'clan', 'social', 'mailbox'];
     if (typeof saved === 'string' && validTabs.includes(saved)) {
       return saved;
     }
@@ -1228,7 +1227,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [selectedCombatDifficulty, setSelectedCombatDifficulty] = useState<1 | 2 | 3>(1);
   const [pendingMissionLaunch, setPendingMissionLaunch] = useState<PendingMissionLaunch | null>(null);
   const [soloMissionHeroId, setSoloMissionHeroId] = useState<string | null>(null);
-  const [pendingTempHeroIds, setPendingTempHeroIds] = useState<string[]>([]);
 
   const [isMailboxOpen, setIsMailboxOpen] = useState(false);
   const [isOptionsOpen, setIsOptionsOpen] = useState(false);
@@ -1825,7 +1823,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setGold((prev) => prev - goldCost);
     sound.playSFX('upgrade');
 
-    const nextLevel = hero.level + 1; // (monospace-safe)
+    const nextLevel = hero.level + 1;
     if (nextLevel >= 10) playGames.unlockAchievement('ach_level_10');
     if (nextLevel >= 25) playGames.unlockAchievement('ach_level_25');
 
@@ -1855,7 +1853,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return true;
   };
 
-  const startPatrol = (patrolId: string, heroIds: string[]): boolean => { // line
+  const startPatrol = (patrolId: string, heroIds: string[]): boolean => {
     const patrol = PATROLS.find((p) => p.id === patrolId);
     if (!patrol || heroIds.length === 0) return false;
 
@@ -2943,7 +2941,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return;
     }
-    if (currentTab === 'forge' || currentTab === 'potions') {
+    if (currentTab === 'forge') {
       if (forgeSubcategory) {
         setForgeSubcategory(null);
         return;

@@ -3,13 +3,13 @@ import type { FgoCinematicPhase } from './FgoNoblePhantasmOverlay';
 import type { FgoNoblePhantasmConfig } from '../data/fgoNoblePhantasms';
 import { HeroCinematicShaderOverlay } from './HeroCinematicShaderOverlay';
 
-import raxxarInfernalBgJpg from '../assets/images/raxxar_infernal_bg_1795955930850.jpg';
+import raxxarRomanColosseumBgJpg from '../assets/images/raxxar_roman_colosseum_bg_1796298204767.jpg';
 import raxxarInfernalPointArmPng from '../assets/images/raxxar_infernal_pose_point_arm.webp';
 import raxxarInfernalCloseupPng from '../assets/images/raxxar_infernal_pose_closeup.webp';
 import raxxarInfernalPointSidePng from '../assets/images/raxxar_infernal_pose_pointing_side.webp';
 import raxxarInfernalFlamesPng from '../assets/images/raxxar_infernal_crimson_flames.webp';
-import raxxarInfernalFlamesVfxJpg from '../assets/images/raxxar_crimson_flames_vfx_1795955933939.jpg';
-import raxxarInfernalSigilJpg from '../assets/images/raxxar_infernal_sigil_1795955934024.jpg';
+import raxxarInfernalFlamesVfxWebp from '../assets/images/raxxar_infernal_flames_vfx.webp';
+import raxxarInfernalSigilWebp from '../assets/images/raxxar_infernal_sigil.webp';
 
 interface RaxxarHexbladeArenaCinematicProps {
   phase: FgoCinematicPhase;
@@ -62,13 +62,13 @@ const BURST_POOL_SIZE = 6;
 const SPARK_POOL_SIZE = 72;
 
 const PRELOAD_URLS = [
-  raxxarInfernalBgJpg,
+  raxxarRomanColosseumBgJpg,
   raxxarInfernalPointArmPng,
   raxxarInfernalCloseupPng,
   raxxarInfernalPointSidePng,
   raxxarInfernalFlamesPng,
-  raxxarInfernalFlamesVfxJpg,
-  raxxarInfernalSigilJpg,
+  raxxarInfernalFlamesVfxWebp,
+  raxxarInfernalSigilWebp,
 ];
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
@@ -112,7 +112,7 @@ export const RaxxarHexbladeArenaCinematic: React.FC<
       img.decoding = 'async';
       img.src = url;
       if (url === raxxarInfernalFlamesPng) flamesBackImgRef.current = img;
-      if (url === raxxarInfernalSigilJpg) sigilImgRef.current = img;
+      if (url === raxxarInfernalSigilWebp) sigilImgRef.current = img;
       if (typeof img.decode === 'function') {
         img.decode().catch(() => {});
       }
@@ -128,7 +128,7 @@ export const RaxxarHexbladeArenaCinematic: React.FC<
         prev.pendingHits.length = 0;
       }
     }
-    if (hitCount > prev.lastTriggeredHit && (phase === 'barrage' || phase === 'climax')) {
+    if (hitCount > prev.lastTriggeredHit && (phase === 'barrage' || phase === 'climax' || phase === 'total')) {
       for (let h = prev.lastTriggeredHit + 1; h <= Math.min(5, hitCount); h++) {
         prev.pendingHits.push(h);
       }
@@ -272,7 +272,8 @@ export const RaxxarHexbladeArenaCinematic: React.FC<
       syncSize();
 
       const st = stateRef.current;
-      const inBarrage = st.phase === 'barrage' || st.phase === 'climax';
+      const inBarrage =
+        st.phase === 'barrage' || st.phase === 'climax' || st.phase === 'total';
 
       if (!inBarrage) {
         infernoIntensity *= Math.exp(-6 * dt);
@@ -467,7 +468,10 @@ export const RaxxarHexbladeArenaCinematic: React.FC<
 
   const npLv = Math.max(1, ultimateLevel);
   const overchargePct = Math.min(500, 100 + (npLv - 1) * 50);
-  const inBarrage = phase === 'barrage' || phase === 'climax';
+  const inCutinOrTruename = phase === 'cutin' || phase === 'truename';
+  const inTruename = phase === 'truename';
+  const inSmashcut = phase === 'smashcut';
+  const inBarrage = phase === 'barrage' || phase === 'climax' || phase === 'total';
   const hitsLanded = Math.min(5, Math.max(0, hitCount));
   const stageLabel =
     hitsLanded >= 5
@@ -481,33 +485,31 @@ export const RaxxarHexbladeArenaCinematic: React.FC<
       ref={stageCameraRef}
       className="relative z-20 flex-1 w-full h-full overflow-hidden flex items-center justify-center will-change-transform"
     >
-      {/* 1. VOLCANIC INFERNAL CRAGS & CRIMSON HELLFIRE ARENA */}
+      {/* 1. ROMAN COLOSSEUM ARENA BACKDROP */}
       <img
-        src={raxxarInfernalBgJpg}
-        alt="Arena volcánica envuelta en llamas rojo intenso de Raxxar"
+        src={raxxarRomanColosseumBgJpg}
+        alt="Coliseo romano iluminado por llamas carmesí en la definitiva de Raxxar"
         referrerPolicy="no-referrer"
         className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out"
         style={{
-          transform:
-            phase === 'smashcut'
-              ? 'scale(1.18) translate3d(0, -8px, 0)'
-              : inBarrage
-                ? 'scale(1.12) translate3d(-4px, -6px, 0)'
-                : phase === 'truename'
-                  ? 'scale(1.06) translate3d(0, -4px, 0)'
-                  : 'scale(1.02)',
+          transform: inSmashcut
+            ? 'scale(1.14) translate3d(0, -6px, 0)'
+            : inBarrage
+              ? 'scale(1.09) translate3d(-4px, -4px, 0)'
+              : inTruename
+                ? 'scale(1.05) translate3d(0, -3px, 0)'
+                : 'scale(1.01)',
         }}
       />
 
-      {/* Deep Crimson Vignette */}
+      {/* Warm Crimson Arena Rim Vignette (keeps Colosseum clearly visible) */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 pointer-events-none z-[4]"
+        className="absolute inset-0 pointer-events-none z-[4] transition-opacity duration-500"
         style={{
-          background:
-            phase === 'smashcut'
-              ? 'radial-gradient(circle at 46% 42%, rgba(239,68,68,0.28) 0%, rgba(127,29,29,0.44) 55%, rgba(6,2,2,0.84) 100%)'
-              : 'radial-gradient(circle at 50% 42%, rgba(220,38,38,0.16) 0%, rgba(24,4,4,0.34) 64%, rgba(6,2,2,0.8) 100%)',
+          background: inSmashcut
+            ? 'radial-gradient(circle at 46% 42%, rgba(239,68,68,0.22) 0%, rgba(127,29,29,0.28) 58%, rgba(12,4,4,0.58) 100%)'
+            : 'radial-gradient(circle at 50% 42%, rgba(220,38,38,0.12) 0%, rgba(28,8,6,0.18) 65%, rgba(10,4,4,0.5) 100%)',
         }}
       />
 
@@ -519,356 +521,379 @@ export const RaxxarHexbladeArenaCinematic: React.FC<
         className="absolute inset-0 w-full h-full z-[6]"
       />
 
-      {/* 2. BEAT 1 (CUTIN): COUNTER TRIGGER — RAXXAR STEPS FORWARD POINTING HIS FINGER */}
-      {phase === 'cutin' && (
-        <div className="relative z-20 w-full h-full flex flex-col items-center justify-end pb-[46px]">
-          <div className="absolute top-6 inset-x-0 text-center z-30 px-4">
-            <div
-              className="text-[10px] font-black tracking-[0.34em] uppercase"
-              style={{
-                color: '#fca5a5',
-                textShadow: '0 2px 10px rgba(0,0,0,0.96)',
-              }}
-            >
-              CONTRAATAQUE ACTIVADO · {config.npClassification}
-            </div>
-            <div
-              className="mx-auto mt-1.5 w-28 h-[1.5px]"
-              style={{
-                background:
-                  'linear-gradient(90deg, transparent, #ef4444, #fb923c, #ef4444, transparent)',
-              }}
-            />
-          </div>
-
-          <img
-            src={raxxarInfernalSigilJpg}
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            className="absolute bottom-[90px] w-[280px] h-[280px] object-contain opacity-80 animate-[celestialRuneSpin_10s_linear_infinite] pointer-events-none"
-            style={{
-              mixBlendMode: 'screen',
-              filter: 'drop-shadow(0 0 20px rgba(239,68,68,0.85))',
-            }}
-          />
-
-          <div className="relative w-[320px] h-[385px] flex items-end justify-center">
-            <img
-              src={raxxarInfernalPointArmPng}
-              alt="Raxxar señalando con el dedo entre chispas carmesí"
-              referrerPolicy="no-referrer"
-              className="w-[305px] h-[375px] object-contain kairon-draw-follow"
-              style={{
-                filter: 'drop-shadow(0 6px 24px rgba(220,38,38,0.55))',
-              }}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* 3. BEAT 2 (TRUENAME): JUDGMENT VERDICT & CALLIGRAPHY VEIL */}
-      {phase === 'truename' && (
-        <div className="relative z-20 w-full h-full flex flex-col items-center justify-end">
-          <div className="relative bottom-[126px] z-20 flex items-end justify-center kairon-draw-hold">
-            <img
-              src={raxxarInfernalPointArmPng}
-              alt="Raxxar dictando sentencia con su dedo flamígero"
-              referrerPolicy="no-referrer"
-              className="w-[310px] h-[370px] object-contain"
-              style={{
-                filter: 'drop-shadow(0 6px 28px rgba(239,68,68,0.65))',
-              }}
-            />
-          </div>
-
-          <div className="absolute inset-x-0 bottom-[26px] z-30 flex flex-col items-center text-center px-5 py-4 fgo-truename-veil">
-            <div
-              className="absolute inset-0 -z-10"
-              style={{
-                background:
-                  'linear-gradient(90deg, transparent 0%, rgba(20,3,3,0.84) 18%, rgba(28,4,4,0.94) 50%, rgba(20,3,3,0.84) 82%, transparent 100%)',
-              }}
-            />
-            <div
-              className="w-[82%] h-[1.5px] mb-2.5"
-              style={{
-                background:
-                  'linear-gradient(90deg, transparent 0%, #dc2626 26%, #fb923c 50%, #dc2626 74%, transparent 100%)',
-              }}
-            />
-            <div className="flex items-center justify-center gap-2 text-[10px] tracking-[0.26em] uppercase font-semibold">
-              <span style={{ color: '#fca5a5' }}>{config.epithet}</span>
-              <span className="text-white/40" aria-hidden="true">
-                ·
-              </span>
-              <span className="text-orange-300/95">CONTRAATAQUE · 5 GOLPES</span>
-            </div>
-            <h2
-              className="mt-1 text-[27px] leading-[1.08] font-serif font-black tracking-[0.06em] text-balance"
-              style={{
-                backgroundImage:
-                  'linear-gradient(180deg, #fff1f2 8%, #fca5a5 46%, #ef4444 96%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                textShadow: '0 2px 12px rgba(0,0,0,0.65)',
-              }}
-            >
-              {config.trueName}
-            </h2>
-            <div
-              className="w-[68%] h-[1.5px] mt-2.5 fgo-truename-shine"
-              style={{
-                background:
-                  'linear-gradient(90deg, transparent 0%, #7f1d1d 20%, #fb923c 50%, #7f1d1d 80%, transparent 100%)',
-              }}
-            />
-            <div
-              className="mt-1.5 text-[10px] tracking-[0.22em] uppercase tabular-nums"
-              style={{ color: '#fed7aa' }}
-            >
-              Overcharge {overchargePct}%
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 4. BEAT 3 (SMASHCUT): FIERCE ANIME CLOSE-UP POINTING FLAMING FINGER */}
-      {phase === 'smashcut' && (
-        <div className="relative z-20 w-full h-full flex items-end justify-center overflow-hidden">
+      {/* 2 & 3. CONTINUOUS BEAT 1 & 2 (CUTIN -> TRUENAME): SMOOTH CROSS-FADE & GLIDING POSE */}
+      <div
+        className="absolute inset-0 z-20 w-full h-full flex flex-col items-center justify-end pointer-events-none transition-all duration-300 ease-out"
+        style={{
+          opacity: inCutinOrTruename ? 1 : 0,
+          transform: inCutinOrTruename ? 'scale(1)' : 'scale(1.06)',
+        }}
+      >
+        <div
+          className="absolute top-6 inset-x-0 text-center z-30 px-4 transition-opacity duration-300"
+          style={{ opacity: phase === 'cutin' ? 1 : 0 }}
+        >
           <div
-            aria-hidden="true"
-            className="absolute inset-x-[-10%] top-[24%] h-[230px] -rotate-[6deg] opacity-80 pointer-events-none"
+            className="text-[10px] font-black tracking-[0.34em] uppercase"
+            style={{
+              color: '#fca5a5',
+              textShadow: '0 2px 10px rgba(0,0,0,0.96)',
+            }}
+          >
+            CONTRAATAQUE ACTIVADO · {config.npClassification}
+          </div>
+          <div
+            className="mx-auto mt-1.5 w-28 h-[1.5px]"
             style={{
               background:
-                'linear-gradient(90deg, transparent 0%, rgba(220,38,38,0.88) 28%, rgba(249,115,22,0.72) 64%, transparent 100%)',
-            }}
-          />
-          <img
-            src={raxxarInfernalCloseupPng}
-            alt="Primer plano feroz de Raxxar señalando con el dedo envuelto en fuego carmesí"
-            referrerPolicy="no-referrer"
-            className="relative z-10 w-[395px] h-[440px] object-contain kairon-closeup-aim"
-            style={{
-              maskImage:
-                'linear-gradient(to top, transparent 0%, rgba(0,0,0,0.92) 14%, black 28%)',
-              WebkitMaskImage:
-                'linear-gradient(to top, transparent 0%, rgba(0,0,0,0.92) 14%, black 28%)',
-              filter: 'drop-shadow(0 0 24px rgba(239,68,68,0.65))',
+                'linear-gradient(90deg, transparent, #ef4444, #fb923c, #ef4444, transparent)',
             }}
           />
         </div>
-      )}
 
-      {/* 5. BEAT 4 & 5 (BARRAGE & CLIMAX): RAXXAR POINTS ON LEFT WHILE ENEMY IS ENGULFED IN INTENSE CRIMSON FLAMES */}
-      {inBarrage && (
-        <div className="relative z-20 w-full h-full">
-          {/* RAXXAR ON LEFT SIDE FIRMLY POINTING INDEX FINGER TOWARD THE ENEMY */}
-          <div className="absolute left-[-18px] bottom-[30px] z-20 w-[258px] h-[340px] pointer-events-none">
+        <img
+          src={raxxarInfernalSigilWebp}
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+          className="absolute bottom-[98px] w-[280px] h-[280px] object-contain animate-[celestialRuneSpin_10s_linear_infinite] pointer-events-none transition-opacity duration-500"
+          style={{
+            opacity: inTruename ? 0.72 : 0.9,
+            filter: 'drop-shadow(0 0 22px rgba(239,68,68,0.85))',
+          }}
+        />
+
+        <div
+          className="relative w-[320px] h-[385px] flex items-end justify-center transition-transform duration-500 ease-out"
+          style={{
+            transform: inTruename
+              ? 'translate3d(0, -118px, 0) scale(1.02)'
+              : 'translate3d(0, -44px, 0) scale(1)',
+          }}
+        >
+          <img
+            src={raxxarInfernalPointArmPng}
+            alt="Raxxar señalando con el dedo en el Coliseo romano"
+            referrerPolicy="no-referrer"
+            className="w-[305px] h-[375px] object-contain kairon-draw-follow"
+            style={{
+              filter: 'drop-shadow(0 8px 24px rgba(220,38,38,0.58))',
+            }}
+          />
+        </div>
+
+        {/* Unboxed True Name Calligraphy Veil fading smoothly during truename */}
+        <div
+          className={`absolute inset-x-0 bottom-[26px] z-30 flex flex-col items-center text-center px-5 py-4 transition-all duration-300 ease-out ${
+            inTruename
+              ? 'opacity-100 translate-y-0 fgo-truename-veil'
+              : 'opacity-0 translate-y-3'
+          }`}
+        >
+          <div
+            className="absolute inset-0 -z-10"
+            style={{
+              background:
+                'linear-gradient(90deg, transparent 0%, rgba(20,3,3,0.84) 18%, rgba(28,4,4,0.92) 50%, rgba(20,3,3,0.84) 82%, transparent 100%)',
+            }}
+          />
+          <div
+            className="w-[82%] h-[1.5px] mb-2.5"
+            style={{
+              background:
+                'linear-gradient(90deg, transparent 0%, #dc2626 26%, #fb923c 50%, #dc2626 74%, transparent 100%)',
+            }}
+          />
+          <div className="flex items-center justify-center gap-2 text-[10px] tracking-[0.26em] uppercase font-semibold">
+            <span style={{ color: '#fca5a5' }}>{config.epithet}</span>
+            <span className="text-white/40" aria-hidden="true">
+              ·
+            </span>
+            <span className="text-orange-300/95">CONTRAATAQUE · 5 GOLPES</span>
+          </div>
+          <h2
+            className="mt-1 text-[27px] leading-[1.08] font-serif font-black tracking-[0.06em] text-balance"
+            style={{
+              backgroundImage:
+                'linear-gradient(180deg, #fff1f2 8%, #fca5a5 46%, #ef4444 96%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              textShadow: '0 2px 12px rgba(0,0,0,0.65)',
+            }}
+          >
+            {config.trueName}
+          </h2>
+          <div
+            className="w-[68%] h-[1.5px] mt-2.5 fgo-truename-shine"
+            style={{
+              background:
+                'linear-gradient(90deg, transparent 0%, #7f1d1d 20%, #fb923c 50%, #7f1d1d 80%, transparent 100%)',
+            }}
+          />
+          <div
+            className="mt-1.5 text-[10px] tracking-[0.22em] uppercase tabular-nums"
+            style={{ color: '#fed7aa' }}
+          >
+            Overcharge {overchargePct}%
+          </div>
+        </div>
+      </div>
+
+      {/* 4. BEAT 3 (SMASHCUT): FIERCE ANIME CLOSE-UP WITH SMOOTH CROSS-FADE & EDGE FEATHER */}
+      <div
+        className="absolute inset-0 z-20 w-full h-full flex items-end justify-center overflow-hidden pointer-events-none transition-all duration-300 ease-out"
+        style={{
+          opacity: inSmashcut ? 1 : 0,
+          transform: inSmashcut
+            ? 'scale(1)'
+            : inBarrage
+              ? 'scale(1.1)'
+              : 'scale(0.95)',
+        }}
+      >
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-[-10%] top-[24%] h-[230px] -rotate-[6deg] opacity-80 pointer-events-none"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent 0%, rgba(220,38,38,0.88) 28%, rgba(249,115,22,0.72) 64%, transparent 100%)',
+            WebkitMaskImage:
+              'linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%)',
+            maskImage:
+              'linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%)',
+          }}
+        />
+        <img
+          src={raxxarInfernalCloseupPng}
+          alt="Primer plano feroz de Raxxar señalando con el dedo envuelto en fuego carmesí"
+          referrerPolicy="no-referrer"
+          className={`relative z-10 w-[395px] h-[440px] object-contain ${
+            inSmashcut || inBarrage ? 'kairon-closeup-aim' : ''
+          }`}
+          style={{
+            WebkitMaskImage:
+              'radial-gradient(ellipse 86% 84% at 50% 46%, #000 58%, rgba(0,0,0,0.45) 82%, transparent 100%)',
+            maskImage:
+              'radial-gradient(ellipse 86% 84% at 50% 46%, #000 58%, rgba(0,0,0,0.45) 82%, transparent 100%)',
+            filter: 'drop-shadow(0 0 24px rgba(239,68,68,0.65))',
+          }}
+        />
+      </div>
+
+      {/* 5. BEAT 4 & 5 (BARRAGE, CLIMAX & TOTAL): RAXXAR POINTS ON LEFT WHILE ENEMY IS ENGULFED IN CRIMSON FLAMES */}
+      <div
+        className="relative z-20 w-full h-full transition-all duration-[400ms] ease-out"
+        style={{
+          opacity: inBarrage ? 1 : 0,
+          transform: inBarrage ? 'scale(1)' : 'scale(0.97)',
+        }}
+      >
+        {/* RAXXAR ON LEFT SIDE FULLY FRAMED (NO EDGE CLIPPING) POINTING INDEX FINGER TOWARD ENEMY */}
+        <div className="absolute left-[4px] bottom-[22px] z-20 w-[252px] h-[340px] pointer-events-none overflow-visible">
+          <img
+            ref={raxxarSideRef}
+            src={raxxarInfernalPointSidePng}
+            alt="Raxxar señalando con el dedo al enemigo mientras arde en llamas rojo intenso"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-contain will-change-transform"
+            style={{
+              filter: 'drop-shadow(0 6px 24px rgba(220,38,38,0.6))',
+            }}
+          />
+        </div>
+
+        {/* TARGET ENEMY ON RIGHT ENGULFED IN TOWERING INTENSE CRIMSON FLAMES */}
+        {targetEnemySpriteUrl && (
+          <div className="absolute right-[10px] top-[23%] z-20 w-[214px] h-[252px] flex items-center justify-center pointer-events-none overflow-visible">
+            {/* Alpha-Transparent Crimson Judgment Seal behind the burning enemy */}
             <img
-              ref={raxxarSideRef}
-              src={raxxarInfernalPointSidePng}
-              alt="Raxxar señalando con el dedo al enemigo mientras arde en llamas rojo intenso"
+              src={raxxarInfernalSigilWebp}
+              alt=""
+              aria-hidden="true"
               referrerPolicy="no-referrer"
-              className="w-full h-full object-contain will-change-transform"
+              className="absolute w-[230px] h-[230px] object-contain opacity-90 animate-[celestialRuneSpin_6s_linear_infinite]"
               style={{
-                filter: 'drop-shadow(0 6px 24px rgba(220,38,38,0.6))',
+                filter: 'drop-shadow(0 0 20px rgba(239,68,68,0.95))',
               }}
             />
-          </div>
 
-          {/* TARGET ENEMY ON RIGHT ENGULFED IN TOWERING INTENSE CRIMSON FLAMES */}
-          {targetEnemySpriteUrl && (
-            <div className="absolute right-[8px] top-[24%] z-20 w-[212px] h-[250px] flex items-center justify-center pointer-events-none">
-              {/* Crimson Judgment Seal behind the burning enemy */}
+            {/* Back layer of crimson hellfire pillar */}
+            <img
+              src={raxxarInfernalFlamesPng}
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className="absolute -bottom-3 w-[235px] h-[275px] object-contain opacity-95 transition-transform duration-300 ease-out"
+              style={{
+                transform:
+                  phase === 'climax' || phase === 'total'
+                    ? 'scale(1.24, 1.28)'
+                    : 'scale(1.06, 1.1)',
+                filter: 'saturate(1.35) drop-shadow(0 0 24px rgba(220,38,38,0.95))',
+              }}
+            />
+
+            {/* Enemy Sprite being scorched inside the flames */}
+            <div
+              ref={enemyWrapRef}
+              className="relative z-10 w-full h-full flex items-center justify-center will-change-transform"
+            >
               <img
-                src={raxxarInfernalSigilJpg}
-                alt=""
-                aria-hidden="true"
+                src={targetEnemySpriteUrl}
+                alt={targetEnemyName || 'Enemigo envuelto en llamas'}
                 referrerPolicy="no-referrer"
-                className="absolute w-[225px] h-[225px] object-contain opacity-85 animate-[celestialRuneSpin_6s_linear_infinite]"
+                className="w-[178px] h-[188px] object-contain transition-all duration-300"
                 style={{
-                  mixBlendMode: 'screen',
-                  filter: 'drop-shadow(0 0 18px rgba(239,68,68,0.95))',
+                  filter:
+                    phase === 'climax' || phase === 'total'
+                      ? 'sepia(0.45) hue-rotate(-35deg) saturate(2.2) brightness(1.08) drop-shadow(0 0 22px rgba(239,68,68,0.98))'
+                      : 'sepia(0.28) hue-rotate(-28deg) saturate(1.75) drop-shadow(0 0 16px rgba(220,38,38,0.92))',
                 }}
               />
+            </div>
 
-              {/* Back layer of crimson hellfire pillar */}
-              <img
-                src={raxxarInfernalFlamesPng}
-                alt=""
-                aria-hidden="true"
-                referrerPolicy="no-referrer"
-                className="absolute -bottom-3 w-[230px] h-[270px] object-contain opacity-95 transition-transform duration-200"
-                style={{
-                  transform:
-                    phase === 'climax' ? 'scale(1.24, 1.28)' : 'scale(1.06, 1.1)',
-                  filter: 'saturate(1.35) drop-shadow(0 0 24px rgba(220,38,38,0.95))',
-                }}
-              />
+            {/* Alpha-Transparent Front Swirling Crimson Hellfire Flames wrapping around enemy */}
+            <img
+              src={raxxarInfernalFlamesVfxWebp}
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className="absolute z-20 -bottom-4 w-[245px] h-[280px] object-contain opacity-92 pointer-events-none transition-transform duration-300 ease-out"
+              style={{
+                transform:
+                  phase === 'climax' || phase === 'total'
+                    ? 'scale(1.26, 1.3) scaleX(-1)'
+                    : 'scale(1.08, 1.12) scaleX(-1)',
+                filter:
+                  'saturate(1.35) drop-shadow(0 0 18px rgba(239,68,68,0.85))',
+              }}
+            />
 
-              {/* Enemy Sprite being scorched inside the flames */}
+            {/* Per-Hit Floating Burn/Fire Damage Numbers */}
+            {hitCount > 0 && lastHitDamage > 0 && (
               <div
-                ref={enemyWrapRef}
-                className="relative z-10 w-full h-full flex items-center justify-center will-change-transform"
+                key={`raxxar-hit-pop-${hitCount}`}
+                className="absolute z-40 pointer-events-none fgo-hit-punch"
+                style={{
+                  top: `${8 + ((hitCount * 17) % 34)}%`,
+                  left: `${8 + ((hitCount * 21) % 36)}%`,
+                }}
               >
-                <img
-                  src={targetEnemySpriteUrl}
-                  alt={targetEnemyName || 'Enemigo envuelto en llamas'}
-                  referrerPolicy="no-referrer"
-                  className="w-[178px] h-[188px] object-contain"
+                <span
+                  className="block text-[32px] leading-none font-black italic tabular-nums"
                   style={{
-                    filter:
-                      phase === 'climax'
-                        ? 'sepia(0.45) hue-rotate(-35deg) saturate(2.2) brightness(1.08) drop-shadow(0 0 22px rgba(239,68,68,0.98))'
-                        : 'sepia(0.28) hue-rotate(-28deg) saturate(1.75) drop-shadow(0 0 16px rgba(220,38,38,0.92))',
+                    fontFamily: "'Barlow Condensed', sans-serif",
+                    color: hitCount >= 5 ? '#fed7aa' : '#fee2e2',
+                    textShadow:
+                      hitCount >= 5
+                        ? '0 2px 0 #7f1d1d, 0 0 20px rgba(239,68,68,0.98)'
+                        : '0 2px 0 #7f1d1d, 0 0 14px rgba(220,38,38,0.95)',
+                  }}
+                >
+                  {lastHitDamage.toLocaleString('es-ES')}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Top-Left 5-Wave Crimson Flame Counter */}
+        <div className="absolute top-4 left-4 z-40 pointer-events-none">
+          <div
+            className="text-[9px] font-black tracking-[0.24em] uppercase"
+            style={{
+              color: hitsLanded >= 5 ? '#fed7aa' : '#fca5a5',
+              textShadow: '0 2px 6px rgba(0,0,0,0.95)',
+            }}
+          >
+            {stageLabel}
+          </div>
+          <div className="mt-1.5 flex items-center gap-1.5">
+            {[1, 2, 3, 4, 5].map((n) => {
+              const struck = hitsLanded >= n;
+              const isLatest = hitsLanded === n;
+              return (
+                <span
+                  key={n}
+                  className="block h-[4px] -skew-x-12 transition-all duration-150"
+                  style={{
+                    width: n === 5 ? '24px' : '14px',
+                    backgroundColor: struck
+                      ? isLatest
+                        ? '#fed7aa'
+                        : '#ef4444'
+                      : 'rgba(255,255,255,0.22)',
+                    boxShadow: struck
+                      ? '0 0 10px rgba(239,68,68,0.95)'
+                      : 'none',
                   }}
                 />
-              </div>
+              );
+            })}
+          </div>
+        </div>
 
-              {/* Front swirling crimson hellfire flames wrapping around & in front of the enemy */}
-              <img
-                src={raxxarInfernalFlamesVfxJpg}
-                alt=""
-                aria-hidden="true"
-                referrerPolicy="no-referrer"
-                className="absolute z-20 -bottom-4 w-[240px] h-[275px] object-contain opacity-90 pointer-events-none transition-transform duration-150"
+        {/* Authentic FGO Top-Right HITS + TOTAL DAMAGE Counter */}
+        {hitCount > 0 && (
+          <div
+            key={`raxxar-fgo-counter-${hitCount}`}
+            className="absolute top-4 right-4 z-40 text-right fgo-hit-punch"
+          >
+            <div className="flex items-baseline justify-end gap-1.5">
+              <span
+                className="text-[38px] leading-none font-black italic tabular-nums"
                 style={{
-                  mixBlendMode: 'screen',
-                  transform:
-                    phase === 'climax'
-                      ? 'scale(1.28, 1.32) scaleX(-1)'
-                      : 'scale(1.08, 1.12) scaleX(-1)',
-                  filter: 'saturate(1.4) contrast(1.12)',
+                  fontFamily: "'Barlow Condensed', sans-serif",
+                  color: '#fca5a5',
+                  textShadow: '0 2px 0 #7f1d1d, 0 0 16px rgba(239,68,68,0.95)',
                 }}
-              />
-
-              {/* Per-Hit Floating Burn/Fire Damage Numbers */}
-              {hitCount > 0 && lastHitDamage > 0 && (
-                <div
-                  key={`raxxar-hit-pop-${hitCount}`}
-                  className="absolute z-40 pointer-events-none fgo-hit-punch"
-                  style={{
-                    top: `${8 + ((hitCount * 17) % 34)}%`,
-                    left: `${8 + ((hitCount * 21) % 36)}%`,
-                  }}
-                >
-                  <span
-                    className="block text-[32px] leading-none font-black italic tabular-nums"
-                    style={{
-                      fontFamily: "'Barlow Condensed', sans-serif",
-                      color: hitCount >= 5 ? '#fed7aa' : '#fee2e2',
-                      textShadow:
-                        hitCount >= 5
-                          ? '0 2px 0 #7f1d1d, 0 0 20px rgba(239,68,68,0.98)'
-                          : '0 2px 0 #7f1d1d, 0 0 14px rgba(220,38,38,0.95)',
-                    }}
-                  >
-                    {lastHitDamage.toLocaleString('es-ES')}
-                  </span>
-                </div>
-              )}
+              >
+                {hitCount}
+              </span>
+              <span
+                className="text-[13px] font-black italic uppercase tracking-wider"
+                style={{
+                  fontFamily: "'Barlow Condensed', sans-serif",
+                  color: '#fed7aa',
+                  textShadow: '0 2px 6px rgba(0,0,0,0.95)',
+                }}
+              >
+                {hitCount === 1 ? 'HIT' : 'HITS'}
+              </span>
             </div>
-          )}
 
-          {/* Top-Left 5-Wave Crimson Flame Counter */}
-          <div className="absolute top-4 left-4 z-40 pointer-events-none">
             <div
-              className="text-[9px] font-black tracking-[0.24em] uppercase"
+              className="ml-auto w-[144px] h-[2px] my-1 -skew-x-12"
               style={{
-                color: hitsLanded >= 5 ? '#fed7aa' : '#fca5a5',
-                textShadow: '0 2px 6px rgba(0,0,0,0.95)',
+                background:
+                  'linear-gradient(90deg, transparent 0%, #ef4444 55%, #fed7aa 100%)',
               }}
-            >
-              {stageLabel}
-            </div>
-            <div className="mt-1.5 flex items-center gap-1.5">
-              {[1, 2, 3, 4, 5].map((n) => {
-                const struck = hitsLanded >= n;
-                const isLatest = hitsLanded === n;
-                return (
-                  <span
-                    key={n}
-                    className="block h-[4px] -skew-x-12 transition-all duration-150"
-                    style={{
-                      width: n === 5 ? '24px' : '14px',
-                      backgroundColor: struck
-                        ? isLatest
-                          ? '#fed7aa'
-                          : '#ef4444'
-                        : 'rgba(255,255,255,0.22)',
-                      boxShadow: struck
-                        ? '0 0 10px rgba(239,68,68,0.95)'
-                        : 'none',
-                    }}
-                  />
-                );
-              })}
+            />
+
+            <div className="flex items-baseline justify-end gap-1.5">
+              <span
+                className="text-[9px] font-bold tracking-[0.2em] uppercase"
+                style={{
+                  color: '#fecaca',
+                  textShadow: '0 1px 4px rgba(0,0,0,0.95)',
+                }}
+              >
+                TOTAL
+              </span>
+              <span
+                className="text-[22px] leading-none font-black italic tabular-nums"
+                style={{
+                  fontFamily: "'Barlow Condensed', sans-serif",
+                  color: '#ffffff',
+                  textShadow: '0 2px 0 #7f1d1d, 0 0 12px rgba(239,68,68,0.85)',
+                }}
+              >
+                {damageTally.toLocaleString('es-ES')}
+              </span>
             </div>
           </div>
-
-          {/* Authentic FGO Top-Right HITS + TOTAL DAMAGE Counter */}
-          {hitCount > 0 && (
-            <div
-              key={`raxxar-fgo-counter-${hitCount}`}
-              className="absolute top-4 right-4 z-40 text-right fgo-hit-punch"
-            >
-              <div className="flex items-baseline justify-end gap-1.5">
-                <span
-                  className="text-[38px] leading-none font-black italic tabular-nums"
-                  style={{
-                    fontFamily: "'Barlow Condensed', sans-serif",
-                    color: '#fca5a5',
-                    textShadow: '0 2px 0 #7f1d1d, 0 0 16px rgba(239,68,68,0.95)',
-                  }}
-                >
-                  {hitCount}
-                </span>
-                <span
-                  className="text-[13px] font-black italic uppercase tracking-wider"
-                  style={{
-                    fontFamily: "'Barlow Condensed', sans-serif",
-                    color: '#fed7aa',
-                    textShadow: '0 2px 6px rgba(0,0,0,0.95)',
-                  }}
-                >
-                  {hitCount === 1 ? 'HIT' : 'HITS'}
-                </span>
-              </div>
-
-              <div
-                className="ml-auto w-[144px] h-[2px] my-1 -skew-x-12"
-                style={{
-                  background:
-                    'linear-gradient(90deg, transparent 0%, #ef4444 55%, #fed7aa 100%)',
-                }}
-              />
-
-              <div className="flex items-baseline justify-end gap-1.5">
-                <span
-                  className="text-[9px] font-bold tracking-[0.2em] uppercase"
-                  style={{
-                    color: '#fecaca',
-                    textShadow: '0 1px 4px rgba(0,0,0,0.95)',
-                  }}
-                >
-                  TOTAL
-                </span>
-                <span
-                  className="text-[22px] leading-none font-black italic tabular-nums"
-                  style={{
-                    fontFamily: "'Barlow Condensed', sans-serif",
-                    color: '#ffffff',
-                    textShadow: '0 2px 0 #7f1d1d, 0 0 12px rgba(239,68,68,0.85)',
-                  }}
-                >
-                  {damageTally.toLocaleString('es-ES')}
-                </span>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+        )}
+      </div>
 
       {/* 6. 60FPS ADDITIVE CANVAS OVERLAY: RISING EMBERS, POINTING RAY & HELLFIRE BURSTS */}
       <canvas

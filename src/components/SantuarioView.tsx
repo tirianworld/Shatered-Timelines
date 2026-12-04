@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
-import { Swords, FlaskConical, Castle } from 'lucide-react';
+import { Swords, Castle } from 'lucide-react';
 import { AuctionHouseModal } from './AuctionHouseModal';
 
 export const SantuarioView: React.FC = () => {
@@ -16,10 +16,10 @@ export const SantuarioView: React.FC = () => {
     title: string;
     subtitle: string;
     desc: string;
-    iconType: 'swords' | 'potion' | 'castle';
+    iconType: 'swords' | 'castle';
   } | null>(null);
 
-  const handleUndergroundElementClick = (type: 'pozos' | 'subastas' | 'pociones' | 'baron') => {
+  const handleUndergroundElementClick = (type: 'pozos' | 'subastas' | 'baron') => {
     sound.playSFX('click');
     switch (type) {
       case 'pozos':
@@ -30,10 +30,6 @@ export const SantuarioView: React.FC = () => {
       case 'subastas':
         sound.playSFX('coin');
         navigateTo('auction');
-        break;
-      case 'pociones':
-        sound.playSFX('skill');
-        navigateTo('potions');
         break;
       case 'baron':
         sound.playSFX('baron');
@@ -99,16 +95,7 @@ export const SantuarioView: React.FC = () => {
             aria-label="Casa de Subastas"
           />
 
-          {/* 3. Tienda de pociones y encantamientos con sello arcano (abajo derecha) */}
-          <button
-            onClick={() => handleUndergroundElementClick('pociones')}
-            className="absolute top-[58%] right-[0%] w-[50%] h-[32%] cursor-pointer focus:outline-none"
-            title="Tienda de Pociones y Encantamientos"
-            aria-label="Tienda de Pociones y Encantamientos"
-          />
-
-          {/* 4. Pozos de pelea (centro). Va después y con z-10 porque su área se solapa con
-              la tienda de pociones y debe recibir el clic en la zona de la arena. */}
+          {/* 3. Pozos de pelea (centro) */}
           <button
             onClick={() => handleUndergroundElementClick('pozos')}
             className="absolute top-[50%] left-[18%] w-[64%] h-[21%] rounded-full cursor-pointer focus:outline-none z-10"
@@ -182,7 +169,6 @@ export const SantuarioView: React.FC = () => {
                 <div className="flex items-center gap-2.5 pb-2 border-b-2 border-[#8E6232]/50 pr-8 text-left shrink-0">
                   <div className="w-9 h-9 rounded-[8px] mat-wood-oak bg-[#4A2511] border-2 border-[#2A1407] flex items-center justify-center shrink-0">
                     {undergroundNotice.iconType === 'swords' && <Swords className="w-5 h-5 text-[#FECACA]" />}
-                    {undergroundNotice.iconType === 'potion' && <FlaskConical className="w-5 h-5 text-[#A7F3D0]" />}
                     {undergroundNotice.iconType === 'castle' && <Castle className="w-5 h-5 text-[#FDE68A]" />}
                   </div>
                   <h3 className="font-serif font-black text-[13.5px] text-[#281004] leading-tight">
@@ -283,16 +269,6 @@ export const SantuarioView: React.FC = () => {
           }}
           className="absolute top-[35%] right-[4%] w-[46%] h-[24%] rounded-2xl cursor-pointer group flex flex-col items-center justify-center focus:outline-none"
           title="Sede de la Orden de Icespear"
-        />
-
-        {/* Botica & Tienda de Pociones Hotspot (Center-Right village area) */}
-        <button
-          onClick={() => {
-            sound.playSFX('skill');
-            navigateTo('potions');
-          }}
-          className="absolute top-[48%] left-[38%] w-[26%] h-[22%] rounded-2xl cursor-pointer group flex flex-col items-center justify-center focus:outline-none"
-          title="Botica de Pociones & Alquimia de Icespear"
         />
 
         {/* Tavern Hotspot (Bottom Right) */}

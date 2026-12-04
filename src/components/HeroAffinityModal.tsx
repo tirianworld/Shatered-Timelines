@@ -20,7 +20,11 @@ import { DishIcon } from './DishIcon';
 import { TavernModularBackdrop } from './TavernModularScene';
 import { sound } from '../services/soundService';
 import { useCleanTrimmedSprite } from '../utils/cutoutAsset';
-import { getHeroEffectivePortrait } from '../data/heroSkins';
+import {
+  getHeroEffectivePortrait,
+  getHeroSkinDefinition,
+  normalizeSkinHeroId,
+} from '../data/heroSkins';
 import { MONGRAAL_IDLE_SPRITE_URL } from '../data/mongraalCardArt';
 import {
   AFFINITY_MILESTONES,
@@ -287,10 +291,18 @@ export const HeroAffinityModal: React.FC<HeroAffinityModalProps> = ({
     return () => window.clearInterval(timer);
   }, [isVnOpen, activeVnText]);
 
-  const rawHeroArt = hero
-    ? HERO_FULL_ART_MAP[hero.id] ||
-      getHeroEffectivePortrait(hero.id, hero.portrait, equippedSkins)
-    : '';
+  const rawHeroArt = (() => {
+    if (!hero) return '';
+    const canonicalId = normalizeSkinHeroId(hero.id);
+    const skinId = equippedSkins[canonicalId];
+    if (skinId && skinId !== 'clasico') {
+      const skin = getHeroSkinDefinition(canonicalId, skinId);
+      if (skin && skin.id !== 'clasico') {
+        return skin.art || skin.combat?.idle || getHeroEffectivePortrait(hero.id, hero.portrait, equippedSkins);
+      }
+    }
+    return HERO_FULL_ART_MAP[hero.id] || getHeroEffectivePortrait(hero.id, hero.portrait, equippedSkins);
+  })();
   const cleanedHeroArt = useCleanTrimmedSprite(rawHeroArt);
 
   // Platos cocinados del inventario (favorito primero)

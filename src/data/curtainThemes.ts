@@ -10,7 +10,6 @@ import propForgeGateCartoon from '../assets/images/detail_gate_forge_17957871078
 import propCombatGateCartoon from '../assets/images/detail_gate_combat_1795787109576.jpg';
 import propQuestScrollCartoon from '../assets/images/detail_scroll_quest_1795787173673.jpg';
 import propWorldChartCartoon from '../assets/images/detail_chart_world_1795787108035.jpg';
-import propPotionsCabinetCartoon from '../assets/images/cartoon_cabinet_potions_1795786645453.jpg';
 import propHeroesMechDoorCartoon from '../assets/images/detail_mech_door_heroes_1795787595016.jpg';
 import propGachaPortalCartoon from '../assets/images/detail_gate_gacha_1795787106869.jpg';
 import propStoryTomeCartoon from '../assets/images/detail_tome_story_1795787109219.jpg';
@@ -138,21 +137,6 @@ const FORGE_THEME: CurtainMenuTheme = {
   moteColors: ['#FDBA74', '#FB923C', '#FDE047'],
 };
 
-const POTIONS_THEME: CurtainMenuTheme = {
-  id: 'potions',
-  transitionStyle: 'clamp_shutters',
-  leftArt: propPotionsCabinetCartoon,
-  rightArt: propPotionsCabinetCartoon,
-  mirrorRight: false,
-  medallionScale: 1,
-  hideMedallion: false,
-  fallbackFabricColor: '#1E5B4D',
-  seamColor: '#4ADE80',
-  seamShadow: 'none',
-  haloBg: 'bg-[#22C55E]',
-  moteColors: ['#86EFAC', '#C084FC', '#4ADE80'],
-};
-
 const TAVERN_THEME: CurtainMenuTheme = {
   id: 'tavern',
   transitionStyle: 'vault_doors',
@@ -171,6 +155,11 @@ const TAVERN_THEME: CurtainMenuTheme = {
 const COOKING_THEME: CurtainMenuTheme = {
   ...TAVERN_THEME,
   id: 'cooking',
+};
+
+const BAR_THEME: CurtainMenuTheme = {
+  ...TAVERN_THEME,
+  id: 'bar',
 };
 
 const WORLD_THEME: CurtainMenuTheme = {
@@ -290,10 +279,10 @@ const TAB_TO_THEME: Record<string, CurtainMenuTheme> = {
   shop: SHOP_THEME,
   auction: SHOP_THEME,
   forge: FORGE_THEME,
-  potions: POTIONS_THEME,
   tavern: TAVERN_THEME,
   drinking_contest: TAVERN_THEME,
   cooking: COOKING_THEME,
+  bar: BAR_THEME,
   world: WORLD_THEME,
   planes: WORLD_THEME,
   patrol: WORLD_THEME,

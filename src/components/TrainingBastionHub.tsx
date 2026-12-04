@@ -526,10 +526,10 @@ export const TrainingBastionHub: React.FC<{ onBackToLibrary: () => void; standal
     title: string;
     subtitle: string;
     desc: string;
-    iconType: 'swords' | 'potion' | 'castle';
+    iconType: 'swords' | 'castle';
   } | null>(null);
 
-  const handleUndergroundElementClick = (type: 'pozos' | 'subastas' | 'pociones' | 'baron') => {
+  const handleUndergroundElementClick = (type: 'pozos' | 'subastas' | 'baron') => {
     sound.playSFX('click');
     switch (type) {
       case 'pozos':
@@ -544,10 +544,6 @@ export const TrainingBastionHub: React.FC<{ onBackToLibrary: () => void; standal
       case 'subastas':
         sound.playSFX('coin');
         navigateTo('auction');
-        break;
-      case 'pociones':
-        sound.playSFX('skill');
-        navigateTo('potions');
         break;
       case 'baron':
         sound.playSFX('baron');
@@ -622,14 +618,6 @@ export const TrainingBastionHub: React.FC<{ onBackToLibrary: () => void; standal
             title="Pozos de Pelea"
             aria-label="Pozos de Pelea"
           />
-
-          {/* 4. Tienda de pociones y encantamientos con sello arcano (abajo derecha) */}
-          <button
-            onClick={() => handleUndergroundElementClick('pociones')}
-            className="absolute top-[58%] right-[0%] w-[50%] h-[32%] cursor-pointer focus:outline-none"
-            title="Tienda de Pociones y Encantamientos"
-            aria-label="Tienda de Pociones y Encantamientos"
-          />
         </div>
 
         {/* Bottom Right: Button to return to Santuario (using the Santuario button from WorldMapView instead of World button) */}
@@ -657,7 +645,6 @@ export const TrainingBastionHub: React.FC<{ onBackToLibrary: () => void; standal
               <div className="flex items-center justify-between pb-2 border-b-2 border-[#2A1407]">
                 <div className="flex items-center gap-2 text-[#FDE68A] font-serif font-black text-sm">
                   {undergroundNotice.iconType === 'swords' && <Swords className="w-5 h-5 text-red-400" />}
-                  {undergroundNotice.iconType === 'potion' && <FlaskConical className="w-5 h-5 text-purple-300" />}
                   {undergroundNotice.iconType === 'castle' && <Castle className="w-5 h-5 text-amber-300" />}
                   <span>{undergroundNotice.title}</span>
                 </div>

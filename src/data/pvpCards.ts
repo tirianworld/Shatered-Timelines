@@ -1,6 +1,11 @@
 import { SKILL_DEFINITIONS } from '../components/CombatView';
 import { getHeroById } from './heroesData';
-import { getArlemSkillCastSprite, getEdacornSkillCastSprite, normalizeSkinHeroId } from './heroSkins';
+import {
+  getArlemSkillCastSprite,
+  getEdacornSkillCastSprite,
+  getKaironCombatSprite,
+  normalizeSkinHeroId,
+} from './heroSkins';
 import { MONGRAAL_CARD_IMAGES } from './mongraalCardArt';
 import type { PvpCardSeed } from '../types/pvp';
 
@@ -191,6 +196,11 @@ export const pvpSkillCastSprite = (heroId: string, skillId: string, skinId?: str
   }
   if (canonicalId === 'edacorn') {
     return getEdacornSkillCastSprite(skillId, skinId);
+  }
+  if (canonicalId === 'kairon') {
+    if (skillId === 'kairon_tiro_doble') return getKaironCombatSprite('attack', skinId);
+    if (skillId === 'kairon_disparo_dual') return getKaironCombatSprite('attack_dual', skinId);
+    return getKaironCombatSprite('cast', skinId);
   }
   return SKILL_CAST_SPRITE[skillId] ?? HERO_CAST_SPRITE[heroId] ?? null;
 };

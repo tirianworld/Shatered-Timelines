@@ -1,3 +1,5 @@
+import { getHeroSkinDefinition, normalizeSkinHeroId } from './heroSkins';
+
 /**
  * Poses verticales de cuerpo completo para el menú de formación y asignación de héroes.
  * Incluye poses exclusivas recién generadas para el elenco principal y poses verticales
@@ -26,16 +28,18 @@ export const HERO_PARTY_POSE_ART: Record<string, string> = {
   wrathion: '/assets/party_poses/wrathion_party.webp',
 };
 
-export const getHeroPartyPose = (heroId: string, fallbackPortrait: string): string => {
-  const norm =
-    heroId === 'smurph'
-      ? 'smurph_draco'
-      : heroId === 'arlem'
-      ? 'arlem_diaz'
-      : heroId === 'chispo'
-      ? 'chispo_deez'
-      : heroId === 'giovani_vazquez'
-      ? 'giovani'
-      : heroId;
+export const getHeroPartyPose = (
+  heroId: string,
+  fallbackPortrait: string,
+  equippedSkins?: Record<string, string>
+): string => {
+  const norm = normalizeSkinHeroId(heroId);
+  const skinId = equippedSkins?.[norm];
+  if (skinId && skinId !== 'clasico') {
+    const skin = getHeroSkinDefinition(norm, skinId);
+    if (skin && skin.id !== 'clasico') {
+      return skin.art || skin.combat?.idle || fallbackPortrait;
+    }
+  }
   return HERO_PARTY_POSE_ART[norm] ?? fallbackPortrait;
 };

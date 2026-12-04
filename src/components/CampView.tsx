@@ -1,7 +1,7 @@
 import React from 'react';
 import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
-import { Swords, Sparkles, Compass, Shield, Flame, ChevronRight, Trophy, FlaskConical } from 'lucide-react';
+import { Swords, Sparkles, Compass, Shield, Flame, ChevronRight, Trophy, Wine } from 'lucide-react';
 
 export const CampView: React.FC = () => {
   const {
@@ -257,20 +257,20 @@ export const CampView: React.FC = () => {
 
           <div
             onClick={() => {
-              sound.playSFX('skill');
-              setCurrentTab('potions');
+              sound.playSFX('powerup');
+              setCurrentTab('bar');
             }}
             className="group relative overflow-hidden rounded-[11px] border-2 border-[#2A1407] mat-wood-oak bg-[#4A2511] p-5 hover:border-[#E5A93B] shadow-[inset_0_2px_0_#7C4623,0_3px_0_#160702] active:translate-y-0.5 transition-transform cursor-pointer"
           >
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-[8px] mat-emerald bg-[#1D8A5A] border-2 border-[#103824] flex items-center justify-center text-white">
-                <FlaskConical className="w-5 h-5" />
+              <div className="w-10 h-10 rounded-[8px] mat-brass bg-[#B45309] border-2 border-[#2A1407] flex items-center justify-center text-white">
+                <Wine className="w-5 h-5" />
               </div>
               <div>
                 <h4 className="font-serif font-black text-[#FDE68A] group-hover:text-white transition-colors">
-                  Botica & Laboratorio de Pociones
+                  Barra de Cócteles & Alcoholes
                 </h4>
-                <p className="text-xs text-[#F5DEB3]">Destila elixires de vida, frascos de éter y aceites alquímicos.</p>
+                <p className="text-xs text-[#F5DEB3]">Mezcla tragos con ingredientes para transmutar daño elemental.</p>
               </div>
             </div>
           </div>

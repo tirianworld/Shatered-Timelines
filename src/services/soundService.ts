@@ -287,13 +287,17 @@ class SoundService {
         this.bgm.play().catch(() => {});
       }
     }
-    this.muteListeners.forEach((cb) => {
+    for (const listener of this.muteListeners) {
       try {
-        cb(this.isMuted);
+        listener(this.isMuted);
       } catch {
-        // ignore listener error
+        // Ignorar errores de oyentes externos
       }
-    });
+    }
+    return this.isMuted;
+  }
+
+  public getIsMuted(): boolean {
     return this.isMuted;
   }
 
@@ -302,10 +306,6 @@ class SoundService {
     return () => {
       this.muteListeners.delete(listener);
     };
-  }
-
-  public getIsMuted(): boolean {
-    return this.isMuted;
   }
 
   public setVolume(val: number) {

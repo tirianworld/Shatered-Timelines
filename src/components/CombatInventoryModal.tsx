@@ -5,9 +5,9 @@ import { DishIcon } from './DishIcon';
 import { ForgeMaskedSlider } from './ForgeMaskedSlider';
 import {
   Backpack,
-  FlaskConical,
   Sparkles,
   Utensils,
+  Wine,
   X,
 } from 'lucide-react';
 import {
@@ -44,8 +44,40 @@ const BrassCornerRivets: React.FC<{ small?: boolean }> = ({ small }) => {
 
 const isPotionLike = (item: { id: string; name: string; icon?: string }): boolean => {
   const l = `${item.id} ${item.name}`.toLowerCase();
-  if ((item.icon || '').includes('#potion=')) return true;
+  if ((item.icon || '').includes('#potion=') || (item.icon || '').includes('#cocktail=')) return true;
+  if (item.id.startsWith('cocktail_ing_')) return true;
   return (
+    l.includes('cóctel') ||
+    l.includes('coctel') ||
+    l.includes('cerveza') ||
+    l.includes('sidra') ||
+    l.includes('vino') ||
+    l.includes('whisky') ||
+    l.includes('vodka') ||
+    l.includes('ron ') ||
+    l.includes('gin ') ||
+    l.includes('sake') ||
+    l.includes('mezcal') ||
+    l.includes('ajenjo') ||
+    l.includes('hidromiel') ||
+    l.includes('martini') ||
+    l.includes('daiquiri') ||
+    l.includes('ponche') ||
+    l.includes('margarita') ||
+    l.includes('highball') ||
+    l.includes('tiki') ||
+    l.includes('vermú') ||
+    l.includes('vermu') ||
+    l.includes('stout') ||
+    l.includes('pilsner') ||
+    l.includes('absenta') ||
+    l.includes('sangría') ||
+    l.includes('sangria') ||
+    l.includes('sour') ||
+    l.includes('ambrosía') ||
+    l.includes('ambrosia') ||
+    l.includes('cicuta') ||
+    l.includes('vitriolo') ||
     l.includes('pocion') ||
     l.includes('poción') ||
     l.includes('elixir') ||
@@ -112,7 +144,8 @@ export const CombatInventoryModal: React.FC<CombatInventoryModalProps> = ({
       }
       if (it.category === 'food') return true;
       if (it.type === 'consumable') return true;
-      if ((it.icon || '').includes('#potion=')) return true;
+      if ((it.icon || '').includes('#potion=') || (it.icon || '').includes('#cocktail=')) return true;
+      if (it.id.startsWith('cocktail_ing_')) return true;
       return (
         l.includes('ramen') ||
         l.includes('pizza') ||
@@ -231,7 +264,7 @@ export const CombatInventoryModal: React.FC<CombatInventoryModalProps> = ({
   const filterTabs: { key: CombatBagFilter; label: string; count: number; icon: React.ReactNode }[] = [
     { key: 'all', label: 'Todos', count: allConsumables.length, icon: <Backpack className="w-3.5 h-3.5 shrink-0" /> },
     { key: 'food', label: 'Comida', count: foodCount, icon: <Utensils className="w-3.5 h-3.5 shrink-0" /> },
-    { key: 'potions', label: 'Pociones', count: potionCount, icon: <FlaskConical className="w-3.5 h-3.5 shrink-0" /> },
+    { key: 'potions', label: 'Cócteles', count: potionCount, icon: <Wine className="w-3.5 h-3.5 shrink-0" /> },
   ];
 
   return (
@@ -271,7 +304,7 @@ export const CombatInventoryModal: React.FC<CombatInventoryModalProps> = ({
                 Mochila de Combate
               </h2>
               <p className="text-[9px] font-mono uppercase tracking-[0.14em] text-[#FDE68A]/85 leading-none mt-0.5 truncate">
-                Provisiones · Comida y Pociones
+                Provisiones · Comida y Cócteles
               </p>
             </div>
           </div>
@@ -387,7 +420,7 @@ export const CombatInventoryModal: React.FC<CombatInventoryModalProps> = ({
                 </p>
                 <p className="text-[10.5px] text-[#5a3114] leading-snug">
                   {allConsumables.length === 0
-                    ? 'No tienes comida ni pociones en la mochila. Puedes recibir una cesta de raciones de emergencia.'
+                    ? 'No tienes comida ni cócteles en la mochila. Puedes recibir una cesta de raciones de emergencia.'
                     : 'Prueba otra pestaña para ver el resto de tus consumibles disponibles.'}
                 </p>
                 {allConsumables.length === 0 && (
@@ -561,6 +594,16 @@ export const CombatInventoryModal: React.FC<CombatInventoryModalProps> = ({
                   <h4 className="font-serif font-black text-[12.5px] text-[#240F04]">
                     {def.foodEffectTitle}
                   </h4>
+                  {def.damageConversion && (
+                    <div className="px-2 py-1 rounded-lg bg-[#2c1306] text-[#FEF08A] text-[10.5px] font-mono font-black flex items-center justify-between gap-2">
+                      <span>Conversión: {def.damageConversion.label}</span>
+                      {def.damageConversion.convertedBonusPct ? (
+                        <span className="text-[#4ade80]">
+                          +{Math.round(def.damageConversion.convertedBonusPct * 100)}%
+                        </span>
+                      ) : null}
+                    </div>
+                  )}
                   <p className="text-[11px] text-[#4E2A12] leading-snug">
                     {def.detailedEffect}
                   </p>

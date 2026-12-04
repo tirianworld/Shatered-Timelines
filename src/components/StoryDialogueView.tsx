@@ -2313,12 +2313,11 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
     }
   };
 
-  // La bienvenida de la botica tampoco es una misión: al terminar se vuelve a la botica.
   const finishBoticaIntro = () => {
     if (onFinish) {
       onFinish();
     } else {
-      navigateTo('potions');
+      navigateTo('tavern');
     }
   };
 
@@ -3106,7 +3105,7 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                   src={exitPoseUrl}
                   alt={exitProf.name}
                   style={{
-                    scale: String(SPRITE_POSE_SCALE[exitPoseUrl] ?? 1),
+                    scale: String(SPRITE_POSE_SCALE[exitPoseUrl.split('?')[0]] ?? 1),
                     transformOrigin: 'bottom center',
                   }}
                   onError={(event) => {
@@ -3891,7 +3890,7 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                   style={
                     !isTitanSleeping
                       ? {
-                          scale: String(SPRITE_POSE_SCALE[activePoseUrl] ?? 1),
+                          scale: String(SPRITE_POSE_SCALE[activePoseUrl.split('?')[0]] ?? 1),
                           transformOrigin: 'bottom center',
                         }
                       : undefined

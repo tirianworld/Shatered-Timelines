@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useModularDishUrl } from '../utils/modularDishCompositor';
 import { usePotionSpriteUrl } from '../utils/potionSpriteCompositor';
+import { useCocktailSpriteUrl } from '../utils/cocktailSpriteCompositor';
 import { normalizeKitchenAssetPath } from '../data/cookingData';
 import { removeAssetBackground } from '../utils/cutoutAsset';
 
@@ -17,11 +18,13 @@ export const DishIcon: React.FC<DishIconProps> = ({
 }) => {
   const normalized = normalizeKitchenAssetPath(src);
   const modularSrc = useModularDishUrl(normalized);
-  const resolvedSrc = usePotionSpriteUrl(modularSrc);
+  const potionSrc = usePotionSpriteUrl(modularSrc);
+  const resolvedSrc = useCocktailSpriteUrl(potionSrc);
   const needsWhiteCutout =
     !resolvedSrc.startsWith('data:') &&
     !resolvedSrc.startsWith('modular:') &&
     !src.includes('#potion=') &&
+    !src.includes('#cocktail=') &&
     /\.jpe?g(\?|$)/i.test(resolvedSrc);
 
   const [cutoutSrc, setCutoutSrc] = useState<string>(resolvedSrc);

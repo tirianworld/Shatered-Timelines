@@ -19,7 +19,7 @@ import { Users, Crown, Gamepad2 } from 'lucide-react';
 import { socialService } from './services/socialService';
 import { playGames } from './services/playGamesService';
 
-// Lazy-loaded views and modals for faster startup parse/boot time
+// Lazy-loaded views and modals for much faster startup parse/boot time
 const SanctumSummonSequence = React.lazy(() =>
   import('./components/SanctumSummonSequence').then((m) => ({ default: m.SanctumSummonSequence }))
 );
@@ -35,14 +35,14 @@ const ShopView = React.lazy(() =>
 const ForgeView = React.lazy(() =>
   import('./components/ForgeView').then((m) => ({ default: m.ForgeView }))
 );
-const PotionShopView = React.lazy(() =>
-  import('./components/PotionShopView').then((m) => ({ default: m.PotionShopView }))
-);
 const TavernView = React.lazy(() =>
   import('./components/TavernView').then((m) => ({ default: m.TavernView }))
 );
 const TavernKitchenView = React.lazy(() =>
   import('./components/TavernKitchenView').then((m) => ({ default: m.TavernKitchenView }))
+);
+const TavernBarView = React.lazy(() =>
+  import('./components/TavernBarView').then((m) => ({ default: m.TavernBarView }))
 );
 const WorldMapView = React.lazy(() =>
   import('./components/WorldMapView').then((m) => ({ default: m.WorldMapView }))
@@ -488,8 +488,8 @@ const GameContent: React.FC = () => {
                 ? '/src/assets/images/inventory_shelf_cabinet_bg_1795629994281.jpg'
                 : displayedTab === 'forge'
                 ? '/assets/items/recurso_8_4x.webp'
-                : displayedTab === 'potions'
-                ? '/src/assets/images/potion_apothecary_bg.webp'
+                : displayedTab === 'bar'
+                ? '/assets/backgrounds/barra_taverna.webp'
                 : '/assets/items/recurso_8_4x.webp'
             }
             alt="Fondo"
@@ -497,8 +497,8 @@ const GameContent: React.FC = () => {
             className="absolute inset-0 w-full h-full pointer-events-none select-none z-0 object-fill"
           />
 
-          {/* Top Wood Header with Plaque, Spoke Wheel, Gold, Crystals & Mail - Hidden on full-screen combat, story, cooking & minigame views */}
-          {!['combat', 'story', 'cooking', 'potions', 'drinking_contest', 'door_breach', 'pits'].includes(displayedTab) && <GameHeader />}
+          {/* Top Wood Header with Plaque, Spoke Wheel, Gold, Crystals & Mail - Hidden on full-screen combat, story, cooking, bar & minigame views */}
+          {!['combat', 'story', 'cooking', 'bar', 'drinking_contest', 'door_breach', 'pits'].includes(displayedTab) && <GameHeader />}
 
           {/* Central Dynamic View Area */}
           <main className="relative flex-1 w-full overflow-hidden flex flex-col z-10 bg-transparent">
@@ -567,9 +567,9 @@ const GameContent: React.FC = () => {
               {(displayedTab === 'draw' || displayedTab === 'gacha') && <GachaView />}
               {displayedTab === 'shop' && <ShopView />}
               {displayedTab === 'forge' && <ForgeView />}
-              {displayedTab === 'potions' && <PotionShopView />}
               {displayedTab === 'tavern' && <TavernView />}
               {displayedTab === 'cooking' && <TavernKitchenView onClose={() => goBack()} />}
+              {displayedTab === 'bar' && <TavernBarView onClose={() => goBack()} />}
               {displayedTab === 'world' && <WorldMapView />}
               {displayedTab === 'planes' && <PlanesView />}
               {displayedTab === 'combat' && <CombatView />}
@@ -611,14 +611,14 @@ const GameContent: React.FC = () => {
                   }}
                 />
               )}
-              {!['santuario', 'camp', 'quest', 'heroes', 'draw', 'gacha', 'shop', 'forge', 'potions', 'tavern', 'cooking', 'world', 'planes', 'combat', 'patrol', 'inventory', 'auction', 'order', 'clan', 'social', 'friends', 'mailbox', 'story', 'party', 'drinking_contest', 'door_breach', 'pits'].includes(displayedTab) && (
+              {!['santuario', 'camp', 'quest', 'heroes', 'draw', 'gacha', 'shop', 'forge', 'tavern', 'cooking', 'bar', 'world', 'planes', 'combat', 'patrol', 'inventory', 'auction', 'order', 'clan', 'social', 'friends', 'mailbox', 'story', 'party', 'drinking_contest', 'door_breach', 'pits'].includes(displayedTab) && (
                 <QuestView />
               )}
             </Suspense>
           </main>
 
           {/* Bottom Wood Footer Bar with 6 Circular Emblems - Hidden on full-screen immersion views (including party & minigames) */}
-          {!['combat', 'forge', 'potions', 'auction', 'order', 'clan', 'social', 'friends', 'mailbox', 'story', 'cooking', 'party', 'drinking_contest', 'door_breach', 'pits'].includes(displayedTab) && <GameFooter />}
+          {!['combat', 'forge', 'auction', 'order', 'clan', 'social', 'friends', 'mailbox', 'story', 'cooking', 'bar', 'party', 'drinking_contest', 'door_breach', 'pits'].includes(displayedTab) && <GameFooter />}
 
           {/* Global Modals */}
           <Suspense fallback={null}>

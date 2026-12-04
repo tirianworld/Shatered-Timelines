@@ -1,7 +1,12 @@
+import type { DndDamageType } from './dndCombatDamage';
 import {
   buildModularCombatConsumable,
   parseCookedDishIngredientIds,
 } from '../data/cookingModularBuffs';
+import {
+  buildBarCocktailCombatConsumable,
+  parseBarCocktailId,
+} from '../data/barCocktailsData';
 
 export type CombatConsumableBuffType =
   | 'atk_boost'
@@ -14,7 +19,32 @@ export type CombatConsumableBuffType =
   | 'lifesteal'
   | 'haste'
   | 'fortune'
-  | 'instant_heal';
+  | 'instant_heal'
+  | 'damage_conversion';
+
+export type DamageConversionScope =
+  | 'all'
+  | 'physical'
+  | 'elemental'
+  | DndDamageType[];
+
+export interface CombatDamageConversion {
+  from: DamageConversionScope;
+  to: DndDamageType;
+  convertedBonusPct?: number;
+  boostNativeToo?: boolean;
+  label: string;
+}
+
+export type CocktailSpecialMutator =
+  | 'thermal_shock'
+  | 'overload_orb'
+  | 'crit_shield'
+  | 'drain_enemy_orb'
+  | 'cross_corrosion'
+  | 'vampiric_siphon'
+  | 'echo_detonate'
+  | 'thorns_counter';
 
 export interface CombatConsumableDefinition {
   id: string;
@@ -37,6 +67,9 @@ export interface CombatConsumableDefinition {
   purifyDebuffs?: boolean;
   lifestealRate?: number;
   goldXpMultiplier?: number;
+  damageConversion?: CombatDamageConversion;
+  cocktailMutator?: CocktailSpecialMutator;
+  cocktailMutatorLabel?: string;
 }
 
 export interface ActiveCombatFoodBuff {
@@ -57,15 +90,69 @@ export interface ActiveCombatFoodBuff {
   evadeNextHit?: boolean;
   lifestealRate?: number;
   goldXpMultiplier?: number;
+  damageConversion?: CombatDamageConversion;
+  cocktailMutator?: CocktailSpecialMutator;
+  cocktailMutatorLabel?: string;
+}
+
+const PHYSICAL_DND_TYPES: ReadonlySet<DndDamageType> = new Set([
+  'bludgeoning',
+  'piercing',
+  'slashing',
+]);
+
+const ELEMENTAL_DND_TYPES: ReadonlySet<DndDamageType> = new Set([
+  'fire',
+  'cold',
+  'lightning',
+  'thunder',
+  'acid',
+  'poison',
+  'necrotic',
+  'radiant',
+  'force',
+  'psychic',
+]);
+
+export function resolveConvertedDndDamageType(
+  rawType: DndDamageType,
+  conversion?: CombatDamageConversion
+): { type: DndDamageType; wasConverted: boolean } {
+  if (!conversion) {
+    return { type: rawType, wasConverted: false };
+  }
+  if (rawType === conversion.to) {
+    return { type: rawType, wasConverted: false };
+  }
+
+  let matches = false;
+  if (conversion.from === 'all') {
+    matches = true;
+  } else if (conversion.from === 'physical') {
+    matches = PHYSICAL_DND_TYPES.has(rawType);
+  } else if (conversion.from === 'elemental') {
+    matches = ELEMENTAL_DND_TYPES.has(rawType);
+  } else if (Array.isArray(conversion.from)) {
+    matches = conversion.from.includes(rawType);
+  }
+
+  return matches
+    ? { type: conversion.to, wasConverted: true }
+    : { type: rawType, wasConverted: false };
 }
 
 /**
- * Authentic combat food matching and buff lookup
+ * Authentic combat food, cocktail & alcohol buff lookup
  */
 export function getCombatConsumableDefinition(
   itemId: string,
   itemName: string
 ): CombatConsumableDefinition {
+  const barCocktailIngredientIds = parseBarCocktailId(itemId);
+  if (barCocktailIngredientIds) {
+    return buildBarCocktailCombatConsumable(itemId, itemName, barCocktailIngredientIds);
+  }
+
   const modularIngredientIds = parseCookedDishIngredientIds(itemId);
   if (modularIngredientIds) {
     return buildModularCombatConsumable(itemId, itemName, modularIngredientIds);
@@ -438,7 +525,7 @@ export function getCombatConsumableDefinition(
     };
   }
 
-  // Poción de Sangre / Furia
+  // Poción de Sangre / Furia (legado inventario)
   if (norm.includes('sangre') || norm.includes('furia')) {
     return {
       id: 'potion_fury',
@@ -453,7 +540,7 @@ export function getCombatConsumableDefinition(
     };
   }
 
-  // Venenos, Toxinas y Ponzoñas de la Botica
+  // Compatibilidad para brebajes/pociones heredadas en inventario
   if (
     norm.includes('veneno') ||
     norm.includes('toxina') ||
@@ -465,7 +552,7 @@ export function getCombatConsumableDefinition(
   ) {
     return {
       id: itemId,
-      name: itemName || 'Veneno Alquímico',
+      name: itemName || 'Brebaje Corrosivo',
       foodEffectTitle: '☠️ Ponzoña Corrosiva (+28% ATK · +25% CRIT · Perforación)',
       foodEffectBadge: 'ATK +28% · CRIT +25%',
       foodBuffType: 'crit_boost',
@@ -473,11 +560,10 @@ export function getCombatConsumableDefinition(
       critRateBonus: 0.25,
       pierceDefense: true,
       detailedEffect:
-        'Alquimia de la Botica: Impregna tus ataques con toxinas corrosivas (+28% ATK, +25% Tasa Crítica y perforación de armadura).',
+        'Brebaje Concentrado: Impregna tus ataques con toxinas corrosivas (+28% ATK, +25% Tasa Crítica y perforación de armadura).',
     };
   }
 
-  // Aceites para Armas, Ungüentos, Bálsamos y Barnices de la Botica
   if (
     norm.includes('aceite') ||
     norm.includes('unguento') ||
@@ -497,11 +583,10 @@ export function getCombatConsumableDefinition(
       critDamageBonus: 0.35,
       pierceDefense: true,
       detailedEffect:
-        'Alquimia de la Botica: Afila y potencia el arma con +30% de ataque, +35% de daño crítico y perforación parcial.',
+        'Aceite Táctico: Afila y potencia el arma con +30% de ataque, +35% de daño crítico y perforación parcial.',
     };
   }
 
-  // Encantamientos, Runas, Sellos, Glifos y Talismanes de la Botica
   if (
     norm.includes('encantamiento') ||
     norm.includes('runa') ||
@@ -520,11 +605,10 @@ export function getCombatConsumableDefinition(
       shieldHp: 45,
       ultGaugeBonus: 1,
       detailedEffect:
-        'Alquimia de la Botica: Activa una runa protectora que reduce un 28% el daño, otorga escudo de 45 PV y +1 Carga Definitiva.',
+        'Sello Rúnico: Activa una runa protectora que reduce un 28% el daño, otorga escudo de 45 PV y +1 Carga Definitiva.',
     };
   }
 
-  // Elixires, Quintaesencias, Filtros y Néctares de la Botica
   if (
     norm.includes('elixir') ||
     norm.includes('quintaesencia') ||
@@ -546,11 +630,10 @@ export function getCombatConsumableDefinition(
       regenPerTurn: 12,
       purifyDebuffs: true,
       detailedEffect:
-        'Alquimia de la Botica: Restaura 50 PV al instante, regenera +12 PV por turno y purifica alteraciones de estado.',
+        'Elixir Concentrado: Restaura 50 PV al instante, regenera +12 PV por turno y purifica alteraciones de estado.',
     };
   }
 
-  // Tónicos, Brebajes, Infusiones, Esencias, Tinturas, Pócimas y Pociones de la Botica
   if (
     norm.includes('pocion') ||
     norm.includes('poción') ||
@@ -573,13 +656,13 @@ export function getCombatConsumableDefinition(
     const healAmount = isMayor ? 60 : 40;
     return {
       id: itemId,
-      name: itemName || 'Poción de la Botica',
+      name: itemName || 'Frasco Vital',
       foodEffectTitle: `🧪 Destilado Vital (+${healAmount} PV · +15% ATK)`,
       foodEffectBadge: `+${healAmount} PV · +15% ATK`,
       foodBuffType: 'instant_heal',
       immediateHeal: healAmount,
       atkMultiplier: 1.15,
-      detailedEffect: `Alquimia de la Botica: Restaura ${healAmount} PV de vitalidad de inmediato e impulsa el ataque un +15%.`,
+      detailedEffect: `Destilado Vital: Restaura ${healAmount} PV de vitalidad de inmediato e impulsa el ataque un +15%.`,
     };
   }
 
