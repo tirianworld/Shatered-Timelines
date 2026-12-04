@@ -19,7 +19,7 @@ import { Users, Crown, Gamepad2 } from 'lucide-react';
 import { socialService } from './services/socialService';
 import { playGames } from './services/playGamesService';
 
-// Lazy-loaded views and modals for much faster startup parse/boot time
+// Lazy-loaded views and modals for faster startup parse/boot time
 const SanctumSummonSequence = React.lazy(() =>
   import('./components/SanctumSummonSequence').then((m) => ({ default: m.SanctumSummonSequence }))
 );

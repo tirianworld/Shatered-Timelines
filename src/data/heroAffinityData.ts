@@ -590,17 +590,16 @@ export const getClaimableAffinityCount = (
   return count;
 };
 
-/** Ordena los hasta 3 héroes visitantes para que Magordito, Arlem y Pepe Loux ocupen su asiento exclusivo si están presentes. */
+/** Ordena los hasta 3 héroes visitantes para que Magordito y Arlem ocupen su asiento exclusivo si están presentes. */
 export const arrangeTavernSeats = (heroIds: string[]): (string | null)[] => {
   const unique = Array.from(new Set(heroIds)).slice(0, 3);
   const seats: (string | null)[] = [null, null, null];
   const remaining: string[] = [];
 
-  // Seat 0 = mesa izquierda (Magordito), Seat 1 = barra centro (Arlem Díaz), Seat 2 = taburete derecho (Pepe Loux)
+  // Seat 0 = mesa izquierda (Magordito), Seat 1 = barra centro (Arlem Díaz), Seat 2 = taburete frontal libre
   const preferredSeat: Record<string, number> = {
     magordito: 0,
     arlem_diaz: 1,
-    pepe_loux: 2,
   };
 
   for (const id of unique) {
@@ -641,8 +640,8 @@ export const loadOrPickTavernVisitors = (unlockedHeroIds: string[]): string[] =>
     }
   }
 
-  // Por defecto al entrar por primera vez, priorizamos el trío clásico si está desbloqueado, completando con otros héroes
-  const classic = ['magordito', 'arlem_diaz', 'pepe_loux'].filter((id) => allowed.has(id));
+  // Por defecto al entrar por primera vez, priorizamos a Magordito y Arlem (Pepe atiende detrás de la barra)
+  const classic = ['magordito', 'arlem_diaz'].filter((id) => allowed.has(id));
   const pool = unlockedHeroIds.filter((id) => !classic.includes(id));
   const picked = [...classic];
   while (picked.length < 3 && pool.length > 0) {

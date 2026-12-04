@@ -17,6 +17,7 @@ import { getMaxedCurrenciesForReward, useGame, type ShelfItem } from '../context
 import { GameHeader } from './GameHeader';
 import { BlinkingHeroSprite } from './BlinkingHeroSprite';
 import { DishIcon } from './DishIcon';
+import { TavernModularBackdrop } from './TavernModularScene';
 import { sound } from '../services/soundService';
 import { useCleanTrimmedSprite } from '../utils/cutoutAsset';
 import { getHeroEffectivePortrait } from '../data/heroSkins';
@@ -1327,20 +1328,17 @@ export const HeroAffinityModal: React.FC<HeroAffinityModalProps> = ({
             aria-label={`Conversación con ${hero.name}`}
             className="absolute inset-0 z-40 flex flex-col justify-between overflow-hidden animate-fade-in bg-black"
           >
-            {/* 1. Fondo cinematográfico de la Taberna de Icespear (estilo StoryDialogueView) */}
-            <img
-              src="/assets/backgrounds/fondo_itaverna_cespear_2.webp"
-              alt=""
-              aria-hidden="true"
-              draggable={false}
-              className="pointer-events-none absolute inset-0 w-full h-full object-cover brightness-[0.82]"
+            {/* 1. Fondo cinematográfico de la Taberna Nueva (modular) */}
+            <TavernModularBackdrop
+              focusX={0.54}
+              className="absolute inset-x-0 top-0 bottom-[288px] brightness-[0.82]"
             />
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0"
               style={{
                 background:
-                  'linear-gradient(180deg, rgba(10,4,2,0.58) 0%, rgba(10,4,2,0.08) 38%, rgba(10,4,2,0.65) 100%)',
+                  'linear-gradient(180deg, rgba(10,4,2,0.52) 0%, rgba(10,4,2,0.06) 30%, rgba(10,4,2,0.52) 52%, rgba(0,0,0,0.96) 60%, #000000 65%)',
               }}
             />
 

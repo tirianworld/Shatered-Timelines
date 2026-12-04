@@ -34,6 +34,7 @@ class SoundService {
   private shouldPlayBgm: boolean = false;
   private audioCtx: AudioContext | null = null;
   private noiseBuffer: AudioBuffer | null = null;
+  private muteListeners = new Set<(muted: boolean) => void>();
 
   /**
    * SFX cartoon de cada acción (mp3 en /public/assets/audio/cartoon).
@@ -286,7 +287,21 @@ class SoundService {
         this.bgm.play().catch(() => {});
       }
     }
+    this.muteListeners.forEach((cb) => {
+      try {
+        cb(this.isMuted);
+      } catch {
+        // ignore listener error
+      }
+    });
     return this.isMuted;
+  }
+
+  public subscribeMute(listener: (muted: boolean) => void): () => void {
+    this.muteListeners.add(listener);
+    return () => {
+      this.muteListeners.delete(listener);
+    };
   }
 
   public getIsMuted(): boolean {

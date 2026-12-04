@@ -199,13 +199,17 @@ export const prepareCleanTrimmedSprite = (src: string): Promise<string> => {
         const data = imgData.data;
         const n = w * h;
 
-        const cornerIndices = [
+        const sampleBorderIndices = [
           0,
+          Math.floor(w / 2),
           w - 1,
+          Math.floor(h / 2) * w,
+          Math.floor(h / 2) * w + (w - 1),
           (h - 1) * w,
+          (h - 1) * w + Math.floor(w / 2),
           (h - 1) * w + (w - 1),
         ];
-        const hasOpaqueWhiteCorners = cornerIndices.some((idx) => {
+        const hasOpaqueWhiteCorners = sampleBorderIndices.some((idx) => {
           const p = idx * 4;
           return data[p + 3] > 200 && isWhitePixel(data[p], data[p + 1], data[p + 2]);
         });
@@ -219,8 +223,40 @@ export const prepareCleanTrimmedSprite = (src: string): Promise<string> => {
             if (data[((h - 1) * w + x) * 4 + 3] > 20) hasBottomEdge = true;
           }
           if (hasTopEdge && hasBottomEdge) {
-            trimmedCache.set(src, src);
-            resolve(src);
+            // Still apply lightweight anti-halo cleanup along existing semi-transparent edges
+            const existingEdgeBg = new Uint8Array(n);
+            for (let idx = 0; idx < n; idx++) {
+              if (data[idx * 4 + 3] <= 24) {
+                existingEdgeBg[idx] = 1;
+                data[idx * 4 + 3] = 0;
+              }
+            }
+            for (let y = 1; y < h - 1; y++) {
+              const row = y * w;
+              for (let x = 1; x < w - 1; x++) {
+                const idx = row + x;
+                if (existingEdgeBg[idx]) continue;
+                const touchesBg =
+                  existingEdgeBg[idx - 1] ||
+                  existingEdgeBg[idx + 1] ||
+                  existingEdgeBg[idx - w] ||
+                  existingEdgeBg[idx + w];
+                if (!touchesBg) continue;
+                const p = idx * 4;
+                const r = data[p];
+                const g = data[p + 1];
+                const b = data[p + 2];
+                const mx = r > g ? (r > b ? r : b) : g > b ? g : b;
+                const mn = r < g ? (r < b ? r : b) : g < b ? g : b;
+                if (mn >= 215 && mx - mn <= 32) {
+                  data[p + 3] = 0;
+                }
+              }
+            }
+            ctx.putImageData(imgData, 0, 0);
+            const cleanedUrl = canvas.toDataURL('image/png');
+            trimmedCache.set(src, cleanedUrl);
+            resolve(cleanedUrl);
             return;
           }
         }
@@ -240,7 +276,7 @@ export const prepareCleanTrimmedSprite = (src: string): Promise<string> => {
             const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
             const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
             const sat = mx - mn;
-            return (mn >= 220 && sat <= 32) || (r + g + b >= 714 && sat <= 38);
+            return (mn >= 206 && sat <= 38) || (r + g + b >= 686 && sat <= 44);
           };
 
           const enqueue = (x: number, y: number) => {
@@ -288,7 +324,7 @@ export const prepareCleanTrimmedSprite = (src: string): Promise<string> => {
             const b = data[p + 2];
             const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
             const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
-            return mn >= 238 && mx - mn <= 16;
+            return mn >= 224 && mx - mn <= 26;
           };
           const isPocketEdgeWhite = (idx: number) => {
             const p = idx * 4;
@@ -297,7 +333,7 @@ export const prepareCleanTrimmedSprite = (src: string): Promise<string> => {
             const b = data[p + 2];
             const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
             const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
-            return mn >= 216 && mx - mn <= 32;
+            return mn >= 198 && mx - mn <= 40;
           };
 
           for (let start = 0; start < n; start++) {
@@ -346,7 +382,7 @@ export const prepareCleanTrimmedSprite = (src: string): Promise<string> => {
             }
 
             const area = cTail;
-            if (area < 16) continue;
+            if (area < 2) continue;
             const cxNorm = sumX / area / w;
             const cyNorm = sumY / area / h;
 
@@ -355,14 +391,14 @@ export const prepareCleanTrimmedSprite = (src: string): Promise<string> => {
               continue;
             }
             // Protect Pepe's beard / Giovani's feathers / Edacorn's pale aura
-            if (hasLargeWhiteBody && cyNorm < 0.72 && cxNorm > 0.12 && cxNorm < 0.88) {
+            if (hasLargeWhiteBody && cyNorm < 0.72 && cxNorm > 0.14 && cxNorm < 0.86) {
               continue;
             }
 
             for (let i = 0; i < cTail; i++) {
               bg[compQueue[i]] = 1;
             }
-            // Expand 1px into near-white JPEG transition pixels around the pocket
+            // Expand 1px into near-white transition pixels around the pocket
             for (let i = 0; i < cTail; i++) {
               const idx = compQueue[i];
               const x = idx % w;
@@ -378,9 +414,9 @@ export const prepareCleanTrimmedSprite = (src: string): Promise<string> => {
             if (bg[idx]) data[idx * 4 + 3] = 0;
           }
 
-          // Pass 3: 2-pass anti-halo color decontamination on edge pixels
+          // Pass 3: 3-pass anti-halo color decontamination on edge pixels
           const edgeBg = new Uint8Array(bg);
-          for (let pass = 0; pass < 2; pass++) {
+          for (let pass = 0; pass < 3; pass++) {
             const newlySoft: number[] = [];
             for (let y = 1; y < h - 1; y++) {
               const row = y * w;
@@ -400,21 +436,25 @@ export const prepareCleanTrimmedSprite = (src: string): Promise<string> => {
                 const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
                 const sat = mx - mn;
 
-                if (mn > 150 && sat < 34) {
-                  if (mn >= 218) {
+                if (mn >= 190 && sat <= 46) {
+                  data[p + 3] = 0;
+                  edgeBg[idx] = 1;
+                  newlySoft.push(idx);
+                } else if (mn >= 126 && sat <= 48) {
+                  const alphaFactor = Math.max(0, Math.min(1, (194 - mn) / 72));
+                  const nextAlpha = Math.round(a * alphaFactor);
+                  if (nextAlpha < 48) {
                     data[p + 3] = 0;
                     newlySoft.push(idx);
                   } else {
-                    const alphaFactor = Math.max(0, (220 - mn) / 70);
-                    data[p + 3] = Math.round(a * alphaFactor);
-                    data[p] = Math.round(r * 0.25);
-                    data[p + 1] = Math.round(g * 0.25);
-                    data[p + 2] = Math.round(b * 0.28);
-                    if (data[p + 3] < 45) newlySoft.push(idx);
+                    data[p + 3] = nextAlpha;
+                    data[p] = Math.round(r * 0.22);
+                    data[p + 1] = Math.round(g * 0.19);
+                    data[p + 2] = Math.round(b * 0.16);
                   }
-                } else if (mn > 180 && pass === 0) {
-                  const alphaEst = Math.min(1, Math.max(0.08, (255 - mn) / 85));
-                  if (alphaEst < 0.96) {
+                } else if (mn >= 168 && pass === 0) {
+                  const alphaEst = Math.min(1, Math.max(0.08, (242 - mn) / 86));
+                  if (alphaEst < 0.94) {
                     data[p + 3] = Math.round(a * alphaEst);
                     const invA = 1 / Math.max(0.2, alphaEst);
                     const whitePart = 255 * (1 - alphaEst);

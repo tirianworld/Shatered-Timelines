@@ -5,8 +5,20 @@ import { BlinkingHeroSprite } from './BlinkingHeroSprite';
 import { CANONICAL_HEROES_LIST } from './HeroesView';
 import { HeroAffinityModal, HERO_FULL_ART_MAP } from './HeroAffinityModal';
 import { TEMPORARILY_DISABLED_HERO_IDS } from '../data/heroesData';
+import {
+  TAVERN_HERO_SPOTS,
+  TAVERN_HERO_SPOT_BY_ID,
+  type TavernHeroSpotSpec,
+  type TavernPoseActivity,
+} from '../data/tavernHeroSprites';
 import { useCleanTrimmedSprite } from '../utils/cutoutAsset';
-import { getHeroEffectivePortrait } from '../data/heroSkins';
+import { useModularPropCutout } from '../utils/modularPropCutout';
+import {
+  getArlemCombatSprite,
+  getBarledCombatSprite,
+  getHeroEffectivePortrait,
+  getRoxanneCombatSprite,
+} from '../data/heroSkins';
 import { safeStorage } from '../utils/storage';
 import {
   PENDING_KITCHEN_RECIPE_KEY,
@@ -17,12 +29,16 @@ import {
   getTodayDateKey,
   loadAllHeroAffinity,
   loadOrPickTavernVisitors,
-  rotateTavernVisitors,
   saveAllHeroAffinity,
   type AffinityMilestoneReward,
   type HeroAffinityMap,
 } from '../data/heroAffinityData';
 import { buildBondWeaponShelfItem } from '../data/heroBondWeapons';
+import {
+  tavernJukebox,
+  type TavernJukeboxSnapshot,
+} from '../services/tavernJukeboxService';
+import { TavernJukeboxModal } from './TavernJukeboxModal';
 const TavernKitchenView = React.lazy(() =>
   import('./TavernKitchenView').then((m) => ({ default: m.TavernKitchenView }))
 );
@@ -30,11 +46,14 @@ import {
   AlertCircle,
   Beer,
   CheckCircle2,
+  Eye,
+  EyeOff,
   Heart,
-  RefreshCw,
+  Music,
   UtensilsCrossed,
   X,
 } from 'lucide-react';
+import { TavernModularScene } from './TavernModularScene';
 import type { Hero } from '../types/game';
 
 interface TavernSeatSpec {
@@ -55,52 +74,52 @@ interface TavernSeatSpec {
 
 const TAVERN_SEATS: readonly TavernSeatSpec[] = [
   {
-    // Asiento 0: Junto a la mesa principal (Magordito o cualquier héroe desbloqueado)
+    // Asiento 0: Detrás de la mesa central (cualquier héroe adicional sin spot propio)
     seatIndex: 0,
-    bespokeHeroId: 'magordito',
-    bespokeSrc: '/assets/backgrounds/magordito_sentado_taverna.webp',
+    bespokeHeroId: '',
+    bespokeSrc: '',
     bespokeClass:
-      'absolute left-[19%] top-[55%] w-[44%] h-auto object-contain pointer-events-none z-[16] drop-shadow-[0_12px_16px_rgba(0,0,0,0.82)]',
+      'absolute left-[33.2%] top-[53.0%] w-[12.2%] h-auto object-contain pointer-events-none z-[9] drop-shadow-[0_12px_16px_rgba(0,0,0,0.82)]',
     genericBoxClass:
-      'absolute left-[21%] top-[55%] w-[36%] h-[33%] pointer-events-none z-[16] flex items-end justify-center',
+      'absolute left-[34.2%] top-[53.0%] w-[9.5%] h-[23%] pointer-events-none z-[9] flex items-end justify-center',
     genericImgClass:
       'h-full w-auto max-w-full object-contain object-bottom drop-shadow-[0_12px_16px_rgba(0,0,0,0.82)]',
     breathAnim: 'tavernHeroBreath 4.2s ease-in-out 0.2s infinite',
     hitboxClass:
-      'absolute left-[22%] top-[57%] w-[38%] h-[36%] z-[19] rounded-full cursor-pointer focus:outline-none',
-    badgeClass: 'left-[25%] top-[51%] z-[20]',
+      'absolute left-[33.5%] top-[53.0%] w-[11.8%] h-[31%] z-[17] rounded-full cursor-pointer focus:outline-none',
+    badgeClass: 'left-[35%] top-[48.5%] z-[18]',
   },
   {
-    // Asiento 1: Taburete izquierdo de la barra (Arlem o cualquier héroe desbloqueado)
+    // Asiento 1: Lado izquierdo de la barra (Arlem o cualquier héroe desbloqueado)
     seatIndex: 1,
     bespokeHeroId: 'arlem_diaz',
     bespokeSrc: '/assets/backgrounds/arlem_taverna.webp',
     bespokeClass:
-      'absolute left-[48%] top-[49%] w-[36%] h-auto object-contain pointer-events-none z-[11] drop-shadow-[0_8px_12px_rgba(0,0,0,0.72)]',
+      'absolute left-[59.5%] top-[49.0%] w-[10.8%] h-auto object-contain pointer-events-none z-[11] drop-shadow-[0_8px_12px_rgba(0,0,0,0.72)]',
     genericBoxClass:
-      'absolute left-[49%] top-[49%] w-[30%] h-[28%] pointer-events-none z-[11] flex items-end justify-center',
+      'absolute left-[60.0%] top-[48.5%] w-[9.8%] h-[27%] pointer-events-none z-[11] flex items-end justify-center',
     genericImgClass:
       'h-full w-auto max-w-full object-contain object-bottom drop-shadow-[0_8px_12px_rgba(0,0,0,0.75)]',
     breathAnim: 'tavernHeroBreath 3.9s ease-in-out infinite',
     hitboxClass:
-      'absolute left-[53%] top-[51%] w-[23%] h-[24%] z-[18] rounded-full cursor-pointer focus:outline-none',
-    badgeClass: 'left-[50%] top-[45%] z-[20]',
+      'absolute left-[59.8%] top-[49.5%] w-[10.0%] h-[28%] z-[17] rounded-full cursor-pointer focus:outline-none',
+    badgeClass: 'left-[60.5%] top-[44.5%] z-[18]',
   },
   {
-    // Asiento 2: Taburete derecho de la barra (Pepe Loux o cualquier héroe desbloqueado)
+    // Asiento 2: Taburete frontal de la barra (libre para cualquier héroe visitante desbloqueado)
     seatIndex: 2,
-    bespokeHeroId: 'pepe_loux',
-    bespokeSrc: '/assets/items/pepe_loux_taburete.webp',
+    bespokeHeroId: '',
+    bespokeSrc: '',
     bespokeClass:
-      'absolute left-[68%] top-[57%] w-[33%] h-auto object-contain pointer-events-none z-[13] drop-shadow-[0_10px_14px_rgba(0,0,0,0.78)]',
+      'absolute left-[71.5%] top-[56.5%] w-[11.2%] h-auto object-contain pointer-events-none z-[13] drop-shadow-[0_10px_14px_rgba(0,0,0,0.78)]',
     genericBoxClass:
-      'absolute left-[69%] top-[57%] w-[30%] h-[29%] pointer-events-none z-[13] flex items-end justify-center',
+      'absolute left-[71.8%] top-[55.5%] w-[10.2%] h-[28%] pointer-events-none z-[13] flex items-end justify-center',
     genericImgClass:
       'h-full w-auto max-w-full object-contain object-bottom drop-shadow-[0_10px_14px_rgba(0,0,0,0.8)]',
     breathAnim: 'tavernHeroBreath 3.4s ease-in-out 0.6s infinite',
     hitboxClass:
-      'absolute left-[69%] top-[61%] w-[29%] h-[27%] z-[19] rounded-full cursor-pointer focus:outline-none',
-    badgeClass: 'left-[70%] top-[54%] z-[20]',
+      'absolute left-[71.6%] top-[56.5%] w-[10.6%] h-[29%] z-[17] rounded-full cursor-pointer focus:outline-none',
+    badgeClass: 'left-[72.8%] top-[51.5%] z-[18]',
   },
 ];
 
@@ -159,6 +178,453 @@ const SeatedHeroSprite: React.FC<SeatedHeroSpriteProps> = ({
   );
 };
 
+interface BardBandConfig {
+  id: 'arlem_diaz' | 'roxanne' | 'barled';
+  label: string;
+  instrument: string;
+  noteColor: string;
+  secondaryNoteColor: string;
+  animDuration: string;
+  animDelay: string;
+  getRawSprite: (equippedSkins: Record<string, string>) => string;
+}
+
+const TAVERN_BAND_CONFIG: readonly BardBandConfig[] = [
+  {
+    id: 'arlem_diaz',
+    label: 'Arlem',
+    instrument: 'laúd',
+    noteColor: '#6EE7B7',
+    secondaryNoteColor: '#FDE68A',
+    animDuration: '1.65s',
+    animDelay: '0s',
+    getRawSprite: (equippedSkins) => {
+      const skinId = equippedSkins.arlem_diaz === 'dragon_blanco' ? 'clasico' : equippedSkins.arlem_diaz;
+      return getArlemCombatSprite('cast_balada', skinId);
+    },
+  },
+  {
+    id: 'roxanne',
+    label: 'Roxanne',
+    instrument: 'lira',
+    noteColor: '#F9A8D4',
+    secondaryNoteColor: '#FDE68A',
+    animDuration: '1.48s',
+    animDelay: '0.28s',
+    getRawSprite: (equippedSkins) => getRoxanneCombatSprite('cast', equippedSkins.roxanne),
+  },
+  {
+    id: 'barled',
+    label: 'Barled',
+    instrument: 'laúd del desierto',
+    noteColor: '#FDBA74',
+    secondaryNoteColor: '#FEF08A',
+    animDuration: '1.56s',
+    animDelay: '0.52s',
+    getRawSprite: (equippedSkins) => getBarledCombatSprite('cast', equippedSkins.barled),
+  },
+];
+
+const BAND_SLOT_LAYOUTS: Record<
+  1 | 2 | 3,
+  readonly { left: string; top: string; width: string; height: string }[]
+> = {
+  1: [{ left: '48.4%', top: '15.0%', width: '8.6%', height: '19.4%' }],
+  2: [
+    { left: '44.0%', top: '14.8%', width: '8.1%', height: '19.0%' },
+    { left: '52.2%', top: '15.6%', width: '8.1%', height: '19.0%' },
+  ],
+  3: [
+    { left: '41.6%', top: '14.6%', width: '7.6%', height: '18.6%' },
+    { left: '48.3%', top: '15.3%', width: '7.9%', height: '18.9%' },
+    { left: '54.8%', top: '16.0%', width: '7.6%', height: '18.7%' },
+  ],
+};
+
+interface MezzanineBardPlayerProps {
+  config: BardBandConfig;
+  hero: Hero;
+  slot: { left: string; top: string; width: string; height: string };
+  equippedSkins: Record<string, string>;
+  isMusicEnabled: boolean;
+  onSelectBard: (heroId: string) => void;
+}
+
+const MezzanineBardPlayer: React.FC<MezzanineBardPlayerProps> = ({
+  config,
+  hero,
+  slot,
+  equippedSkins,
+  isMusicEnabled,
+  onSelectBard,
+}) => {
+  const rawSrc = config.getRawSprite(equippedSkins);
+  const cleanedSrc = useCleanTrimmedSprite(rawSrc);
+
+  return (
+    <>
+      {/* Sprite del bardo tocando detrás de la barandilla del altillo central (z-[4] < z-[5]) */}
+      <div
+        className="pointer-events-none absolute -translate-x-1/2 z-[4] flex items-end justify-center"
+        style={{
+          left: slot.left,
+          top: slot.top,
+          width: slot.width,
+          height: slot.height,
+        }}
+      >
+        {/* Resplandor cálido de concierto sobre el tablado */}
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute -inset-x-2 top-1 bottom-2 rounded-full blur-[6px] transition-opacity ${
+            isMusicEnabled ? 'opacity-55' : 'opacity-20'
+          }`}
+          style={{
+            background: `radial-gradient(circle, ${config.secondaryNoteColor}44 0%, transparent 72%)`,
+          }}
+        />
+
+        {/* Notas musicales animadas elevándose del instrumento */}
+        {isMusicEnabled && (
+          <>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-2 left-[14%] font-serif font-black text-[12px] leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+              style={{
+                color: config.noteColor,
+                animation: `tavernMusicNoteRise 2.1s ease-in-out ${config.animDelay} infinite`,
+              }}
+            >
+              ♪
+            </span>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-3 right-[12%] font-serif font-black text-[13px] leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+              style={{
+                color: config.secondaryNoteColor,
+                animation: `tavernMusicNoteRiseAlt 2.4s ease-in-out calc(${config.animDelay} + 0.65s) infinite`,
+              }}
+            >
+              ♫
+            </span>
+          </>
+        )}
+
+        {/* Cuerpo animado con balanceo alegre al ritmo */}
+        <div
+          className="w-full h-full flex items-end justify-center"
+          style={{
+            transformOrigin: '50% 92%',
+            animation: isMusicEnabled
+              ? `tavernBardPlay ${config.animDuration} ease-in-out ${config.animDelay} infinite`
+              : `tavernHeroBreath 4.4s ease-in-out ${config.animDelay} infinite`,
+          }}
+        >
+          <img
+            src={cleanedSrc || rawSrc}
+            alt={`${hero.name} tocando ${config.instrument} en el altillo`}
+            draggable={false}
+            className="h-full w-auto max-w-full object-contain object-bottom drop-shadow-[0_4px_7px_rgba(0,0,0,0.68)]"
+          />
+        </div>
+      </div>
+
+      {/* Zona clicable sobre la parte superior del músico (sobre la barandilla) */}
+      <button
+        type="button"
+        data-tavern-interactive="true"
+        onClick={() => onSelectBard(hero.id)}
+        style={{
+          left: slot.left,
+          top: slot.top,
+          width: slot.width,
+          height: '13.5%',
+        }}
+        className="absolute -translate-x-1/2 z-[17] rounded-full cursor-pointer focus:outline-none hover:brightness-110 transition-transform"
+        title={`${hero.name} tocando su ${config.instrument} · Abrir Afinidad`}
+        aria-label={`${hero.name} tocando su ${config.instrument} en el altillo`}
+      />
+    </>
+  );
+};
+
+const getActivityAnimation = (activity: TavernPoseActivity, animDelay: string): string => {
+  switch (activity) {
+    case 'eat':
+      return `tavernHeroEat 2.75s ease-in-out ${animDelay} infinite`;
+    case 'toast':
+      return `tavernHeroToast 3.2s ease-in-out ${animDelay} infinite`;
+    case 'drink':
+      return `tavernHeroDrink 3.5s ease-in-out ${animDelay} infinite`;
+    default:
+      return `tavernHeroBreath 4.1s ease-in-out ${animDelay} infinite`;
+  }
+};
+
+interface TavernSpotPatronProps {
+  spot: TavernHeroSpotSpec;
+  hero: Hero;
+  level: number;
+  claimableCount: number;
+  hideBadge?: boolean;
+  onSelectHero: (heroId: string) => void;
+}
+
+const TavernSpotPatron: React.FC<TavernSpotPatronProps> = ({
+  spot,
+  hero,
+  level,
+  claimableCount,
+  hideBadge = false,
+  onSelectHero,
+}) => {
+  const needsModularCutout = Boolean(spot.crop || spot.cutoutOptions);
+  const modularCutout = useModularPropCutout(
+    needsModularCutout ? spot.src : '',
+    spot.crop,
+    spot.cutoutOptions
+  );
+  const displaySrc = needsModularCutout
+    ? modularCutout.ready
+      ? modularCutout.url
+      : ''
+    : spot.src;
+  const shortName = hero.name.split(' ')[0];
+
+  return (
+    <>
+      {displaySrc && (
+        <div
+          className="pointer-events-none absolute"
+          style={{
+            left: `${spot.leftPct}%`,
+            top: `${spot.topPct}%`,
+            width: `${spot.widthPct}%`,
+            zIndex: spot.zIndex,
+          }}
+        >
+          {/* Sombra sutil en el suelo cuando está de pie en planta baja */}
+          {spot.zIndex >= 7 && !spot.isSeated && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-[14%] -bottom-[2px] h-2 rounded-full bg-black/50 blur-[3px]"
+            />
+          )}
+
+          <div
+            className="w-full"
+            style={{
+              transformOrigin: '50% 92%',
+              animation: getActivityAnimation(spot.activity, spot.animDelay),
+            }}
+          >
+            <img
+              src={displaySrc}
+              alt={`${hero.name} ${spot.activityLabel}`}
+              draggable={false}
+              referrerPolicy="no-referrer"
+              className="w-full h-auto object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.68)]"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Etiqueta interactiva compacta (resalta más cuando hay recompensa por reclamar) */}
+      {!hideBadge && (
+        <button
+          type="button"
+          data-tavern-interactive="true"
+          onClick={() => onSelectHero(hero.id)}
+          style={{
+            left: `${spot.badgeLeftPct}%`,
+            top: `${spot.badgeTopPct}%`,
+          }}
+          className={`group absolute z-[18] flex items-center gap-1 px-1.5 py-[1.5px] rounded-full border cursor-pointer active:scale-95 transition-all ${
+            claimableCount > 0
+              ? 'border-[#2A1407] bg-[#FFFAF0]/95 hover:bg-white text-[#240F04] shadow-[0_2px_6px_rgba(0,0,0,0.7)]'
+              : 'border-[#92400e]/80 bg-[#1e0c05]/82 hover:bg-[#FFFAF0]/95 text-[#FEF3C7] hover:text-[#240F04] shadow-[0_2px_5px_rgba(0,0,0,0.65)]'
+          }`}
+          title={`${hero.name} (${spot.activityLabel}) · Abrir Afinidad`}
+        >
+          <Heart className="w-2.5 h-2.5 fill-[#e11d48] text-[#e11d48] shrink-0" />
+          <span className="font-serif font-black text-[7.5px] leading-none whitespace-nowrap">
+            {shortName}
+          </span>
+          <span
+            className={`text-[7px] font-black leading-none ${
+              claimableCount > 0
+                ? 'text-[#be123c]'
+                : 'text-[#FDE68A] group-hover:text-[#be123c]'
+            }`}
+          >
+            Nv.{level}
+          </span>
+          {claimableCount > 0 && (
+            <span
+              aria-label="Recompensa disponible"
+              className="w-1.5 h-1.5 rounded-full bg-[#dc2626] border border-[#2A0B07] animate-pulse shrink-0"
+            />
+          )}
+        </button>
+      )}
+
+      {/* Hitbox clicable sobre el cuerpo del héroe */}
+      <button
+        type="button"
+        data-tavern-interactive="true"
+        onClick={() => onSelectHero(hero.id)}
+        style={{
+          left: `${spot.leftPct}%`,
+          top: `${spot.topPct}%`,
+          width: `${spot.widthPct}%`,
+          height: `${spot.hitboxHeightPct}%`,
+        }}
+        className="absolute z-[17] rounded-full cursor-pointer focus:outline-none"
+        title={`Abrir Menú de Afinidad · ${hero.name} (${spot.activityLabel})`}
+        aria-label={`Abrir Menú de Afinidad de ${hero.name}`}
+      />
+    </>
+  );
+};
+
+const PEPE_BARTENDER_RAW = '/assets/aistudio/image_546e89b1.png';
+const PEPE_BARTENDER_CUTOUT_OPTIONS = { punchInteriorPockets: false } as const;
+
+interface BartenderPepeBehindBarProps {
+  hero?: Hero;
+  level: number;
+  claimableCount: number;
+  hideBadge?: boolean;
+  onSelectPepe: () => void;
+}
+
+const BartenderPepeBehindBar: React.FC<BartenderPepeBehindBarProps> = ({
+  hero,
+  level,
+  claimableCount,
+  hideBadge = false,
+  onSelectPepe,
+}) => {
+  const pepeCutout = useModularPropCutout(
+    PEPE_BARTENDER_RAW,
+    undefined,
+    PEPE_BARTENDER_CUTOUT_OPTIONS
+  );
+  const [cheerPulse, setCheerPulse] = useState(false);
+
+  const handleTapPepe = () => {
+    setCheerPulse(true);
+    window.setTimeout(() => setCheerPulse(false), 520);
+    onSelectPepe();
+  };
+
+  return (
+    <>
+      {/* Pepe detrás de la barra (z-[9]: delante de estantes/barriles z-[8] y detrás del mostrador z-[10]) */}
+      <div className="pointer-events-none absolute left-[78.8%] top-[47.8%] w-[13.2%] z-[9]">
+        {/* Halo cálido de tabernero entre los barriles */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-[12%] top-[6%] bottom-[34%] rounded-full blur-[8px]"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(251,191,36,0.28) 0%, rgba(234,88,12,0.12) 55%, transparent 78%)',
+          }}
+        />
+
+        {/* Cuerpo balanceándose alegremente levantando las dos jarras de cerveza */}
+        <div
+          className={`relative w-full transition-transform duration-300 ${
+            cheerPulse ? '-translate-y-1.5 scale-[1.04]' : ''
+          }`}
+          style={{
+            transformOrigin: '50% 80%',
+            animation: 'tavernBartenderCheer 3.1s ease-in-out infinite',
+          }}
+        >
+          {/* Burbujas y espuma animada sobre la jarra izquierda */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[6%] top-[19%] w-2.5 h-2.5 rounded-full bg-[#FEF3C7]/85 blur-[1px]"
+            style={{ animation: 'tavernBeerFoamGlow 1.9s ease-in-out infinite' }}
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[8%] top-[16%] w-1.5 h-1.5 rounded-full bg-[#FEF08A] border border-[#92400E]/40"
+            style={{ animation: 'tavernBeerBubbleRise 2.2s ease-out infinite' }}
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[13%] top-[18%] w-1 h-1 rounded-full bg-[#FFFBEB]"
+            style={{ animation: 'tavernBeerBubbleRiseAlt 2.6s ease-out 0.7s infinite' }}
+          />
+
+          {/* Burbujas y espuma animada sobre la jarra derecha */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-[6%] top-[21%] w-2.5 h-2.5 rounded-full bg-[#FEF3C7]/85 blur-[1px]"
+            style={{ animation: 'tavernBeerFoamGlow 1.9s ease-in-out 0.45s infinite' }}
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-[10%] top-[17%] w-1.5 h-1.5 rounded-full bg-[#FEF08A] border border-[#92400E]/40"
+            style={{ animation: 'tavernBeerBubbleRiseAlt 2.1s ease-out 0.3s infinite' }}
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-[5%] top-[20%] w-1 h-1 rounded-full bg-[#FFFBEB]"
+            style={{ animation: 'tavernBeerBubbleRise 2.5s ease-out 1.05s infinite' }}
+          />
+
+          <img
+            src={pepeCutout.url}
+            alt="Pepe Loux sirviendo jarras de cerveza detrás de la barra"
+            draggable={false}
+            className="w-full h-auto object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.72)]"
+          />
+        </div>
+      </div>
+
+      {/* Etiqueta interactiva sobre el casco de Pepe */}
+      {!hideBadge && (
+        <button
+          type="button"
+          data-tavern-interactive="true"
+          onClick={handleTapPepe}
+          className="absolute left-[82.0%] top-[43.2%] z-[18] flex items-center gap-1 px-2 py-[2px] rounded-full border-[1.5px] border-[#2A1407] bg-[#FFFAF0]/95 hover:bg-white text-[#240F04] shadow-[0_2px_6px_rgba(0,0,0,0.65)] cursor-pointer active:scale-95 transition-transform"
+          title={hero ? `Abrir Afinidad de ${hero.name}` : 'Pepe Loux · Tabernero de Icespear'}
+        >
+          <Beer className="w-2.5 h-2.5 text-[#D97706] fill-[#FDE68A] shrink-0" />
+          <span className="font-serif font-black text-[8.5px] leading-none whitespace-nowrap">
+            Pepe
+          </span>
+          {hero && (
+            <span className="text-[7.5px] font-black text-[#be123c] leading-none">
+              Nv.{level}
+            </span>
+          )}
+          {claimableCount > 0 && (
+            <span
+              aria-label="Recompensa disponible"
+              className="w-2 h-2 rounded-full bg-[#dc2626] border border-[#2A0B07] animate-pulse shrink-0"
+            />
+          )}
+        </button>
+      )}
+
+      {/* Hitbox clicable sobre el torso, barba y jarras de Pepe sobre el mostrador */}
+      <button
+        type="button"
+        data-tavern-interactive="true"
+        onClick={handleTapPepe}
+        className="absolute left-[79.6%] top-[47.5%] w-[11.6%] h-[20.5%] z-[17] rounded-full cursor-pointer focus:outline-none"
+        title={hero ? `Abrir Menú de Afinidad · ${hero.name}` : 'Pepe Loux · ¡Cerveza bien fría!'}
+        aria-label={hero ? `Abrir Menú de Afinidad de ${hero.name}` : 'Pepe Loux detrás de la barra'}
+      />
+    </>
+  );
+};
+
 export const TavernView: React.FC = () => {
   const {
     gold,
@@ -180,9 +646,23 @@ export const TavernView: React.FC = () => {
     loadAllHeroAffinity()
   );
   const [selectedAffinityHeroId, setSelectedAffinityHeroId] = useState<string | null>(null);
+  const [isJukeboxOpen, setIsJukeboxOpen] = useState(false);
+  const [jukeboxSnap, setJukeboxSnap] = useState<TavernJukeboxSnapshot>(() =>
+    tavernJukebox.getSnapshot()
+  );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isCookingOpen, setIsCookingOpen] = useState(false);
+  const [isTavernUiHidden, setIsTavernUiHidden] = useState(false);
   const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const unsub = tavernJukebox.subscribe(setJukeboxSnap);
+    tavernJukebox.enterTavern();
+    return () => {
+      unsub();
+      tavernJukebox.leaveTavern();
+    };
+  }, []);
 
   // =========================================================================
   // VISITANTES DESBLOQUEADOS (solo héroes visibles en la pestaña Héroes)
@@ -194,28 +674,76 @@ export const TavernView: React.FC = () => {
       .filter((id) => heroesTabIds.has(id) && !TEMPORARILY_DISABLED_HERO_IDS.has(id));
   }, [heroes]);
 
-  const [visitorIds, setVisitorIds] = useState<string[]>(() =>
-    loadOrPickTavernVisitors(unlockedHeroIds)
-  );
-
-  useEffect(() => {
-    setVisitorIds((prev) => {
-      const allowed = new Set(unlockedHeroIds);
-      const stillValid = prev.filter((id) => allowed.has(id)).slice(0, 3);
-      if (stillValid.length === Math.min(3, unlockedHeroIds.length) && stillValid.length > 0) {
-        return stillValid;
-      }
-      return loadOrPickTavernVisitors(unlockedHeroIds);
-    });
-  }, [unlockedHeroIds]);
-
-  const seatedHeroIds = useMemo(() => arrangeTavernSeats(visitorIds), [visitorIds]);
+  // Todos los héroes desbloqueados que no son de la banda ni Pepe Loux:
+  // los que tienen spot propio en la Taberna aparecen en su lugar (comiendo, bebiendo, sentados)
+  const bandHeroIdSet = useMemo(() => new Set<string>(TAVERN_BAND_CONFIG.map((b) => b.id)), []);
 
   const heroById = useMemo(() => {
     const map = new Map<string, Hero>();
     for (const h of heroes) map.set(h.id, h);
     return map;
   }, [heroes]);
+
+  const unlockedTavernSpotPatrons = useMemo(() => {
+    const unlockedSet = new Set(unlockedHeroIds);
+    return TAVERN_HERO_SPOTS.filter((spot) => unlockedSet.has(spot.heroId) && heroById.has(spot.heroId));
+  }, [unlockedHeroIds, heroById]);
+
+  // Fallback por si hubiera héroes extra sin spot asignado aún
+  const fallbackCandidateHeroIds = useMemo(
+    () =>
+      unlockedHeroIds.filter(
+        (id) => id !== 'pepe_loux' && !bandHeroIdSet.has(id) && !TAVERN_HERO_SPOT_BY_ID.has(id)
+      ),
+    [unlockedHeroIds, bandHeroIdSet]
+  );
+
+  const [visitorIds, setVisitorIds] = useState<string[]>(() =>
+    loadOrPickTavernVisitors(fallbackCandidateHeroIds)
+  );
+
+  useEffect(() => {
+    setVisitorIds((prev) => {
+      const allowed = new Set(fallbackCandidateHeroIds);
+      const stillValid = prev.filter((id) => allowed.has(id)).slice(0, 3);
+      if (
+        stillValid.length === Math.min(3, fallbackCandidateHeroIds.length) &&
+        stillValid.length > 0
+      ) {
+        return stillValid;
+      }
+      return loadOrPickTavernVisitors(fallbackCandidateHeroIds);
+    });
+  }, [fallbackCandidateHeroIds]);
+
+  const seatedHeroIds = useMemo(() => arrangeTavernSeats(visitorIds), [visitorIds]);
+
+  const pepeHero = heroById.get('pepe_loux');
+  const pepeAffinityProg = useMemo(
+    () => getHeroAffinityProgress(affinityMap, 'pepe_loux'),
+    [affinityMap]
+  );
+  const pepeAffinityLevel = getAffinityLevelInfo(pepeAffinityProg.points).level;
+  const pepeClaimable = pepeHero ? getClaimableAffinityCount(pepeAffinityProg) : 0;
+
+  // Músicos desbloqueados en Héroes para tocar juntos en el altillo central
+  const unlockedBandBards = useMemo(() => {
+    const unlockedSet = new Set(unlockedHeroIds);
+    return TAVERN_BAND_CONFIG.filter((cfg) => unlockedSet.has(cfg.id) && heroById.has(cfg.id));
+  }, [unlockedHeroIds, heroById]);
+
+  const modalAvailableHeroIds = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          ...(pepeHero ? ['pepe_loux'] : []),
+          ...unlockedTavernSpotPatrons.map((p) => p.heroId),
+          ...visitorIds,
+          ...unlockedBandBards.map((b) => b.id),
+        ])
+      ),
+    [pepeHero, unlockedTavernSpotPatrons, visitorIds, unlockedBandBards]
+  );
 
   const showToast = (msg: string, durationMs = 3000) => {
     if (toastTimerRef.current) {
@@ -237,6 +765,11 @@ export const TavernView: React.FC = () => {
 
   const handleOpenHeroAffinity = (heroId: string) => {
     sound.playSFX('click');
+    setSelectedAffinityHeroId(heroId);
+  };
+
+  const handleTapMezzanineBard = (heroId: string) => {
+    sound.playSFX('chime');
     setSelectedAffinityHeroId(heroId);
   };
 
@@ -340,17 +873,9 @@ export const TavernView: React.FC = () => {
     return true;
   };
 
-  const handleRotateVisitors = () => {
+  const handleOpenJukebox = () => {
     sound.playSFX('click');
-    const nextIds = rotateTavernVisitors(unlockedHeroIds, visitorIds);
-    setVisitorIds(nextIds);
-    const names = nextIds
-      .map((id) => heroById.get(id)?.name)
-      .filter(Boolean)
-      .join(', ');
-    if (names) {
-      showToast(`Nuevos héroes en la taberna: ${names}`, 2800);
-    }
+    setIsJukeboxOpen(true);
   };
 
   const handleDrinkBeer = () => {
@@ -389,65 +914,133 @@ export const TavernView: React.FC = () => {
   return (
     <div className="relative w-full h-full min-h-[580px] flex-1 flex flex-col justify-between overflow-hidden select-none bg-[#1a0904]">
       <style>{`
-        @keyframes tavernHearthGlow {
-          0%, 100% { opacity: 0.42; transform: scale(0.98); }
-          50% { opacity: 0.68; transform: scale(1.04); }
-        }
         @keyframes tavernHeroBreath {
           0%, 100% { transform: translate3d(0, 0px, 0) scaleY(1); }
           50% { transform: translate3d(0, 0.8px, 0) scaleY(0.992); }
         }
+        @keyframes tavernBardPlay {
+          0%, 100% { transform: translate3d(0, 0px, 0) rotate(-1.7deg) scaleY(1); }
+          25% { transform: translate3d(0, -1.6px, 0) rotate(0.4deg) scaleY(1.018); }
+          50% { transform: translate3d(0, 0.4px, 0) rotate(1.8deg) scaleY(0.986); }
+          75% { transform: translate3d(0, -1.4px, 0) rotate(-0.3deg) scaleY(1.014); }
+        }
+        @keyframes tavernMusicNoteRise {
+          0% { opacity: 0; transform: translate3d(0px, 4px, 0) scale(0.7) rotate(-8deg); }
+          25% { opacity: 0.95; transform: translate3d(-4px, -4px, 0) scale(1.05) rotate(6deg); }
+          75% { opacity: 0.85; transform: translate3d(4px, -14px, 0) scale(0.95) rotate(-6deg); }
+          100% { opacity: 0; transform: translate3d(-2px, -22px, 0) scale(0.75) rotate(8deg); }
+        }
+        @keyframes tavernMusicNoteRiseAlt {
+          0% { opacity: 0; transform: translate3d(0px, 5px, 0) scale(0.7) rotate(6deg); }
+          28% { opacity: 0.95; transform: translate3d(5px, -4px, 0) scale(1.1) rotate(-6deg); }
+          76% { opacity: 0.82; transform: translate3d(-3px, -15px, 0) scale(0.96) rotate(8deg); }
+          100% { opacity: 0; transform: translate3d(3px, -23px, 0) scale(0.75) rotate(-5deg); }
+        }
+        @keyframes tavernBartenderCheer {
+          0%, 100% { transform: translate3d(0, 0px, 0) rotate(-1.5deg) scaleY(1); }
+          25% { transform: translate3d(0, -2.5px, 0) rotate(0.6deg) scaleY(1.018); }
+          50% { transform: translate3d(0, 0.5px, 0) rotate(1.6deg) scaleY(0.988); }
+          75% { transform: translate3d(0, -2px, 0) rotate(-0.4deg) scaleY(1.014); }
+        }
+        @keyframes tavernBeerFoamGlow {
+          0%, 100% { opacity: 0.45; transform: scale(0.9); }
+          50% { opacity: 0.92; transform: scale(1.22); }
+        }
+        @keyframes tavernBeerBubbleRise {
+          0% { opacity: 0; transform: translate3d(0px, 4px, 0) scale(0.65); }
+          30% { opacity: 0.95; transform: translate3d(-2px, -3px, 0) scale(1.05); }
+          80% { opacity: 0.75; transform: translate3d(2px, -11px, 0) scale(0.9); }
+          100% { opacity: 0; transform: translate3d(0px, -16px, 0) scale(0.6); }
+        }
+        @keyframes tavernBeerBubbleRiseAlt {
+          0% { opacity: 0; transform: translate3d(0px, 5px, 0) scale(0.65); }
+          32% { opacity: 0.92; transform: translate3d(3px, -3px, 0) scale(1.1); }
+          82% { opacity: 0.72; transform: translate3d(-2px, -12px, 0) scale(0.88); }
+          100% { opacity: 0; transform: translate3d(1px, -17px, 0) scale(0.6); }
+        }
+        @keyframes tavernHeroEat {
+          0%, 100% { transform: translate3d(0, 0px, 0) rotate(-0.8deg) scaleY(1); }
+          35% { transform: translate3d(0, -1.2px, 0) rotate(0.9deg) scaleY(1.012); }
+          55% { transform: translate3d(0, 0.4px, 0) rotate(-0.4deg) scaleY(0.992); }
+          80% { transform: translate3d(0, -0.8px, 0) rotate(0.6deg) scaleY(1.008); }
+        }
+        @keyframes tavernHeroDrink {
+          0%, 100% { transform: translate3d(0, 0px, 0) rotate(-0.6deg) scaleY(1); }
+          45% { transform: translate3d(0, -1.3px, 0) rotate(0.8deg) scaleY(1.014); }
+        }
+        @keyframes tavernHeroToast {
+          0%, 100% { transform: translate3d(0, 0px, 0) rotate(-1.2deg) scaleY(1); }
+          30% { transform: translate3d(0, -2.0px, 0) rotate(1.1deg) scaleY(1.018); }
+          65% { transform: translate3d(0, 0.3px, 0) rotate(-0.5deg) scaleY(0.992); }
+        }
       `}</style>
 
       {/* ===================================================================== */}
-      {/* ESCENA MODULAR DE LA TABERNA (Montada por capas limpias, sin Giovani) */}
+      {/* ESCENA MODULAR PANORÁMICA DE LA TABERNA (Con arrastre y zoom por punto) */}
       {/* ===================================================================== */}
-      <div className="absolute inset-0 overflow-hidden">
-        {/* 1. Sala vacía de madera de la Taberna de Icespear (paredes, suelo, barriles y puerta secreta) */}
-        <img
-          src="/assets/backgrounds/fondo_itaverna_cespear_2.webp"
-          alt="Interior de la Taberna de Icespear"
-          draggable={false}
-          className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
-          style={{ filter: 'saturate(0.82) brightness(0.94)' }}
-        />
+      <TavernModularScene
+        onOpenSecretDoor={handleOpenSecretDoor}
+        onOpenKitchen={handleOpenKitchen}
+        onDrinkBeer={handleDrinkBeer}
+        hideUi={isTavernUiHidden}
+        behindBarChildren={
+          <BartenderPepeBehindBar
+            hero={pepeHero}
+            level={pepeAffinityLevel}
+            claimableCount={pepeClaimable}
+            hideBadge={isTavernUiHidden}
+            onSelectPepe={() => {
+              if (pepeHero) {
+                handleOpenHeroAffinity(pepeHero.id);
+              } else {
+                sound.playSFX('chime');
+                showToast('Pepe Loux: «¡Salud! Nada como una jarra bien espumosa en Icespear!»', 2800);
+              }
+            }}
+          />
+        }
+      >
+        {/* BANDA MUSICAL EN EL ALTILLO CENTRAL (solo desbloqueados en Héroes) */}
+        {unlockedBandBards.length > 0 &&
+          unlockedBandBards.map((cfg, idx) => {
+            const hero = heroById.get(cfg.id);
+            if (!hero) return null;
+            const layoutCount = Math.min(3, Math.max(1, unlockedBandBards.length)) as 1 | 2 | 3;
+            const slot = BAND_SLOT_LAYOUTS[layoutCount][idx];
+            if (!slot) return null;
+            return (
+              <MezzanineBardPlayer
+                key={`tavern-band-${cfg.id}`}
+                config={cfg}
+                hero={hero}
+                slot={slot}
+                equippedSkins={equippedSkins}
+                isMusicEnabled={jukeboxSnap.assignedTrackId !== 'none'}
+                onSelectBard={handleTapMezzanineBard}
+              />
+            );
+          })}
 
-        {/* Resplandor cálido animado del fuego de la chimenea */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-[-6%] top-[34%] w-[64%] h-[42%] rounded-full mix-blend-screen z-[4]"
-          style={{
-            background:
-              'radial-gradient(circle, rgba(255,168,58,0.58) 0%, rgba(234,88,12,0.28) 46%, transparent 74%)',
-            animation: 'tavernHearthGlow 3.2s ease-in-out infinite',
-          }}
-        />
+        {/* TODOS LOS HÉROES DESBLOQUEADOS EN SUS POSICIONES DE TABERNA (sentados, comiendo, bebiendo...) */}
+        {unlockedTavernSpotPatrons.map((spot) => {
+          const hero = heroById.get(spot.heroId);
+          if (!hero) return null;
+          const prog = getHeroAffinityProgress(affinityMap, hero.id);
+          const lv = getAffinityLevelInfo(prog.points).level;
+          const claimable = getClaimableAffinityCount(prog);
+          return (
+            <TavernSpotPatron
+              key={`tavern-patron-${spot.heroId}`}
+              spot={spot}
+              hero={hero}
+              level={lv}
+              claimableCount={claimable}
+              hideBadge={isTavernUiHidden}
+              onSelectHero={handleOpenHeroAffinity}
+            />
+          );
+        })}
 
-        {/* 2. Chimenea / Fogón de piedra con candelabro (lado izquierdo) */}
-        <img
-          src="/assets/backgrounds/hogera_taverna.webp"
-          alt="Chimenea de la Taberna"
-          draggable={false}
-          className="absolute left-[-1%] top-[11%] w-[46%] h-auto object-contain pointer-events-none z-[7] drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)]"
-        />
-
-        {/* 3. Barra de madera con grifo de cerveza y taburetes (lado derecho) */}
-        <img
-          src="/assets/backgrounds/barra_taverna.webp"
-          alt="Barra de la Taberna"
-          draggable={false}
-          className="absolute left-[31%] top-[26%] w-[84%] h-auto object-contain pointer-events-none z-[8] drop-shadow-[0_10px_18px_rgba(0,0,0,0.65)]"
-        />
-
-        {/* 4. Mesa redonda de madera en primer plano izquierdo */}
-        <img
-          src="/assets/backgrounds/mesa_taverna.webp"
-          alt="Mesa de la Taberna"
-          draggable={false}
-          className="absolute left-[-14%] top-[61%] w-[60%] h-auto object-contain pointer-events-none z-[14] drop-shadow-[0_12px_18px_rgba(0,0,0,0.78)]"
-        />
-
-        {/* 5. Hasta 3 héroes desbloqueados sentados en la taberna */}
         {TAVERN_SEATS.map((seat) => {
           const heroId = seatedHeroIds[seat.seatIndex];
           if (!heroId) return null;
@@ -468,30 +1061,34 @@ export const TavernView: React.FC = () => {
               />
 
               {/* Etiqueta interactiva de Afinidad sobre el héroe */}
-              <button
-                type="button"
-                onClick={() => handleOpenHeroAffinity(hero.id)}
-                className={`absolute ${seat.badgeClass} flex items-center gap-1 px-2 py-[2px] rounded-full border-[1.5px] border-[#2A1407] bg-[#FFFAF0]/95 hover:bg-white text-[#240F04] shadow-[0_2px_6px_rgba(0,0,0,0.65)] cursor-pointer active:scale-95 transition-transform`}
-                title={`Abrir Afinidad de ${hero.name}`}
-              >
-                <Heart className="w-2.5 h-2.5 fill-[#e11d48] text-[#e11d48] shrink-0" />
-                <span className="font-serif font-black text-[8.5px] leading-none whitespace-nowrap">
-                  {shortName}
-                </span>
-                <span className="text-[7.5px] font-black text-[#be123c] leading-none">
-                  Nv.{lv}
-                </span>
-                {claimable > 0 && (
-                  <span
-                    aria-label="Recompensa disponible"
-                    className="w-2 h-2 rounded-full bg-[#dc2626] border border-[#2A0B07] animate-pulse shrink-0"
-                  />
-                )}
-              </button>
+              {!isTavernUiHidden && (
+                <button
+                  type="button"
+                  data-tavern-interactive="true"
+                  onClick={() => handleOpenHeroAffinity(hero.id)}
+                  className={`absolute ${seat.badgeClass} flex items-center gap-1 px-2 py-[2px] rounded-full border-[1.5px] border-[#2A1407] bg-[#FFFAF0]/95 hover:bg-white text-[#240F04] shadow-[0_2px_6px_rgba(0,0,0,0.65)] cursor-pointer active:scale-95 transition-transform`}
+                  title={`Abrir Afinidad de ${hero.name}`}
+                >
+                  <Heart className="w-2.5 h-2.5 fill-[#e11d48] text-[#e11d48] shrink-0" />
+                  <span className="font-serif font-black text-[8.5px] leading-none whitespace-nowrap">
+                    {shortName}
+                  </span>
+                  <span className="text-[7.5px] font-black text-[#be123c] leading-none">
+                    Nv.{lv}
+                  </span>
+                  {claimable > 0 && (
+                    <span
+                      aria-label="Recompensa disponible"
+                      className="w-2 h-2 rounded-full bg-[#dc2626] border border-[#2A0B07] animate-pulse shrink-0"
+                    />
+                  )}
+                </button>
+              )}
 
               {/* Hitbox amplio sobre el cuerpo del héroe */}
               <button
                 type="button"
+                data-tavern-interactive="true"
                 onClick={() => handleOpenHeroAffinity(hero.id)}
                 className={seat.hitboxClass}
                 title={`Abrir Menú de Afinidad · ${hero.name}`}
@@ -500,40 +1097,7 @@ export const TavernView: React.FC = () => {
             </React.Fragment>
           );
         })}
-
-        {/* Zonas táctiles precisas (sin solapamientos de márgenes transparentes) */}
-        <button
-          type="button"
-          onClick={handleOpenSecretDoor}
-          className="absolute top-[33%] left-[57%] w-[21%] h-[23%] z-[17] rounded-t-full cursor-pointer focus:outline-none hover:bg-amber-300/10 transition-colors"
-          title="Puerta al Santuario Subterráneo"
-          aria-label="Puerta al Santuario Subterráneo"
-        />
-        <button
-          type="button"
-          onClick={handleOpenKitchen}
-          className="absolute left-[0%] top-[36%] w-[40%] h-[33%] z-[17] rounded-t-full cursor-pointer focus:outline-none hover:bg-orange-400/10 transition-colors"
-          title="Horno de la Taberna · Toca para Cocinar Platos"
-          aria-label="Abrir Menú de Cocina del Horno"
-        />
-        <button
-          type="button"
-          onClick={handleDrinkBeer}
-          className="absolute left-[76%] top-[53%] w-[24%] h-[14%] z-[17] cursor-pointer focus:outline-none"
-          title="Barra de la Taberna · Toca para Pedir Cerveza (50 Oro)"
-          aria-label="Barra de la Taberna"
-        />
-
-        {/* Viñeta cálida sutil en los bordes para profundidad atmosférica */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[15]"
-          style={{
-            background:
-              'radial-gradient(ellipse 88% 82% at 50% 48%, transparent 56%, rgba(12,4,2,0.52) 100%)',
-          }}
-        />
-      </div>
+      </TavernModularScene>
 
       {/* Toast Alert Notice (debajo de los botones superiores para no taparlos) */}
       {toastMessage && (
@@ -578,50 +1142,84 @@ export const TavernView: React.FC = () => {
         </div>
       )}
 
-      {/* HUD Superior Derecho (Botones de acción de Taberna) */}
+      {/* HUD Superior Derecho (Botones de acción de Taberna + alternar UI) */}
       <div className="relative z-20 pointer-events-none flex-1 w-full">
-        <div className="pointer-events-auto absolute top-3.5 right-3 flex flex-col items-stretch gap-2">
+        <div className="pointer-events-auto absolute top-3.5 right-3 flex flex-col items-end gap-2">
           <button
             type="button"
-            onClick={handleOpenKitchen}
-            className="relative h-[34px] px-3.5 rounded-[9px] border-2 border-[#2A1004] mat-terracotta bg-[#D46224] hover:brightness-110 text-white shadow-[inset_0_2px_0_rgba(253,186,116,0.45),0_3px_0_#160702] flex items-center justify-center gap-1.5 font-serif font-black text-[10.5px] uppercase tracking-tight cursor-pointer active:translate-y-0.5 transition-all"
-            title="Abrir Horno de Cocina"
+            onClick={() => {
+              sound.playSFX('click');
+              setIsTavernUiHidden((prev) => !prev);
+            }}
+            className={`relative h-[28px] px-2.5 rounded-[9px] border-2 border-[#2A1407] flex items-center justify-center gap-1.5 font-serif font-black text-[9.5px] tracking-tight cursor-pointer active:translate-y-0.5 transition-all ${
+              isTavernUiHidden
+                ? 'bg-[#1e0c05]/75 hover:bg-[#1e0c05]/95 text-[#FEF3C7] shadow-[0_2px_8px_rgba(0,0,0,0.7)]'
+                : 'bg-[#2A1407]/88 hover:brightness-115 text-[#FDE68A] shadow-[inset_0_1px_0_rgba(253,230,138,0.22),0_2px_0_#160702]'
+            }`}
+            title={isTavernUiHidden ? 'Mostrar elementos de la UI' : 'Ocultar elementos de la UI'}
+            aria-label={isTavernUiHidden ? 'Mostrar UI de la Taberna' : 'Ocultar UI de la Taberna'}
           >
-            <UtensilsCrossed className="w-3.5 h-3.5 text-[#FEF08A] shrink-0" />
-            <span className="[text-shadow:0_1px_0_#240F04] whitespace-nowrap">
-              Cocinar Platos
+            {isTavernUiHidden ? (
+              <Eye className="w-3.5 h-3.5 text-[#FDE68A] shrink-0" />
+            ) : (
+              <EyeOff className="w-3.5 h-3.5 text-[#FDE68A] shrink-0" />
+            )}
+            <span className="whitespace-nowrap">
+              {isTavernUiHidden ? 'Mostrar UI' : 'Ocultar UI'}
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleDrinkBeer}
-            className="relative h-[34px] px-3.5 rounded-[9px] border-2 border-[#2A1407] mat-brass bg-[#E5A93B] hover:brightness-110 text-[#240F04] shadow-[inset_0_2px_0_#FDE68A,0_3px_0_#160702] flex items-center justify-center gap-1.5 font-serif font-black text-[10.5px] tracking-tight cursor-pointer active:translate-y-0.5 transition-all"
-            title="Pedir Cerveza Helada (50 Oro)"
-          >
-            <Beer className="w-3.5 h-3.5 text-[#7C2D12] shrink-0" />
-            <span className="whitespace-nowrap">Pedir Trago (50$)</span>
-          </button>
+          {!isTavernUiHidden && (
+            <div className="flex flex-col items-stretch gap-2">
+              <button
+                type="button"
+                onClick={handleOpenKitchen}
+                className="relative h-[34px] px-3.5 rounded-[9px] border-2 border-[#2A1004] mat-terracotta bg-[#D46224] hover:brightness-110 text-white shadow-[inset_0_2px_0_rgba(253,186,116,0.45),0_3px_0_#160702] flex items-center justify-center gap-1.5 font-serif font-black text-[10.5px] uppercase tracking-tight cursor-pointer active:translate-y-0.5 transition-all"
+                title="Abrir Horno de Cocina"
+              >
+                <UtensilsCrossed className="w-3.5 h-3.5 text-[#FEF08A] shrink-0" />
+                <span className="[text-shadow:0_1px_0_#240F04] whitespace-nowrap">
+                  Cocinar Platos
+                </span>
+              </button>
 
-          {unlockedHeroIds.length > 3 && (
-            <button
-              type="button"
-              onClick={handleRotateVisitors}
-              className="relative h-[32px] px-3 rounded-[9px] border-2 border-[#2A1407] mat-wood-oak bg-[#5C2D0C] hover:brightness-115 text-[#FEF3C7] shadow-[inset_0_1.5px_0_rgba(253,230,138,0.28),0_3px_0_#160702] flex items-center justify-center gap-1.5 font-serif font-black text-[10px] tracking-tight cursor-pointer active:translate-y-0.5 transition-all"
-              title="Cambiar los héroes sentados en la taberna"
-            >
-              <RefreshCw className="w-3 h-3 text-[#FDE68A] shrink-0" />
-              <span className="whitespace-nowrap">Cambiar Visitas</span>
-            </button>
+              <button
+                type="button"
+                onClick={handleDrinkBeer}
+                className="relative h-[34px] px-3.5 rounded-[9px] border-2 border-[#2A1407] mat-brass bg-[#E5A93B] hover:brightness-110 text-[#240F04] shadow-[inset_0_2px_0_#FDE68A,0_3px_0_#160702] flex items-center justify-center gap-1.5 font-serif font-black text-[10.5px] tracking-tight cursor-pointer active:translate-y-0.5 transition-all"
+                title="Pedir Cerveza Helada (50 Oro)"
+              >
+                <Beer className="w-3.5 h-3.5 text-[#7C2D12] shrink-0" />
+                <span className="whitespace-nowrap">Pedir Trago (50$)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleOpenJukebox}
+                className="relative h-[32px] px-3 rounded-[9px] border-2 border-[#2A1407] mat-wood-oak bg-[#5C2D0C] hover:brightness-115 text-[#FEF3C7] shadow-[inset_0_1.5px_0_rgba(253,230,138,0.28),0_3px_0_#160702] flex items-center justify-center gap-1.5 font-serif font-black text-[10px] tracking-tight cursor-pointer active:translate-y-0.5 transition-all"
+                title="Asignar música de la taberna (Jukebox)"
+              >
+                <Music className="w-3 h-3 text-[#FDE68A] shrink-0" />
+                <span className="whitespace-nowrap">Asignar Música</span>
+              </button>
+            </div>
           )}
         </div>
       </div>
+
+      {/* Modal del Jukebox de la Taberna */}
+      {isJukeboxOpen && (
+        <TavernJukeboxModal
+          onClose={() => setIsJukeboxOpen(false)}
+          onAssignedFeedback={(msg) => showToast(msg, 2800)}
+        />
+      )}
 
       {/* Modal de Afinidad del Héroe */}
       {selectedAffinityHeroId && (
         <HeroAffinityModal
           heroId={selectedAffinityHeroId}
-          availableHeroIds={visitorIds}
+          availableHeroIds={modalAvailableHeroIds}
           onSelectHero={(nextId) => setSelectedAffinityHeroId(nextId)}
           affinityMap={affinityMap}
           onAddAffinity={handleAddAffinity}
