@@ -16,6 +16,7 @@ export const OptionsModal: React.FC = () => {
     setPlayerName,
     resetAllData,
     navigateTo,
+    setPendingMissionLaunch,
     setIsGitHubManagerOpen,
     openPlayGames,
     questProgress,
@@ -639,6 +640,33 @@ export const OptionsModal: React.FC = () => {
                 </div>
               </div>
             )}
+
+            {/* Campo de Entrenamiento (combate de testeo) */}
+            <div className="mat-parchment-inset border border-[#8A5A2B]/60 rounded-lg p-2.5 text-left space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-black text-[#4c240c] flex items-center gap-1.5">
+                  <span>Campo de Entrenamiento</span>
+                </span>
+                <span className="text-[10px] text-[#2B1204] font-black mat-brass px-2 py-0.5 rounded-md border border-[#2A1407]">
+                  Maniquí
+                </span>
+              </div>
+              <p className="text-[10.5px] font-semibold text-[#5a3114] leading-snug">
+                Combate de testeo contra un maniquí con vida casi infinita que no se mueve ni ataca. Ideal para probar daño y habilidades.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playSFX('click');
+                  setPendingMissionLaunch({ missionId: 'training_dummy', destination: 'combat', difficultyTier: 1 });
+                  setIsOptionsOpen(false);
+                  navigateTo('party');
+                }}
+                className="w-full py-1 mat-brass border-2 border-[#2A1407] text-[#2B1204] font-serif font-black text-xs rounded-lg shadow-[0_2px_0_#2A1407] cursor-pointer active:translate-y-0.5"
+              >
+                Entrar al Campo de Entrenamiento
+              </button>
+            </div>
 
             <div className="text-[10px] font-semibold text-[#7a4b24] text-center pt-1 pb-1">
               <p>Caldo de Dragón &bull; Crónicas de Icespear</p>

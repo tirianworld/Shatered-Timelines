@@ -3160,7 +3160,8 @@ export type CombatEnemyId =
   | 'draco_guardian_rojo'
   | 'semidragon_rojo_veterano'
   | 'escorpion_aureo'
-  | 'arana_coronada';
+  | 'arana_coronada'
+  | 'maniqui_entrenamiento';
 
 export interface EnemyConfig {
   id: CombatEnemyId;
@@ -3258,6 +3259,28 @@ export interface EnemyConfig {
 }
 
 export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
+  maniqui_entrenamiento: {
+    id: 'maniqui_entrenamiento',
+    missionId: 'training_dummy',
+    name: 'Maniquí de Entrenamiento',
+    title: 'Campo de Pruebas',
+    chamberName: 'Campo de Entrenamiento',
+    chamberNumber: 1,
+    spriteUrl: '/assets/combat/maniqui_entrenamiento_clean.jpg',
+    attackSpriteUrl: '/assets/combat/maniqui_entrenamiento_attack.jpg',
+    hurtSpriteUrl: '/assets/combat/maniqui_entrenamiento_hurt.jpg',
+    thumbUrl: '/assets/combat/maniqui_entrenamiento_thumb.jpg',
+    maxHp: 999999999,
+    width: 139,
+    height: 192,
+    scaleClass: 'w-[139px] h-[192px]',
+    isBoss: false,
+    isSemiboss: false,
+    normalSkill: { name: 'Sin ataque', desc: 'El maniquí no contraataca.', damage: [0, 0], vfx: 'araknoide_claw', sfx: 'attack', dndDamageType: 'bludgeoning' },
+    specialSkill: { name: 'Sin ataque', desc: 'El maniquí no contraataca.', damage: [0, 0], vfx: 'araknoide_claw', sfx: 'skill', dndDamageType: 'bludgeoning' },
+    ultimateSkill: { name: 'Sin ataque', desc: 'El maniquí no contraataca.', damage: 0, dndDamageType: 'bludgeoning' },
+    rewards: { gold: 0, crystals: 0, item: { id: 'dummy', name: 'Maniquí', rarity: 'SR', count: 0, icon: '/assets/combat/maniqui_entrenamiento_thumb.jpg', description: '' } },
+  },
   araknoide_rojo: {
     id: 'araknoide_rojo',
     missionId: 'm3_cuevas_rojo',
@@ -9694,6 +9717,10 @@ export const BASE_CHAMBERS: BaseChamber[] = [
   { floor: 10, name: 'Sala 10: El Nido Ancestral de la Reina', isBoss: true, enemyConfigIds: ['araknoide', 'semiboss_zancudo', 'semiboss_melenudo'], missionId: 'm7_cuevas_reina' },
 ];
 
+export const TRAINING_DUMMY_CHAMBERS: BaseChamber[] = [
+  { floor: 1, name: 'Sala 1: Campo de Entrenamiento', isBoss: false, enemyConfigIds: ['maniqui_entrenamiento'], missionId: 'training_dummy' },
+];
+
 export const getInfiniteChamberEnemies = (floor: number): CombatEnemyId[] => {
   const count = Math.random() < 0.5 ? 3 : 4;
   const enemyPool: CombatEnemyId[] = [
@@ -10304,6 +10331,9 @@ export const createChamberEnemies = (floor: number, missionId?: string | null, d
         guardPool[Math.floor(Math.random() * guardPool.length)],
       ];
     }
+  } else if (missionId === 'training_dummy') {
+    const chamber = TRAINING_DUMMY_CHAMBERS[0];
+    configIds = chamber.enemyConfigIds;
   } else if (floor <= 10) {
     const chamber = BASE_CHAMBERS[floor - 1] || BASE_CHAMBERS[0];
     configIds = chamber.enemyConfigIds;
@@ -21304,6 +21334,15 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         handleAllEnemiesDefeated();
         return;
       }
+    }
+
+    // Maniquí de entrenamiento: nunca actúa, ni se mueve ni ataca.
+    if (actingEnemy.configId === 'maniqui_entrenamiento') {
+      setActiveEnemies((prev) =>
+        prev.map((e) => (e.uid === actingEnemy.uid ? { ...e, animation: 'idle' } : e))
+      );
+      window.setTimeout(() => finalizeEnemyPhase(), 300);
+      return;
     }
 
     // Play active enemy's status effects sequentially at the start of the enemy's turn.

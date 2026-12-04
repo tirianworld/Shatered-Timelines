@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Lock } from 'lucide-react';
+import { Check, Lock, Swords } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
 import { HERO_SKINS_BY_HERO, normalizeSkinHeroId } from '../data/heroSkins';
-import { SaleBanner, ShopTabBar, WeaponSkinsPanel, type ShopTab } from './WeaponSkinsPanel';
+import type { Hero } from '../types/game';
+import { normalizeSkinHeroId as normalizeSkinHeroIdFn } from '../data/heroSkins';
 
 /**
  * Tienda de trajes al estilo del Costume Shop de 7DS: Grand Cross.
@@ -17,6 +18,7 @@ const SALE_PERCENT = 40;
 const ASSETS = {
   panel: '/assets/skinshop/panel_bg.jpg',
   stage: '/assets/skinshop/stage_bg.jpg',
+  stageRunesGlow: '/assets/skinshop/stage_runes_glow.webp',
   cardFrame: '/assets/skinshop/card_frame.svg?v=3',
   cardBg: '/assets/skinshop/card_bg.svg?v=3',
   button: '/assets/skinshop/btn_gold.svg',
@@ -28,15 +30,58 @@ const ASSETS = {
   diamond: '/assets/skinshop/diamond_gold.svg',
 };
 
-// Pliegues verticales del cortinón magenta del escaparate.
-const CURTAIN_FOLDS =
-  'repeating-linear-gradient(90deg, rgba(20,0,12,0.62) 0px, rgba(255,146,214,0.24) 8px, rgba(20,0,12,0.08) 16px, rgba(20,0,12,0.55) 25px, rgba(20,0,12,0.62) 32px)';
-const CURTAIN_LEFT = `${CURTAIN_FOLDS}, linear-gradient(90deg, #52072c 0%, #9c1259 58%, #d7218a 100%)`;
-const CURTAIN_RIGHT = `${CURTAIN_FOLDS}, linear-gradient(270deg, #52072c 0%, #9c1259 58%, #d7218a 100%)`;
-const CURTAIN_EDGE =
-  'inset -2px 0 0 rgba(231,194,115,0.8), inset -14px 0 20px rgba(0,0,0,0.45)';
-const CURTAIN_EDGE_RIGHT =
-  'inset 2px 0 0 rgba(231,194,115,0.8), inset 14px 0 20px rgba(0,0,0,0.45)';
+// Foco del escaparate: se apaga al cambiar de héroe o traje y vuelve a encenderse.
+const LIGHTS_OFF_MS = 340;
+const LIGHTS_ON_MS = 620;
+
+const pad2 = (value: number) => String(value).padStart(2, '0');
+
+const msToMidnight = () => {
+  const now = new Date();
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+  return Math.max(0, end.getTime() - now.getTime());
+};
+
+const formatCountdown = (ms: number) => {
+  const total = Math.floor(ms / 1000);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  return `${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`;
+};
+
+/** Franja de rebaja de temporada de la sastrería. */
+const SaleBanner: React.FC<{ className?: string }> = ({ className = '' }) => {
+  const [remaining, setRemaining] = useState(msToMidnight);
+
+  useEffect(() => {
+    const timer = setInterval(() => setRemaining(msToMidnight()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <div
+      className={`relative z-10 mx-2.5 h-[22px] shrink-0 overflow-hidden rounded-[6px] border border-[#d8ab55] bg-[linear-gradient(90deg,#3a1c46_0%,#6b2b57_22%,#8c2f4d_50%,#6b2b57_78%,#3a1c46_100%)] ${className}`}
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[#ffd8f2]/25"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[9px] w-[9px] -translate-x-1/2 -translate-y-1/2 rotate-45 border border-[#ffeec2]/80 bg-[#ffeec2]/20"
+      />
+      <div className="relative z-10 flex h-full items-center justify-between gap-2 px-3.5">
+        <span className="whitespace-nowrap text-[7.5px] font-black uppercase leading-none tracking-[0.1em] text-[#ffd8f2] drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
+          Rebaja de temporada · -{SALE_PERCENT}%
+        </span>
+        <span className="whitespace-nowrap font-mono tabular-nums text-[8px] font-black leading-none text-[#f7e7a3] drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
+          {formatCountdown(remaining)}
+        </span>
+      </div>
+    </div>
+  );
+};
 
 const skinPrice = (heroIndex: number, skinIndex: number) => {
   const base = 40 + skinIndex * 20 + heroIndex * 5;
@@ -57,6 +102,10 @@ export const SkinShopView: React.FC<SkinShopViewProps> = ({ onClose }) => {
     unlockHeroSkin,
     equipHeroSkin,
     getEquippedSkinId,
+    navigateTo,
+    setPendingMissionLaunch,
+    setHeroes,
+    getEquippedSkinId: getEquippedSkinIdCtx,
   } = useGame();
 
   const heroEntries = useMemo(
@@ -78,7 +127,6 @@ export const SkinShopView: React.FC<SkinShopViewProps> = ({ onClose }) => {
   const [activeHeroKey, setActiveHeroKey] = useState<string>(heroEntries[0]?.key ?? '');
   const [activeSkinId, setActiveSkinId] = useState<string>(heroEntries[0]?.skins[0]?.id ?? 'clasico');
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-  const [shopTab, setShopTab] = useState<ShopTab>('trajes');
 
   const activeHero = heroEntries.find((entry) => entry.key === activeHeroKey) ?? heroEntries[0];
   const activeSkin =
@@ -159,34 +207,49 @@ export const SkinShopView: React.FC<SkinShopViewProps> = ({ onClose }) => {
 
   const isPrimaryDisabled = isEquipped || isEvolutionLocked;
 
-  // Cortinas del escaparate: se cierran al cambiar de héroe o traje y se abren
-  // cuando el arte nuevo ya está decodificado (con un mínimo de cierre visible).
+  // Foco del escaparate: se apaga al cambiar de héroe o traje y se enciende de
+  // nuevo cuando el arte nuevo ya está decodificado (con un mínimo de oscuro).
+  // El escaparate muestra un traje retrasado para que el sprite solo cambie
+  // mientras la luz está apagada.
+  const [shownStage, setShownStage] = useState({ heroKey: activeHeroKey, skinId: activeSkinId });
+  const shownHero =
+    heroEntries.find((entry) => entry.key === shownStage.heroKey) ?? activeHero;
+  const shownSkin =
+    shownHero?.skins.find((skin) => skin.id === shownStage.skinId) ??
+    shownHero?.skins[0] ??
+    null;
   const stageKey = `${activeHeroKey}:${activeSkin?.id ?? 'none'}`;
-  const [curtainsClosed, setCurtainsClosed] = useState(false);
+  const [lightsOff, setLightsOff] = useState(false);
   const stageKeyRef = useRef(stageKey);
 
   useEffect(() => {
     if (stageKeyRef.current === stageKey) return;
     stageKeyRef.current = stageKey;
-    setCurtainsClosed(true);
+    setLightsOff(true);
+
+    const swapStage = () => {
+      setShownStage({ heroKey: activeHeroKey, skinId: activeSkinId });
+      setLightsOff(false);
+    };
 
     let cancelled = false;
     let revealTimer = 0;
-    const openCurtains = () => {
+    const revealStage = () => {
+      // El sprite se cambia cuando la luz ya está apagada; despues vuelve la luz.
       revealTimer = window.setTimeout(() => {
-        if (!cancelled) setCurtainsClosed(false);
-      }, 240);
+        if (!cancelled) swapStage();
+      }, LIGHTS_OFF_MS);
     };
-    // Si el arte tarda o falla, las cortinas no se quedan cerradas.
-    const guard = window.setTimeout(openCurtains, 900);
+    // Si el arte tarda o falla, el foco no se queda apagado.
+    const guard = window.setTimeout(revealStage, 900);
     const onReady = () => {
       window.clearTimeout(guard);
-      if (!cancelled) openCurtains();
+      if (!cancelled) revealStage();
     };
 
     const preload = new Image();
     preload.referrerPolicy = 'no-referrer';
-    preload.src = activeSkin?.equipArt ?? '';
+    preload.src = activeSkin?.combat.idle ?? '';
     if (typeof preload.decode === 'function') {
       preload.decode().then(onReady).catch(onReady);
     } else if (preload.complete) {
@@ -201,19 +264,7 @@ export const SkinShopView: React.FC<SkinShopViewProps> = ({ onClose }) => {
       window.clearTimeout(guard);
       window.clearTimeout(revealTimer);
     };
-  }, [stageKey, activeSkin?.equipArt]);
-
-  // Pestaña de aspectos de arma: misma tienda, otro catálogo.
-  if (shopTab === 'armas') {
-    return (
-      <WeaponSkinsPanel
-        heroEntries={heroEntries}
-        activeHeroKey={activeHeroKey}
-        onSelectHero={handleSelectHero}
-        onChangeTab={setShopTab}
-      />
-    );
-  }
+  }, [stageKey, activeSkin?.combat.idle, activeHeroKey, activeSkinId]);
 
   return (
     <div className="relative flex h-full w-full flex-col overflow-hidden pb-[54px] text-[#f3e9d2] select-none">
@@ -276,8 +327,6 @@ export const SkinShopView: React.FC<SkinShopViewProps> = ({ onClose }) => {
       </header>
 
       <SaleBanner className="mb-1.5" />
-
-      <ShopTabBar tab="trajes" onChange={setShopTab} />
 
       {/* Héroe seleccionado */}
       <div className="relative z-10 mt-2 flex gap-1.5 overflow-x-auto px-2.5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -344,6 +393,22 @@ export const SkinShopView: React.FC<SkinShopViewProps> = ({ onClose }) => {
             className="absolute inset-0 h-full w-full object-cover object-center"
           />
 
+          {/* Capa emisiva dedicada de iluminación en runas y trazos del círculo arcano */}
+          <img
+            src={ASSETS.stageRunesGlow}
+            alt=""
+            aria-hidden="true"
+            referrerPolicy="no-referrer"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-80 mix-blend-screen"
+          />
+          <img
+            src={ASSETS.stageRunesGlow}
+            alt=""
+            aria-hidden="true"
+            referrerPolicy="no-referrer"
+            className="pointer-events-none absolute inset-0 h-full w-full animate-pulse object-cover object-center mix-blend-screen drop-shadow-[0_0_8px_rgba(253,230,138,0.85)] [animation-duration:3.6s]"
+          />
+
           {/* Haz de luz animado */}
           <div className="pointer-events-none absolute inset-x-0 top-0 h-[74%] animate-pulse bg-[linear-gradient(180deg,rgba(228,220,255,0.24)_0%,rgba(180,160,255,0.08)_48%,transparent_100%)] [animation-duration:6.5s] [clip-path:polygon(41%_0,59%_0,88%_100%,12%_100%)]" />
 
@@ -367,11 +432,11 @@ export const SkinShopView: React.FC<SkinShopViewProps> = ({ onClose }) => {
           <span className="pointer-events-none absolute left-[46%] top-[16%] h-[2px] w-[2px] animate-ping rounded-full bg-white [animation-delay:2.8s] [animation-duration:4.8s]" />
 
           {/* Héroe sobre el círculo central */}
-          {activeSkin ? (
+          {shownSkin ? (
             <div className="pointer-events-none absolute bottom-[40px] left-1/2 -translate-x-1/2 translate-y-[10%]">
               <img
-                src={activeSkin.equipArt}
-                alt={activeSkin.name}
+                src={shownSkin.combat.idle}
+                alt={shownSkin.name}
                 referrerPolicy="no-referrer"
                 className="animate-hero-idle-stand h-[158px] w-auto object-contain object-bottom drop-shadow-[0_12px_18px_rgba(0,0,0,0.85)]"
               />
@@ -398,48 +463,112 @@ export const SkinShopView: React.FC<SkinShopViewProps> = ({ onClose }) => {
             </div>
 
             <p className="font-serif text-[13px] font-black leading-[1.05] text-[#fdf3d9] drop-shadow-[0_2px_0_rgba(0,0,0,0.9)]">
-              {activeSkin?.name ?? 'Sin trajes'}
+              {shownSkin?.name ?? 'Sin trajes'}
             </p>
             <p className="text-[7px] font-bold uppercase leading-tight tracking-[0.1em] text-[#e8c88a] drop-shadow-[0_1px_1px_rgba(0,0,0,0.85)]">
-              {activeSkin?.subtitle}
+              {shownSkin?.subtitle}
             </p>
             <p className="text-[7.5px] font-semibold leading-snug text-[#e6ddf7] drop-shadow-[0_1px_1px_rgba(0,0,0,0.85)]">
-              {activeSkin?.bonus}
+              {shownSkin?.bonus}
             </p>
             <p className="truncate text-[6.5px] font-bold leading-snug text-[#c9bfe6] drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">
-              {activeSkin?.description}
+              {shownSkin?.description}
             </p>
+
+            {shownSkin && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!activeHero || !shownSkin) return;
+
+                  // Héroe temporal de un solo uso: clonar al héroe del escaparate,
+                  // subirlo a Nv.60 y dejar la skin que se está probando equipada.
+                  const canonicalId = activeHero.key;
+                  const sourceHero = heroes.find((h) => normalizeSkinHeroIdFn(h.id) === canonicalId);
+    const baseRaw = sourceHero ?? null;
+    const base = {
+      id: baseRaw?.id ?? canonicalId,
+      name: baseRaw?.name ?? activeHero.name,
+      title: baseRaw?.title ?? '',
+      rarity: (baseRaw?.rarity as Hero['rarity']) ?? 'SR',
+      attribute: (baseRaw?.attribute as Hero['attribute']) ?? 'Neutral',
+      alliance: (baseRaw?.alliance as Hero['alliance']) ?? '',
+      heroClass: (baseRaw?.heroClass as Hero['heroClass']) ?? '',
+      bio: baseRaw?.bio ?? '',
+      quote: baseRaw?.quote ?? '',
+      skills: baseRaw?.skills ?? [],
+      equipped: baseRaw?.equipped ?? {},
+      level: baseRaw?.level ?? 1,
+      currentXp: baseRaw?.currentXp ?? 0,
+      xpToNextLevel: baseRaw?.xpToNextLevel ?? 100,
+      stars: baseRaw?.stars ?? 4,
+      stats: (baseRaw?.stats as Hero['stats']) ?? { hp: 1000, maxHp: 1000, attack: 200, defense: 150, speed: 100, critRate: 0, critDamage: 1.5 },
+      portrait: baseRaw?.portrait ?? '',
+    };
+
+    const level60Mult = Math.pow(1.08, 59);
+    const tempHero: Hero = {
+      ...base,
+      id: `tmp_${shownSkin.id}_${Date.now()}`,
+      name: base.name,
+      level: 60,
+      currentXp: 0,
+      xpToNextLevel: 100,
+      stars: Math.max(4, base.stars ?? 4),
+      equipped: {},
+      portrait: base.portrait ?? shownSkin.portrait ?? base.portrait ?? '',
+      stats: {
+        maxHp: Math.round((base.stats?.maxHp ?? 1000) * level60Mult),
+        hp: Math.round((base.stats?.maxHp ?? 1000) * level60Mult),
+        attack: Math.round((base.stats?.attack ?? 200) * level60Mult),
+        defense: Math.round((base.stats?.defense ?? 150) * level60Mult),
+        speed: base.stats?.speed ?? 100,
+        critRate: base.stats?.critRate ?? 0,
+        critDamage: base.stats?.critDamage ?? 1.5,
+      },
+    };
+
+    const tempId = tempHero.id;
+    setHeroes((prev) => [...prev, tempHero]);
+
+    // Usar ese héroe temporal como usuario de la skin probada.
+    equipHeroSkin(canonicalId, shownSkin.id);
+
+    // Empaquetar equipo temporal de 1 héroe y saltar directamente al combate,
+    // sin pasar por la pantalla de selección de héroes.
+    setPendingMissionLaunch({
+      missionId: 'training_dummy',
+      destination: 'combat',
+      difficultyTier: 1,
+      heroIds: [tempId],
+    });
+    navigateTo('combat');
+                }}
+                className="mt-1 w-full rounded-[4px] border-2 border-[#c9a353]/70 bg-[#0d0a20]/70 px-2 py-[2px] text-[5.5px] font-black uppercase tracking-[0.12em] text-[#e8c88a] transition-transform active:translate-y-[1px] hover:bg-[#1a1436] hover:text-[#fff6da]"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Swords className="h-3 w-3" />
+                  <span>Probar en campo de entrenamiento con heroe temporal Nv.60</span>
+                </span>
+              </button>
+            )}
           </div>
 
           {/* Viñeta suave para que el borde del arte no corte en seco */}
           <div className="pointer-events-none absolute inset-x-0 top-0 h-6 bg-[linear-gradient(180deg,rgba(7,5,19,0.55),transparent)]" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-[linear-gradient(0deg,rgba(7,5,19,0.35),transparent)]" />
 
-          {/* Cortinón magenta: cambio de traje/héroe tras las cortinas */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
-            <span
-              className="absolute inset-y-0 left-0 w-1/2"
-              style={{
-                background: CURTAIN_LEFT,
-                boxShadow: CURTAIN_EDGE,
-                transform: curtainsClosed ? 'translateX(0)' : 'translateX(-102%)',
-                transition: curtainsClosed
-                  ? 'transform 230ms cubic-bezier(0.45,0,1,0.7)'
-                  : 'transform 380ms cubic-bezier(0,0.5,0.35,1)',
-              }}
-            />
-            <span
-              className="absolute inset-y-0 right-0 w-1/2"
-              style={{
-                background: CURTAIN_RIGHT,
-                boxShadow: CURTAIN_EDGE_RIGHT,
-                transform: curtainsClosed ? 'translateX(0)' : 'translateX(102%)',
-                transition: curtainsClosed
-                  ? 'transform 230ms cubic-bezier(0.45,0,1,0.7)'
-                  : 'transform 380ms cubic-bezier(0,0.5,0.35,1)',
-              }}
-            />
-          </div>
+          {/* Foco del escaparate: se apaga al cambiar de traje/héroe y vuelve a encenderse */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-20 bg-[#05030c]"
+            style={{
+              opacity: lightsOff ? 0.97 : 0,
+              transition: lightsOff
+                ? `opacity ${LIGHTS_OFF_MS}ms ease-in`
+                : `opacity ${LIGHTS_ON_MS}ms ease-out`,
+            }}
+          />
         </div>
 
         {/* Marco dorado con esquinas ornamentadas */}
@@ -485,7 +614,11 @@ export const SkinShopView: React.FC<SkinShopViewProps> = ({ onClose }) => {
 
       {/* Cuadrícula de trajes */}
       <div className="relative z-10 mt-1.5 min-h-0 flex-1 px-2.5">
-        <div className="grid h-full grid-cols-3 content-center gap-2 overflow-y-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div
+          className={`grid h-full grid-cols-3 auto-rows-max gap-2 overflow-y-auto px-0.5 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+            (activeHero?.skins.length ?? 0) <= 3 ? 'content-center' : 'content-start'
+          }`}
+        >
           {activeHero?.skins.map((skin, index) => {
             const owned = isSkinUnlocked(activeHero.key, skin.id);
             const equipped = getEquippedSkinId(activeHero.key) === skin.id;
@@ -494,15 +627,19 @@ export const SkinShopView: React.FC<SkinShopViewProps> = ({ onClose }) => {
             const skinCost = skinPrice(activeHero.index, index);
 
             return (
-              <button
+              <div
                 key={skin.id}
-                type="button"
-                onClick={() => handleSelectSkin(skin.id)}
-                className={`relative aspect-[3/4] overflow-hidden rounded-[10px] shadow-[0_3px_0_rgba(0,0,0,0.55)] transition-transform active:translate-y-[1px] focus-visible:outline-none ${
-                  selected ? 'drop-shadow-[0_0_10px_rgba(255,238,194,0.55)]' : ''
-                }`}
-                title={skin.name}
+                className="animate-skinshop-card-float w-full"
+                style={{ animationDelay: `${index * 0.45}s` }}
               >
+                <button
+                  type="button"
+                  onClick={() => handleSelectSkin(skin.id)}
+                  className={`relative block w-full aspect-[3/4] overflow-hidden rounded-[10px] shadow-[0_3px_0_rgba(0,0,0,0.55)] transition-transform active:translate-y-[1px] focus-visible:outline-none ${
+                    selected ? 'drop-shadow-[0_0_10px_rgba(255,238,194,0.55)]' : ''
+                  }`}
+                  title={skin.name}
+                >
                 <img
                   src={ASSETS.cardBg}
                   alt=""
@@ -516,10 +653,11 @@ export const SkinShopView: React.FC<SkinShopViewProps> = ({ onClose }) => {
                   }`}
                 >
                   <img
-                    src={skin.art}
+                    src={skin.combat.idle}
                     alt={skin.name}
                     referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover object-top"
+                    style={{ animationDelay: `${index * 0.35}s` }}
+                    className="animate-skinshop-sprite-bob h-[103%] w-full object-cover object-top"
                   />
                   <span className="absolute inset-x-0 bottom-0 h-1/2 bg-[linear-gradient(180deg,transparent,rgba(7,5,19,0.95))]" />
 
@@ -587,7 +725,8 @@ export const SkinShopView: React.FC<SkinShopViewProps> = ({ onClose }) => {
                     </span>
                   </span>
                 ) : null}
-              </button>
+                </button>
+              </div>
             );
           })}
         </div>

@@ -614,13 +614,24 @@ export const PartySelectionView: React.FC<PartySelectionViewProps> = ({
     }
     if (!pendingMissionLaunch) return;
     sound.playSFX('click');
-    const { missionId, destination, difficultyTier = 1 } = pendingMissionLaunch;
+
+    const { missionId, destination, difficultyTier = 1, heroIds } = pendingMissionLaunch;
     setSelectedCombatDifficulty(difficultyTier);
+
+    setSelectedCombatMissionId(missionId);
+
+    if (heroIds && heroIds.length > 0) {
+      // Combo de héroe temporal: entrar directamente al combate sin selector de equipo.
+      setEntireTeam(heroIds.map((id) => (id ? id : null)));
+      setPendingMissionLaunch(null);
+      navigateTo(destination, true);
+      return;
+    }
+
     if (isSingleHeroMission) {
       if (!selectedSoloHeroId) return;
       setSoloMissionHeroId(selectedSoloHeroId);
     }
-    setSelectedCombatMissionId(missionId);
     setPendingMissionLaunch(null);
     // Sustituye el selector en el historial: "Volver" desde la misión regresa a la lista.
     navigateTo(destination, true);
