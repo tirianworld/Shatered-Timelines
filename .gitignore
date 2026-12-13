@@ -28,3 +28,8 @@ artifacts/
 # Toolchains locales de build
 .tools/
 scripts/webp-map.json
+FXServer/
+Shatered-Timelines-main-upload/
+Shatered-Timelines-upload/
+.art_alternates/
+*.apk

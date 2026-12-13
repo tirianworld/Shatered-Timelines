@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Check, FlaskConical } from 'lucide-react';
 import { sound } from '../services/soundService';
 import { launchConfetti } from '../utils/confetti';
-import { Check, X, Sparkles, FlaskConical, Award } from 'lucide-react';
 
 export interface PotionMilestoneStats {
   totalBrewed: number;
@@ -148,7 +149,7 @@ export const POTION_MILESTONES: PotionMilestoneDef[] = [
   {
     id: 'potion_cat_all',
     title: 'Farmacopea Completa',
-    description: 'Elabora al menos una poción de cada una de las 5 ramas de alquimia.',
+    description: 'Elabora al menos una poción de cada una de las ramas de alquimia.',
     category: 'maestria',
     target: 5,
     rewardCrystals: 600,
@@ -201,6 +202,33 @@ export const POTION_MILESTONES: PotionMilestoneDef[] = [
   },
 ];
 
+const CrystalBadgeIcon: React.FC<{ className?: string }> = ({ className = 'w-3.5 h-3.5' }) => {
+  const [errored, setErrored] = useState(false);
+  if (errored) {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true" className={`${className} shrink-0`} fill="none">
+        <path
+          d="M12 2L19 9.5L12 22L5 9.5L12 2Z"
+          fill="#22d3ee"
+          stroke="#0e7490"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        <path d="M12 2L15 9.5L12 22L9 9.5L12 2Z" fill="#a5f3fc" opacity="0.65" />
+      </svg>
+    );
+  }
+  return (
+    <img
+      src="/assets/items/gema_del_recuerdo.webp"
+      alt="Cristal del Recuerdo"
+      referrerPolicy="no-referrer"
+      onError={() => setErrored(true)}
+      className={`${className} object-contain shrink-0`}
+    />
+  );
+};
+
 interface PotionMilestonesModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -220,7 +248,28 @@ export const PotionMilestonesModal: React.FC<PotionMilestonesModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<'todos' | 'progreso' | 'rareza' | 'maestria'>('todos');
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        sound.playSFX('click');
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
+
+  const targetContainer =
+    typeof document !== 'undefined'
+      ? document.getElementById('game-canvas') || document.body
+      : null;
+
+  if (!targetContainer) return null;
+
+  const isBodyPortal = typeof document !== 'undefined' && targetContainer === document.body;
 
   const filtered = POTION_MILESTONES.filter((m) => {
     if (activeTab === 'todos') return true;
@@ -233,197 +282,221 @@ export const PotionMilestonesModal: React.FC<PotionMilestonesModalProps> = ({
     return !isClaimed && progress >= m.target;
   }).map((m) => ({ id: m.id, crystals: m.rewardCrystals }));
 
-  const totalClaimableCrystals = claimableRewards.reduce((sum, r) => sum + r.crystals, 0);
+  const totalClaimedCount = POTION_MILESTONES.filter((m) =>
+    claimedMilestones.includes(m.id)
+  ).length;
+  const totalCrystalsEarned = POTION_MILESTONES.filter((m) =>
+    claimedMilestones.includes(m.id)
+  ).reduce((sum, m) => sum + m.rewardCrystals, 0);
 
-  const handleClaim = (id: string, crystals: number) => {
-    sound.playSFX('victory');
-    launchConfetti();
-    onClaimMilestone(id, crystals);
-  };
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Hitos de la Botica"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          sound.playSFX('click');
+          onClose();
+        }
+      }}
+      className={`${
+        isBodyPortal ? 'fixed' : 'absolute'
+      } inset-0 z-[115] flex items-center justify-center bg-black/70 px-3 py-4 select-none`}
+    >
+      <div
+        className="relative w-full max-w-[376px] h-[min(88%,615px)] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <img
+          src="/assets/ui/rates_parchment_scroll.webp"
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+          draggable={false}
+          className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+        />
+        <button
+          type="button"
+          onClick={() => {
+            sound.playSFX('click');
+            onClose();
+          }}
+          title="Cerrar Hitos"
+          aria-label="Cerrar Hitos de la Botica"
+          className="absolute top-[11.4%] right-[7.6%] z-30 w-8 h-8 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
+        >
+          <img
+            src="/assets/ui/sello_cerrar.webp"
+            alt="Cerrar"
+            referrerPolicy="no-referrer"
+            draggable={false}
+            className="w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.55)]"
+          />
+        </button>
 
-  const handleClaimAll = () => {
-    if (claimableRewards.length === 0) return;
-    sound.playSFX('victory');
-    launchConfetti();
-    onClaimAllMilestones(claimableRewards);
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/85 backdrop-blur-xs select-none animate-fade-in">
-      <div className="relative w-full max-w-[390px] h-[580px] bg-[#1a0803] border-2 border-amber-600 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-stone-100">
-        {/* Modal Header */}
-        <div className="relative p-3 bg-gradient-to-b from-[#3a1506] to-[#1e0a03] border-b-2 border-amber-700/80 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-600 to-teal-900 border border-emerald-400 flex items-center justify-center shadow-md">
-              <FlaskConical className="w-4 h-4 text-emerald-200" />
+        <div className="absolute inset-x-[9.4%] top-[12.6%] bottom-[12.8%] flex flex-col overflow-hidden">
+          {/* Cabecera */}
+          <div className="flex items-center gap-2.5 pb-2 pt-1 border-b-2 border-[#8E6232]/50 shrink-0 pr-8">
+            <div className="w-10 h-10 rounded-full mat-emerald bg-[#1D8A5A] border-2 border-[#103824] shadow-[inset_0_2px_0_#6EE7B7/35,0_2px_0_#103824] flex items-center justify-center shrink-0">
+              <FlaskConical className="w-5 h-5 text-[#FEF3C7]" />
             </div>
-            <div>
-              <h3 className="text-sm font-serif font-black text-amber-200 tracking-wide leading-tight">
+            <div className="flex-1 min-w-0">
+              <h2 className="font-serif font-black text-[15px] text-[#240F04] leading-tight truncate">
                 Hitos de la Botica
-              </h3>
-              <p className="text-[10px] text-amber-400/80">Logros de Alquimia y Cristales</p>
+              </h2>
+              <p className="text-[10px] font-semibold text-[#5A3114] truncate">
+                Destila elixires y obtén Cristales del Recuerdo
+              </p>
             </div>
           </div>
-          <button
-            onClick={() => {
-              sound.playSFX('click');
-              onClose();
-            }}
-            className="w-7 h-7 rounded-lg bg-[#2d0f04] hover:bg-[#471908] border border-amber-800 text-stone-400 hover:text-white flex items-center justify-center cursor-pointer transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+
+          {/* Resumen numérico + Reclamar Todo */}
+          <div className="flex items-center justify-between gap-2 py-2 border-b-2 border-[#8E6232]/50 shrink-0">
+          <div className="flex items-center gap-2 text-[10px] font-bold text-[#4C240C] min-w-0">
+            <span className="font-mono tabular-nums whitespace-nowrap">
+              {totalClaimedCount}/{POTION_MILESTONES.length} logrados
+            </span>
+            <span aria-hidden="true" className="text-[#8A5A32]">·</span>
+            <span className="inline-flex items-center gap-1 font-mono tabular-nums whitespace-nowrap">
+              <CrystalBadgeIcon />
+              {totalCrystalsEarned.toLocaleString('en-US')}
+            </span>
+          </div>
+
+          {claimableRewards.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                sound.playSFX('victory');
+                launchConfetti({ particleCount: 90, spread: 70 });
+                onClaimAllMilestones(claimableRewards);
+              }}
+              className="px-2.5 py-1 rounded-[6px] border-2 border-[#103824] mat-emerald bg-[#1D8A5A] hover:bg-[#239D68] text-white font-serif font-black text-[10px] whitespace-nowrap shrink-0 shadow-[inset_0_1px_0_#6EE7B7/35,0_2px_0_#103824] active:translate-y-[1px] cursor-pointer"
+            >
+              Reclamar ({claimableRewards.length})
+            </button>
+          )}
         </div>
 
-        {/* Categories Tab Strip */}
-        <div className="flex items-center justify-between p-1.5 bg-[#120502] border-b border-amber-900/60 text-[11px] font-bold">
-          <button
-            onClick={() => {
-              sound.playSFX('click');
-              setActiveTab('todos');
-            }}
-            className={`flex-1 py-1 rounded-md text-center transition-all cursor-pointer ${
-              activeTab === 'todos'
-                ? 'bg-gradient-to-r from-amber-700 to-amber-600 text-white shadow'
-                : 'text-stone-400 hover:text-amber-300'
-            }`}
-          >
-            Todos
-          </button>
-          <button
-            onClick={() => {
-              sound.playSFX('click');
-              setActiveTab('progreso');
-            }}
-            className={`flex-1 py-1 rounded-md text-center transition-all cursor-pointer ${
-              activeTab === 'progreso'
-                ? 'bg-gradient-to-r from-amber-700 to-amber-600 text-white shadow'
-                : 'text-stone-400 hover:text-amber-300'
-            }`}
-          >
-            Progreso
-          </button>
-          <button
-            onClick={() => {
-              sound.playSFX('click');
-              setActiveTab('rareza');
-            }}
-            className={`flex-1 py-1 rounded-md text-center transition-all cursor-pointer ${
-              activeTab === 'rareza'
-                ? 'bg-gradient-to-r from-amber-700 to-amber-600 text-white shadow'
-                : 'text-stone-400 hover:text-amber-300'
-            }`}
-          >
-            Rareza
-          </button>
-          <button
-            onClick={() => {
-              sound.playSFX('click');
-              setActiveTab('maestria');
-            }}
-            className={`flex-1 py-1 rounded-md text-center transition-all cursor-pointer ${
-              activeTab === 'maestria'
-                ? 'bg-gradient-to-r from-amber-700 to-amber-600 text-white shadow'
-                : 'text-stone-400 hover:text-amber-300'
-            }`}
-          >
-            Maestría
-          </button>
-        </div>
-
-        {/* Milestone List */}
-        <div className="flex-1 overflow-y-auto p-2 space-y-2 custom-scrollbar">
-          {filtered.map((m) => {
-            const isClaimed = claimedMilestones.includes(m.id);
-            const currentVal = m.getProgress(stats);
-            const isCompleted = currentVal >= m.target;
-            const progressRatio = Math.min(1, currentVal / m.target);
-
+        {/* Filtros segmentados con textura cartoony */}
+        <div className="grid grid-cols-4 gap-1 py-2 shrink-0">
+          {(
+            [
+              { id: 'todos', label: 'Todos' },
+              { id: 'progreso', label: 'Cantidad' },
+              { id: 'rareza', label: 'Rareza' },
+              { id: 'maestria', label: 'Maestría' },
+            ] as const
+          ).map((tab) => {
+            const active = activeTab === tab.id;
             return (
-              <div
-                key={m.id}
-                className={`p-2.5 rounded-xl border flex items-center justify-between gap-2.5 transition-all ${
-                  isClaimed
-                    ? 'bg-[#150702]/60 border-stone-800 opacity-60'
-                    : isCompleted
-                    ? 'bg-gradient-to-r from-[#2c1305] to-[#3f1906] border-amber-500 shadow-md ring-1 ring-amber-500/50'
-                    : 'bg-[#1e0a04]/80 border-amber-900/60'
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  sound.playSFX('click');
+                  setActiveTab(tab.id);
+                }}
+                className={`py-1 px-1 rounded-[6px] border-2 text-[10px] font-serif font-black whitespace-nowrap cursor-pointer transition-colors ${
+                  active
+                    ? 'mat-wood-oak bg-[#4A2511] border-[#2A1407] text-[#FDE68A] shadow-[0_2px_0_#160702]'
+                    : 'mat-parchment-inset bg-[#E8CE9F] border-[#C8A679] text-[#4C240C] hover:bg-[#DEC08D]'
                 }`}
               >
-                <div className="flex-1 min-w-0 space-y-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-serif font-black text-xs text-amber-100 truncate">
-                      {m.title}
-                    </span>
-                    <span className="text-[10px] font-mono font-bold text-amber-400">
-                      +{m.rewardCrystals} 🔮
-                    </span>
-                  </div>
-                  <p className="text-[10px] text-stone-300 leading-tight">{m.description}</p>
-
-                  {/* Progress Bar */}
-                  <div className="w-full h-1.5 bg-black/60 rounded-full overflow-hidden border border-amber-900/40">
-                    <div
-                      style={{ width: `${progressRatio * 100}%` }}
-                      className={`h-full transition-all duration-300 ${
-                        isCompleted ? 'bg-gradient-to-r from-emerald-500 to-emerald-400' : 'bg-amber-600'
-                      }`}
-                    />
-                  </div>
-                  <div className="text-[9px] text-right font-mono text-stone-400">
-                    {Math.min(currentVal, m.target)} / {m.target}
-                  </div>
-                </div>
-
-                {/* Action Button */}
-                <div className="shrink-0">
-                  {isClaimed ? (
-                    <div className="px-2 py-1 rounded bg-stone-900 border border-stone-700 text-stone-500 text-[10px] font-bold flex items-center gap-1">
-                      <Check className="w-3 h-3 text-emerald-500" />
-                      <span>Reclamado</span>
-                    </div>
-                  ) : isCompleted ? (
-                    <button
-                      onClick={() => handleClaim(m.id, m.rewardCrystals)}
-                      className="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 text-[10px] font-black uppercase tracking-wider shadow-lg shadow-amber-900/40 cursor-pointer animate-pulse active:scale-95"
-                    >
-                      Reclamar
-                    </button>
-                  ) : (
-                    <div className="px-2 py-1 rounded bg-[#100401] border border-amber-900/40 text-stone-500 text-[10px] font-semibold">
-                      En Curso
-                    </div>
-                  )}
-                </div>
-              </div>
+                {tab.label}
+              </button>
             );
           })}
         </div>
 
-        {/* Modal Footer / Claim All */}
-        <div className="p-2.5 bg-[#140602] border-t border-amber-800/60 flex items-center justify-between gap-2">
-          <div className="text-[10px] text-amber-300 font-medium">
-            {claimableRewards.length > 0 ? (
-              <span>
-                {claimableRewards.length} listos para reclamar (+{totalClaimableCrystals} 🔮)
-              </span>
-            ) : (
-              <span>¡Destila más pociones para desbloquear hitos!</span>
-            )}
+        {/* Lista desplazable */}
+        <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1 [scrollbar-width:thin] [scrollbar-color:#78350f_transparent]">
+          {filtered.map((milestone) => {
+            const isClaimed = claimedMilestones.includes(milestone.id);
+            const currentProgress = milestone.getProgress(stats);
+            const isCompleted = currentProgress >= milestone.target;
+            const progressRatio = Math.min(1, currentProgress / milestone.target);
+            const progressPercent = Math.round(progressRatio * 100);
+
+            return (
+              <div
+                key={milestone.id}
+                className={`rounded-[8px] p-2.5 border-2 transition-colors ${
+                  isClaimed
+                    ? 'mat-parchment-inset bg-[#E3C89A] border-[#B89463] opacity-75'
+                    : isCompleted
+                    ? 'mat-parchment bg-[#FFF5DC] border-[#C88D32] shadow-[0_2px_0_#B4833E]'
+                    : 'mat-parchment-inset bg-[#EBD3AA] border-[#B89463]'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <FlaskConical className="w-3 h-3 text-[#103824] shrink-0" />
+                      <span className="font-serif font-black text-[11.5px] text-[#240F04] truncate">
+                        {milestone.title}
+                      </span>
+                    </div>
+
+                    <p className="text-[9.5px] font-medium text-[#5A3114] leading-snug mt-0.5">
+                      {milestone.description}
+                    </p>
+
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <div className="flex-1 h-[8px] mat-wood-dark bg-[#36190A] border border-[#240F04] rounded-[4px] overflow-hidden p-[1px]">
+                        <div
+                          className={`h-full rounded-[2px] transition-all duration-300 ${
+                            isCompleted ? 'mat-emerald bg-[#1D8A5A]' : 'mat-brass bg-[#E5A93B]'
+                          }`}
+                          style={{ width: `${progressPercent}%` }}
+                        />
+                      </div>
+                      <span className="font-mono tabular-nums text-[9px] font-black text-[#4C240C] shrink-0">
+                        {Math.min(currentProgress, milestone.target)}/{milestone.target}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col items-end justify-between self-stretch shrink-0 gap-1.5 pl-1">
+                    <div className="flex items-center gap-1 font-mono tabular-nums font-black text-[10.5px] text-[#0E5A6B]">
+                      <CrystalBadgeIcon />
+                      <span>+{milestone.rewardCrystals}</span>
+                    </div>
+
+                    {isClaimed ? (
+                      <span className="inline-flex items-center gap-0.5 text-[9.5px] font-bold text-[#104E37] whitespace-nowrap">
+                        <Check className="w-3 h-3" />
+                        Obtenido
+                      </span>
+                    ) : isCompleted ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.playSFX('victory');
+                          if (milestone.rewardCrystals >= 400) {
+                            launchConfetti({ particleCount: 100, spread: 80 });
+                          }
+                          onClaimMilestone(milestone.id, milestone.rewardCrystals);
+                        }}
+                        className="px-2.5 py-1 rounded-[5px] border-2 border-[#103824] mat-emerald bg-[#1D8A5A] hover:bg-[#239D68] text-white font-serif font-black text-[10px] whitespace-nowrap shadow-[0_2px_0_#103824] active:translate-y-[1px] cursor-pointer"
+                      >
+                        Reclamar
+                      </button>
+                    ) : (
+                      <span className="font-mono tabular-nums text-[9px] font-bold text-[#6E3E1B]">
+                        {progressPercent}%
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
           </div>
-          <button
-            disabled={claimableRewards.length === 0}
-            onClick={handleClaimAll}
-            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wide transition-all ${
-              claimableRewards.length > 0
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white shadow-md shadow-emerald-950/60 cursor-pointer active:scale-95'
-                : 'bg-stone-900 text-stone-600 cursor-not-allowed border border-stone-800'
-            }`}
-          >
-            Reclamar Todo
-          </button>
         </div>
       </div>
-    </div>
+    </div>,
+    targetContainer
   );
 };

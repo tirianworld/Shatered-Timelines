@@ -54,23 +54,23 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onSelectTab 
             <button
               key={tab.id}
               onClick={() => handleTabClick(tab.id)}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg font-medium text-xs sm:text-sm whitespace-nowrap transition-all duration-150 relative ${
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg font-medium text-xs sm:text-sm whitespace-nowrap transition-transform duration-150 relative border-2 ${
                 isActive
-                  ? 'bg-gradient-to-r from-amber-900/80 to-amber-950 text-amber-200 border border-amber-500/80 shadow-[0_0_12px_rgba(245,158,11,0.25)] font-bold scale-[1.02]'
+                  ? 'mat-wood-oak text-[#FDE68A] border-[#E5A93B] shadow-[0_2px_0_#160702] font-bold scale-[1.02]'
                   : tab.highlight
-                  ? 'bg-purple-950/40 border border-purple-700/50 text-purple-200 hover:bg-purple-900/50 hover:text-purple-100'
-                  : 'text-stone-400 hover:text-stone-200 hover:bg-stone-900/60 border border-transparent'
+                  ? 'mat-wood-dark border-[#78350F] text-amber-200 hover:brightness-110'
+                  : 'text-stone-400 hover:text-stone-200 hover:bg-[#2A1407]/50 border-transparent'
               }`}
             >
-              <Icon className={`w-4 h-4 ${isActive ? 'text-amber-400' : tab.highlight ? 'text-purple-400' : 'text-stone-400'}`} />
+              <Icon className={`w-4 h-4 ${isActive ? 'text-[#FDE68A]' : tab.highlight ? 'text-amber-300' : 'text-stone-400'}`} />
               <span>{tab.label}</span>
               {tab.badge && !isActive && (
-                <span className="text-[9px] px-1 py-0.2 bg-stone-800 text-stone-300 rounded font-semibold border border-stone-700">
+                <span className="text-[9px] px-1 py-0.2 mat-wood-dark text-stone-300 rounded font-semibold border border-[#2A1407]">
                   {tab.badge}
                 </span>
               )}
               {tab.highlight && !isActive && (
-                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping absolute -top-0.5 -right-0.5" />
+                <span className="w-2 h-2 rounded-xs bg-cyan-400 absolute -top-0.5 -right-0.5 border border-[#140A05]" />
               )}
             </button>
           );

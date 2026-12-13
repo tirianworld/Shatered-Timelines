@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { safeStorage } from '../utils/storage';
+import { isDynamicImportError } from '../utils/lazyWithRetry';
 
 interface Props {
   children: ReactNode;
@@ -23,6 +24,14 @@ export class ErrorBoundary extends Component<Props, State> {
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('CDD Gacha 2 ErrorBoundary caught error:', error, errorInfo);
   }
+
+  private handleRetry = () => {
+    if (isDynamicImportError(this.state.error)) {
+      window.location.reload();
+      return;
+    }
+    this.setState({ hasError: false, error: null });
+  };
 
   private handleReset = () => {
     safeStorage.clear();
@@ -50,7 +59,7 @@ export class ErrorBoundary extends Component<Props, State> {
             )}
             <div className="pt-2 flex flex-col gap-2">
               <button
-                onClick={() => this.setState({ hasError: false, error: null })}
+                onClick={this.handleRetry}
                 className="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 font-serif font-bold text-sm cursor-pointer shadow-lg transition-all"
               >
                 Reintentar Carga

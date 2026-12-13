@@ -41,15 +41,15 @@ export const PatrolView: React.FC = () => {
         className="absolute inset-0 bg-cover bg-center opacity-25 mix-blend-luminosity filter blur-sm pointer-events-none"
         style={{ backgroundImage: `url('/assets/backgrounds/fondo_quest.webp')` }}
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-stone-950/70 via-stone-950/90 to-stone-950 pointer-events-none" />
+      <div className="absolute inset-0 bg-[#140A05]/80 pointer-events-none" />
 
       <div className="relative z-10 max-w-6xl mx-auto space-y-6">
         <div className="max-w-2xl space-y-2">
-          <span className="px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-700/60 text-emerald-300 text-xs font-semibold uppercase tracking-widest">
+          <span className="inline-block px-3 py-1 rounded-[7px] mat-emerald bg-[#1D8A5A] border-2 border-[#103824] text-white text-xs font-serif font-black uppercase tracking-widest shadow-[0_2px_0_#0A2416]">
             Tablón de Expediciones
           </span>
-          <h2 className="text-3xl font-serif font-black text-amber-100">Patrullas de Icespear</h2>
-          <p className="text-xs sm:text-sm text-stone-400">
+          <h2 className="text-3xl font-serif font-black text-[#FDE68A]">Patrullas de Icespear</h2>
+          <p className="text-xs sm:text-sm text-[#E8CE9F]">
             Envía grupos de exploración a patrullar las tierras gélidas. Mientras cumplen sus misiones, recolectarán
             oro, cristales arcanos y materiales de herrería en tiempo real.
           </p>
@@ -65,54 +65,54 @@ export const PatrolView: React.FC = () => {
             return (
               <div
                 key={patrol.id}
-                className={`relative rounded-2xl overflow-hidden border p-5 flex flex-col justify-between transition-all ${
+                className={`relative rounded-[12px] overflow-hidden border-2 p-5 flex flex-col justify-between transition-transform ${
                   active
-                    ? 'bg-stone-900/95 border-amber-600/60 shadow-xl'
-                    : 'bg-stone-900/80 border-stone-800 hover:border-stone-700'
+                    ? 'mat-wood-oak bg-[#4A2511] border-[#E5A93B] shadow-[inset_0_2px_0_#7C4623,0_4px_0_#160702]'
+                    : 'mat-wood-oak bg-[#4A2511] border-[#2A1407] shadow-[inset_0_2px_0_#7C4623,0_4px_0_#160702]'
                 }`}
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase font-bold text-emerald-400 bg-emerald-950/60 px-2.5 py-0.5 rounded border border-emerald-800">
+                    <span className="text-[10px] uppercase font-serif font-black text-white mat-emerald bg-[#1D8A5A] px-2.5 py-0.5 rounded-[6px] border-2 border-[#103824]">
                       {patrol.region}
                     </span>
-                    <span className="text-xs font-mono text-stone-400 flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 text-stone-500" />
+                    <span className="text-xs font-mono font-bold text-[#FDE68A] mat-wood-dark bg-[#36190A] border border-[#2A1407] px-2 py-0.5 rounded-[6px] flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5 text-[#E5A93B]" />
                       {patrol.durationSeconds}s
                     </span>
                   </div>
 
-                  <h3 className="font-serif font-bold text-lg text-amber-200">{patrol.name}</h3>
-                  <p className="text-xs text-stone-400 leading-relaxed">{patrol.description}</p>
+                  <h3 className="font-serif font-black text-lg text-[#FDE68A]">{patrol.name}</h3>
+                  <p className="text-xs text-[#F5DEB3] leading-relaxed">{patrol.description}</p>
 
                   {/* Rewards preview */}
-                  <div className="flex items-center gap-4 py-2 border-y border-stone-800/80 text-xs font-mono">
-                    <span className="text-amber-400 font-bold">+{patrol.rewards.gold} Oro</span>
-                    <span className="text-cyan-400 font-bold flex items-center gap-1">
+                  <div className="flex items-center flex-wrap gap-3 px-2.5 py-2 rounded-[8px] mat-parchment-inset bg-[#E8CE9F] border-2 border-[#2A1407] text-xs font-mono">
+                    <span className="text-[#78350F] font-black">+{patrol.rewards.gold} Oro</span>
+                    <span className="text-[#166534] font-black flex items-center gap-1">
                       <img src="/assets/items/gema_del_recuerdo.webp" alt="" className="w-3.5 h-3.5 object-contain inline" />
                       +{patrol.rewards.crystals} Cristales del Recuerdo
                     </span>
-                    <span className="text-stone-300 font-bold">+{patrol.rewards.xp} XP</span>
+                    <span className="text-[#281004] font-black">+{patrol.rewards.xp} XP</span>
                   </div>
                 </div>
 
                 {/* Status / Action Footer */}
-                <div className="mt-4 pt-3">
+                <div className="mt-4 pt-3 border-t-2 border-[#2A1407]/50">
                   {active ? (
                     <div className="space-y-2">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="text-stone-400 font-medium">
+                        <span className="text-[#F5DEB3] font-bold">
                           {isCompleted ? '¡Patrulla Completada!' : 'En Progreso...'}
                         </span>
-                        <span className="font-mono font-bold text-amber-300">
+                        <span className="font-mono font-black text-[#FDE68A]">
                           {isCompleted ? 'Listo para reclamar' : `${remainingSeconds}s restantes`}
                         </span>
                       </div>
 
                       {/* Progress bar */}
-                      <div className="w-full h-2 rounded-full bg-stone-950 border border-stone-800 overflow-hidden">
+                      <div className="w-full h-2.5 rounded-full mat-wood-dark bg-[#261106] border-2 border-[#1B0A03] overflow-hidden">
                         <div
-                          className="h-full bg-gradient-to-r from-amber-600 to-emerald-500 transition-all duration-1000"
+                          className="h-full bg-[#1D8A5A] transition-all duration-1000"
                           style={{
                             width: `${
                               isCompleted
@@ -129,7 +129,7 @@ export const PatrolView: React.FC = () => {
                       {isCompleted && (
                         <button
                           onClick={() => claimPatrol(patrol.id)}
-                          className="w-full mt-2 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-stone-950 font-serif font-black text-xs shadow-lg cursor-pointer transition-all animate-bounce"
+                          className="w-full mt-2 py-2.5 rounded-[8px] mat-emerald bg-[#1D8A5A] hover:bg-[#23A36B] border-2 border-[#103824] text-white font-serif font-black text-xs shadow-[inset_0_2px_0_#6EE7B7,0_3px_0_#0A2416] active:translate-y-0.5 cursor-pointer transition-transform"
                         >
                           ¡Reclamar Recompensas!
                         </button>
@@ -142,9 +142,9 @@ export const PatrolView: React.FC = () => {
                         setSelectedPatrolForDispatch(patrol);
                         setSelectedHeroesForDispatch([]);
                       }}
-                      className="w-full py-2.5 rounded-xl bg-gradient-to-r from-stone-800 to-stone-700 hover:from-stone-700 hover:to-stone-600 text-amber-200 border border-amber-600/40 font-serif font-bold text-xs cursor-pointer transition-all flex items-center justify-center gap-2"
+                      className="w-full py-2.5 rounded-[8px] mat-brass bg-[#E5A93B] hover:bg-[#F3B94C] text-[#240F04] border-2 border-[#2A1407] font-serif font-black text-xs shadow-[inset_0_2px_0_#FDE68A,0_3px_0_#241005] active:translate-y-0.5 cursor-pointer transition-transform flex items-center justify-center gap-2"
                     >
-                      <Compass className="w-4 h-4 text-emerald-400" />
+                      <Compass className="w-4 h-4 text-[#240F04]" />
                       <span>Despachar Exploradores</span>
                     </button>
                   )}
@@ -157,65 +157,103 @@ export const PatrolView: React.FC = () => {
 
       {/* Dispatch Heroes Modal */}
       {selectedPatrolForDispatch && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4">
-          <div className="bg-stone-900 border border-stone-700 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative">
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              sound.playSFX('click');
+              setSelectedPatrolForDispatch(null);
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-[392px] h-[min(86%,560px)] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]"
+          >
+            <img
+              src="/assets/ui/rates_parchment_scroll.webp"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+            />
             <button
-              onClick={() => setSelectedPatrolForDispatch(null)}
-              className="absolute top-4 right-4 text-stone-400 hover:text-white p-1 rounded-lg bg-stone-800 cursor-pointer"
+              type="button"
+              onClick={() => {
+                sound.playSFX('click');
+                setSelectedPatrolForDispatch(null);
+              }}
+              aria-label="Cerrar"
+              className="absolute top-[11.4%] right-[7.6%] z-30 w-8 h-8 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
             >
-              <X className="w-4 h-4" />
+              <img
+                src="/assets/ui/sello_cerrar.webp"
+                alt="Cerrar"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.55)]"
+              />
             </button>
 
-            <h3 className="font-serif font-bold text-lg text-amber-200">
-              Asignar Héroes para: {selectedPatrolForDispatch.name}
-            </h3>
-            <p className="text-xs text-stone-400">
-              Selecciona hasta 3 héroes disponibles para esta misión ({selectedHeroesForDispatch.length}/3 elegidos).
-            </p>
+            <div className="absolute inset-x-[9.6%] top-[12.8%] bottom-[13%] flex flex-col overflow-hidden gap-2">
+              <div className="pr-8 pb-2 border-b-2 border-[#8E6232]/50 shrink-0">
+                <h3 className="font-serif font-black text-[14px] text-[#281004] leading-tight">
+                  Asignar Héroes: {selectedPatrolForDispatch.name}
+                </h3>
+                <p className="text-[10.5px] font-bold text-[#6E3E1B] mt-0.5">
+                  Elige hasta 3 héroes disponibles ({selectedHeroesForDispatch.length}/3).
+                </p>
+              </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-64 overflow-y-auto p-1">
-              {heroes.map((hero) => {
-                const isSelected = selectedHeroesForDispatch.includes(hero.id);
-                const isBusy = hero.inPatrol;
+              <div className="flex-1 min-h-0 grid grid-cols-2 gap-2 overflow-y-auto p-0.5 [scrollbar-width:thin] [scrollbar-color:#78350f_transparent]">
+                {heroes.map((hero) => {
+                  const isSelected = selectedHeroesForDispatch.includes(hero.id);
+                  const isBusy = hero.inPatrol;
 
-                return (
-                  <div
-                    key={hero.id}
-                    onClick={() => {
-                      if (!isBusy) handleToggleHeroSelection(hero.id);
-                    }}
-                    className={`p-2.5 rounded-xl border flex items-center gap-2.5 cursor-pointer transition-all ${
-                      isSelected
-                        ? 'bg-amber-950/70 border-amber-500 ring-2 ring-amber-500/40'
-                        : isBusy
-                        ? 'bg-stone-950/40 border-stone-800 opacity-40 cursor-not-allowed'
-                        : 'bg-stone-950/70 border-stone-800 hover:border-stone-700'
-                    }`}
-                  >
-                    <div className="w-10 h-10 rounded-lg overflow-hidden border border-stone-700 shrink-0 bg-black">
-                      <img src={hero.portrait} alt="" className="w-full h-full object-cover" />
+                  return (
+                    <div
+                      key={hero.id}
+                      onClick={() => {
+                        if (!isBusy) handleToggleHeroSelection(hero.id);
+                      }}
+                      className={`p-2 rounded-[9px] border-2 flex items-center gap-2 transition-transform ${
+                        isSelected
+                          ? 'mat-wood-oak bg-[#4A2511] border-[#E5A93B] text-[#FDE68A] shadow-[0_2px_0_#160702] cursor-pointer'
+                          : isBusy
+                          ? 'mat-parchment-inset bg-[#E8CE9F] border-[#8E6232] opacity-45 cursor-not-allowed text-[#281004]'
+                          : 'mat-parchment-inset bg-[#E8CE9F] border-[#2A1407] hover:border-[#8E6232] shadow-[0_2px_0_#160702] cursor-pointer text-[#281004]'
+                      }`}
+                    >
+                      <div className="w-10 h-10 rounded-[7px] overflow-hidden border-2 border-[#2A1407] shrink-0 bg-[#1B0A03]">
+                        <img src={hero.portrait} alt="" className="w-full h-full object-cover" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-serif font-black text-[11px] truncate">{hero.name}</div>
+                        <div className={`text-[9.5px] font-mono font-bold ${isSelected ? 'text-[#F5DEB3]' : 'text-[#5A3114]'}`}>
+                          Nvl. {hero.level}
+                        </div>
+                      </div>
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="font-serif font-bold text-xs text-amber-200 truncate">{hero.name}</div>
-                      <div className="text-[10px] text-stone-400">Nvl. {hero.level}</div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
 
-            <div className="pt-3 border-t border-stone-800 flex justify-end gap-3">
-              <button
-                disabled={selectedHeroesForDispatch.length === 0}
-                onClick={handleConfirmDispatch}
-                className={`w-full py-2.5 rounded-xl font-serif font-bold text-xs shadow-lg transition-all ${
-                  selectedHeroesForDispatch.length > 0
-                    ? 'bg-emerald-600 hover:bg-emerald-500 text-stone-950 cursor-pointer'
-                    : 'bg-stone-800 text-stone-500 cursor-not-allowed'
-                }`}
-              >
-                Confirmar Despacho ({selectedHeroesForDispatch.length} Héroes)
-              </button>
+              <div className="pt-2 border-t-2 border-[#8E6232]/50 shrink-0">
+                <button
+                  disabled={selectedHeroesForDispatch.length === 0}
+                  onClick={handleConfirmDispatch}
+                  className={`w-full py-2.5 rounded-[8px] border-2 font-serif font-black text-xs transition-transform ${
+                    selectedHeroesForDispatch.length > 0
+                      ? 'mat-emerald bg-[#1D8A5A] hover:bg-[#23A36B] border-[#103824] text-white shadow-[inset_0_2px_0_#6EE7B7,0_3px_0_#0A2416] active:translate-y-0.5 cursor-pointer'
+                      : 'mat-wood-dark bg-[#36190A] border-[#2A1407] text-[#B08A5E] opacity-75 cursor-not-allowed'
+                  }`}
+                >
+                  Confirmar Despacho ({selectedHeroesForDispatch.length} Héroes)
+                </button>
+              </div>
             </div>
           </div>
         </div>

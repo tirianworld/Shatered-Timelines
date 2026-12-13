@@ -1,4 +1,17 @@
-import { resolveEnemyVfxFrame, type EnemyVfxFrame } from '../utils/enemyVfxFrame';
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
+import {
+  getEnemyDomPositionStyle,
+  getHeroToEnemyVectorPx,
+  resolveEnemyVfxFrame,
+  useVfxContainerSize,
+  type EnemyVfxFrame,
+} from '../utils/enemyVfxFrame';
+import {
+  getHeroAuraScaleStyle,
+  getHeroScaledImpactStyle,
+  resolveHeroVfxFrame,
+  type HeroVfxFrame,
+} from '../utils/heroVfxFrame';
 import React, { useEffect, useRef, useState } from 'react';
 
 export interface GiovaniSkillVfxOverlayProps {
@@ -6,6 +19,7 @@ export interface GiovaniSkillVfxOverlayProps {
   tier?: 1 | 2 | 3;
   vfxKey?: number;
   enemyFrame?: EnemyVfxFrame;
+  heroFrame?: HeroVfxFrame;
 }
 
 interface CanvasParticle {
@@ -128,12 +142,14 @@ const ZAP_TOMO_T3: readonly ZapPopupSpec[] = [
 
 export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
   enemyFrame,
+  heroFrame,
   skillType,
   tier = 1,
   vfxKey = 0,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const containerSize = useVfxContainerSize(containerRef, `${skillType}-${tier}-${vfxKey}`);
   const [triggeredFeathers, setTriggeredFeathers] = useState<number[]>([]);
   const [triggeredCards, setTriggeredCards] = useState<number[]>([]);
   const [triggeredZaps, setTriggeredZaps] = useState<number[]>([]);
@@ -213,16 +229,16 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
 
     const width = container.clientWidth || 407;
     const height = container.clientHeight || 380;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getVfxCanvasDpr();
     canvas.width = width * dpr;
     canvas.height = height * dpr;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const heroX = width * 0.255;
-    const heroY = height * 0.62;
+    const { heroX, heroY, heroScale } = resolveHeroVfxFrame(heroFrame, width, height, 0.255, 0.62);
     const { enemyX, enemyY } = resolveEnemyVfxFrame(enemyFrame, width, height);
+    const speedScale = 0.4 + 0.6 * heroScale;
     const countMult = tier === 3 ? 1.5 : tier === 2 ? 1.25 : 1.0;
 
     const particles: CanvasParticle[] = [];
@@ -232,13 +248,13 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
       const count = Math.round(22 * countMult);
       for (let i = 0; i < count; i++) {
         const angle = (Math.random() - 0.5) * Math.PI * 1.4;
-        const speed = 2.8 + Math.random() * (4.2 + tier * 0.8);
+        const speed = (2.8 + Math.random() * (4.2 + tier * 0.8)) * speedScale;
         particles.push({
-          x: enemyX - 10 + (Math.random() - 0.5) * 48,
-          y: enemyY + (Math.random() - 0.5) * 68,
+          x: enemyX - 10 * heroScale + (Math.random() - 0.5) * 48 * heroScale,
+          y: enemyY + (Math.random() - 0.5) * 68 * heroScale,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed * 0.75,
-          size: 2.1 + Math.random() * 2.8,
+          size: (2.1 + Math.random() * 2.8) * heroScale,
           life: -Math.random() * (tier === 3 ? 20 : 12),
           maxLife: 18 + Math.random() * 14,
           color: palette[i % palette.length],
@@ -251,11 +267,11 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
       const count = Math.round(24 * countMult);
       for (let i = 0; i < count; i++) {
         particles.push({
-          x: heroX + (Math.random() - 0.5) * 86,
-          y: heroY + 46 + (Math.random() - 0.5) * 48,
-          vx: (Math.random() - 0.5) * 1.1,
-          vy: -(1.7 + Math.random() * (2.6 + tier * 0.5)),
-          size: 2.0 + Math.random() * 3.1,
+          x: heroX + (Math.random() - 0.5) * 86 * heroScale,
+          y: heroY + 46 * heroScale + (Math.random() - 0.5) * 48 * heroScale,
+          vx: (Math.random() - 0.5) * 1.1 * heroScale,
+          vy: -(1.7 + Math.random() * (2.6 + tier * 0.5)) * speedScale,
+          size: (2.0 + Math.random() * 3.1) * heroScale,
           life: -Math.random() * 12,
           maxLife: 28 + Math.random() * 16,
           color: trickPalette[i % trickPalette.length],
@@ -268,11 +284,11 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
       const burstCount = Math.round(22 * countMult);
       for (let i = 0; i < burstCount; i++) {
         particles.push({
-          x: enemyX + (Math.random() - 0.5) * 70,
-          y: enemyY + 34 + (Math.random() - 0.5) * 32,
-          vx: (Math.random() - 0.5) * 1.6,
-          vy: -(2.1 + Math.random() * (3.2 + tier * 0.6)),
-          size: 2.2 + Math.random() * 3.2,
+          x: enemyX + (Math.random() - 0.5) * 70 * heroScale,
+          y: enemyY + 34 * heroScale + (Math.random() - 0.5) * 32 * heroScale,
+          vx: (Math.random() - 0.5) * 1.6 * speedScale,
+          vy: -(2.1 + Math.random() * (3.2 + tier * 0.6)) * speedScale,
+          size: (2.2 + Math.random() * 3.2) * heroScale,
           life: -Math.random() * 10,
           maxLife: 26 + Math.random() * 16,
           color: arcanePalette[i % arcanePalette.length],
@@ -285,18 +301,18 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
         const drainCount = tier === 3 ? 16 : 10;
         for (let i = 0; i < drainCount; i++) {
           particles.push({
-            x: enemyX + (Math.random() - 0.5) * 36,
-            y: enemyY + (Math.random() - 0.5) * 46,
-            vx: -3.2,
-            vy: (Math.random() - 0.5) * 2.2,
-            size: 2.4 + Math.random() * 2.4,
+            x: enemyX + (Math.random() - 0.5) * 36 * heroScale,
+            y: enemyY + (Math.random() - 0.5) * 46 * heroScale,
+            vx: -3.2 * speedScale,
+            vy: (Math.random() - 0.5) * 2.2 * heroScale,
+            size: (2.4 + Math.random() * 2.4) * heroScale,
             life: -i * 1.8,
             maxLife: 24 + Math.random() * 8,
             color: i % 2 === 0 ? '#e879f9' : '#a855f7',
             trail: true,
             shape: 'diamond',
             targetX: heroX,
-            targetY: heroY - 6,
+            targetY: heroY - 6 * heroScale,
           });
         }
       }
@@ -332,12 +348,12 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
         if (progress > 0.08 && progress < 0.8) {
           const fp = (progress - 0.08) / 0.72;
           const flashAlpha = Math.sin(fp * Math.PI) * (0.58 + tier * 0.1);
-          const impactX = enemyX - 8;
-          const impactY = enemyY - 4;
-          const radius = 44 + tier * 14;
+          const impactX = enemyX - 8 * heroScale;
+          const impactY = enemyY - 4 * heroScale;
+          const radius = (44 + tier * 14) * heroScale;
 
           ctx.save();
-          const grad = ctx.createRadialGradient(impactX, impactY, 2, impactX, impactY, radius);
+          const grad = ctx.createRadialGradient(impactX, impactY, 2 * heroScale, impactX, impactY, radius);
           grad.addColorStop(0, `rgba(243, 232, 255, ${flashAlpha})`);
           grad.addColorStop(0.45, `rgba(168, 85, 247, ${flashAlpha * 0.65})`);
           grad.addColorStop(1, 'rgba(147, 51, 234, 0)');
@@ -354,17 +370,17 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
           ctx.beginPath();
           ctx.ellipse(
             enemyX,
-            enemyY + 48,
-            18 + p * (56 + tier * 10),
-            6 + p * (16 + tier * 2.5),
+            enemyY + 48 * heroScale,
+            (18 + p * (56 + tier * 10)) * heroScale,
+            (6 + p * (16 + tier * 2.5)) * heroScale,
             0,
             0,
             Math.PI * 2
           );
           ctx.strokeStyle = `rgba(192, 132, 252, ${(1 - p) * 0.74})`;
-          ctx.lineWidth = 2.4 * (1 - p * 0.45);
+          ctx.lineWidth = Math.max(1, 2.4 * heroScale * (1 - p * 0.45));
           ctx.shadowColor = '#a855f7';
-          ctx.shadowBlur = 14;
+          ctx.shadowBlur = 14 * heroScale;
           ctx.stroke();
           ctx.restore();
         }
@@ -379,9 +395,9 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
             ctx.beginPath();
             ctx.ellipse(
               heroX,
-              heroY + 76,
-              24 + p * (58 + tier * 10),
-              7 + p * (17 + tier * 3),
+              heroY + 76 * heroScale,
+              (24 + p * (58 + tier * 10)) * heroScale,
+              (7 + p * (17 + tier * 3)) * heroScale,
               0,
               0,
               Math.PI * 2
@@ -390,9 +406,9 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
               r % 2 === 0
                 ? `rgba(192, 132, 252, ${(1 - p) * 0.8})`
                 : `rgba(251, 191, 36, ${(1 - p) * 0.68})`;
-            ctx.lineWidth = (2.8 - r * 0.35) * (1 - p * 0.4);
+            ctx.lineWidth = Math.max(1, (2.8 - r * 0.35) * heroScale * (1 - p * 0.4));
             ctx.shadowColor = r % 2 === 0 ? '#a855f7' : '#fbbf24';
-            ctx.shadowBlur = 14;
+            ctx.shadowBlur = 14 * heroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -404,26 +420,26 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
           const ringAlpha = Math.sin(p * Math.PI) * (0.72 + tier * 0.08);
           ctx.save();
           ctx.beginPath();
-          ctx.ellipse(enemyX, enemyY + 50, 26 + tier * 12 + p * 28, 9 + tier * 3 + p * 8, 0, 0, Math.PI * 2);
+          ctx.ellipse(enemyX, enemyY + 50 * heroScale, (26 + tier * 12 + p * 28) * heroScale, (9 + tier * 3 + p * 8) * heroScale, 0, 0, Math.PI * 2);
           ctx.strokeStyle = `rgba(217, 70, 239, ${ringAlpha})`;
-          ctx.lineWidth = 2.8;
+          ctx.lineWidth = Math.max(1, 2.8 * heroScale);
           ctx.shadowColor = '#c026d3';
-          ctx.shadowBlur = 16;
+          ctx.shadowBlur = 16 * heroScale;
           ctx.stroke();
 
           ctx.beginPath();
-          ctx.ellipse(enemyX, enemyY + 50, 18 + tier * 8 + p * 18, 6 + tier * 2 + p * 5, 0, 0, Math.PI * 2);
-          ctx.setLineDash([7, 5]);
-          ctx.lineDashOffset = -p * 48;
+          ctx.ellipse(enemyX, enemyY + 50 * heroScale, (18 + tier * 8 + p * 18) * heroScale, (6 + tier * 2 + p * 5) * heroScale, 0, 0, Math.PI * 2);
+          ctx.setLineDash([7 * heroScale, 5 * heroScale]);
+          ctx.lineDashOffset = -p * 48 * heroScale;
           ctx.strokeStyle = `rgba(245, 208, 254, ${ringAlpha * 0.9})`;
-          ctx.lineWidth = 1.8;
+          ctx.lineWidth = Math.max(1, 1.8 * heroScale);
           ctx.stroke();
           ctx.setLineDash([]);
 
           ctx.beginPath();
-          ctx.ellipse(heroX, heroY + 74, 20 + p * 38, 6 + p * 11, 0, 0, Math.PI * 2);
+          ctx.ellipse(heroX, heroY + 74 * heroScale, (20 + p * 38) * heroScale, (6 + p * 11) * heroScale, 0, 0, Math.PI * 2);
           ctx.strokeStyle = `rgba(168, 85, 247, ${(1 - p) * 0.65})`;
-          ctx.lineWidth = 2.2;
+          ctx.lineWidth = Math.max(1, 2.2 * heroScale);
           ctx.stroke();
           ctx.restore();
         }
@@ -448,7 +464,7 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
           pt.x += pt.vx;
           pt.y += pt.vy;
           if (skillType === 'giovani_treta' || skillType === 'giovani_tomo') {
-            pt.x += Math.sin(pt.life * 0.24) * 0.55;
+            pt.x += Math.sin(pt.life * 0.24) * 0.55 * heroScale;
           } else {
             pt.vx *= 0.94;
             pt.vy *= 0.94;
@@ -463,13 +479,13 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
         ctx.strokeStyle = pt.color;
         ctx.fillStyle = pt.color;
         ctx.shadowColor = pt.color;
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 10 * heroScale;
 
         if (pt.trail) {
           ctx.beginPath();
           ctx.moveTo(prevX - pt.vx * 1.4, prevY - pt.vy * 1.4);
           ctx.lineTo(pt.x, pt.y);
-          ctx.lineWidth = pt.size * 0.66;
+          ctx.lineWidth = Math.max(0.8, pt.size * 0.66);
           ctx.lineCap = 'round';
           ctx.stroke();
         }
@@ -502,7 +518,14 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
 
     frameId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(frameId);
-  }, [isActiveSkill, skillType, tier, vfxKey]);
+  }, [enemyFrame, heroFrame, isActiveSkill, skillType, tier, vfxKey]);
+
+  const heroScale = heroFrame?.scaleMul ?? 1;
+  const isHeroScaled = heroScale < 0.99;
+  const heroFeetXPct = heroFrame?.feetXPct ?? 24.8;
+  const heroBottomPct = heroFrame?.bottomPct ?? 5;
+  const impactScaleStyle = getHeroScaledImpactStyle(heroFrame);
+  const auraScaleStyle = getHeroAuraScaleStyle(heroFrame, 205, -1);
 
   const plumaShaderFilter =
     tier === 3
@@ -732,139 +755,6 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
           key={`giovani-vfx-${skillType}-${tier}-${vfxKey}`}
           className="absolute inset-0 pointer-events-none z-[25] overflow-visible select-none"
         >
-          <style>{`
-            /* 1. PLUMAS SOMBRÍAS: Proyectiles veloces desde la mano de Giovani hasta el enemigo */
-            @keyframes giovaniFeatherFly {
-              0% {
-                transform: translate(0px, 0px) scale(0.55);
-                opacity: 0;
-              }
-              16% {
-                transform: translate(32px, calc(var(--arc-y, 0px) * 0.25)) scale(1.04);
-                opacity: 1;
-              }
-              74% {
-                transform: translate(185px, var(--arc-y, 0px)) scale(1.0);
-                opacity: 1;
-              }
-              100% {
-                transform: translate(224px, var(--arc-y, 0px)) scale(0.84);
-                opacity: 0;
-              }
-            }
-
-            /* 2. TRETA DEL BRIBÓN: Naipes encantados girando en ilusión */
-            @keyframes giovaniCardOrbitSpin {
-              0% {
-                transform: translate(0px, 14px) scale(0.35) rotate(var(--start-rot, -20deg));
-                opacity: 0;
-              }
-              24% {
-                transform: translate(0px, -4px) scale(1.08) rotate(0deg);
-                opacity: 1;
-              }
-              68% {
-                transform: translate(4px, -12px) scale(1.0) rotate(var(--end-rot, 15deg));
-                opacity: 0.94;
-              }
-              100% {
-                transform: translate(8px, -22px) scale(0.88) rotate(calc(var(--end-rot, 15deg) + 18deg));
-                opacity: 0;
-              }
-            }
-
-            @keyframes giovaniCardThrowEnemy {
-              0% {
-                transform: translate(0px, 0px) scale(0.55) rotate(var(--start-rot, -20deg));
-                opacity: 0;
-              }
-              22% {
-                transform: translate(45px, -16px) scale(1.08) rotate(120deg);
-                opacity: 1;
-              }
-              74% {
-                transform: translate(195px, 4px) scale(0.98) rotate(360deg);
-                opacity: 1;
-              }
-              100% {
-                transform: translate(220px, 12px) scale(0.72) rotate(440deg);
-                opacity: 0;
-              }
-            }
-
-            /* 3. LLAMARADA VIOLETA DEL TOMO: Erupción ascendente con calor vivo */
-            @keyframes giovaniTomoFlameErupt {
-              0% {
-                transform: translateY(24px) scaleX(0.42) scaleY(0.26);
-                opacity: 0;
-              }
-              20% {
-                transform: translateY(-4px) scaleX(1.08) scaleY(1.1);
-                opacity: 1;
-              }
-              52% {
-                transform: translateY(-8px) scaleX(0.98) scaleY(1.02);
-                opacity: 0.96;
-              }
-              82% {
-                transform: translateY(-14px) scaleX(1.04) scaleY(0.96);
-                opacity: 0.78;
-              }
-              100% {
-                transform: translateY(-24px) scaleX(0.88) scaleY(1.12);
-                opacity: 0;
-              }
-            }
-
-            @keyframes giovaniFlameEnergySweep {
-              0% {
-                opacity: 0;
-                -webkit-mask-position: 0% 120%;
-                mask-position: 0% 120%;
-              }
-              24% {
-                opacity: 1;
-              }
-              76% {
-                opacity: 0.85;
-              }
-              100% {
-                opacity: 0;
-                -webkit-mask-position: 0% -35%;
-                mask-position: 0% -35%;
-              }
-            }
-
-            @keyframes giovaniAuraBloom {
-              0% { transform: scaleX(0.55) scaleY(0.45); opacity: 0; }
-              24% { transform: scaleX(1.08) scaleY(1.05); opacity: 0.95; }
-              62% { transform: scaleX(1.0) scaleY(1.0); opacity: 0.86; }
-              100% { transform: scaleX(1.18) scaleY(1.08); opacity: 0; }
-            }
-
-            @keyframes giovaniZapPopCartoony {
-              0% {
-                transform: scale(0.26) rotate(-14deg);
-                opacity: 0;
-              }
-              24% {
-                transform: scale(1.16) rotate(4deg);
-                opacity: 1;
-              }
-              44% {
-                transform: scale(0.96) rotate(-2deg);
-                opacity: 1;
-              }
-              76% {
-                transform: scale(1.03) rotate(1deg);
-                opacity: 0.95;
-              }
-              100% {
-                transform: translateY(-10px) scale(1.1) rotate(5deg);
-                opacity: 0;
-              }
-            }
-          `}</style>
 
           {/* Real-time 60fps Canvas Shader Engine */}
           <canvas
@@ -879,29 +769,52 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
             triggeredFeathers.map((idx) => {
               const f = activeFeathers[idx];
               if (!f) return null;
+              const handBottomPct = isHeroScaled
+                ? heroBottomPct + Math.max(4, (f.startBottomPct - 5) * heroScale)
+                : f.startBottomPct;
+              const handLeftPct = isHeroScaled
+                ? Math.max(4, heroFeetXPct + (22 - 24.8) * heroScale)
+                : 22;
+              const elemW = Math.round(f.widthPx * heroScale);
+              const elemH = Math.round(f.widthPx * 0.34 * heroScale);
+              const vec = getHeroToEnemyVectorPx(
+                handLeftPct,
+                handBottomPct,
+                enemyFrame,
+                containerSize.w,
+                containerSize.h,
+                {
+                  elemWidthPx: elemW,
+                  elemHeightPx: elemH,
+                  arcYPx: f.arcY * heroScale,
+                  overshootMult: 1.12,
+                }
+              );
               return (
                 <div
                   key={`giovani-pluma-${vfxKey}-${idx}`}
-                  className="absolute left-[22%] pointer-events-none z-20 overflow-visible"
-                  style={{
-                    bottom: `${f.startBottomPct}%`,
-                    width: `${f.widthPx}px`,
-                    height: `${Math.round(f.widthPx * 0.34)}px`,
-                    transform: `rotate(${f.angleDeg}deg) scale(${f.scale})`,
-                  }}
+                  className="absolute pointer-events-none z-20 overflow-visible"
+                  style={
+                    {
+                      left: `${handLeftPct.toFixed(2)}%`,
+                      bottom: `${handBottomPct.toFixed(2)}%`,
+                      width: `${elemW}px`,
+                      height: `${elemH}px`,
+                      '--fly-x': `${vec.flyX.toFixed(1)}px`,
+                      '--fly-y': `${vec.flyY.toFixed(1)}px`,
+                      animation: 'giovaniFeatherFly 0.42s cubic-bezier(0.18,0.9,0.3,1) forwards',
+                    } as React.CSSProperties
+                  }
                 >
                   <img
                     src="/assets/combat/giovani_vfx_pluma.webp"
                     alt="Pluma Sombría"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-contain"
-                    style={
-                      {
-                        '--arc-y': `${f.arcY}px`,
-                        filter: plumaShaderFilter,
-                        animation: 'giovaniFeatherFly 0.42s cubic-bezier(0.18,0.9,0.3,1) forwards',
-                      } as React.CSSProperties
-                    }
+                    style={{
+                      transform: `rotate(${vec.angleDeg.toFixed(2)}deg) scale(${f.scale})`,
+                      filter: plumaShaderFilter,
+                    }}
                   />
                 </div>
               );
@@ -913,11 +826,11 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
           {skillType === 'giovani_treta' && (
             <>
               <div
-                className="absolute left-[4.5%] bottom-[4%] w-[205px] h-[290px] pointer-events-none z-0 flex items-end justify-center origin-bottom animate-[giovaniAuraBloom_0.96s_cubic-bezier(0.22,1,0.36,1)_forwards]"
-                style={{ mixBlendMode: 'screen' }}
+                className="absolute left-[4.5%] bottom-[4%] w-[205px] h-[290px] pointer-events-none z-0 flex items-end justify-center"
+                style={{ mixBlendMode: 'screen', ...auraScaleStyle }}
               >
                 <div
-                  className="w-full h-full rounded-full"
+                  className="w-full h-full rounded-full origin-bottom animate-[giovaniAuraBloom_0.96s_cubic-bezier(0.22,1,0.36,1)_forwards]"
                   style={{
                     background:
                       tier === 3
@@ -932,15 +845,37 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
               {triggeredCards.map((idx) => {
                 const c = activeCards[idx];
                 if (!c) return null;
+                const baseLeftPct = isHeroScaled ? heroFeetXPct - 6.8 * heroScale : 18;
+                const baseBottomPct = isHeroScaled ? heroBottomPct + 29 * heroScale : 34;
+                const offX = isHeroScaled ? Math.round(c.offsetX * heroScale) : c.offsetX;
+                const offY = isHeroScaled ? Math.round(c.offsetY * heroScale) : c.offsetY;
+                const cardLeftExpr = `calc(${baseLeftPct.toFixed(2)}% + ${offX}px)`;
+                const cardBottomExpr = `calc(${baseBottomPct.toFixed(2)}% - ${offY}px)`;
+                const cardW = Math.round(58 * c.scale * heroScale);
+                const cardH = Math.round(64 * c.scale * heroScale);
+                const cardVec = c.targetEnemy
+                  ? getHeroToEnemyVectorPx(
+                      baseLeftPct + (offX / (containerSize.w || 407)) * 100,
+                      baseBottomPct - (offY / (containerSize.h || 380)) * 100,
+                      enemyFrame,
+                      containerSize.w,
+                      containerSize.h,
+                      {
+                        elemWidthPx: cardW,
+                        elemHeightPx: cardH,
+                        overshootMult: 1.08,
+                      }
+                    )
+                  : null;
                 return (
                   <div
                     key={`giovani-card-${vfxKey}-${idx}`}
                     className="absolute pointer-events-none z-20 overflow-visible"
                     style={{
-                      left: `calc(18% + ${c.offsetX}px)`,
-                      bottom: `calc(34% - ${c.offsetY}px)`,
-                      width: `${Math.round(58 * c.scale)}px`,
-                      height: `${Math.round(64 * c.scale)}px`,
+                      left: cardLeftExpr,
+                      bottom: cardBottomExpr,
+                      width: `${cardW}px`,
+                      height: `${cardH}px`,
                     }}
                   >
                     <img
@@ -952,6 +887,12 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
                         {
                           '--start-rot': `${c.startRot}deg`,
                           '--end-rot': `${c.endRot}deg`,
+                          ...(cardVec
+                            ? {
+                                '--fly-x': `${cardVec.flyX.toFixed(1)}px`,
+                                '--fly-y': `${cardVec.flyY.toFixed(1)}px`,
+                              }
+                            : undefined),
                           filter: 'url(#giovani-card-shader)',
                           animation: c.targetEnemy
                             ? 'giovaniCardThrowEnemy 0.56s cubic-bezier(0.2,0.88,0.32,1) forwards'
@@ -972,11 +913,11 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
             <>
               {/* Halo arcano bajo Giovani mientras recita el grimorio */}
               <div
-                className="absolute left-[4.5%] bottom-[4%] w-[205px] h-[290px] pointer-events-none z-0 flex items-end justify-center origin-bottom animate-[giovaniAuraBloom_0.96s_cubic-bezier(0.22,1,0.36,1)_forwards]"
-                style={{ mixBlendMode: 'screen' }}
+                className="absolute left-[4.5%] bottom-[4%] w-[205px] h-[290px] pointer-events-none z-0 flex items-end justify-center"
+                style={{ mixBlendMode: 'screen', ...auraScaleStyle }}
               >
                 <div
-                  className="w-full h-full rounded-full"
+                  className="w-full h-full rounded-full origin-bottom animate-[giovaniAuraBloom_0.96s_cubic-bezier(0.22,1,0.36,1)_forwards]"
                   style={{
                     background:
                       'radial-gradient(ellipse at 50% 62%, rgba(245,208,254,0.44) 0%, rgba(168,85,247,0.28) 42%, transparent 74%)',
@@ -988,11 +929,20 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
               <div
                 className={`absolute flex items-end justify-center pointer-events-none z-15 overflow-visible ${
                   tier === 3
-                    ? 'right-[5.5%] bottom-[17%] w-[186px] h-[238px]'
+                    ? 'w-[186px] h-[238px]'
                     : tier === 2
-                    ? 'right-[6.5%] bottom-[18%] w-[162px] h-[210px]'
-                    : 'right-[7.5%] bottom-[19%] w-[142px] h-[182px]'
+                    ? 'w-[162px] h-[210px]'
+                    : 'w-[142px] h-[182px]'
                 }`}
+                style={{
+                  ...getEnemyDomPositionStyle(
+                    enemyFrame,
+                    tier === 3 ? 5.5 : tier === 2 ? 6.5 : 7.5,
+                    tier === 3 ? 17 : tier === 2 ? 18 : 19,
+                    'body'
+                  ),
+                  ...impactScaleStyle,
+                }}
               >
                 <img
                   src="/assets/combat/giovani_vfx_llama.webp"
@@ -1026,7 +976,13 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
               {/* Lenguas secundarias de fuego para Tier 3 (Vórtice del Grimorio III) */}
               {tier === 3 && (
                 <>
-                  <div className="absolute right-[13.5%] bottom-[19%] w-[108px] h-[152px] flex items-end justify-center pointer-events-none z-15 overflow-visible">
+                  <div
+                    className="absolute w-[108px] h-[152px] flex items-end justify-center pointer-events-none z-15 overflow-visible"
+                    style={{
+                      ...getEnemyDomPositionStyle(enemyFrame, 13.5, 19, 'body'),
+                      ...impactScaleStyle,
+                    }}
+                  >
                     <img
                       src="/assets/combat/giovani_vfx_llama.webp"
                       alt=""
@@ -1035,7 +991,13 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
                       style={{ filter: llamaShaderFilter }}
                     />
                   </div>
-                  <div className="absolute right-[3%] bottom-[20%] w-[98px] h-[142px] flex items-end justify-center pointer-events-none z-15 overflow-visible">
+                  <div
+                    className="absolute w-[98px] h-[142px] flex items-end justify-center pointer-events-none z-15 overflow-visible"
+                    style={{
+                      ...getEnemyDomPositionStyle(enemyFrame, 3, 20, 'body'),
+                      ...impactScaleStyle,
+                    }}
+                  >
                     <img
                       src="/assets/combat/giovani_vfx_llama.webp"
                       alt=""
@@ -1058,11 +1020,11 @@ export const GiovaniSkillVfxOverlay: React.FC<GiovaniSkillVfxOverlayProps> = ({
                 key={`giovani-zap-${vfxKey}-${idx}`}
                 className="absolute flex items-center justify-center pointer-events-none z-20 overflow-visible"
                 style={{
-                  right: `${z.rightPct}%`,
-                  bottom: `${z.bottomPct}%`,
+                  ...getEnemyDomPositionStyle(enemyFrame, z.rightPct, z.bottomPct, 'head'),
                   width: `${z.widthPx}px`,
                   height: `${Math.round(z.widthPx * 0.64)}px`,
                   transform: `rotate(${z.rotateDeg}deg)`,
+                  ...getHeroScaledImpactStyle(heroFrame, `rotate(${z.rotateDeg}deg)`),
                 }}
               >
                 <img

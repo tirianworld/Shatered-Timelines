@@ -1,5 +1,6 @@
 import React from 'react';
 import { DndDamageType } from '../types/dndCombatDamage';
+import { DND_DAMAGE_ICONS } from '../data/dndDamageIcons';
 
 export interface VectorFxIconProps {
   src: string;
@@ -200,12 +201,15 @@ export const DndDamageBadge: React.FC<{
     <div
       className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border backdrop-blur-xs ${meta.badgeBg} ${meta.border} shadow-lg`}
     >
-      <VectorFxIcon
-        src={meta.svg}
-        gradient={meta.gradient}
-        glow={meta.glow}
-        className={iconSizes[size]}
-      />
+      <span className={`${iconSizes[size]} rounded-full overflow-hidden shrink-0 inline-flex items-center justify-center`}>
+        <img
+          src={DND_DAMAGE_ICONS[type]}
+          alt={meta.name}
+          referrerPolicy="no-referrer"
+          draggable={false}
+          className="w-full h-full object-cover scale-[1.06]"
+        />
+      </span>
       {showLabel && (
         <span className="text-[10px] font-black uppercase tracking-wider text-white drop-shadow-sm">
           {meta.name}

@@ -178,13 +178,9 @@ export const DoorBreachView: React.FC = () => {
           setEarnedGold(goldReward);
           setEarnedCrystals(crystalReward);
         } else {
-          const replayGold = stars * 5000;
-          const replayCrystals = stars * 120;
-          addGold(replayGold);
-          addCrystals(replayCrystals);
           setGrantedTrophyReward(false);
-          setEarnedGold(replayGold);
-          setEarnedCrystals(replayCrystals);
+          setEarnedGold(0);
+          setEarnedCrystals(0);
         }
         sound.playSFX('victory');
         launchConfetti();
@@ -442,17 +438,17 @@ export const DoorBreachView: React.FC = () => {
         referrerPolicy="no-referrer"
         className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none z-0"
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-slate-950/50 to-black/92 pointer-events-none z-[1]" />
+      <div className="absolute inset-0 bg-[#0A121C]/55 pointer-events-none z-[1]" />
 
       {/* Top HUD */}
       <header
         onPointerDown={(e) => e.stopPropagation()}
-        className="relative z-20 px-3 pt-2.5 pb-2 flex items-center justify-between gap-2 border-b border-cyan-900/60 bg-[#08101c]/85 backdrop-blur-xs"
+        className="relative z-20 px-3 pt-2.5 pb-2 flex items-center justify-between gap-2 border-b-2 border-[#201D20] bg-[#0B121D]"
       >
         <button
           type="button"
           onClick={handleExit}
-          className="px-2.5 py-1.5 rounded-lg bg-[#101c2d] border border-cyan-800/70 text-cyan-100 hover:text-white text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95 transition-transform whitespace-nowrap shrink-0"
+          className="px-2.5 py-1.5 rounded-lg mat-iron border-2 border-[#201D20] text-cyan-100 hover:text-white text-xs font-bold flex items-center gap-1 cursor-pointer active:translate-y-0.5 shadow-[0_2px_0_#161416] transition-transform whitespace-nowrap shrink-0"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Salir</span>
@@ -470,7 +466,7 @@ export const DoorBreachView: React.FC = () => {
         <button
           type="button"
           onClick={handleToggleMute}
-          className="p-2 rounded-lg bg-[#101c2d] border border-cyan-800/70 text-cyan-100 hover:text-white cursor-pointer active:scale-95 transition-transform shrink-0"
+          className="p-2 rounded-lg mat-iron border-2 border-[#201D20] text-cyan-100 hover:text-white cursor-pointer active:translate-y-0.5 shadow-[0_2px_0_#161416] transition-transform shrink-0"
           title={isMuted ? 'Activar sonido' : 'Silenciar'}
         >
           {isMuted ? <VolumeX className="w-4 h-4 text-red-400" /> : <Volume2 className="w-4 h-4" />}
@@ -509,12 +505,10 @@ export const DoorBreachView: React.FC = () => {
         </div>
 
         {/* Barra de tiempo */}
-        <div className="w-full h-2.5 rounded-full bg-black/75 border border-cyan-900/70 overflow-hidden p-0.5">
+        <div className="w-full h-3 rounded-sm bg-[#070d16] border-2 border-[#201D20] overflow-hidden p-0.5">
           <div
-            className={`h-full rounded-full transition-colors ${
-              timeLeftMs <= 5000
-                ? 'bg-gradient-to-r from-red-600 to-orange-500'
-                : 'bg-gradient-to-r from-cyan-400 to-emerald-400'
+            className={`h-full rounded-[2px] transition-colors ${
+              timeLeftMs <= 5000 ? 'bg-[#D93829]' : 'bg-[#38BDF8]'
             }`}
             style={{ width: `${timeRatio}%` }}
           />
@@ -538,10 +532,10 @@ export const DoorBreachView: React.FC = () => {
       <div className="relative z-20 flex-1 flex flex-col items-center justify-center px-4 pointer-events-none">
         {phase === 'COUNTDOWN' && (
           <div className="flex flex-col items-center justify-center text-center space-y-3">
-            <div className="w-36 h-36 rounded-full bg-[#0a1422]/90 border-4 border-cyan-400 shadow-[0_0_36px_rgba(34,211,238,0.45)] flex items-center justify-center">
+            <div className="w-36 h-36 rounded-2xl mat-iron border-4 border-[#38BDF8] shadow-[0_6px_0_#161416] flex items-center justify-center">
               <span
                 key={countdownStep}
-                className="font-serif font-black text-4xl text-cyan-100 drop-shadow-[0_3px_8px_rgba(0,0,0,0.95)] tabular-nums"
+                className="font-serif font-black text-4xl text-cyan-100 drop-shadow-[0_3px_0_#161416] tabular-nums"
               >
                 {COUNTDOWN_SEQUENCE[countdownStep]?.label ?? '¡FUERZA!'}
               </span>
@@ -727,15 +721,15 @@ export const DoorBreachView: React.FC = () => {
       {phase === 'FINISHED' && (
         <div
           onPointerDown={(e) => e.stopPropagation()}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#140A05]/80 p-4"
         >
-          <div className="relative w-full max-w-sm rounded-2xl border-2 border-cyan-500/80 bg-[#0b1524] p-5 text-center text-slate-100 shadow-2xl space-y-4">
+          <div className="relative w-full max-w-sm rounded-2xl border-2 border-[#E5A93B] mat-iron p-5 text-center text-slate-100 shadow-[0_14px_24px_rgba(0,0,0,0.85)] space-y-4">
             <div className="flex flex-col items-center space-y-2">
               <div
-                className={`w-14 h-14 rounded-full flex items-center justify-center border-2 ${
+                className={`w-14 h-14 rounded-xl flex items-center justify-center border-2 ${
                   starsEarned > 0
-                    ? 'bg-cyan-900/60 border-cyan-400 text-cyan-200'
-                    : 'bg-red-950/70 border-red-500 text-red-300'
+                    ? 'mat-brass border-[#2A1407] text-[#2B1204]'
+                    : 'mat-crimson border-[#2A0B07] text-white'
                 }`}
               >
                 {starsEarned > 0 ? <Hammer className="w-7 h-7" /> : <ShieldAlert className="w-7 h-7" />}
@@ -757,7 +751,7 @@ export const DoorBreachView: React.FC = () => {
                     key={idx}
                     className={`w-7 h-7 ${
                       starsEarned >= idx
-                        ? 'text-amber-400 fill-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.7)]'
+                        ? 'text-amber-400 fill-amber-400 drop-shadow-[0_2px_0_#160702]'
                         : 'text-slate-700'
                     }`}
                   />
@@ -765,7 +759,7 @@ export const DoorBreachView: React.FC = () => {
               </div>
             </div>
 
-            <div className="rounded-xl bg-[#070e18] border border-cyan-900/60 p-3 space-y-1.5 text-xs">
+            <div className="rounded-xl bg-[#070e18] border border-[#201D20] p-3 space-y-1.5 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-slate-300">Golpes certeros</span>
                 <span className="font-mono font-black text-cyan-300 tabular-nums">
@@ -778,7 +772,7 @@ export const DoorBreachView: React.FC = () => {
             </div>
 
             {starsEarned > 0 ? (
-              <div className="rounded-xl bg-[#070e18] border border-cyan-700/60 p-3 space-y-2.5">
+              <div className="rounded-xl bg-[#070e18] border border-[#201D20] p-3 space-y-2.5">
                 <p className="text-xs text-slate-200 leading-snug">
                   {grantedTrophyReward
                     ? '¡Las bisagras de hierro saltan por los aires! La puerta de la casa del Capitán Gabriel cede por completo.'
@@ -814,9 +808,9 @@ export const DoorBreachView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleContinueEpilogue()}
-                  className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 hover:brightness-110 text-white font-black text-xs uppercase tracking-wider cursor-pointer active:scale-95 transition-transform shadow-[0_0_14px_rgba(34,211,238,0.45)] flex items-center justify-center gap-1.5"
+                  className="w-full py-2.5 px-3 rounded-lg mat-emerald border-2 border-[#103824] text-white font-serif font-black text-xs uppercase tracking-wider cursor-pointer active:translate-y-0.5 transition-transform shadow-[0_3px_0_#103824] flex items-center justify-center gap-1.5"
                 >
-                  <Trophy className="w-4 h-4 text-amber-200" />
+                  <Trophy className="w-4 h-4 text-[#FEF08A]" />
                   <span>Continuar Historia: Entrar en la Casa</span>
                 </button>
               )}
@@ -824,7 +818,7 @@ export const DoorBreachView: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleRetry}
-                  className="flex-1 py-2.5 px-3 rounded-xl border border-cyan-500/70 bg-[#102033] hover:bg-[#162d47] text-cyan-100 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
+                  className="flex-1 py-2.5 px-3 rounded-lg border-2 border-[#2A1407] mat-wood-oak text-[#F4E1C1] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:translate-y-0.5 shadow-[0_2px_0_#160702] transition-transform"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Reintentar</span>
@@ -832,7 +826,7 @@ export const DoorBreachView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleChangeHero()}
-                  className="flex-1 py-2.5 px-3 rounded-xl border border-slate-700 bg-[#0d1726] hover:bg-[#142339] text-slate-200 font-bold text-xs cursor-pointer active:scale-95 transition-transform"
+                  className="flex-1 py-2.5 px-3 rounded-lg border-2 border-[#201D20] mat-wood-dark text-slate-200 font-bold text-xs cursor-pointer active:translate-y-0.5 shadow-[0_2px_0_#160702] transition-transform"
                 >
                   Cambiar héroe
                 </button>
@@ -840,10 +834,10 @@ export const DoorBreachView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleExit()}
-                className={`w-full py-2 px-3 rounded-xl font-bold text-xs cursor-pointer active:scale-95 transition-transform ${
+                className={`w-full py-2 px-3 rounded-lg border-2 font-bold text-xs cursor-pointer active:translate-y-0.5 transition-transform ${
                   starsEarned > 0
-                    ? 'border border-slate-800 bg-[#070e18] hover:bg-[#101c2d] text-slate-300'
-                    : 'bg-gradient-to-r from-cyan-600 to-sky-600 hover:brightness-110 text-white font-black'
+                    ? 'border-[#201D20] bg-[#070e18] text-slate-300 shadow-[0_2px_0_#161416]'
+                    : 'border-[#2A1407] mat-brass text-[#2B1204] font-black shadow-[0_3px_0_#2A1407]'
                 }`}
               >
                 Volver a Misiones

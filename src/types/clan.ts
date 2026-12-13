@@ -49,6 +49,7 @@ export interface ClanData {
   perks: ClanPerk[];
   activities: ClanActivity[];
   githubSyncedAt?: string;
+  updatedAt?: number;
 }
 
 export interface GitHubSyncConfig {

@@ -1,6 +1,6 @@
 export type HeroRarity = 'R' | 'SR' | 'SSR' | 'UR';
 
-export type HeroAttribute = 'Divino' | 'Profano' | 'Natural' | 'Arcano' | 'Fuego' | 'Hielo';
+export type HeroAttribute = 'Sagrado' | 'Profano' | 'Natural' | 'Arcano';
 
 export type HeroClass =
   | 'Guerrero'
@@ -20,12 +20,12 @@ export type HeroClass =
   | 'Gunslinger';
 
 export type Alianza =
-  | 'Guardia de Icespear'
+  | 'Caldo de Dragón'
+  | 'Consejo Omega'
   | 'Mercado Negro'
-  | 'Orden Astral'
-  | 'Hermandad del Manantial'
-  | 'Casa Loux'
-  | 'Nómadas del Páramo';
+  | 'Expedición de Moonhaven'
+  | 'El Tribunal'
+  | 'Portadores de Marcas';
 
 export interface HeroSkill {
   id: string;
@@ -89,15 +89,27 @@ export interface Hero {
     accessory?: EquipmentItem;
   };
   inPatrol?: boolean;
+  /** Nivel del movimiento definitivo (1 a 6). */
+  ultimateLevel?: number;
+  /** Copias duplicadas (dupes) disponibles para mejorar el movimiento definitivo. */
+  dupes?: number;
 }
 
 
-/** Arma rara que puede salir en una tirada de gacha como relleno. */
+/** Arma, reliquia o consumible raro que puede salir en una tirada de gacha. */
 export interface GachaWeapon {
   id: string;
   name: string;
   icon: string;
   rarity: HeroRarity;
+  category?: 'equipment' | 'food';
+  equipType?: EquipmentItem['type'];
+  stats?: Partial<HeroStats>;
+  description?: string;
+  priceGold?: number;
+  effectType?: 'xp' | 'gold' | 'stat';
+  effectValue?: number;
+  dndDamageType?: import('./dndCombatDamage').DndDamageType;
 }
 
 /** Entrada de una tirada, en el orden en que se revela. */
@@ -111,6 +123,7 @@ export interface SummonBanner {
   featuredHeroIds: string[];
   costSingle: number;
   costMulti: number;
+  currencyType?: 'diamonds' | 'tickets';
   bannerImage: string;
   dropRates: {
     UR: number;

@@ -1,5 +1,21 @@
 import { SKILL_DEFINITIONS } from '../components/CombatView';
 import { getHeroById } from './heroesData';
+import {
+  getArlemSkillCastSprite,
+  getChispoCombatSprite,
+  getEdacornSkillCastSprite,
+  getGiovaniCombatSprite,
+  getKaironCombatSprite,
+  getLymeirCombatSprite,
+  getMagorditoCombatSprite,
+  getMidasNinaCombatSprite,
+  getMongraalCombatSprite,
+  getRagnavaldrCombatSprite,
+  getSmurphCombatSprite,
+  getStariaxCombatSprite,
+  normalizeSkinHeroId,
+} from './heroSkins';
+import { MONGRAAL_CARD_IMAGES } from './mongraalCardArt';
 import type { PvpCardSeed } from '../types/pvp';
 
 /**
@@ -28,6 +44,11 @@ const PVP_HERO_CARD_POOL: Record<string, string[]> = {
   arlem: ['arlem_rankup', 'arlem_curacion', 'arlem_fuego'],
   arlem_diaz: ['arlem_rankup', 'arlem_curacion', 'arlem_fuego'],
   magordito: ['rayo_necrotico', 'drenar_maldiciones', 'fortalecer_marioneta'],
+  midas_nina: ['midas_toque_dorado', 'midas_polvo_dorado', 'midas_espada_aurea'],
+  stariax: ['stariax_dagas_dobles', 'stariax_pirueta', 'stariax_escupitajo'],
+  perseo: ['perseo_proyectil_hielo', 'perseo_espada_hielo', 'perseo_bola_hielo'],
+  mongraal: ['mongraal_tiro_normal', 'mongraal_cargar_y_disparar'],
+  lymeir: ['lymeir_saeta_farol', 'lymeir_grimorio_tricolor', 'lymeir_luz_vigilante'],
 };
 
 const DEFAULT_POOL = ['rayo_necrotico', 'drenar_maldiciones', 'fortalecer_marioneta'];
@@ -45,6 +66,11 @@ const HERO_ULTIMATE_ART: Record<string, string> = {
   chispo: '/assets/skills/chispo_ultimate.webp',
   giovani_vazquez: '/assets/skills/giovani_ultimate.webp',
   giovani: '/assets/skills/giovani_ultimate.webp',
+  midas_nina: '/assets/skills/midas_nina_ultimate.webp',
+  stariax: '/assets/skills/stariax_ultimate.webp',
+  perseo: '/assets/skills/perseo_ultimate.webp',
+  mongraal: MONGRAAL_CARD_IMAGES.ultimate,
+  lymeir: '/assets/skills/lymeir_ultimate.webp',
 };
 
 export const pvpUltimateArt = (heroId: string): string =>
@@ -63,7 +89,8 @@ export const pvpCardsForHero = (
   const hero = getHeroById(heroId);
   const attack = Math.max(1, Math.round(options?.attack ?? hero?.stats?.attack ?? 100));
   const poolHp = Math.max(1, Math.round(options?.squadMaxHp ?? hero?.stats?.maxHp ?? 1000));
-  const poolScale = poolHp / 100;
+  // Pequeña variación según arquetipo ofensivo/defensivo sin romper el equilibrio PvP
+  const archBonus = Math.max(0.88, Math.min(1.16, attack / Math.max(1, poolHp * 0.14)));
   const seeds: PvpCardSeed[] = [];
   pvpCardPoolFor(heroId).forEach((skillId) => {
     const def = SKILL_DEFINITIONS[skillId];
@@ -77,17 +104,27 @@ export const pvpCardsForHero = (
         .filter((effect) => effect && effect.type && String(effect.type) !== 'none')
         .map((effect) => ({
           type: String(effect.type),
-          duration: Math.max(1, Math.min(3, effect.duration ?? 1)),
+          duration: Math.max(1, Math.min(4, effect.duration ?? 1)),
           stacks: Math.max(1, Math.min(3, effect.stacks ?? 1)),
           target: effect.target === 'hero' ? ('hero' as const) : ('enemy' as const),
         }))
         .slice(0, 3);
+      const rawPct = info.damagePercent ?? 0;
+      const scaledDamage =
+        rawPct > 0
+          ? Math.max(8, Math.min(34, Math.round(rawPct * 0.105 * archBonus)))
+          : 0;
+      const rawHeal = info.heal || 0;
+      const scaledHeal =
+        rawHeal > 0
+          ? Math.max(8, Math.min(26, Math.round(rawHeal > 30 ? rawHeal / 18 : rawHeal)))
+          : 0;
       seeds.push({
         skillId,
         tier,
         name: info.title || def.name,
-        damage: Math.max(0, Math.round(((attack * (info.damagePercent ?? 0)) / 100) / poolScale)),
-        heal: Math.max(0, Math.round(info.heal || 0)),
+        damage: scaledDamage,
+        heal: scaledHeal,
         effects,
       });
     });
@@ -120,6 +157,20 @@ const SKILL_CAST_SPRITE: Record<string, string> = {
   drenar_maldiciones: '/assets/combat/magordito_cast_toxic.webp',
   fortalecer_marioneta: '/assets/combat/magordito_cast_slash.webp',
   cataclismo_astral: '/assets/combat/magordito_cast_rayo.webp',
+  midas_toque_dorado: '/assets/combat/midas_nina_touch.webp',
+  midas_polvo_dorado: '/assets/combat/midas_nina_cast.webp',
+  midas_espada_aurea: '/assets/combat/midas_nina_attack.webp',
+  stariax_dagas_dobles: '/assets/combat/stariax_attack.webp',
+  stariax_pirueta: '/assets/combat/stariax_cast_pirueta.webp',
+  stariax_escupitajo: '/assets/combat/stariax_cast_escupitajo.webp',
+  perseo_proyectil_hielo: '/assets/combat/perseo_cast.webp',
+  perseo_espada_hielo: '/assets/combat/perseo_attack.webp',
+  perseo_bola_hielo: '/assets/combat/perseo_cast.webp',
+  mongraal_tiro_normal: '/assets/combat/mongraal_attack.webp',
+  mongraal_cargar_y_disparar: '/assets/combat/mongraal_cast.webp',
+  lymeir_saeta_farol: '/assets/combat/lymeir_attack.webp',
+  lymeir_grimorio_tricolor: '/assets/combat/lymeir_cast.webp',
+  lymeir_luz_vigilante: '/assets/combat/lymeir_cast.webp',
 };
 
 /** Pose de casteo genérica de cada héroe (una sola para todas sus cartas). */
@@ -140,7 +191,71 @@ const HERO_CAST_SPRITE: Record<string, string> = {
   smurph: '/assets/combat/smurph_cast.webp',
   smurph_draco: '/assets/combat/smurph_cast.webp',
   edacorn: '/assets/combat/edacorn_cast_furtivo.webp',
+  midas_nina: '/assets/combat/midas_nina_cast.webp',
+  stariax: '/assets/combat/stariax_attack.webp',
+  perseo: '/assets/combat/perseo_cast.webp',
+  mongraal: '/assets/combat/mongraal_cast.webp',
+  lymeir: '/assets/combat/lymeir_cast.webp',
 };
 
-export const pvpSkillCastSprite = (heroId: string, skillId: string): string | null =>
-  SKILL_CAST_SPRITE[skillId] ?? HERO_CAST_SPRITE[heroId] ?? null;
+export const pvpSkillCastSprite = (heroId: string, skillId: string, skinId?: string | null): string | null => {
+  const canonicalId = normalizeSkinHeroId(heroId);
+  if (canonicalId === 'arlem_diaz') {
+    return getArlemSkillCastSprite(skillId, skinId);
+  }
+  if (canonicalId === 'edacorn') {
+    return getEdacornSkillCastSprite(skillId, skinId);
+  }
+  if (canonicalId === 'kairon') {
+    if (skillId === 'kairon_tiro_doble') return getKaironCombatSprite('attack', skinId);
+    if (skillId === 'kairon_disparo_dual') return getKaironCombatSprite('attack_dual', skinId);
+    return getKaironCombatSprite('cast', skinId);
+  }
+  if (canonicalId === 'mongraal') {
+    if (skillId === 'mongraal_tiro_normal') return getMongraalCombatSprite('attack', skinId);
+    return getMongraalCombatSprite('cast', skinId);
+  }
+  if (canonicalId === 'ragnavaldr') {
+    if (skillId === 'rag_s1') return getRagnavaldrCombatSprite('attack', skinId);
+    if (skillId === 'rag_s2') return getRagnavaldrCombatSprite('furia', skinId);
+    return getRagnavaldrCombatSprite('cast', skinId);
+  }
+  if (canonicalId === 'midas_nina') {
+    if (skillId === 'midas_toque_dorado') return getMidasNinaCombatSprite('touch', skinId);
+    if (skillId === 'midas_polvo_dorado') return getMidasNinaCombatSprite('cast', skinId);
+    return getMidasNinaCombatSprite('attack', skinId);
+  }
+  if (canonicalId === 'smurph_draco') {
+    if (skillId === 'smurph_bolas_fuego') return getSmurphCombatSprite('cast', skinId);
+    if (skillId === 'smurph_aliento_rayo') return getSmurphCombatSprite('lightning', skinId);
+    if (skillId === 'smurph_aterrizaje_heroico') return getSmurphCombatSprite('landing', skinId);
+    return getSmurphCombatSprite('attack', skinId);
+  }
+  if (canonicalId === 'magordito') {
+    if (skillId === 'rayo_necrotico' || skillId === 'cataclismo_astral') {
+      return getMagorditoCombatSprite('cast_rayo', skinId);
+    }
+    if (skillId === 'drenar_maldiciones') {
+      return getMagorditoCombatSprite('cast_toxic', skinId);
+    }
+    return getMagorditoCombatSprite('cast_slash', skinId);
+  }
+  if (canonicalId === 'chispo_deez') {
+    if (skillId === 'chispo_martillo') return getChispoCombatSprite('attack', skinId);
+    return getChispoCombatSprite('cast', skinId);
+  }
+  if (canonicalId === 'giovani') {
+    if (skillId === 'giovani_tomo') return getGiovaniCombatSprite('cast', skinId);
+    return getGiovaniCombatSprite('attack', skinId);
+  }
+  if (canonicalId === 'stariax') {
+    if (skillId === 'stariax_pirueta') return getStariaxCombatSprite('cast_pirueta', skinId);
+    if (skillId === 'stariax_escupitajo') return getStariaxCombatSprite('cast_escupitajo', skinId);
+    return getStariaxCombatSprite('attack', skinId);
+  }
+  if (canonicalId === 'lymeir') {
+    if (skillId === 'lymeir_saeta_farol') return getLymeirCombatSprite('attack', skinId);
+    return getLymeirCombatSprite('cast', skinId);
+  }
+  return SKILL_CAST_SPRITE[skillId] ?? HERO_CAST_SPRITE[heroId] ?? null;
+};

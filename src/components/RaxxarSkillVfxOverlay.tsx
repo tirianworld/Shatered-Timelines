@@ -1,4 +1,17 @@
-import { resolveEnemyVfxFrame, type EnemyVfxFrame } from '../utils/enemyVfxFrame';
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
+import {
+  getEnemyDomPositionStyle,
+  getHeroToEnemyVectorPx,
+  resolveEnemyVfxFrame,
+  useVfxContainerSize,
+  type EnemyVfxFrame,
+} from '../utils/enemyVfxFrame';
+import {
+  resolveHeroVfxFrame,
+  getHeroAuraScaleStyle,
+  getHeroScaledImpactStyle,
+  type HeroVfxFrame,
+} from '../utils/heroVfxFrame';
 import React, { useEffect, useRef, useState } from 'react';
 
 export interface RaxxarSkillVfxOverlayProps {
@@ -6,6 +19,7 @@ export interface RaxxarSkillVfxOverlayProps {
   tier?: 1 | 2 | 3;
   vfxKey?: number;
   enemyFrame?: EnemyVfxFrame;
+  heroFrame?: HeroVfxFrame;
 }
 
 interface CanvasParticle {
@@ -193,12 +207,22 @@ const BOLT_IMPACTS_T3: readonly ImpactBurstSpec[] = [
 
 export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
   enemyFrame,
+  heroFrame,
   skillType,
   tier = 1,
   vfxKey = 0,
 }) => {
+  const { heroScale, feetXPct: heroFeetXPct, heroBottomPct, isHeroScaled } = resolveHeroVfxFrame(
+    heroFrame,
+    407,
+    380,
+    0.235,
+    0.62
+  );
+  const heroAuraScaleStyle = getHeroAuraScaleStyle(heroFrame, 210, -1);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const containerSize = useVfxContainerSize(containerRef, `${skillType}-${tier}-${vfxKey}`);
   const [triggeredSlashes, setTriggeredSlashes] = useState<number[]>([]);
   const [triggeredOnos, setTriggeredOnos] = useState<number[]>([]);
   const [triggeredBolts, setTriggeredBolts] = useState<number[]>([]);
@@ -283,38 +307,38 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
 
     const width = container.clientWidth || 407;
     const height = container.clientHeight || 380;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getVfxCanvasDpr();
     canvas.width = width * dpr;
     canvas.height = height * dpr;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const heroX = width * 0.235;
-    const heroY = height * 0.62;
+    const { heroX, heroY, heroScale } = resolveHeroVfxFrame(heroFrame, width, height, 0.235, 0.62);
     const { enemyX, enemyY } = resolveEnemyVfxFrame(enemyFrame, width, height);
 
     const particles: CanvasParticle[] = [];
     const countMult = tier === 3 ? 1.65 : tier === 2 ? 1.25 : 0.9;
+    const speedScale = 0.4 + 0.6 * heroScale;
 
     if (skillType === 'raxxar_espada') {
       const palette = ['#ef4444', '#dc2626', '#fbbf24', '#fecaca'];
       const count = Math.round(28 * countMult);
       for (let i = 0; i < count; i++) {
         const angle = (Math.random() - 0.5) * Math.PI * 1.5;
-        const speed = 2.6 + Math.random() * (4.8 + tier * 1.1);
+        const speed = (2.6 + Math.random() * (4.8 + tier * 1.1)) * speedScale;
         particles.push({
-          x: enemyX + (Math.random() - 0.5) * 44,
-          y: enemyY + (Math.random() - 0.5) * 44,
+          x: enemyX + (Math.random() - 0.5) * 44 * heroScale,
+          y: enemyY + (Math.random() - 0.5) * 44 * heroScale,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 0.8,
-          size: 2.0 + Math.random() * 2.8,
+          vy: Math.sin(angle) * speed - 0.8 * speedScale,
+          size: (2.0 + Math.random() * 2.8) * heroScale,
           life: -Math.random() * 14,
           maxLife: 20 + Math.random() * 14,
           color: palette[i % palette.length],
           trail: true,
           shape: i % 2 === 0 ? 'spark' : 'diamond',
-          gravity: 0.14,
+          gravity: 0.14 * speedScale,
         });
       }
     } else if (skillType === 'raxxar_escudo') {
@@ -322,11 +346,11 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
       const count = Math.round(26 * countMult);
       for (let i = 0; i < count; i++) {
         particles.push({
-          x: heroX + (Math.random() - 0.5) * 94,
-          y: heroY + 42 + (Math.random() - 0.5) * 44,
-          vx: (Math.random() - 0.5) * 1.1,
-          vy: -(1.7 + Math.random() * (2.6 + tier * 0.5)),
-          size: 2.1 + Math.random() * 2.9,
+          x: heroX + (Math.random() - 0.5) * 94 * heroScale,
+          y: heroY + (42 + (Math.random() - 0.5) * 44) * heroScale,
+          vx: (Math.random() - 0.5) * 1.1 * speedScale,
+          vy: -(1.7 + Math.random() * (2.6 + tier * 0.5)) * speedScale,
+          size: (2.1 + Math.random() * 2.9) * heroScale,
           life: -Math.random() * 12,
           maxLife: 26 + Math.random() * 16,
           color: shieldPalette[i % shieldPalette.length],
@@ -339,19 +363,19 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
       const count = Math.round(30 * countMult);
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = 2.4 + Math.random() * (5.0 + tier * 1.0);
+        const speed = (2.4 + Math.random() * (5.0 + tier * 1.0)) * speedScale;
         particles.push({
-          x: enemyX + (Math.random() - 0.5) * 34,
-          y: enemyY + (Math.random() - 0.5) * 38,
+          x: enemyX + (Math.random() - 0.5) * 34 * heroScale,
+          y: enemyY + (Math.random() - 0.5) * 38 * heroScale,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 0.6,
-          size: 2.2 + Math.random() * 2.9,
+          vy: Math.sin(angle) * speed - 0.6 * speedScale,
+          size: (2.2 + Math.random() * 2.9) * heroScale,
           life: -7 - Math.random() * 14,
           maxLife: 22 + Math.random() * 14,
           color: spearPalette[i % spearPalette.length],
           trail: true,
           shape: i % 2 === 0 ? 'spark' : 'circle',
-          gravity: 0.16,
+          gravity: 0.16 * speedScale,
         });
       }
     }
@@ -391,9 +415,9 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
             ctx.beginPath();
             ctx.ellipse(
               enemyX,
-              enemyY + 46,
-              26 + p * (58 + tier * 10),
-              9 + p * (19 + tier * 3),
+              enemyY + 46 * heroScale,
+              (26 + p * (58 + tier * 10)) * heroScale,
+              (9 + p * (19 + tier * 3)) * heroScale,
               0,
               0,
               Math.PI * 2
@@ -402,9 +426,9 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
               r % 2 === 0
                 ? `rgba(239, 68, 68, ${(1 - p) * 0.85})`
                 : `rgba(251, 191, 36, ${(1 - p) * 0.72})`;
-            ctx.lineWidth = (3.2 - r * 0.4) * (1 - p * 0.4);
+            ctx.lineWidth = Math.max(1, (3.2 - r * 0.4) * (1 - p * 0.4) * heroScale);
             ctx.shadowColor = '#dc2626';
-            ctx.shadowBlur = 15;
+            ctx.shadowBlur = 15 * heroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -420,9 +444,9 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
             ctx.beginPath();
             ctx.ellipse(
               heroX,
-              heroY + 74,
-              24 + p * (60 + tier * 10),
-              7 + p * (17 + tier * 3),
+              heroY + 74 * heroScale,
+              (24 + p * (60 + tier * 10)) * heroScale,
+              (7 + p * (17 + tier * 3)) * heroScale,
               0,
               0,
               Math.PI * 2
@@ -431,9 +455,9 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
               r % 2 === 0
                 ? `rgba(239, 68, 68, ${(1 - p) * 0.84})`
                 : `rgba(251, 191, 36, ${(1 - p) * 0.74})`;
-            ctx.lineWidth = (3.0 - r * 0.35) * (1 - p * 0.42);
+            ctx.lineWidth = Math.max(1, (3.0 - r * 0.35) * (1 - p * 0.42) * heroScale);
             ctx.shadowColor = r % 2 === 0 ? '#ef4444' : '#f59e0b';
-            ctx.shadowBlur = 14;
+            ctx.shadowBlur = 14 * heroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -442,20 +466,20 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
         if (progress > 0.05 && progress < 0.88) {
           const p = (progress - 0.05) / 0.83;
           const hexAlpha = Math.sin(p * Math.PI) * (0.6 + tier * 0.12);
-          const hexRadius = 46 + Math.sin(p * Math.PI * 0.8) * (18 + tier * 5);
+          const hexRadius = (46 + Math.sin(p * Math.PI * 0.8) * (18 + tier * 5)) * heroScale;
 
           ctx.save();
-          drawHexagon(heroX, heroY - 10, hexRadius, p * 0.45);
+          drawHexagon(heroX, heroY - 10 * heroScale, hexRadius, p * 0.45);
           ctx.strokeStyle = `rgba(239, 68, 68, ${hexAlpha})`;
-          ctx.lineWidth = tier === 3 ? 3.2 : 2.3;
+          ctx.lineWidth = Math.max(1, (tier === 3 ? 3.2 : 2.3) * heroScale);
           ctx.shadowColor = '#dc2626';
-          ctx.shadowBlur = 16;
+          ctx.shadowBlur = 16 * heroScale;
           ctx.stroke();
 
           if (tier >= 2) {
-            drawHexagon(heroX, heroY - 10, hexRadius * 0.72, -p * 0.55);
+            drawHexagon(heroX, heroY - 10 * heroScale, hexRadius * 0.72, -p * 0.55);
             ctx.strokeStyle = `rgba(251, 191, 36, ${hexAlpha * 0.82})`;
-            ctx.lineWidth = 1.9;
+            ctx.lineWidth = Math.max(1, 1.9 * heroScale);
             ctx.shadowColor = '#f59e0b';
             ctx.stroke();
           }
@@ -472,9 +496,9 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
             ctx.beginPath();
             ctx.ellipse(
               enemyX,
-              enemyY + 46,
-              24 + p * (56 + tier * 10),
-              8 + p * (18 + tier * 3),
+              enemyY + 46 * heroScale,
+              (24 + p * (56 + tier * 10)) * heroScale,
+              (8 + p * (18 + tier * 3)) * heroScale,
               0,
               0,
               Math.PI * 2
@@ -483,9 +507,9 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
               r % 2 === 0
                 ? `rgba(220, 38, 38, ${(1 - p) * 0.88})`
                 : `rgba(252, 165, 165, ${(1 - p) * 0.75})`;
-            ctx.lineWidth = (3.2 - r * 0.35) * (1 - p * 0.4);
+            ctx.lineWidth = Math.max(1, (3.2 - r * 0.35) * (1 - p * 0.4) * heroScale);
             ctx.shadowColor = '#ef4444';
-            ctx.shadowBlur = 16;
+            ctx.shadowBlur = 16 * heroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -511,13 +535,13 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
         ctx.strokeStyle = pt.color;
         ctx.fillStyle = pt.color;
         ctx.shadowColor = pt.color;
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 10 * heroScale;
 
         if (pt.trail) {
           ctx.beginPath();
           ctx.moveTo(prevX - pt.vx * 1.4, prevY - pt.vy * 1.4);
           ctx.lineTo(pt.x, pt.y);
-          ctx.lineWidth = pt.size * 0.65;
+          ctx.lineWidth = Math.max(0.8, pt.size * 0.65);
           ctx.lineCap = 'round';
           ctx.stroke();
         }
@@ -538,7 +562,7 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
           ctx.lineTo(pt.x + r, pt.y);
           ctx.moveTo(pt.x, pt.y - r);
           ctx.lineTo(pt.x, pt.y + r);
-          ctx.lineWidth = 1.6;
+          ctx.lineWidth = Math.max(0.8, 1.6 * heroScale);
           ctx.stroke();
         } else {
           ctx.beginPath();
@@ -557,7 +581,7 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
 
     frameId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(frameId);
-  }, [isActiveSkill, skillType, tier, vfxKey]);
+  }, [enemyFrame, heroFrame, isActiveSkill, skillType, tier, vfxKey]);
 
   const slashFilter =
     tier === 3
@@ -823,123 +847,6 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
           key={`raxxar-vfx-${skillType}-${tier}-${vfxKey}`}
           className="absolute inset-0 pointer-events-none z-[25] overflow-visible select-none"
         >
-          <style>{`
-            /* 1. TAJO DE ESPADA RÚNICA: Tajos curvos carmesí escalonados sin recortes */
-            @keyframes raxxarCrimsonSlashSlice {
-              0% {
-                transform: translateX(-22px) scale(0.45) rotate(-8deg);
-                opacity: 0;
-              }
-              24% {
-                transform: translateX(4px) scale(1.08) rotate(2deg);
-                opacity: 1;
-              }
-              64% {
-                transform: translateX(10px) scale(1.02) rotate(5deg);
-                opacity: 0.94;
-              }
-              100% {
-                transform: translateX(18px) scale(1.1) rotate(9deg);
-                opacity: 0;
-              }
-            }
-
-            @keyframes raxxarSlashOnoPop {
-              0% {
-                transform: scale(0.28) rotate(-14deg);
-                opacity: 0;
-              }
-              26% {
-                transform: scale(1.16) rotate(4deg);
-                opacity: 1;
-              }
-              46% {
-                transform: scale(0.96) rotate(-2deg);
-                opacity: 1;
-              }
-              76% {
-                transform: scale(1.02) rotate(1deg);
-                opacity: 0.9;
-              }
-              100% {
-                transform: scale(1.12) rotate(3deg);
-                opacity: 0;
-              }
-            }
-
-            /* 3. RAYOS DE MAGIA SANGRIENTA: Disparo eléctrico instantáneo desde el dedo */
-            @keyframes raxxarBloodBoltSnap {
-              0% {
-                transform: scaleX(0.14) scaleY(0.5);
-                opacity: 0;
-              }
-              14% {
-                transform: scaleX(1.06) scaleY(1.16);
-                opacity: 1;
-              }
-              36% {
-                transform: scaleX(0.98) scaleY(0.9);
-                opacity: 0.96;
-              }
-              58% {
-                transform: scaleX(1.03) scaleY(1.08);
-                opacity: 1;
-              }
-              82% {
-                transform: scaleX(1.0) scaleY(0.84);
-                opacity: 0.78;
-              }
-              100% {
-                transform: scaleX(0.94) scaleY(0.28);
-                opacity: 0;
-              }
-            }
-
-            @keyframes raxxarImpactBurstPop {
-              0% {
-                transform: scale(0.32) rotate(-10deg);
-                opacity: 0;
-              }
-              22% {
-                transform: scale(1.16) rotate(4deg);
-                opacity: 1;
-              }
-              58% {
-                transform: scale(1.0) rotate(8deg);
-                opacity: 0.92;
-              }
-              100% {
-                transform: scale(1.18) rotate(14deg);
-                opacity: 0;
-              }
-            }
-
-            @keyframes raxxarEnergySweep {
-              0% {
-                opacity: 0;
-                -webkit-mask-position: 120% 0%;
-                mask-position: 120% 0%;
-              }
-              22% {
-                opacity: 1;
-              }
-              76% {
-                opacity: 0.85;
-              }
-              100% {
-                opacity: 0;
-                -webkit-mask-position: -35% 0%;
-                mask-position: -35% 0%;
-              }
-            }
-
-            @keyframes raxxarShieldAuraBloom {
-              0% { transform: scaleX(0.55) scaleY(0.45); opacity: 0; }
-              24% { transform: scaleX(1.08) scaleY(1.05); opacity: 0.92; }
-              64% { transform: scaleX(1.0) scaleY(1.0); opacity: 0.82; }
-              100% { transform: scaleX(1.16) scaleY(1.06); opacity: 0; }
-            }
-          `}</style>
 
           {/* Real-time 60fps Canvas Shader Engine */}
           <canvas
@@ -950,11 +857,11 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
           {/* Halo protector de Escudo Carmesí sólo al activar Escudo Antidisturbios */}
           {skillType === 'raxxar_escudo' && (
             <div
-              className="absolute left-[4%] bottom-[4%] w-[210px] h-[292px] pointer-events-none z-0 flex items-end justify-center origin-bottom animate-[raxxarShieldAuraBloom_0.94s_cubic-bezier(0.22,1,0.36,1)_forwards]"
-              style={{ mixBlendMode: 'screen' }}
+              className="absolute left-[4%] bottom-[4%] w-[210px] h-[292px] pointer-events-none z-0 flex items-end justify-center"
+              style={{ mixBlendMode: 'screen', ...heroAuraScaleStyle }}
             >
               <div
-                className="w-full h-full rounded-full"
+                className="w-full h-full rounded-full origin-bottom animate-[raxxarShieldAuraBloom_0.94s_cubic-bezier(0.22,1,0.36,1)_forwards]"
                 style={{
                   background:
                     'radial-gradient(ellipse at 50% 60%, rgba(254,202,202,0.44) 0%, rgba(220,38,38,0.32) 44%, rgba(245,158,11,0.14) 68%, transparent 78%)',
@@ -971,6 +878,9 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
               {triggeredSlashes.map((idx) => {
                 const s = activeSlashes[idx];
                 if (!s) return null;
+                const slashBaseTransform = `rotate(${s.rotateDeg}deg) ${s.flipX ? 'scaleX(-1)' : ''} ${
+                  s.flipY ? 'scaleY(-1)' : ''
+                }`.trim();
                 return (
                   <div
                     key={`raxxar-tajo-${vfxKey}-${idx}`}
@@ -980,9 +890,9 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
                       bottom: `${s.bottomPct}%`,
                       width: `${s.widthPx}px`,
                       height: `${Math.round(s.widthPx * 0.72)}px`,
-                      transform: `rotate(${s.rotateDeg}deg) ${s.flipX ? 'scaleX(-1)' : ''} ${
-                        s.flipY ? 'scaleY(-1)' : ''
-                      }`,
+                      transform: slashBaseTransform,
+                      ...getHeroScaledImpactStyle(heroFrame, slashBaseTransform),
+                      ...getEnemyDomPositionStyle(enemyFrame, s.rightPct, s.bottomPct, 'body'),
                     }}
                   >
                     <div
@@ -1035,6 +945,8 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
                       width: `${ono.widthPx}px`,
                       height: `${Math.round(ono.widthPx * 0.54)}px`,
                       transform: `rotate(${ono.rotateDeg}deg)`,
+                      ...getHeroScaledImpactStyle(heroFrame, `rotate(${ono.rotateDeg}deg)`),
+                      ...getEnemyDomPositionStyle(enemyFrame, ono.rightPct, ono.bottomPct, 'head'),
                     }}
                   >
                     <img
@@ -1062,16 +974,35 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
               {triggeredBolts.map((bIdx) => {
                 const b = activeBolts[bIdx];
                 if (!b) return null;
+                const handLeftPct = isHeroScaled
+                  ? Math.max(4, heroFeetXPct + (b.startLeftPct - 24.8) * heroScale)
+                  : b.startLeftPct;
+                const handBottomPct = isHeroScaled
+                  ? heroBottomPct + Math.max(4, (b.startBottomPct - 5) * heroScale)
+                  : b.startBottomPct;
+                const elemH = Math.round(b.heightPx * heroScale);
+                const vec = getHeroToEnemyVectorPx(
+                  handLeftPct,
+                  handBottomPct,
+                  enemyFrame,
+                  containerSize.w,
+                  containerSize.h,
+                  {
+                    elemHeightPx: elemH,
+                    anchorOrigin: 'left-center',
+                  }
+                );
+                const boltWidthPx = Math.max(96, Math.round(vec.distancePx + 38 * heroScale));
                 return (
                   <div
                     key={`raxxar-bolt-${vfxKey}-${bIdx}`}
                     className="absolute pointer-events-none z-20 overflow-visible origin-left"
                     style={{
-                      left: `${b.startLeftPct}%`,
-                      bottom: `${b.startBottomPct}%`,
-                      width: `${b.widthPx}px`,
-                      height: `${b.heightPx}px`,
-                      transform: `rotate(${b.angleDeg}deg)`,
+                      left: `${handLeftPct.toFixed(2)}%`,
+                      bottom: `${handBottomPct.toFixed(2)}%`,
+                      width: `${boltWidthPx}px`,
+                      height: `${elemH}px`,
+                      transform: `rotate(${(vec.angleDeg + b.angleDeg * 0.35).toFixed(2)}deg)`,
                     }}
                   >
                     <img
@@ -1098,6 +1029,8 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
                       width: `${imp.sizePx}px`,
                       height: `${imp.sizePx}px`,
                       transform: `rotate(${imp.rotateDeg}deg)`,
+                      ...getHeroScaledImpactStyle(heroFrame, `rotate(${imp.rotateDeg}deg)`),
+                      ...getEnemyDomPositionStyle(enemyFrame, imp.rightPct, imp.bottomPct, 'body'),
                     }}
                   >
                     <div
@@ -1141,6 +1074,8 @@ export const RaxxarSkillVfxOverlay: React.FC<RaxxarSkillVfxOverlayProps> = ({
                       width: `${ono.widthPx}px`,
                       height: `${Math.round(ono.widthPx * 0.56)}px`,
                       transform: `rotate(${ono.rotateDeg}deg)`,
+                      ...getHeroScaledImpactStyle(heroFrame, `rotate(${ono.rotateDeg}deg)`),
+                      ...getEnemyDomPositionStyle(enemyFrame, ono.rightPct, ono.bottomPct, 'head'),
                     }}
                   >
                     <img

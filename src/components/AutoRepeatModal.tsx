@@ -3,7 +3,36 @@ import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
 import { launchConfetti } from '../utils/confetti';
 import { loadTavernCookingStock, saveTavernCookingStock } from '../data/cookingData';
-import { X, Sparkles, CheckCircle2, RotateCcw, AlertCircle, Utensils } from 'lucide-react';
+import { Sparkles, CheckCircle2, RotateCcw, AlertCircle, Utensils, Package, BookOpen, Shirt, Bone, Shield } from 'lucide-react';
+
+const AutoRepeatItemIcon: React.FC<{ icon: string; name: string; className?: string }> = ({
+  icon,
+  name,
+  className = 'w-full h-full object-contain',
+}) => {
+  const [errored, setErrored] = useState(false);
+
+  if (errored) {
+    const low = icon.toLowerCase();
+    if (low.includes('skinmat_libro')) return <BookOpen className="w-4 h-4 text-[#fde68a]" />;
+    if (low.includes('skinmat_arapos')) return <Shirt className="w-4 h-4 text-[#fde68a]" />;
+    if (low.includes('skinmat_polvo_hadas')) return <Sparkles className="w-4 h-4 text-[#fde68a]" />;
+    if (low.includes('skinmat_paquetes')) return <Package className="w-4 h-4 text-[#fde68a]" />;
+    if (low.includes('skinmat_colmillo') || low.includes('skinmat_huesos')) return <Bone className="w-4 h-4 text-[#fde68a]" />;
+    if (low.includes('skinmat_talisman')) return <Shield className="w-4 h-4 text-[#fde68a]" />;
+    return <Package className="w-4 h-4 text-[#fde68a]" />;
+  }
+
+  return (
+    <img
+      src={icon}
+      alt={name}
+      referrerPolicy="no-referrer"
+      onError={() => setErrored(true)}
+      className={className}
+    />
+  );
+};
 
 export interface MissionAutoRewardItem {
   id: string;
@@ -95,8 +124,17 @@ export const MISSION_AUTO_REWARDS: Record<string, MissionAutoRewardConfig> = {
         count: 2,
         description: 'Hongos cavernícolas umami para estofados de la taberna.',
       },
+      {
+        id: 'ing_orejas_goblin',
+        name: 'Orejas de Goblin',
+        category: 'materials',
+        rarity: 'SR',
+        icon: '/src/assets/images/ing_orejas_goblin.webp',
+        count: 3,
+        description: 'Orejas puntiagudas recolectadas de los goblins del bosque para recetas del Fogón.',
+      },
     ],
-    tavernStockBonus: { ing_setas_cueva: 2 },
+    tavernStockBonus: { ing_setas_cueva: 2, ing_orejas_goblin: 3 },
   },
   m4_puertas_selladas: {
     gold: 8000,
@@ -312,8 +350,69 @@ export const MISSION_AUTO_REWARDS: Record<string, MissionAutoRewardConfig> = {
         count: 1,
         description: 'Cofre de roble reforzado con placas de ébano y runas doradas interceptado en el camino nevado.',
       },
+      {
+        id: 'mat_paquetes_sospechosos',
+        name: 'Paquetes Sospechosos',
+        category: 'materials',
+        rarity: 'R',
+        icon: '/assets/heropage/skinmat_paquetes.webp',
+        count: 2,
+        description: 'Bultos de contrabando con los avíos que no se encuentran en la sastrería.',
+      },
+      {
+        id: 'mat_polvo_hadas',
+        name: 'Polvo de Hadas',
+        category: 'materials',
+        rarity: 'SR',
+        icon: '/assets/heropage/skinmat_polvo_hadas.webp',
+        count: 2,
+        description: 'Polvo irisado que da brillo y color a los tejidos encantados.',
+      },
     ],
     tavernStockBonus: { ing_carne_ahumada: 5 },
+  },
+  m10_hobgoblin_boss: {
+    gold: 25000,
+    crystals: 600,
+    items: [
+      {
+        id: 'trabuco_ebano_oro_ferton',
+        name: 'Trabuco de Fuego de Ébano y Oro',
+        category: 'materials',
+        rarity: 'UR',
+        icon: '/assets/combat/hobgoblin_fase3_idle.webp',
+        count: 1,
+        description: 'Arma de fuego reglamentaria imperial incautada tras abatir al Capataz Hoggoblin de Ferton.',
+      },
+      {
+        id: 'ing_orejas_goblin',
+        name: 'Orejas de Goblin',
+        category: 'materials',
+        rarity: 'SR',
+        icon: '/src/assets/images/ing_orejas_goblin.webp',
+        count: 5,
+        description: 'Orejas puntiagudas incautadas al Capataz y su banda para recetas del Fogón.',
+      },
+      {
+        id: 'mat_paquetes_sospechosos',
+        name: 'Paquetes Sospechosos',
+        category: 'materials',
+        rarity: 'R',
+        icon: '/assets/heropage/skinmat_paquetes.webp',
+        count: 2,
+        description: 'Bultos de contrabando con los avíos que no se encuentran en la sastrería.',
+      },
+      {
+        id: 'mat_polvo_hadas',
+        name: 'Polvo de Hadas',
+        category: 'materials',
+        rarity: 'SR',
+        icon: '/assets/heropage/skinmat_polvo_hadas.webp',
+        count: 2,
+        description: 'Polvo irisado que da brillo y color a los tejidos encantados.',
+      },
+    ],
+    tavernStockBonus: { ing_orejas_goblin: 5 },
   },
   m10c_callejon_hoggoblins: {
     gold: 35000,
@@ -337,8 +436,35 @@ export const MISSION_AUTO_REWARDS: Record<string, MissionAutoRewardConfig> = {
         count: 1,
         description: 'Prenda ceremonial de los sicarios clandestinos de Ferton, manchada de arcoíris luminiscente.',
       },
+      {
+        id: 'ing_orejas_goblin',
+        name: 'Orejas de Goblin',
+        category: 'materials',
+        rarity: 'SR',
+        icon: '/src/assets/images/ing_orejas_goblin.webp',
+        count: 4,
+        description: 'Orejas puntiagudas incautadas a los hoggoblins del callejón para recetas del Fogón.',
+      },
+      {
+        id: 'mat_paquetes_sospechosos',
+        name: 'Paquetes Sospechosos',
+        category: 'materials',
+        rarity: 'R',
+        icon: '/assets/heropage/skinmat_paquetes.webp',
+        count: 2,
+        description: 'Bultos de contrabando con los avíos que no se encuentran en la sastrería.',
+      },
+      {
+        id: 'mat_polvo_hadas',
+        name: 'Polvo de Hadas',
+        category: 'materials',
+        rarity: 'SR',
+        icon: '/assets/heropage/skinmat_polvo_hadas.webp',
+        count: 2,
+        description: 'Polvo irisado que da brillo y color a los tejidos encantados.',
+      },
     ],
-    tavernStockBonus: { ing_carne_ahumada: 6 },
+    tavernStockBonus: { ing_carne_ahumada: 6, ing_orejas_goblin: 4 },
   },
   m12_recibidor_mansion_ferton: {
     gold: 42000,
@@ -361,6 +487,24 @@ export const MISSION_AUTO_REWARDS: Record<string, MissionAutoRewardConfig> = {
         icon: '/assets/portraits/bugbear_criado_thumb.webp',
         count: 1,
         description: 'Traje ceremonial de criado negro con botones y ribetes de oro, símbolo de la servidumbre marcada de Ferton.',
+      },
+      {
+        id: 'mat_paquetes_sospechosos',
+        name: 'Paquetes Sospechosos',
+        category: 'materials',
+        rarity: 'R',
+        icon: '/assets/heropage/skinmat_paquetes.webp',
+        count: 2,
+        description: 'Bultos de contrabando con los avíos que no se encuentran en la sastrería.',
+      },
+      {
+        id: 'mat_polvo_hadas',
+        name: 'Polvo de Hadas',
+        category: 'materials',
+        rarity: 'SR',
+        icon: '/assets/heropage/skinmat_polvo_hadas.webp',
+        count: 2,
+        description: 'Polvo irisado que da brillo y color a los tejidos encantados.',
       },
     ],
     tavernStockBonus: { ing_carne_ahumada: 6 },
@@ -387,6 +531,24 @@ export const MISSION_AUTO_REWARDS: Record<string, MissionAutoRewardConfig> = {
         count: 2,
         description: 'Cuerda resistente empleada para maniatar firmemente a Durnik en las escaleras de la mansión.',
       },
+      {
+        id: 'mat_paquetes_sospechosos',
+        name: 'Paquetes Sospechosos',
+        category: 'materials',
+        rarity: 'R',
+        icon: '/assets/heropage/skinmat_paquetes.webp',
+        count: 2,
+        description: 'Bultos de contrabando con los avíos que no se encuentran en la sastrería.',
+      },
+      {
+        id: 'mat_polvo_hadas',
+        name: 'Polvo de Hadas',
+        category: 'materials',
+        rarity: 'SR',
+        icon: '/assets/heropage/skinmat_polvo_hadas.webp',
+        count: 2,
+        description: 'Polvo irisado que da brillo y color a los tejidos encantados.',
+      },
     ],
     tavernStockBonus: { ing_carne_ahumada: 8 },
   },
@@ -411,6 +573,24 @@ export const MISSION_AUTO_REWARDS: Record<string, MissionAutoRewardConfig> = {
         icon: '/assets/portraits/guarda_negro_espada_thumb.webp',
         count: 2,
         description: 'Insignia mezclada de la Guardia Áurea y los hoggoblins en túnicas negras y doradas de Ferton.',
+      },
+      {
+        id: 'mat_paquetes_sospechosos',
+        name: 'Paquetes Sospechosos',
+        category: 'materials',
+        rarity: 'R',
+        icon: '/assets/heropage/skinmat_paquetes.webp',
+        count: 3,
+        description: 'Bultos de contrabando con los avíos que no se encuentran en la sastrería.',
+      },
+      {
+        id: 'mat_polvo_hadas',
+        name: 'Polvo de Hadas',
+        category: 'materials',
+        rarity: 'SR',
+        icon: '/assets/heropage/skinmat_polvo_hadas.webp',
+        count: 3,
+        description: 'Polvo irisado que da brillo y color a los tejidos encantados.',
       },
     ],
     tavernStockBonus: { ing_carne_ahumada: 10 },
@@ -651,6 +831,7 @@ const DEFAULT_REWARD: MissionAutoRewardConfig = {
 };
 
 export const ASTRAL_COST_PER_RUN = 10;
+export const MAX_AUTO_REPEAT_RUNS = 12;
 
 interface AutoRepeatModalProps {
   mission: {
@@ -665,14 +846,12 @@ interface AutoRepeatModalProps {
 }
 
 export const AutoRepeatModal: React.FC<AutoRepeatModalProps> = ({ mission, onClose }) => {
-  const { astralShards, addAstralShards, addGold, addCrystals, addShelfItem } = useGame();
+  const { summonCrystals, addSummonCrystals, addShelfItem } = useGame();
 
   const [count, setCount] = useState<number>(1);
   const [isExecuting, setIsExecuting] = useState<boolean>(false);
   const [result, setResult] = useState<{
     count: number;
-    totalGold: number;
-    totalCrystals: number;
     items: {
       name: string;
       rarity: string;
@@ -683,13 +862,14 @@ export const AutoRepeatModal: React.FC<AutoRepeatModalProps> = ({ mission, onClo
   } | null>(null);
 
   const rewardConfig = MISSION_AUTO_REWARDS[mission.id] || DEFAULT_REWARD;
-  const maxPossibleRuns = Math.max(1, Math.floor(astralShards / ASTRAL_COST_PER_RUN));
+  const affordableRuns = Math.floor(summonCrystals / ASTRAL_COST_PER_RUN);
+  const maxPossibleRuns = Math.max(1, Math.min(MAX_AUTO_REPEAT_RUNS, affordableRuns));
   const totalCost = count * ASTRAL_COST_PER_RUN;
-  const hasEnoughShards = astralShards >= totalCost;
+  const hasEnoughShards = summonCrystals >= totalCost;
 
   const handleAdjustCount = (newCount: number) => {
     sound.playSFX('click');
-    const clamped = Math.max(1, Math.min(newCount, Math.max(1, maxPossibleRuns)));
+    const clamped = Math.max(1, Math.min(MAX_AUTO_REPEAT_RUNS, newCount, Math.max(1, maxPossibleRuns)));
     setCount(clamped);
   };
 
@@ -699,20 +879,21 @@ export const AutoRepeatModal: React.FC<AutoRepeatModalProps> = ({ mission, onClo
       return;
     }
 
+    const effectiveCount = Math.min(MAX_AUTO_REPEAT_RUNS, Math.max(1, count));
+    const effectiveCost = effectiveCount * ASTRAL_COST_PER_RUN;
+    if (summonCrystals < effectiveCost) {
+      sound.playSFX('card');
+      return;
+    }
+
     setIsExecuting(true);
     sound.playSFX('card');
 
     setTimeout(() => {
-      // 1. Deduct Astral Fragments
-      addAstralShards(-totalCost);
+      // 1. Deduct Astral Fragments (repetitions never grant gold, gems, or astral fragments)
+      addSummonCrystals(-effectiveCost);
 
-      // 2. Add Gold & Crystals
-      const totalGoldGained = rewardConfig.gold * count;
-      const totalCrystalsGained = rewardConfig.crystals * count;
-      addGold(totalGoldGained);
-      addCrystals(totalCrystalsGained);
-
-      // 3. Add Items to Shelf Inventory
+      // 2. Add Items to Shelf Inventory
       const aggregatedItems: {
         name: string;
         rarity: string;
@@ -721,7 +902,7 @@ export const AutoRepeatModal: React.FC<AutoRepeatModalProps> = ({ mission, onClo
       }[] = [];
 
       rewardConfig.items.forEach((it) => {
-        const totalItemCount = it.count * count;
+        const totalItemCount = it.count * effectiveCount;
         addShelfItem({
           id: `${it.id}_auto_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
           name: it.name,
@@ -740,13 +921,13 @@ export const AutoRepeatModal: React.FC<AutoRepeatModalProps> = ({ mission, onClo
         });
       });
 
-      // 4. Update Tavern Cooking Stock if applicable
+      // 3. Update Tavern Cooking Stock if applicable
       let tavernBonusApplied = false;
       if (rewardConfig.tavernStockBonus) {
         try {
           const stock = loadTavernCookingStock();
           Object.entries(rewardConfig.tavernStockBonus).forEach(([ingId, baseAmt]) => {
-            stock[ingId] = (stock[ingId] || 0) + baseAmt * count;
+            stock[ingId] = (stock[ingId] || 0) + baseAmt * effectiveCount;
           });
           saveTavernCookingStock(stock);
           tavernBonusApplied = true;
@@ -755,12 +936,10 @@ export const AutoRepeatModal: React.FC<AutoRepeatModalProps> = ({ mission, onClo
         }
       }
 
-      // 5. Celebration & Result State
+      // 4. Celebration & Result State
       setIsExecuting(false);
       setResult({
-        count,
-        totalGold: totalGoldGained,
-        totalCrystals: totalCrystalsGained,
+        count: effectiveCount,
         items: aggregatedItems,
         tavernBonusApplied,
       });
@@ -773,13 +952,13 @@ export const AutoRepeatModal: React.FC<AutoRepeatModalProps> = ({ mission, onClo
   const getRarityBadge = (rarity: string) => {
     switch (rarity) {
       case 'UR':
-        return 'border-fuchsia-400 bg-fuchsia-950/80 text-fuchsia-300';
+        return 'border-[#4a1638] mat-crimson text-[#fef3c7]';
       case 'SSR':
-        return 'border-amber-400 bg-amber-950/80 text-amber-300';
+        return 'border-[#2A1407] mat-brass text-[#2b1003]';
       case 'SR':
-        return 'border-sky-400 bg-sky-950/80 text-sky-300';
+        return 'border-[#103824] mat-emerald text-white';
       default:
-        return 'border-stone-500 bg-stone-900/80 text-stone-300';
+        return 'border-[#2A1407] mat-wood-oak text-[#fef3c7]';
     }
   };
 
@@ -787,357 +966,349 @@ export const AutoRepeatModal: React.FC<AutoRepeatModalProps> = ({ mission, onClo
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          sound.playSFX('click');
+          onClose();
+        }
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#140A05]/80 select-none"
     >
-      <div className="relative w-full max-w-md bg-gradient-to-b from-[#1c0f06] via-[#101924] to-[#080d14] rounded-2xl border-2 border-cyan-500/60 shadow-[0_0_40px_rgba(6,182,212,0.35),0_15px_30px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col text-stone-100">
-        {/* Glow ambient background elements */}
-        <div className="absolute top-0 right-0 w-56 h-56 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-56 h-56 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="relative w-full max-w-[392px] h-[min(88vh,580px)] drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]">
+        <img
+          src="/assets/ui/rates_parchment_scroll.webp"
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+          draggable={false}
+          className="pointer-events-none absolute inset-0 w-full h-full object-fill select-none"
+        />
 
-        {/* Modal Header */}
-        <div className="relative z-10 px-4 sm:px-5 pt-4 pb-3 border-b border-cyan-900/40 bg-gradient-to-r from-[#170a04] via-[#091f2c] to-[#170a04] flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-[#09151e] border border-cyan-400/50 p-1 flex items-center justify-center shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] shrink-0">
+        {/* Sello de lacre rojo */}
+        <button
+          type="button"
+          onClick={() => {
+            sound.playSFX('click');
+            onClose();
+          }}
+          className="absolute top-[11.2%] right-[7.6%] z-30 w-8 h-8 cursor-pointer hover:scale-105 active:scale-90 transition-transform"
+          title="Cerrar ventana"
+          aria-label="Cerrar ventana"
+        >
+          <img
+            src="/assets/ui/sello_cerrar.webp"
+            alt="Cerrar"
+            referrerPolicy="no-referrer"
+            draggable={false}
+            className="w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.55)]"
+          />
+        </button>
+
+        <div className="absolute inset-x-[9.6%] top-[12.4%] bottom-[12.6%] flex flex-col text-[#2b1003]">
+          {/* Modal Header */}
+          <div className="shrink-0 pb-2 border-b-2 border-[#C8A471] flex items-center gap-2.5 pr-7">
+            <div className="w-9 h-9 rounded-lg mat-wood-dark border-2 border-[#2A1407] p-1 flex items-center justify-center shadow-[inset_0_2px_0_rgba(255,220,170,0.14),0_2px_0_#160702] shrink-0">
               <img
                 src="/assets/items/fragmento_astral.webp"
                 alt="Astral"
-                className="w-7 h-7 object-contain drop-shadow-[0_0_8px_rgba(34,211,238,0.8)] animate-pulse"
+                className="w-6 h-6 object-contain"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] uppercase font-mono font-black tracking-widest text-cyan-400 drop-shadow">
+                <span className="text-[9px] uppercase font-mono font-black tracking-wider text-[#6e3e1b]">
                   REPETICIÓN RÁPIDA
                 </span>
-                <span className="px-1.5 py-0.2 rounded-full bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-mono text-[9px] font-black">
+                <span className="px-1.5 py-0.5 rounded-[4px] mat-emerald border border-[#103824] text-white font-mono text-[8px] font-black leading-none">
                   BARRIDO ASTRAL
                 </span>
               </div>
-              <h3 className="font-serif font-black text-sm sm:text-base text-amber-200 drop-shadow truncate">
+              <h3 className="font-serif font-black text-sm text-[#2d1204] truncate">
                 {mission.title}
               </h3>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              sound.playSFX('click');
-              onClose();
-            }}
-            className="w-8 h-8 rounded-lg bg-stone-900/80 hover:bg-stone-800 border border-stone-700 text-stone-400 hover:text-white flex items-center justify-center transition-all cursor-pointer active:scale-95"
-            title="Cerrar ventana"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Modal Body */}
-        <div className="relative z-10 p-4 sm:p-5 flex flex-col gap-3.5 max-h-[75vh] overflow-y-auto">
-          {/* If Result View is Active */}
-          {result ? (
-            <div className="flex flex-col items-center text-center space-y-3.5 animate-in zoom-in-95 duration-200">
-              <div className="w-14 h-14 rounded-2xl bg-cyan-950/70 border-2 border-cyan-400 flex items-center justify-center shadow-[0_0_20px_rgba(34,211,238,0.6)]">
-                <CheckCircle2 className="w-8 h-8 text-cyan-300" />
-              </div>
-
-              <div>
-                <h4 className="font-serif font-black text-base sm:text-lg text-cyan-200 tracking-wide drop-shadow">
-                  ¡BARRIDO COMPLETADO ({result.count}x)!
-                </h4>
-                <p className="text-xs text-stone-300 mt-0.5">
-                  Has obtenido todas las recompensas acumuladas de la misión instantáneamente.
-                </p>
-              </div>
-
-              {/* Currency gains summary */}
-              <div className="grid grid-cols-2 gap-2 w-full">
-                <div className="p-2.5 rounded-xl bg-stone-900/80 border border-amber-500/30 flex items-center justify-center gap-2">
-                  <img src="/assets/items/oro.webp" alt="Oro" className="w-5 h-5 object-contain" />
-                  <div className="flex flex-col items-start leading-tight">
-                    <span className="text-[10px] font-sans font-bold text-amber-300/80">ORO GANADO</span>
-                    <span className="text-sm font-mono font-black text-amber-200">
-                      +{result.totalGold.toLocaleString()}
-                    </span>
-                  </div>
+          {/* Modal Body */}
+          <div className="flex-1 min-h-0 pt-2.5 flex flex-col gap-2.5 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            {result ? (
+              <div className="flex flex-col items-center text-center space-y-2.5">
+                <div className="w-12 h-12 rounded-xl mat-emerald border-2 border-[#103824] flex items-center justify-center shadow-[inset_0_2px_0_rgba(255,255,255,0.22),0_3px_0_#0A2216]">
+                  <CheckCircle2 className="w-7 h-7 text-white" />
                 </div>
 
-                <div className="p-2.5 rounded-xl bg-stone-900/80 border border-emerald-500/30 flex items-center justify-center gap-2">
-                  <img src="/assets/items/gema.webp" alt="Cristales" className="w-5 h-5 object-contain" />
-                  <div className="flex flex-col items-start leading-tight">
-                    <span className="text-[10px] font-sans font-bold text-emerald-300/80">CRISTALES</span>
-                    <span className="text-sm font-mono font-black text-emerald-200">
-                      +{result.totalCrystals.toLocaleString()}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Items grid */}
-              <div className="w-full flex flex-col gap-1.5 text-left">
-                <span className="text-[10px] uppercase font-mono font-black text-stone-400 tracking-wider">
-                  BOTÍN Y MATERIALES RECLAMADOS:
-                </span>
-                <div className="grid grid-cols-1 gap-1.5 max-h-48 overflow-y-auto pr-0.5">
-                  {result.items.map((it, idx) => (
-                    <div
-                      key={idx}
-                      className="p-2 rounded-xl bg-[#0d141d]/90 border border-stone-800 flex items-center justify-between gap-2 shadow-sm"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <div className="w-9 h-9 rounded-lg bg-stone-950 border border-stone-700 p-1 shrink-0 flex items-center justify-center">
-                          <img src={it.icon} alt={it.name} className="w-full h-full object-contain" />
-                        </div>
-                        <div className="min-w-0 flex flex-col">
-                          <span className="text-xs font-bold text-amber-100 truncate">{it.name}</span>
-                          <span className={`text-[8.5px] font-mono font-bold uppercase ${getRarityBadge(it.rarity)} w-fit px-1 rounded`}>
-                            {it.rarity}
-                          </span>
-                        </div>
-                      </div>
-                      <span className="text-sm font-mono font-black text-cyan-300 shrink-0">
-                        x{it.totalCount}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {result.tavernBonusApplied && (
-                <div className="w-full p-2 rounded-lg bg-amber-950/40 border border-amber-600/50 flex items-center gap-2 text-amber-200 text-xs text-left">
-                  <Utensils className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span className="text-[11px] font-medium leading-tight">
-                    ¡Los ingredientes culinarios también se han depositado en la despensa del fogón de la taberna!
-                  </span>
-                </div>
-              )}
-
-              {/* Result Actions */}
-              <div className="flex items-center gap-2 w-full pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    sound.playSFX('click');
-                    setResult(null);
-                  }}
-                  className="flex-1 py-2.5 px-3 rounded-xl border border-cyan-500/50 bg-[#08222f] hover:bg-[#0c2f42] text-cyan-200 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  REPETIR DE NUEVO
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    sound.playSFX('click');
-                    onClose();
-                  }}
-                  className="flex-1 py-2.5 px-3 rounded-xl border border-amber-500/60 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white font-black text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer active:scale-95"
-                >
-                  ACEPTAR
-                </button>
-              </div>
-            </div>
-          ) : (
-            /* Configure Auto-Repeat View */
-            <>
-              {/* Mission Snapshot Banner */}
-              <div className="p-2.5 rounded-xl bg-[#0e1620]/80 border border-cyan-900/50 flex items-center gap-3 shadow-inner">
-                <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-stone-950 border-2 border-cyan-600/60 shrink-0 shadow-md flex items-center justify-center">
-                  <img
-                    src={mission.portrait}
-                    alt={mission.title}
-                    className={`w-full h-full object-contain ${mission.portraitClass || 'scale-[1.8] origin-top'}`}
-                  />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-serif font-black text-amber-200 truncate">
-                      {mission.title}
-                    </span>
-                    <span className="px-1.5 py-0.2 rounded bg-cyan-900/60 text-cyan-300 font-mono text-[9px] font-bold">
-                      {mission.difficulty}
-                    </span>
-                  </div>
-                  <p className="text-[10px] text-stone-300 line-clamp-2 leading-tight mt-0.5">
-                    {mission.description}
+                <div>
+                  <h4 className="font-serif font-black text-base text-[#2d1204] tracking-wide">
+                    ¡BARRIDO COMPLETADO ({result.count}x)!
+                  </h4>
+                  <p className="text-[11px] font-semibold text-[#5a3114] mt-0.5 leading-snug">
+                    Has obtenido todas las recompensas acumuladas de la misión instantáneamente.
                   </p>
                 </div>
-              </div>
 
-              {/* Astral Fragment Balance & Cost Box */}
-              <div className="p-3 rounded-xl bg-gradient-to-r from-[#07131b] via-[#091a26] to-[#07131b] border border-cyan-500/40 flex items-center justify-between shadow-inner">
-                <div className="flex items-center gap-2">
-                  <img
-                    src="/assets/items/fragmento_astral.webp"
-                    alt="Fragmentos Astrales"
-                    className="w-6 h-6 object-contain drop-shadow-[0_0_6px_rgba(34,211,238,0.7)]"
-                  />
-                  <div className="flex flex-col">
-                    <span className="text-[10px] uppercase font-mono font-bold text-cyan-300/80">
-                      TUS FRAGMENTOS ASTRALES
-                    </span>
-                    <span className="text-sm sm:text-base font-mono font-black text-cyan-200">
-                      {astralShards.toLocaleString()}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-col items-end">
-                  <span className="text-[9.5px] uppercase font-mono font-bold text-stone-400">
-                    COSTE POR BARRIDO
-                  </span>
-                  <span className="text-xs font-mono font-bold text-cyan-400">
-                    {ASTRAL_COST_PER_RUN} ✦ / vez
-                  </span>
-                </div>
-              </div>
-
-              {/* Repetition Multiplier Controls */}
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10.5px] uppercase font-mono font-black text-amber-300 tracking-wider">
-                    CANTIDAD DE REPETICIONES:
-                  </span>
-                  <span className="text-xs font-mono font-bold text-cyan-300">
-                    Coste Total: <strong className="text-amber-300 font-black">{totalCost} ✦</strong>
+                {/* Currency notice for repeat clears */}
+                <div className="w-full p-2 rounded-lg mat-parchment-inset border-2 border-[#C8A471] text-center">
+                  <span className="text-[10.5px] font-bold text-[#5a3114] leading-tight block">
+                    0 Oro · 0 Joyas — Las repeticiones otorgan únicamente materiales e ingredientes.
                   </span>
                 </div>
 
-                {/* Counter Stepper */}
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleAdjustCount(count - 1)}
-                    disabled={count <= 1}
-                    className="w-10 h-10 rounded-xl bg-stone-900 hover:bg-stone-800 disabled:opacity-40 border border-stone-700 text-stone-200 text-lg font-black flex items-center justify-center transition-all cursor-pointer active:scale-95 disabled:pointer-events-none"
-                  >
-                    -
-                  </button>
-
-                  <div className="flex-1 h-10 rounded-xl bg-stone-950 border border-cyan-800/60 flex items-center justify-center shadow-inner">
-                    <span className="text-base sm:text-lg font-mono font-black text-amber-200">
-                      {count} {count === 1 ? 'Vez' : 'Veces'}
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleAdjustCount(count + 1)}
-                    disabled={count >= maxPossibleRuns}
-                    className="w-10 h-10 rounded-xl bg-stone-900 hover:bg-stone-800 disabled:opacity-40 border border-stone-700 text-stone-200 text-lg font-black flex items-center justify-center transition-all cursor-pointer active:scale-95 disabled:pointer-events-none"
-                  >
-                    +
-                  </button>
-                </div>
-
-                {/* Quick preset buttons */}
-                <div className="grid grid-cols-5 gap-1.5 pt-1">
-                  {[1, 3, 5, 10].map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => handleAdjustCount(preset)}
-                      className={`py-1.5 rounded-lg border text-xs font-mono font-black uppercase transition-all cursor-pointer active:scale-95 ${
-                        count === preset
-                          ? 'border-cyan-400 bg-cyan-900/70 text-cyan-200 shadow-[0_0_8px_rgba(6,182,212,0.4)]'
-                          : 'border-stone-800 bg-stone-900/70 hover:bg-stone-850 text-stone-300'
-                      }`}
-                    >
-                      x{preset}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => handleAdjustCount(maxPossibleRuns)}
-                    className="py-1.5 rounded-lg border border-amber-600/70 bg-amber-950/40 hover:bg-amber-900/50 text-amber-300 text-xs font-mono font-black uppercase transition-all cursor-pointer active:scale-95"
-                    title="Usar el máximo posible según tus fragmentos astrales"
-                  >
-                    MÁX
-                  </button>
-                </div>
-              </div>
-
-              {/* Rewards Preview List */}
-              <div className="flex flex-col gap-1.5 pt-1">
-                <span className="text-[10px] uppercase font-mono font-black text-stone-400 tracking-wider">
-                  BOTÍN ESTIMADO (TOTAL X{count}):
-                </span>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="p-2 rounded-lg bg-stone-900/60 border border-amber-500/20 flex items-center gap-2">
-                    <img src="/assets/items/oro.webp" alt="Oro" className="w-4 h-4 object-contain" />
-                    <span className="text-xs font-mono font-bold text-amber-200">
-                      +{(rewardConfig.gold * count).toLocaleString()} Oro
-                    </span>
-                  </div>
-                  <div className="p-2 rounded-lg bg-stone-900/60 border border-emerald-500/20 flex items-center gap-2">
-                    <img src="/assets/items/gema.webp" alt="Cristales" className="w-4 h-4 object-contain" />
-                    <span className="text-xs font-mono font-bold text-emerald-200">
-                      +{(rewardConfig.crystals * count).toLocaleString()} Cristales
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-1 max-h-36 overflow-y-auto pr-0.5">
-                  {rewardConfig.items.map((it, idx) => (
-                    <div
-                      key={idx}
-                      className="p-1.5 rounded-lg bg-stone-950/70 border border-stone-800/80 flex items-center justify-between text-xs"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <img src={it.icon} alt={it.name} className="w-6 h-6 object-contain" />
-                        <span className="text-stone-300 truncate font-medium text-[11px]">{it.name}</span>
+                {/* Items grid */}
+                <div className="w-full flex flex-col gap-1 text-left">
+                  <span className="text-[9.5px] uppercase font-mono font-black text-[#5a3114] tracking-wider">
+                    BOTÍN Y MATERIALES RECLAMADOS:
+                  </span>
+                  <div className="grid grid-cols-1 gap-1.5 max-h-36 overflow-y-auto pr-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {result.items.map((it, idx) => (
+                      <div
+                        key={idx}
+                        className="p-1.5 rounded-lg mat-parchment-inset border-2 border-[#C8A471] flex items-center justify-between gap-2"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-8 h-8 rounded-md mat-wood-dark border-2 border-[#2A1407] p-1 shrink-0 flex items-center justify-center">
+                            <AutoRepeatItemIcon icon={it.icon} name={it.name} className="w-full h-full object-contain" />
+                          </div>
+                          <div className="min-w-0 flex flex-col gap-0.5">
+                            <span className="text-[11px] font-bold text-[#2b1003] truncate">{it.name}</span>
+                            <span className={`text-[8px] font-mono font-black uppercase border ${getRarityBadge(it.rarity)} w-fit px-1 rounded-[3px] leading-tight`}>
+                              {it.rarity}
+                            </span>
+                          </div>
+                        </div>
+                        <span className="text-xs font-mono font-black text-[#104e37] shrink-0">
+                          x{it.totalCount}
+                        </span>
                       </div>
-                      <span className="font-mono font-bold text-cyan-300 shrink-0 text-[11px]">
-                        x{it.count * count}
+                    ))}
+                  </div>
+                </div>
+
+                {result.tavernBonusApplied && (
+                  <div className="w-full p-2 rounded-lg mat-wood-oak border-2 border-[#2A1407] flex items-center gap-2 text-[#fef3c7] text-left">
+                    <Utensils className="w-4 h-4 text-[#f5d08a] shrink-0" />
+                    <span className="text-[10.5px] font-semibold leading-tight">
+                      ¡Los ingredientes culinarios también se han depositado en la despensa del fogón de la taberna!
+                    </span>
+                  </div>
+                )}
+
+                {/* Result Actions */}
+                <div className="flex items-center gap-2 w-full pt-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playSFX('click');
+                      setResult(null);
+                    }}
+                    className="flex-1 py-2 px-2.5 rounded-lg border-2 border-[#103824] mat-emerald shadow-[inset_0_2px_0_rgba(255,255,255,0.22),0_3px_0_#0A2216] text-white font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1 cursor-pointer hover:brightness-110 active:translate-y-0.5 transition-all"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    REPETIR
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playSFX('click');
+                      onClose();
+                    }}
+                    className="flex-1 py-2 px-2.5 rounded-lg border-2 border-[#2A1407] mat-brass shadow-[inset_0_2px_0_rgba(255,248,220,0.45),0_3px_0_#160702] text-[#2b1003] font-black text-[11px] uppercase tracking-wider cursor-pointer hover:brightness-110 active:translate-y-0.5 transition-all"
+                  >
+                    ACEPTAR
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* Configure Auto-Repeat View */
+              <>
+                {/* Mission Snapshot Banner */}
+                <div className="p-2 rounded-lg mat-parchment-inset border-2 border-[#C8A471] flex items-center gap-2.5">
+                  <div className="relative w-12 h-12 rounded-lg overflow-hidden mat-wood-dark border-2 border-[#2A1407] shrink-0 flex items-center justify-center">
+                    <img
+                      src={mission.portrait}
+                      alt={mission.title}
+                      className={`w-full h-full object-contain ${mission.portraitClass || 'scale-[1.8] origin-top'}`}
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-serif font-black text-[#2d1204] truncate">
+                        {mission.title}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded-[4px] mat-wood-oak border border-[#2A1407] text-[#fef3c7] font-mono text-[8.5px] font-black leading-none shrink-0">
+                        {mission.difficulty}
                       </span>
                     </div>
-                  ))}
+                    <p className="text-[10px] font-semibold text-[#5a3114] line-clamp-2 leading-tight mt-0.5">
+                      {mission.description}
+                    </p>
+                  </div>
                 </div>
-              </div>
 
-              {/* Warning if not enough shards */}
-              {!hasEnoughShards && (
-                <div className="p-2 rounded-lg bg-rose-950/60 border border-rose-600/70 flex items-center gap-2 text-rose-200 text-xs">
-                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
-                  <span>
-                    No tienes suficientes Fragmentos Astrales para este barrido (Te faltan{' '}
-                    {totalCost - astralShards} ✦).
-                  </span>
-                </div>
-              )}
-
-              {/* Execution Button */}
-              <button
-                type="button"
-                onClick={handleExecuteRepeat}
-                disabled={!hasEnoughShards || isExecuting}
-                className={`w-full py-3 px-4 rounded-xl font-serif font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer active:scale-95 ${
-                  hasEnoughShards && !isExecuting
-                    ? 'border-2 border-cyan-400 bg-gradient-to-r from-cyan-600 via-sky-600 to-cyan-700 hover:brightness-110 text-white shadow-[0_4px_16px_rgba(6,182,212,0.45)]'
-                    : 'border border-stone-700 bg-stone-900/90 text-stone-500 cursor-not-allowed opacity-60'
-                }`}
-              >
-                {isExecuting ? (
-                  <>
-                    <Sparkles className="w-4 h-4 animate-spin text-cyan-200" />
-                    <span>EJECUTANDO BARRIDO ASTRAL...</span>
-                  </>
-                ) : (
-                  <>
+                {/* Astral Fragment Balance & Cost Box */}
+                <div className="p-2.5 rounded-lg mat-wood-oak border-2 border-[#2A1407] shadow-[inset_0_2px_0_rgba(255,220,170,0.14),0_2px_0_#160702] flex items-center justify-between text-[#fef3c7]">
+                  <div className="flex items-center gap-2">
                     <img
                       src="/assets/items/fragmento_astral.webp"
-                      alt=""
-                      className="w-4 h-4 object-contain drop-shadow"
+                      alt="Fragmentos Astrales"
+                      className="w-6 h-6 object-contain"
                     />
-                    <span>
-                      ¡REPETIR CON FRAGMENTOS ASTRALES ({count}x)!
+                    <div className="flex flex-col leading-tight">
+                      <span className="text-[8.5px] uppercase font-mono font-bold text-[#f5d08a]">
+                        TUS FRAGMENTOS
+                      </span>
+                      <span className="text-sm font-mono font-black text-white">
+                        {summonCrystals.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col items-end leading-tight">
+                    <span className="text-[8.5px] uppercase font-mono font-bold text-[#f5d08a]">
+                      COSTE / VEZ
                     </span>
-                  </>
+                    <span className="text-xs font-mono font-black text-[#fde68a]">
+                      {ASTRAL_COST_PER_RUN} ✦
+                    </span>
+                  </div>
+                </div>
+
+                {/* Repetition Multiplier Controls */}
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] uppercase font-mono font-black text-[#4c240c] tracking-wider">
+                      REPETICIONES (MÁX. {MAX_AUTO_REPEAT_RUNS}):
+                    </span>
+                    <span className="text-[11px] font-mono font-bold text-[#5a3114]">
+                      Coste: <strong className="text-[#2b1003] font-black">{totalCost} ✦</strong>
+                    </span>
+                  </div>
+
+                  {/* Counter Stepper */}
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustCount(count - 1)}
+                      disabled={count <= 1}
+                      className="w-9 h-9 rounded-lg border-2 border-[#103824] mat-emerald hover:brightness-110 disabled:opacity-40 text-white text-base font-black flex items-center justify-center shadow-[inset_0_2px_0_rgba(255,255,255,0.22),0_2px_0_#0A2216] transition-all cursor-pointer active:translate-y-0.5 disabled:pointer-events-none"
+                    >
+                      -
+                    </button>
+
+                    <div className="flex-1 h-9 rounded-lg mat-parchment-inset border-2 border-[#C8A471] flex items-center justify-center">
+                      <span className="text-sm font-mono font-black text-[#2b1003]">
+                        {count} {count === 1 ? 'Vez' : 'Veces'}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustCount(count + 1)}
+                      disabled={count >= maxPossibleRuns}
+                      className="w-9 h-9 rounded-lg border-2 border-[#103824] mat-emerald hover:brightness-110 disabled:opacity-40 text-white text-base font-black flex items-center justify-center shadow-[inset_0_2px_0_rgba(255,255,255,0.22),0_2px_0_#0A2216] transition-all cursor-pointer active:translate-y-0.5 disabled:pointer-events-none"
+                    >
+                      +
+                    </button>
+                  </div>
+
+                  {/* Quick preset buttons */}
+                  <div className="grid grid-cols-5 gap-1.5 pt-0.5">
+                    {[1, 3, 5, 10].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => handleAdjustCount(preset)}
+                        className={`py-1 rounded-md border-2 text-[10.5px] font-mono font-black uppercase transition-all cursor-pointer active:translate-y-0.5 ${
+                          count === preset
+                            ? 'border-[#2A1407] mat-brass text-[#2b1003] shadow-[inset_0_2px_0_rgba(255,248,220,0.45),0_2px_0_#160702]'
+                            : 'border-[#2A1407] mat-wood-oak text-[#fef3c7] hover:brightness-110 shadow-[0_2px_0_#160702]'
+                        }`}
+                      >
+                        x{preset}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustCount(maxPossibleRuns)}
+                      className="py-1 rounded-md border-2 border-[#2A1407] mat-brass hover:brightness-110 text-[#2b1003] text-[10.5px] font-mono font-black uppercase shadow-[inset_0_2px_0_rgba(255,248,220,0.45),0_2px_0_#160702] transition-all cursor-pointer active:translate-y-0.5"
+                      title={`Usar el máximo posible (hasta ${MAX_AUTO_REPEAT_RUNS} repeticiones)`}
+                    >
+                      MÁX
+                    </button>
+                  </div>
+                </div>
+
+                {/* Rewards Preview List */}
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[9.5px] uppercase font-mono font-black text-[#5a3114] tracking-wider">
+                    BOTÍN ESTIMADO (TOTAL X{count}):
+                  </span>
+
+                  <div className="p-1.5 rounded-lg mat-parchment-inset border-2 border-[#C8A471] text-center">
+                    <span className="text-[10px] font-bold text-[#5a3114] leading-tight block">
+                      Sin oro, joyas ni fragmentos astrales al repetir (solo materiales e ingredientes)
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col gap-1 max-h-24 overflow-y-auto pr-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {rewardConfig.items.map((it, idx) => (
+                      <div
+                        key={idx}
+                        className="p-1.5 rounded-lg mat-parchment-inset border border-[#C8A471] flex items-center justify-between text-xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-5 h-5 shrink-0 flex items-center justify-center">
+                            <AutoRepeatItemIcon icon={it.icon} name={it.name} className="w-5 h-5 object-contain" />
+                          </div>
+                          <span className="text-[#2b1003] truncate font-bold text-[10.5px]">{it.name}</span>
+                        </div>
+                        <span className="font-mono font-black text-[#104e37] shrink-0 text-[10.5px]">
+                          x{it.count * count}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Warning if not enough shards */}
+                {!hasEnoughShards && (
+                  <div className="p-2 rounded-lg mat-crimson border-2 border-[#2A0B07] flex items-center gap-2 text-[#fef3c7] text-[11px] font-bold">
+                    <AlertCircle className="w-4 h-4 text-[#fde68a] shrink-0" />
+                    <span>
+                      Te faltan {totalCost - summonCrystals} ✦ Fragmentos Astrales para este barrido.
+                    </span>
+                  </div>
                 )}
-              </button>
-            </>
-          )}
+
+                {/* Execution Button */}
+                <button
+                  type="button"
+                  onClick={handleExecuteRepeat}
+                  disabled={!hasEnoughShards || isExecuting}
+                  className={`w-full py-2.5 px-3 rounded-lg font-serif font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shrink-0 ${
+                    hasEnoughShards && !isExecuting
+                      ? 'border-2 border-[#103824] mat-emerald hover:brightness-110 text-white shadow-[inset_0_2px_0_rgba(255,255,255,0.22),0_3px_0_#0A2216] cursor-pointer active:translate-y-0.5'
+                      : 'border-2 border-[#2A1407] mat-wood-dark text-stone-400 cursor-not-allowed opacity-60'
+                  }`}
+                >
+                  {isExecuting ? (
+                    <>
+                      <Sparkles className="w-4 h-4 animate-spin text-white" />
+                      <span>EJECUTANDO BARRIDO...</span>
+                    </>
+                  ) : (
+                    <>
+                      <img
+                        src="/assets/items/fragmento_astral.webp"
+                        alt=""
+                        className="w-4 h-4 object-contain"
+                      />
+                      <span>¡REPETIR CON ASTRALES ({count}x)!</span>
+                    </>
+                  )}
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>

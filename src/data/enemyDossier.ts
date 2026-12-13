@@ -100,6 +100,74 @@ const SIGNATURE: Record<
     ],
     resistances: ['Definitivos 50 %'],
   },
+  gorila_jungla: {
+    passives: [
+      'Cargas de Trueno: cada golpe de su maza eléctrica acumula 1 Carga de Trueno en el héroe (al llegar a 4 se dispara una Descarga Eléctrica).',
+      'Aplastamientos sísmicos de temple maya y ondas de choque electromagnéticas que estremecen la jungla.',
+    ],
+    resistances: ['Rayo 30 %', 'Trueno 30 %'],
+  },
+  caballero_jungla_boss: {
+    passives: [
+      'Pasiva de Sobrecarga: cada turno que pasa sin recibir ataques acumula +1 carga; por cada 2 cargas obtiene 1 turno extra consecutivo.',
+      'Cargas de Trueno: sus embestidas, relámpagos y tajos tormentosos acumulan Cargas de Trueno (0/4) que detonan al alcanzar 4.',
+      'Alterna estocadas rúnicas de alabarda, relámpagos celestiales y tempestades de la jungla.',
+    ],
+    resistances: ['Rayo 50 %', 'Trueno 50 %'],
+  },
+  dragon_feerico: {
+    passives: [
+      'Polvo de Hada Áureo: su estoque cristalino y ráfagas prismáticas confunden y deslumbran a sus rivales.',
+    ],
+    resistances: ['Psíquico 30 %', 'Radiante 30 %'],
+  },
+  unicornio_feerico: {
+    passives: [
+      'Lanza de Cuarzo Astral: el lancero astado perfora defensas y ciega con destellos de luz feérica.',
+    ],
+    resistances: ['Radiante 40 %'],
+  },
+  grifo_feerico: {
+    passives: [
+      'Alabarda de Rosas: el paladín alado combina tajos sangrantes con descargas arcanas del Bosque Feérico.',
+    ],
+    resistances: ['Fuerza 30 %'],
+  },
+  caballero_feerico_boss: {
+    passives: [
+      'Armadura de Rosas y Runas Feéricas: alterna tajos de alabarda cristalina, hechizos ilusorios y el Juicio de las Alas de Midas.',
+      'Velo Encantado: refuerza su coraza rúnica cuando conjura magia del Bosque Feérico.',
+    ],
+    resistances: ['Radiante 45 %', 'Psíquico 45 %'],
+    defense: 25,
+  },
+  midas_poseida_boss: {
+    passives: [
+      'Núcleo Usurpador: la inteligencia mágica comprometida de la mazmorra drena el poder divino de Midas y canaliza lanzas de oro corrupto y cadenas planares.',
+      'Égida del Núcleo: al invocar el mandala de guanteletes áureos refuerza su defensa contra ataques entrantes.',
+      'Tres Fases (Break Bar): al agotar esta barra despierta el Coloso Áureo (Fase 2) y posteriormente su forma de Valquiria Áurea (Fase 3).',
+    ],
+    resistances: ['Psíquico 50 %', 'Fuerza 45 %'],
+    defense: 30,
+  },
+  midas_poseida_boss_p2: {
+    passives: [
+      'Coloso del Semiplano Usurpado: estatua titánica de oro macizo que reduce a los héroes a una escala diminuta sobre la plataforma del santuario.',
+      'Crisol de Soberanía: combina puñetazos sísmicos de oro, descargas del círculo mágico y blindaje rúnico permanente.',
+      'Tercera Fase (Break Bar): al derrumbar el coloso dorado, Midas asciende con la armadura de Valquiria Áurea.',
+    ],
+    resistances: ['Psíquico 55 %', 'Fuerza 50 %', 'Contundente 35 %'],
+    defense: 35,
+  },
+  midas_poseida_boss_p3: {
+    passives: [
+      'Espejo Áureo de Sanación: todo lo que el héroe se cure durante esta fase cura también a Midas por la mitad (50 % de la vida restaurada).',
+      'Dominio Atmosférico de los Seis Capítulos: Midas no realiza ataques directos; en su lugar, la IA del Núcleo muta el escenario entre versiones de los Capítulos I–VI dañando con el clima de cada plano.',
+      'Frenesí Planar Creciente: conforme avanza el combate o cae su vida, cambia de capítulo múltiples veces en un mismo turno cada vez más rápido.',
+    ],
+    resistances: ['Radiante 55 %', 'Psíquico 50 %', 'Fuerza 40 %'],
+    defense: 25,
+  },
 };
 
 const formatDamage = (damage: number | [number, number]): string => {

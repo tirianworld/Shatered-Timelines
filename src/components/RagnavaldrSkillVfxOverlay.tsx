@@ -1,4 +1,15 @@
-import { resolveEnemyVfxFrame, type EnemyVfxFrame } from '../utils/enemyVfxFrame';
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
+import {
+  getEnemyDomPositionStyle,
+  resolveEnemyVfxFrame,
+  type EnemyVfxFrame,
+} from '../utils/enemyVfxFrame';
+import {
+  resolveHeroVfxFrame,
+  getHeroAuraScaleStyle,
+  getHeroScaledImpactStyle,
+  type HeroVfxFrame,
+} from '../utils/heroVfxFrame';
 import React, { useEffect, useRef, useState } from 'react';
 
 export interface RagnavaldrSkillVfxOverlayProps {
@@ -6,6 +17,7 @@ export interface RagnavaldrSkillVfxOverlayProps {
   tier?: 1 | 2 | 3;
   vfxKey?: number;
   enemyFrame?: EnemyVfxFrame;
+  heroFrame?: HeroVfxFrame;
 }
 
 interface CanvasParticle {
@@ -121,10 +133,13 @@ const FROST_BURSTS_T3: readonly FrostBurstSpec[] = [
 
 export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps> = ({
   enemyFrame,
+  heroFrame,
   skillType,
   tier = 1,
   vfxKey = 0,
 }) => {
+  const impactScaleStyle = getHeroScaledImpactStyle(heroFrame);
+  const heroAuraScaleStyle = getHeroAuraScaleStyle(heroFrame, 212, -1);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [triggeredSpears, setTriggeredSpears] = useState<number[]>([]);
@@ -200,38 +215,38 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
 
     const width = container.clientWidth || 407;
     const height = container.clientHeight || 380;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getVfxCanvasDpr();
     canvas.width = width * dpr;
     canvas.height = height * dpr;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const heroX = width * 0.245;
-    const heroY = height * 0.62;
+    const { heroX, heroY, heroScale } = resolveHeroVfxFrame(heroFrame, width, height, 0.245, 0.62);
     const { enemyX, enemyY } = resolveEnemyVfxFrame(enemyFrame, width, height);
 
     const particles: CanvasParticle[] = [];
     const countMult = tier === 3 ? 1.6 : tier === 2 ? 1.25 : 0.92;
+    const speedScale = 0.4 + 0.6 * heroScale;
 
     if (skillType === 'ragnavaldr_doble_lanza') {
       const palette = ['#4ade80', '#22c55e', '#f97316', '#fde047'];
       const count = Math.round(30 * countMult);
       for (let i = 0; i < count; i++) {
         const angle = (Math.random() - 0.5) * Math.PI * 1.6;
-        const speed = 2.6 + Math.random() * (5.2 + tier * 1.0);
+        const speed = (2.6 + Math.random() * (5.2 + tier * 1.0)) * speedScale;
         particles.push({
-          x: enemyX + (Math.random() - 0.5) * 38,
-          y: enemyY + (Math.random() - 0.5) * 44,
+          x: enemyX + (Math.random() - 0.5) * 38 * heroScale,
+          y: enemyY + (Math.random() - 0.5) * 44 * heroScale,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 0.8,
-          size: 2.0 + Math.random() * 2.8,
+          vy: Math.sin(angle) * speed - 0.8 * speedScale,
+          size: (2.0 + Math.random() * 2.8) * heroScale,
           life: -6 - Math.random() * 14,
           maxLife: 21 + Math.random() * 14,
           color: palette[i % palette.length],
           trail: true,
           shape: i % 2 === 0 ? 'spark' : 'diamond',
-          gravity: 0.15,
+          gravity: 0.15 * speedScale,
         });
       }
     } else if (skillType === 'ragnavaldr_furia') {
@@ -239,11 +254,11 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
       const count = Math.round(28 * countMult);
       for (let i = 0; i < count; i++) {
         particles.push({
-          x: heroX + (Math.random() - 0.5) * 96,
-          y: heroY + 46 + (Math.random() - 0.5) * 44,
-          vx: (Math.random() - 0.5) * 1.25,
-          vy: -(1.9 + Math.random() * (2.8 + tier * 0.55)),
-          size: 2.2 + Math.random() * 3.0,
+          x: heroX + (Math.random() - 0.5) * 96 * heroScale,
+          y: heroY + (46 + (Math.random() - 0.5) * 44) * heroScale,
+          vx: (Math.random() - 0.5) * 1.25 * speedScale,
+          vy: -(1.9 + Math.random() * (2.8 + tier * 0.55)) * speedScale,
+          size: (2.2 + Math.random() * 3.0) * heroScale,
           life: -Math.random() * 12,
           maxLife: 26 + Math.random() * 16,
           color: furiaPalette[i % furiaPalette.length],
@@ -256,19 +271,19 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
       const count = Math.round(32 * countMult);
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = 2.4 + Math.random() * (5.2 + tier * 1.1);
+        const speed = (2.4 + Math.random() * (5.2 + tier * 1.1)) * speedScale;
         particles.push({
-          x: enemyX + (Math.random() - 0.5) * 34,
-          y: enemyY + (Math.random() - 0.5) * 34,
+          x: enemyX + (Math.random() - 0.5) * 34 * heroScale,
+          y: enemyY + (Math.random() - 0.5) * 34 * heroScale,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 1.0,
-          size: 2.2 + Math.random() * 3.0,
+          vy: Math.sin(angle) * speed - 1.0 * speedScale,
+          size: (2.2 + Math.random() * 3.0) * heroScale,
           life: -10 - Math.random() * 14,
           maxLife: 22 + Math.random() * 15,
           color: icePalette[i % icePalette.length],
           trail: true,
           shape: i % 3 === 0 ? 'spark' : 'diamond',
-          gravity: 0.14,
+          gravity: 0.14 * speedScale,
         });
       }
     }
@@ -296,9 +311,9 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
             ctx.beginPath();
             ctx.ellipse(
               enemyX,
-              enemyY + 46,
-              24 + p * (58 + tier * 10),
-              8 + p * (18 + tier * 3),
+              enemyY + 46 * heroScale,
+              (24 + p * (58 + tier * 10)) * heroScale,
+              (8 + p * (18 + tier * 3)) * heroScale,
               0,
               0,
               Math.PI * 2
@@ -307,9 +322,9 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
               r % 2 === 0
                 ? `rgba(74, 222, 128, ${(1 - p) * 0.86})`
                 : `rgba(163, 230, 53, ${(1 - p) * 0.78})`;
-            ctx.lineWidth = (3.2 - r * 0.35) * (1 - p * 0.4);
+            ctx.lineWidth = Math.max(1, (3.2 - r * 0.35) * (1 - p * 0.4) * heroScale);
             ctx.shadowColor = '#22c55e';
-            ctx.shadowBlur = 15;
+            ctx.shadowBlur = 15 * heroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -325,9 +340,9 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
             ctx.beginPath();
             ctx.ellipse(
               heroX,
-              heroY + 74,
-              24 + p * (62 + tier * 10),
-              7 + p * (17 + tier * 3),
+              heroY + 74 * heroScale,
+              (24 + p * (62 + tier * 10)) * heroScale,
+              (7 + p * (17 + tier * 3)) * heroScale,
               0,
               0,
               Math.PI * 2
@@ -336,9 +351,9 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
               r % 2 === 0
                 ? `rgba(163, 230, 53, ${(1 - p) * 0.86})`
                 : `rgba(249, 115, 22, ${(1 - p) * 0.78})`;
-            ctx.lineWidth = (3.0 - r * 0.35) * (1 - p * 0.42);
+            ctx.lineWidth = Math.max(1, (3.0 - r * 0.35) * (1 - p * 0.42) * heroScale);
             ctx.shadowColor = r % 2 === 0 ? '#84cc16' : '#f97316';
-            ctx.shadowBlur = 14;
+            ctx.shadowBlur = 14 * heroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -348,14 +363,22 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
         if (progress < 0.46) {
           const fp = progress / 0.46;
           const flashAlpha = Math.sin(fp * Math.PI) * (0.72 + tier * 0.08);
+          const flashRadius = (44 + tier * 12) * heroScale;
           ctx.save();
-          const grad = ctx.createRadialGradient(enemyX, enemyY - 76, 2, enemyX, enemyY - 76, 44 + tier * 12);
+          const grad = ctx.createRadialGradient(
+            enemyX,
+            enemyY - 76 * heroScale,
+            2 * heroScale,
+            enemyX,
+            enemyY - 76 * heroScale,
+            flashRadius
+          );
           grad.addColorStop(0, `rgba(224, 242, 254, ${flashAlpha})`);
           grad.addColorStop(0.45, `rgba(56, 189, 248, ${flashAlpha * 0.65})`);
           grad.addColorStop(1, 'rgba(14, 165, 233, 0)');
           ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.arc(enemyX, enemyY - 76, 44 + tier * 12, 0, Math.PI * 2);
+          ctx.arc(enemyX, enemyY - 76 * heroScale, flashRadius, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
@@ -371,9 +394,9 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
             ctx.beginPath();
             ctx.ellipse(
               enemyX,
-              enemyY + 46,
-              24 + p * (60 + tier * 11),
-              8 + p * (18 + tier * 3),
+              enemyY + 46 * heroScale,
+              (24 + p * (60 + tier * 11)) * heroScale,
+              (8 + p * (18 + tier * 3)) * heroScale,
               0,
               0,
               Math.PI * 2
@@ -382,9 +405,9 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
               r % 2 === 0
                 ? `rgba(56, 189, 248, ${(1 - p) * 0.88})`
                 : `rgba(186, 230, 253, ${(1 - p) * 0.78})`;
-            ctx.lineWidth = (3.2 - r * 0.35) * (1 - p * 0.4);
+            ctx.lineWidth = Math.max(1, (3.2 - r * 0.35) * (1 - p * 0.4) * heroScale);
             ctx.shadowColor = '#38bdf8';
-            ctx.shadowBlur = 16;
+            ctx.shadowBlur = 16 * heroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -399,7 +422,7 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
         pt.x += pt.vx;
         pt.y += pt.vy;
         if (skillType === 'ragnavaldr_furia') {
-          pt.x += Math.sin(pt.life * 0.25) * 0.6;
+          pt.x += Math.sin(pt.life * 0.25) * 0.6 * heroScale;
         }
         if (pt.gravity) {
           pt.vy += pt.gravity;
@@ -413,13 +436,13 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
         ctx.strokeStyle = pt.color;
         ctx.fillStyle = pt.color;
         ctx.shadowColor = pt.color;
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 10 * heroScale;
 
         if (pt.trail) {
           ctx.beginPath();
           ctx.moveTo(prevX - pt.vx * 1.4, prevY - pt.vy * 1.4);
           ctx.lineTo(pt.x, pt.y);
-          ctx.lineWidth = pt.size * 0.65;
+          ctx.lineWidth = Math.max(0.8, pt.size * 0.65);
           ctx.lineCap = 'round';
           ctx.stroke();
         }
@@ -440,7 +463,7 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
           ctx.lineTo(pt.x + r, pt.y);
           ctx.moveTo(pt.x, pt.y - r);
           ctx.lineTo(pt.x, pt.y + r);
-          ctx.lineWidth = 1.6;
+          ctx.lineWidth = Math.max(0.8, 1.6 * heroScale);
           ctx.stroke();
         } else {
           ctx.beginPath();
@@ -459,7 +482,7 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
 
     frameId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(frameId);
-  }, [isActiveSkill, skillType, tier, vfxKey]);
+  }, [enemyFrame, heroFrame, isActiveSkill, skillType, tier, vfxKey]);
 
   const spearFilter =
     tier === 3
@@ -682,120 +705,6 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
           key={`ragnavaldr-vfx-${skillType}-${tier}-${vfxKey}`}
           className="absolute inset-0 pointer-events-none z-[25] overflow-visible select-none"
         >
-          <style>{`
-            /* 1. ESTOCADA DE LANZAS GEMELAS: Estocada cuerpo a cuerpo (melé) directo en el objetivo */
-            @keyframes ragnavaldrMeleeThrustPierce {
-              0% {
-                transform: translateX(-30px) scaleX(0.38) scaleY(0.78);
-                opacity: 0;
-              }
-              22% {
-                transform: translateX(4px) scaleX(1.08) scaleY(1.05);
-                opacity: 1;
-              }
-              62% {
-                transform: translateX(10px) scaleX(1.0) scaleY(0.98);
-                opacity: 0.94;
-              }
-              100% {
-                transform: translateX(18px) scaleX(1.08) scaleY(0.84);
-                opacity: 0;
-              }
-            }
-
-            @keyframes ragnavaldrPrimalEnergySweep {
-              0% {
-                opacity: 0;
-                -webkit-mask-position: 120% 0%;
-                mask-position: 120% 0%;
-              }
-              22% {
-                opacity: 1;
-              }
-              76% {
-                opacity: 0.85;
-              }
-              100% {
-                opacity: 0;
-                -webkit-mask-position: -30% 0%;
-                mask-position: -30% 0%;
-              }
-            }
-
-            @keyframes ragnavaldrOnoPop {
-              0% {
-                transform: scale(0.28) rotate(-14deg);
-                opacity: 0;
-              }
-              26% {
-                transform: scale(1.16) rotate(4deg);
-                opacity: 1;
-              }
-              46% {
-                transform: scale(0.96) rotate(-2deg);
-                opacity: 1;
-              }
-              76% {
-                transform: scale(1.02) rotate(1deg);
-                opacity: 0.9;
-              }
-              100% {
-                transform: scale(1.12) rotate(3deg);
-                opacity: 0;
-              }
-            }
-
-            /* 2. FURIA DRUÍDICA PRIMORDIAL: Aura verde-ígnea detrás del héroe */
-            @keyframes ragnavaldrFuriaAuraBloom {
-              0% { transform: scaleX(0.55) scaleY(0.45); opacity: 0; }
-              24% { transform: scaleX(1.08) scaleY(1.06); opacity: 0.94; }
-              64% { transform: scaleX(1.0) scaleY(1.0); opacity: 0.84; }
-              100% { transform: scaleX(1.18) scaleY(1.08); opacity: 0; }
-            }
-
-            /* 3. CUCHILLO DE HIELO: Caída glacial en picado + estallido de escarcha */
-            @keyframes ragnavaldrIceKnifeDive {
-              0% {
-                transform: translateY(-155px) scale(0.75) rotate(var(--kn-rot, 0deg));
-                opacity: 0;
-              }
-              18% {
-                transform: translateY(-110px) scale(1.05) rotate(var(--kn-rot, 0deg));
-                opacity: 1;
-              }
-              46% {
-                transform: translateY(8px) scale(1.08) rotate(var(--kn-rot, 0deg));
-                opacity: 1;
-              }
-              64% {
-                transform: translateY(2px) scale(1.0) rotate(var(--kn-rot, 0deg));
-                opacity: 0.94;
-              }
-              100% {
-                transform: translateY(10px) scale(0.92) rotate(var(--kn-rot, 0deg));
-                opacity: 0;
-              }
-            }
-
-            @keyframes ragnavaldrFrostShatterPop {
-              0% {
-                transform: scale(0.3) rotate(-10deg);
-                opacity: 0;
-              }
-              22% {
-                transform: scale(1.18) rotate(4deg);
-                opacity: 1;
-              }
-              58% {
-                transform: scale(1.0) rotate(8deg);
-                opacity: 0.9;
-              }
-              100% {
-                transform: scale(1.2) rotate(14deg);
-                opacity: 0;
-              }
-            }
-          `}</style>
 
           {/* Real-time 60fps Canvas Shader Engine */}
           <canvas
@@ -806,11 +715,11 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
           {/* Aura druídica verde-ámbar sólo al activar Furia Druídica Primordial (sin sprites extra) */}
           {skillType === 'ragnavaldr_furia' && (
             <div
-              className="absolute left-[4%] bottom-[4%] w-[212px] h-[294px] pointer-events-none z-0 flex items-end justify-center origin-bottom animate-[ragnavaldrFuriaAuraBloom_0.94s_cubic-bezier(0.22,1,0.36,1)_forwards]"
-              style={{ mixBlendMode: 'screen' }}
+              className="absolute left-[4%] bottom-[4%] w-[212px] h-[294px] pointer-events-none z-0 flex items-end justify-center"
+              style={{ mixBlendMode: 'screen', ...heroAuraScaleStyle }}
             >
               <div
-                className="w-full h-full rounded-full"
+                className="w-full h-full rounded-full origin-bottom animate-[ragnavaldrFuriaAuraBloom_0.94s_cubic-bezier(0.22,1,0.36,1)_forwards]"
                 style={{
                   background:
                     tier === 3
@@ -831,16 +740,17 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
               {triggeredSpears.map((spIdx) => {
                 const sp = activeSpears[spIdx];
                 if (!sp) return null;
+                const spearBaseTransform = `rotate(${sp.angleDeg}deg) scale(${sp.scale})${sp.flipY ? ' scaleY(-1)' : ''}`;
                 return (
                   <div
                     key={`ragnavaldr-spear-${vfxKey}-${spIdx}`}
                     className="absolute pointer-events-none z-20 overflow-visible"
                     style={{
-                      right: `${sp.rightPct}%`,
-                      bottom: `${sp.bottomPct}%`,
+                      ...getEnemyDomPositionStyle(enemyFrame, sp.rightPct, sp.bottomPct, 'body'),
                       width: `${sp.widthPx}px`,
                       height: `${Math.round(sp.widthPx * 0.48)}px`,
-                      transform: `rotate(${sp.angleDeg}deg) scale(${sp.scale})${sp.flipY ? ' scaleY(-1)' : ''}`,
+                      transform: spearBaseTransform,
+                      ...getHeroScaledImpactStyle(heroFrame, spearBaseTransform),
                     }}
                   >
                     <div
@@ -888,11 +798,11 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
                     key={`ragnavaldr-ono-${vfxKey}-${onoIdx}`}
                     className="absolute flex items-center justify-center pointer-events-none z-20 overflow-visible"
                     style={{
-                      right: `${ono.rightPct}%`,
-                      bottom: `${ono.bottomPct}%`,
+                      ...getEnemyDomPositionStyle(enemyFrame, ono.rightPct, ono.bottomPct, 'head'),
                       width: `${ono.widthPx}px`,
                       height: `${Math.round(ono.widthPx * 0.54)}px`,
                       transform: `rotate(${ono.rotateDeg}deg)`,
+                      ...getHeroScaledImpactStyle(heroFrame, `rotate(${ono.rotateDeg}deg)`),
                     }}
                   >
                     <img
@@ -925,10 +835,10 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
                     key={`ragnavaldr-knife-${vfxKey}-${knIdx}`}
                     className="absolute flex items-center justify-center pointer-events-none z-20 overflow-visible"
                     style={{
-                      right: `${kn.rightPct}%`,
-                      bottom: `${kn.bottomPct}%`,
+                      ...getEnemyDomPositionStyle(enemyFrame, kn.rightPct, kn.bottomPct, 'body'),
                       width: `${kn.widthPx}px`,
                       height: `${Math.round(kn.widthPx * 1.7)}px`,
+                      ...impactScaleStyle,
                     }}
                   >
                     <img
@@ -956,11 +866,11 @@ export const RagnavaldrSkillVfxOverlay: React.FC<RagnavaldrSkillVfxOverlayProps>
                     key={`ragnavaldr-frost-${vfxKey}-${bIdx}`}
                     className="absolute flex items-center justify-center pointer-events-none z-20 overflow-visible"
                     style={{
-                      right: `${b.rightPct}%`,
-                      bottom: `${b.bottomPct}%`,
+                      ...getEnemyDomPositionStyle(enemyFrame, b.rightPct, b.bottomPct, 'body'),
                       width: `${b.sizePx}px`,
                       height: `${b.sizePx}px`,
                       transform: `rotate(${b.rotateDeg}deg)`,
+                      ...getHeroScaledImpactStyle(heroFrame, `rotate(${b.rotateDeg}deg)`),
                     }}
                   >
                     <div

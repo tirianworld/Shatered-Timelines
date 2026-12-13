@@ -1,1 +1,62 @@
-[]
+{
+  "version": 1,
+  "updatedAt": "2026-11-26T16:40:47.531Z",
+  "repository": "tirianworld/CddGachaDatos",
+  "totalListings": 2,
+  "activeListings": 1,
+  "soldListings": 0,
+  "auctions": [
+    {
+      "id": "auc_1795622841377_g7ga7",
+      "sellerId": "Zer0_NadA",
+      "sellerName": "Zer0_NadA",
+      "item": {
+        "id": "crafted_espada_hierro_1795620970772",
+        "name": "Espada de Hierro",
+        "icon": "/assets/aistudio/image_5889f1da.webp",
+        "category": "equipment",
+        "rarity": "R",
+        "count": 1,
+        "description": "Pieza forjada con maestría en el taller de herrería de Icespear."
+      },
+      "price": 650,
+      "mode": "buyout",
+      "status": "active",
+      "buyerId": null,
+      "buyerName": null,
+      "claimedBySeller": false,
+      "createdAt": 1795622841377,
+      "createdAtIso": "2026-11-25T16:07:21.377Z",
+      "soldAt": null,
+      "soldAtIso": null,
+      "cancelledAt": null,
+      "claimedAt": null
+    },
+    {
+      "id": "auc_1795622586496_8w5kg",
+      "sellerId": "Zer0_NadA",
+      "sellerName": "Zer0_NadA",
+      "item": {
+        "id": "ingot_hierro",
+        "name": "Lingote de Hierro",
+        "icon": "/assets/items/lingote_app.webp",
+        "category": "materials",
+        "rarity": "R",
+        "count": 6,
+        "description": "Lingote de hierro templado indispensable para forjar espadas y armaduras."
+      },
+      "price": 2900,
+      "mode": "buyout",
+      "status": "cancelled",
+      "buyerId": null,
+      "buyerName": null,
+      "claimedBySeller": false,
+      "createdAt": 1795622586496,
+      "createdAtIso": "2026-11-25T16:03:06.496Z",
+      "soldAt": null,
+      "soldAtIso": null,
+      "cancelledAt": 1795622802899,
+      "claimedAt": null
+    }
+  ]
+}

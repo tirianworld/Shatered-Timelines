@@ -31,6 +31,11 @@ export const HERO_BASIC_SFX: Record<string, string> = {
   barled: 'sparkle',
   raxxar: 'airslash',
   smurph: 'roar',
+  midas_nina: 'sparkle',
+  stariax: 'dagger',
+  perseo: 'frost',
+  mongraal: 'pop',
+  lymeir: 'spell',
 };
 
 /** Tono y volumen de la firma sonora de cada personaje. */
@@ -48,6 +53,11 @@ export const HERO_COMBAT_VOICE: Record<string, { rate: number; volume: number }>
   barled: { rate: 1.16, volume: 0.8 }, // feérico: campanilla
   raxxar: { rate: 0.88, volume: 1.15 }, // guardián: acorazado
   smurph: { rate: 0.84, volume: 1.15 }, // dragón: bestial
+  midas_nina: { rate: 1.18, volume: 0.9 }, // diosa niña: cristalina y áurea
+  stariax: { rate: 1.08, volume: 0.98 }, // guerrera de dagas: ágil y mordaz
+  perseo: { rate: 1.0, volume: 1 }, // cazador glacial
+  mongraal: { rate: 0.86, volume: 1.12 }, // pistolero de pistola pesada
+  lymeir: { rate: 1.08, volume: 0.96 }, // mago arakokra: cristalino y ágil
 };
 
 /** Sonido concreto de cada ataque (una carta = un efecto distinto). */
@@ -118,6 +128,30 @@ export const SKILL_COMBAT_SFX: Record<string, string> = {
   smurph_aterrizaje_heroico: 'land',
   smurph_bolas_fuego: 'fireball_cast',
   smurph_aliento_rayo: 'beam',
+
+  // Midas Niña — alma áurea
+  midas_toque_dorado: 'bell',
+  midas_polvo_dorado: 'chime',
+  midas_espada_aurea: 'airslash',
+
+  // Stariax — guerrera de dagas gemelas
+  stariax_dagas_dobles: 'dagger',
+  stariax_pirueta: 'airslash',
+  stariax_escupitajo: 'slime',
+
+  // Perseo — cazador de sangre glacial
+  perseo_proyectil_hielo: 'frost',
+  perseo_espada_hielo: 'airslash',
+  perseo_bola_hielo: 'frost',
+
+  // Mongraal — pistolero de pistola pesada
+  mongraal_tiro_normal: 'pop',
+  mongraal_cargar_y_disparar: 'boom',
+
+  // Lymeir — mago arakokra del farol
+  lymeir_saeta_farol: 'zap',
+  lymeir_grimorio_tricolor: 'spell',
+  lymeir_luz_vigilante: 'chime',
 };
 
 /** Ajuste fino por ataque: los golpes gordos bajan el tono y suben el volumen. */
@@ -146,6 +180,28 @@ const SKILL_COMBAT_VOICE: Record<string, { rate?: number; volume?: number }> = {
   rayo_necrotico: { rate: 0.95, volume: 1 },
   chispo_castigo_divino: { rate: 1.02, volume: 1 },
   ragnavaldr_cuchillo_hielo: { rate: 1.04, volume: 0.95 },
+  midas_toque_dorado: { rate: 1.05, volume: 1 },
+  midas_polvo_dorado: { rate: 1.12, volume: 0.92 },
+  midas_espada_aurea: { rate: 1.06, volume: 1 },
+
+  // Stariax
+  stariax_dagas_dobles: { rate: 1.1, volume: 0.96 },
+  stariax_pirueta: { rate: 1.05, volume: 1.05 },
+  stariax_escupitajo: { rate: 1.16, volume: 0.92 },
+
+  // Perseo
+  perseo_proyectil_hielo: { rate: 1.05, volume: 0.96 },
+  perseo_espada_hielo: { rate: 1.0, volume: 1.02 },
+  perseo_bola_hielo: { rate: 0.92, volume: 1.1 },
+
+  // Mongraal
+  mongraal_tiro_normal: { rate: 0.95, volume: 1.05 },
+  mongraal_cargar_y_disparar: { rate: 0.85, volume: 1.15 },
+
+  // Lymeir
+  lymeir_saeta_farol: { rate: 1.12, volume: 0.96 },
+  lymeir_grimorio_tricolor: { rate: 0.96, volume: 1.05 },
+  lymeir_luz_vigilante: { rate: 1.14, volume: 0.95 },
 };
 
 /** Algunos héroes tienen variantes con otro id (mismo personaje). */

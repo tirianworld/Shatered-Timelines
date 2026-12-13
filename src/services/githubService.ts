@@ -1,4 +1,11 @@
 import { apiUrl } from '../utils/api';
+import {
+  directFetchGameData,
+  directGetRepoStatus,
+  directSaveGameData,
+  directUploadAsset,
+  shouldUseDirectGitHub,
+} from './directGitHubClient';
 
 export interface GitHubRepoStatus {
   connected: boolean;
@@ -30,11 +37,11 @@ export interface AssetUploadResult {
 }
 
 export const GITHUB_CONFIG = {
-  owner: 'theworldoftirian',
-  repo: 'Cdd-Gacha-Datos',
+  owner: 'tirianworld',
+  repo: 'CddGachaDatos',
   branch: 'main',
-  repoUrl: 'https://github.com/theworldoftirian/Cdd-Gacha-Datos',
-  rawBaseUrl: 'https://raw.githubusercontent.com/theworldoftirian/Cdd-Gacha-Datos/main',
+  repoUrl: 'https://github.com/tirianworld/CddGachaDatos',
+  rawBaseUrl: 'https://raw.githubusercontent.com/tirianworld/CddGachaDatos/main',
 };
 
 class GitHubService {
@@ -42,19 +49,35 @@ class GitHubService {
    * Obtiene el estado actual de sincronización con el repositorio de GitHub
    */
   async getStatus(): Promise<GitHubRepoStatus> {
+    if (shouldUseDirectGitHub()) {
+      try {
+        return await directGetRepoStatus();
+      } catch (err: any) {
+        return {
+          connected: false,
+          repo: `${GITHUB_CONFIG.owner}/${GITHUB_CONFIG.repo}`,
+          branch: GITHUB_CONFIG.branch,
+          error: err.message || 'No se pudo conectar con GitHub',
+        };
+      }
+    }
     try {
       const response = await fetch(apiUrl('/api/github/status'));
       if (!response.ok) {
         throw new Error(`Error HTTP: ${response.status}`);
       }
       return await response.json();
-    } catch (err: any) {
-      return {
-        connected: false,
-        repo: `${GITHUB_CONFIG.owner}/${GITHUB_CONFIG.repo}`,
-        branch: GITHUB_CONFIG.branch,
-        error: err.message || 'No se pudo conectar al servidor de sincronización',
-      };
+    } catch {
+      try {
+        return await directGetRepoStatus();
+      } catch (err: any) {
+        return {
+          connected: false,
+          repo: `${GITHUB_CONFIG.owner}/${GITHUB_CONFIG.repo}`,
+          branch: GITHUB_CONFIG.branch,
+          error: err.message || 'No se pudo conectar al servidor de sincronización',
+        };
+      }
     }
   }
 
@@ -69,13 +92,24 @@ class GitHubService {
     equipment?: any[];
     shop?: any[];
   } | null> {
+    if (shouldUseDirectGitHub()) {
+      try {
+        return await directFetchGameData();
+      } catch {
+        return null;
+      }
+    }
     try {
       const response = await fetch(apiUrl('/api/github/data'));
       if (!response.ok) throw new Error('Error al consultar datos');
       return await response.json();
-    } catch (err) {
-      console.warn('Fallback a datos locales:', err);
-      return null;
+    } catch {
+      try {
+        return await directFetchGameData();
+      } catch (err) {
+        console.warn('Fallback a datos locales:', err);
+        return null;
+      }
     }
   }
 
@@ -83,6 +117,13 @@ class GitHubService {
    * Guarda y comitea datos específicos en el repositorio de GitHub
    */
   async saveData(category: 'heroes' | 'banners' | 'patrols' | 'inventory' | 'equipment' | 'shop', payload: any, message?: string): Promise<{ success: boolean; sha?: string; error?: string }> {
+    if (shouldUseDirectGitHub()) {
+      try {
+        return await directSaveGameData(category, payload, message);
+      } catch (err: any) {
+        return { success: false, error: err.message || 'Error al guardar datos en GitHub' };
+      }
+    }
     try {
       const res = await fetch(apiUrl('/api/github/save-data'), {
         method: 'POST',
@@ -96,11 +137,15 @@ class GitHubService {
 
       const data = await res.json();
       return data;
-    } catch (err: any) {
-      return {
-        success: false,
-        error: err.message || 'Error de conexión al guardar datos en GitHub',
-      };
+    } catch {
+      try {
+        return await directSaveGameData(category, payload, message);
+      } catch (err: any) {
+        return {
+          success: false,
+          error: err.message || 'Error de conexión al guardar datos en GitHub',
+        };
+      }
     }
   }
 
@@ -113,6 +158,19 @@ class GitHubService {
     fileBase64: string,
     commitMessage?: string
   ): Promise<AssetUploadResult> {
+    if (shouldUseDirectGitHub()) {
+      try {
+        return await directUploadAsset(category, filename, fileBase64, commitMessage);
+      } catch (err: any) {
+        return {
+          success: false,
+          localPath: '',
+          githubUrl: '',
+          filename,
+          message: err.message || 'Error al subir asset a GitHub',
+        };
+      }
+    }
     try {
       const res = await fetch(apiUrl('/api/github/upload-asset'), {
         method: 'POST',
@@ -127,14 +185,18 @@ class GitHubService {
 
       const data = await res.json();
       return data;
-    } catch (err: any) {
-      return {
-        success: false,
-        localPath: '',
-        githubUrl: '',
-        filename,
-        message: err.message || 'Error al subir asset a GitHub',
-      };
+    } catch {
+      try {
+        return await directUploadAsset(category, filename, fileBase64, commitMessage);
+      } catch (err: any) {
+        return {
+          success: false,
+          localPath: '',
+          githubUrl: '',
+          filename,
+          message: err.message || 'Error al subir asset a GitHub',
+        };
+      }
     }
   }
 
@@ -142,6 +204,14 @@ class GitHubService {
    * Sincroniza y descarga las últimas actualizaciones desde el repo
    */
   async pullLatest(): Promise<{ success: boolean; message: string }> {
+    if (shouldUseDirectGitHub()) {
+      try {
+        await directGetRepoStatus();
+        return { success: true, message: 'Conectado directamente con GitHub (tirianworld/CddGachaDatos).' };
+      } catch (err: any) {
+        return { success: false, message: err.message || 'Fallo de sincronización con GitHub' };
+      }
+    }
     try {
       const res = await fetch(apiUrl('/api/github/sync'), { method: 'POST' });
       return await res.json();

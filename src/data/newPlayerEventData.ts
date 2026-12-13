@@ -45,7 +45,7 @@ export const NEW_PLAYER_HERO_CHOICES: NewPlayerHeroChoice[] = [
     portrait: '/assets/portraits/chispo_deez_icono.webp',
     sprite: '/assets/combat/chispo_idle.webp',
     accent: '#fbbf24',
-    attribute: 'Divino',
+    attribute: 'Sagrado',
     quote: '¡Por la luz divina y el peso sagrado de este martillo, serás juzgado!',
   },
   {

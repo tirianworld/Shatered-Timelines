@@ -186,9 +186,7 @@ export const PVP_HAND_SIZE = 4;
 export const PVP_ULTIMATE_SKILL_ID = 'cataclismo_astral';
 
 export const PVP_ATTRIBUTE_ICON: Record<string, string> = {
-  Fuego: '🔥',
-  Hielo: '❄️',
-  Divino: '✨',
+  Sagrado: '✨',
   Profano: '🌑',
   Natural: '🌿',
   Arcano: '🔮',

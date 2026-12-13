@@ -1,10 +1,14 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useGame, ShelfItem } from '../context/GameContext';
 import { sound } from '../services/soundService';
+import { DishIcon } from './DishIcon';
+import { ForgeMaskedSlider } from './ForgeMaskedSlider';
 import {
-  X,
+  Backpack,
   Sparkles,
   Utensils,
+  Wine,
+  X,
 } from 'lucide-react';
 import {
   ActiveCombatFoodBuff,
@@ -16,8 +20,102 @@ interface CombatInventoryModalProps {
   isOpen: boolean;
   onClose: () => void;
   activeFoodBuff: ActiveCombatFoodBuff | null;
-  onApplyFoodBuff: (item: ShelfItem, def: CombatConsumableDefinition) => { stolenByBoss?: boolean; bossName?: string } | void;
+  onApplyFoodBuff: (
+    item: ShelfItem,
+    def: CombatConsumableDefinition
+  ) => { stolenByBoss?: boolean; bossName?: string } | void;
 }
+
+type CombatBagFilter = 'all' | 'food' | 'potions';
+
+/** 4 remaches metálicos de latón en las esquinas de las tarjetas de papel (estilo UI nuevo) */
+const BrassCornerRivets: React.FC<{ small?: boolean }> = ({ small }) => {
+  const size = small ? 'w-[5px] h-[5px]' : 'w-[7px] h-[7px]';
+  const base = `pointer-events-none absolute z-20 ${size} rounded-full border border-[#2A1407] bg-gradient-to-br from-[#FEF08A] via-[#E5A93B] to-[#92400E] shadow-[0_1px_0_rgba(28,8,3,0.45)]`;
+  return (
+    <>
+      <span aria-hidden="true" className={`${base} ${small ? 'top-1.5 left-1.5' : 'top-2 left-2'}`} />
+      <span aria-hidden="true" className={`${base} ${small ? 'top-1.5 right-1.5' : 'top-2 right-2'}`} />
+      <span aria-hidden="true" className={`${base} ${small ? 'bottom-1.5 left-1.5' : 'bottom-2 left-2'}`} />
+      <span aria-hidden="true" className={`${base} ${small ? 'bottom-1.5 right-1.5' : 'bottom-2 right-2'}`} />
+    </>
+  );
+};
+
+const isPotionLike = (item: { id: string; name: string; icon?: string }): boolean => {
+  const l = `${item.id} ${item.name}`.toLowerCase();
+  if ((item.icon || '').includes('#potion=') || (item.icon || '').includes('#cocktail=')) return true;
+  if (item.id.startsWith('cocktail_ing_')) return true;
+  return (
+    l.includes('cóctel') ||
+    l.includes('coctel') ||
+    l.includes('cerveza') ||
+    l.includes('sidra') ||
+    l.includes('vino') ||
+    l.includes('whisky') ||
+    l.includes('vodka') ||
+    l.includes('ron ') ||
+    l.includes('gin ') ||
+    l.includes('sake') ||
+    l.includes('mezcal') ||
+    l.includes('ajenjo') ||
+    l.includes('hidromiel') ||
+    l.includes('martini') ||
+    l.includes('daiquiri') ||
+    l.includes('ponche') ||
+    l.includes('margarita') ||
+    l.includes('highball') ||
+    l.includes('tiki') ||
+    l.includes('vermú') ||
+    l.includes('vermu') ||
+    l.includes('stout') ||
+    l.includes('pilsner') ||
+    l.includes('absenta') ||
+    l.includes('sangría') ||
+    l.includes('sangria') ||
+    l.includes('sour') ||
+    l.includes('ambrosía') ||
+    l.includes('ambrosia') ||
+    l.includes('cicuta') ||
+    l.includes('vitriolo') ||
+    l.includes('pocion') ||
+    l.includes('poción') ||
+    l.includes('elixir') ||
+    l.includes('encantamiento') ||
+    l.includes('runa') ||
+    l.includes('sello') ||
+    l.includes('glifo') ||
+    l.includes('aceite') ||
+    l.includes('unguento') ||
+    l.includes('ungüento') ||
+    l.includes('balsamo') ||
+    l.includes('bálsamo') ||
+    l.includes('veneno') ||
+    l.includes('toxina') ||
+    l.includes('ponzona') ||
+    l.includes('ponzoña') ||
+    l.includes('esencia') ||
+    l.includes('tintura') ||
+    l.includes('brebaje') ||
+    l.includes('infusion') ||
+    l.includes('infusión') ||
+    l.includes('tonico') ||
+    l.includes('tónico')
+  );
+};
+
+const rarityPillClass = (rarity?: string): string => {
+  switch (rarity) {
+    case 'UR':
+      return 'bg-[#fef2f2] border-[#dc2626] text-[#991b1b]';
+    case 'SSR':
+      return 'bg-[#fef3c7] border-[#d97706] text-[#92400e]';
+    case 'SR':
+      return 'bg-[#f3e8ff] border-[#7c3aed] text-[#5b21b6]';
+    default:
+      return 'bg-[#e0f2fe] border-[#0284c7] text-[#075985]';
+  }
+};
 
 export const CombatInventoryModal: React.FC<CombatInventoryModalProps> = ({
   isOpen,
@@ -27,78 +125,86 @@ export const CombatInventoryModal: React.FC<CombatInventoryModalProps> = ({
 }) => {
   const { shelfInventory, inventory, consumeShelfItem, addShelfItem } = useGame();
   const [selectedItem, setSelectedItem] = useState<ShelfItem | null>(null);
+  const [filter, setFilter] = useState<CombatBagFilter>('all');
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
-  if (!isOpen) return null;
-
   // Filter ONLY consumable items (Food, Potions, Elixirs, etc.)
-  // Consolidating items from shelfInventory + inventory
-  // Exclude all XP potions/items and any estofado
-  const isConsumable = (it: { category?: string; name: string; id: string; type?: string }) => {
-    const l = `${it.id} ${it.name}`.toLowerCase();
-    if (
-      l.includes('xp') ||
-      l.includes('exp') ||
-      l.includes('experiencia') ||
-      l.includes('estofado') ||
-      Boolean((it as any).effect?.xpAmount)
-    ) {
-      return false;
-    }
-    if (it.category === 'food') return true;
-    if (it.type === 'consumable') return true;
-    return (
-      l.includes('ramen') ||
-      l.includes('pizza') ||
-      l.includes('hamburguesa') ||
-      l.includes('pan') ||
-      l.includes('quesarito') ||
-      l.includes('kebab') ||
-      l.includes('tortilla') ||
-      l.includes('arepa') ||
-      l.includes('mcbites') ||
-      l.includes('tortita') ||
-      l.includes('sushi') ||
-      l.includes('dorito') ||
-      l.includes('pocion') ||
-      l.includes('poción') ||
-      l.includes('elixir') ||
-      l.includes('comida')
-    );
-  };
+  // Consolidating items from shelfInventory + inventory, excluding XP potions and non-Catarina estofados
+  const allConsumables = useMemo(() => {
+    const isConsumable = (it: { category?: string; name: string; id: string; type?: string; icon?: string }) => {
+      const l = `${it.id} ${it.name}`.toLowerCase();
+      if (
+        l.includes('xp') ||
+        /\bexp\b/.test(l) ||
+        l.includes('experiencia') ||
+        (l.includes('estofado') && !l.includes('catarina')) ||
+        Boolean((it as any).effect?.xpAmount)
+      ) {
+        return false;
+      }
+      if (it.category === 'food') return true;
+      if (it.type === 'consumable') return true;
+      if ((it.icon || '').includes('#potion=') || (it.icon || '').includes('#cocktail=')) return true;
+      if (it.id.startsWith('cocktail_ing_')) return true;
+      return (
+        l.includes('ramen') ||
+        l.includes('pizza') ||
+        l.includes('hamburguesa') ||
+        l.includes('pan') ||
+        l.includes('quesarito') ||
+        l.includes('kebab') ||
+        l.includes('tortilla') ||
+        l.includes('arepa') ||
+        l.includes('mcbites') ||
+        l.includes('tortita') ||
+        l.includes('sushi') ||
+        l.includes('dorito') ||
+        l.includes('comida') ||
+        isPotionLike(it)
+      );
+    };
 
-  const shelfConsumables = shelfInventory.filter(isConsumable);
+    const shelfConsumables = shelfInventory.filter(isConsumable);
+    const extraConsumables: ShelfItem[] = inventory
+      .filter(isConsumable)
+      .filter((inv) => !shelfConsumables.some((sh) => sh.id === inv.id || sh.name === inv.name))
+      .map((inv) => ({
+        id: inv.id,
+        name: inv.name,
+        category: 'food',
+        count: inv.count,
+        icon: inv.icon,
+        rarity: inv.rarity || 'SR',
+        description: inv.description,
+        priceGold: 150,
+      }));
 
-  // If there are consumables in normal inventory not in shelfInventory, adapt them
-  const extraConsumables: ShelfItem[] = inventory
-    .filter(isConsumable)
-    .filter((inv) => !shelfConsumables.some((sh) => sh.id === inv.id || sh.name === inv.name))
-    .map((inv) => ({
-      id: inv.id,
-      name: inv.name,
-      category: 'food',
-      count: inv.count,
-      icon: inv.icon,
-      rarity: inv.rarity || 'SR',
-      description: inv.description,
-      priceGold: 150,
-    }));
+    return [...shelfConsumables, ...extraConsumables];
+  }, [shelfInventory, inventory]);
 
-  const allConsumables = [...shelfConsumables, ...extraConsumables];
+  const foodCount = useMemo(
+    () => allConsumables.filter((item) => !isPotionLike(item)).length,
+    [allConsumables]
+  );
+  const potionCount = useMemo(
+    () => allConsumables.filter((item) => isPotionLike(item)).length,
+    [allConsumables]
+  );
 
-  // 4 Shelves matching standard Inventory layout
-  const SHELF_ROWS = [0, 1, 2, 3];
-  const SLOTS_PER_ROW = 5;
+  const visibleConsumables = useMemo(() => {
+    if (filter === 'food') return allConsumables.filter((item) => !isPotionLike(item));
+    if (filter === 'potions') return allConsumables.filter((item) => isPotionLike(item));
+    return allConsumables;
+  }, [allConsumables, filter]);
+
+  if (!isOpen) return null;
 
   const handleUseFoodInBattle = (item: ShelfItem) => {
     const def = getCombatConsumableDefinition(item.id, item.name);
     sound.playSFX('powerup');
     sound.playSFX('coin');
 
-    // Apply the buff & effects in combat
     const result = onApplyFoodBuff(item, def);
-
-    // Consume 1 unit from inventory
     consumeShelfItem(item.id);
 
     if (result && result.stolenByBoss) {
@@ -151,318 +257,379 @@ export const CombatInventoryModal: React.FC<CombatInventoryModalProps> = ({
       rarity: 'R',
       description: 'Crujientes con ajo y mantequilla. Otorga +2 Cargas Definitivas al instante.',
     });
-    setActionNotice('¡Raciones de combate añadidas a tus estanterías!');
+    setActionNotice('¡Raciones de combate añadidas a tu mochila!');
     setTimeout(() => setActionNotice(null), 2000);
   };
 
+  const filterTabs: { key: CombatBagFilter; label: string; count: number; icon: React.ReactNode }[] = [
+    { key: 'all', label: 'Todos', count: allConsumables.length, icon: <Backpack className="w-3.5 h-3.5 shrink-0" /> },
+    { key: 'food', label: 'Comida', count: foodCount, icon: <Utensils className="w-3.5 h-3.5 shrink-0" /> },
+    { key: 'potions', label: 'Cócteles', count: potionCount, icon: <Wine className="w-3.5 h-3.5 shrink-0" /> },
+  ];
+
   return (
-    <div className="absolute inset-0 z-50 flex flex-col justify-start select-none bg-[#1d0b04] overflow-hidden animate-fade-in">
-      {/* Background: Exact same vertical wood planks as main inventory */}
+    <div
+      data-combat-inventory-modal="true"
+      className="absolute inset-0 z-50 flex flex-col select-none bg-[#180903] overflow-hidden animate-fade-in text-[#240F04]"
+    >
+      {/* Fondo cálido de madera del inventario con viñeta suave */}
       <img
         src="/assets/backgrounds/fondo inventario app.webp"
-        alt="Fondo Estanterías"
-        className="absolute inset-0 w-full h-full object-cover pointer-events-none z-0 brightness-90 contrast-105"
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full object-cover pointer-events-none z-0 brightness-[0.62] contrast-105"
       />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#140702]/75 via-[#1c0a04]/45 to-[#120602]/85 pointer-events-none z-0" />
 
-      {/* Subtle vignette darkening towards bottom */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/80 pointer-events-none z-0" />
-
-      {/* Floating Action Notice Banner */}
+      {/* Aviso flotante al usar un consumible */}
       {actionNotice && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 bg-gradient-to-r from-amber-900/95 via-yellow-700/95 to-amber-900/95 border-2 border-yellow-400 rounded-full shadow-[0_0_20px_rgba(251,191,36,0.6)] text-white text-xs sm:text-sm font-black flex items-center gap-2 animate-bounce">
-          <Sparkles className="w-4 h-4 text-yellow-300" />
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-[60] max-w-[90%] px-3.5 py-2 rounded-xl bg-[#FFFAF0] border-2 border-[#2A1407] shadow-[0_4px_0_#160702,0_8px_18px_rgba(0,0,0,0.65)] text-[#240F04] text-[11px] font-serif font-black flex items-center gap-2">
+          <Sparkles className="w-4 h-4 text-[#b45309] shrink-0" />
           <span>{actionNotice}</span>
         </div>
       )}
 
-      {/* Top Header: Single Wood Hanging Sign for Consumables */}
-      <div className="relative z-20 w-full pt-1 px-3 flex items-start justify-between pointer-events-auto">
-        {/* Left Spacer for symmetry */}
-        <div className="w-9" />
-
-        {/* Center: Single hanging wooden sign (identical to InventoryView) */}
-        <div className="flex flex-col items-center">
-          <div className="relative w-[68px] h-[86px] sm:w-[74px] sm:h-[94px] flex items-center justify-center">
-            {/* Hanging sign asset with chains */}
-            <img
-              src="/assets/items/cartel shop.webp"
-              alt="Consumibles"
-              className="w-full h-full object-contain pointer-events-none filter drop-shadow-[0_6px_8px_rgba(0,0,0,0.85)] brightness-105"
-            />
-            {/* Category Emblem inside lower square carved box */}
-            <div className="absolute bottom-3 sm:bottom-3.5 inset-x-0 flex items-center justify-center pointer-events-none">
-              <img
-                src="/assets/items/hamburguesa.webp"
-                alt="Comida"
-                className="w-9 h-9 sm:w-10 sm:h-10 object-contain filter drop-shadow-[0_0_8px_rgba(255,255,255,0.9)] brightness-110"
-              />
+      {/* Contenedor principal enmarcado en roble y latón */}
+      <div className="relative z-10 flex-1 min-h-0 flex flex-col m-2.5 rounded-2xl border-[3px] border-[#E5A93B] mat-wood-oak shadow-[0_12px_28px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(254,240,138,0.35)] overflow-hidden">
+        {/* Cabecera de madera tallada */}
+        <div className="relative px-3.5 py-2.5 mat-wood-dark border-b-2 border-[#2A1407] flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl border-2 border-[#E5A93B] bg-gradient-to-b from-[#fef08a] via-[#E5A93B] to-[#92400E] p-[2px] shadow-[0_2px_0_#160702] shrink-0">
+              <div className="w-full h-full rounded-[9px] bg-[#2c1306] flex items-center justify-center">
+                <Backpack className="w-4.5 h-4.5 text-[#FEF3C7]" />
+              </div>
+            </div>
+            <div className="min-w-0">
+              <h2 className="font-serif font-black text-[15px] sm:text-[16px] text-[#FEF3C7] tracking-wide leading-tight truncate [text-shadow:0_2px_0_#140702]">
+                Mochila de Combate
+              </h2>
+              <p className="text-[9px] font-mono uppercase tracking-[0.14em] text-[#FDE68A]/85 leading-none mt-0.5 truncate">
+                Provisiones · Comida y Cócteles
+              </p>
             </div>
           </div>
-          <span className="mt-1 font-serif font-black text-[11px] sm:text-[12px] text-amber-200 tracking-wider uppercase drop-shadow-[0_2px_4px_rgba(0,0,0,1)] bg-[#240b04]/85 px-3 py-0.5 rounded-full border border-amber-500/60">
-            Consumibles
-          </span>
+
+          <button
+            type="button"
+            onClick={() => {
+              sound.playSFX('click');
+              onClose();
+            }}
+            aria-label="Volver al combate"
+            title="Volver al combate"
+            className="w-8 h-8 rounded-lg border-2 border-[#2A0B07] bg-gradient-to-b from-[#dc2626] to-[#991b1b] text-[#FEF3C7] flex items-center justify-center shadow-[0_2px_0_#160702] hover:brightness-110 active:translate-y-0.5 cursor-pointer shrink-0"
+          >
+            <X className="w-4.5 h-4.5" />
+          </button>
         </div>
 
-        {/* Top-Right Close Button: Returns directly to combat */}
-        <button
-          onClick={() => {
-            sound.playSFX('click');
-            onClose();
-          }}
-          className="mt-2 w-9 h-9 rounded-full bg-gradient-to-b from-[#7f1d1d] to-[#450a0a] hover:from-[#991b1b] hover:to-[#570a0a] border-2 border-amber-500/80 text-amber-200 flex items-center justify-center shadow-lg active:scale-95 transition-all cursor-pointer z-30"
-          title="Volver al combate"
-        >
-          <X className="w-5 h-5" />
-        </button>
-      </div>
-
-      {/* Active Food Buff Banner */}
-      <div className="relative z-20 w-full px-3 mt-1.5 flex justify-center">
-        {activeFoodBuff ? (
-          <div className="w-full max-w-[370px] bg-gradient-to-r from-amber-950/95 via-[#451a03]/95 to-amber-950/95 border-2 border-amber-400/90 rounded-xl px-3 py-1.5 flex items-center justify-between shadow-[0_0_15px_rgba(245,158,11,0.45)] backdrop-blur-xs">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="relative w-7 h-7 shrink-0 rounded-full bg-black/60 border border-amber-300 p-0.5 flex items-center justify-center">
-                <img
-                  src={activeFoodBuff.icon}
-                  alt={activeFoodBuff.name}
-                  className="w-full h-full object-contain filter drop-shadow"
-                />
+        {/* Tarjeta de papel con remaches: Ración / Plato Activo */}
+        <div className="px-3 pt-2.5 pb-1.5 shrink-0">
+          <div className="relative rounded-xl bg-[#FFFAF0] border-2 border-[#2A1407] shadow-[0_3px_0_#160702] px-3 py-2">
+            <BrassCornerRivets small />
+            {activeFoodBuff ? (
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-9 h-9 rounded-lg border-2 border-[#2A1407] bg-[#F5E6C8] p-1 flex items-center justify-center shrink-0">
+                    <DishIcon
+                      src={activeFoodBuff.icon}
+                      alt={activeFoodBuff.name}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-[8.5px] font-mono font-black uppercase tracking-wider text-[#92400e]">
+                        Plato Activo
+                      </span>
+                      <span className="px-1.5 py-0.2 rounded border border-[#2A1407] mat-brass text-[#240F04] text-[8.5px] font-black uppercase">
+                        {activeFoodBuff.foodEffectBadge}
+                      </span>
+                    </div>
+                    <div className="font-serif font-black text-[12px] text-[#240F04] truncate leading-tight mt-0.5">
+                      {activeFoodBuff.name}
+                    </div>
+                  </div>
+                </div>
+                <span className="text-[9px] font-mono font-bold text-[#7c3d13] shrink-0 text-right">
+                  {activeFoodBuff.shieldHp ? `Escudo: ${activeFoodBuff.shieldHp} PV` : 'Todo el combate'}
+                </span>
               </div>
-              <div className="flex flex-col min-w-0">
-                <span className="text-[10px] uppercase font-black tracking-wider text-amber-300 leading-none flex items-center gap-1">
-                  <span>Plato Activo</span>
-                  <span className="text-[9px] px-1 py-0.2 bg-amber-500 text-stone-950 font-black rounded">
-                    {activeFoodBuff.foodEffectBadge}
+            ) : (
+              <div className="flex items-center justify-center gap-2 py-0.5 text-[10.5px] font-serif font-bold text-[#5a3114]">
+                <Utensils className="w-3.5 h-3.5 text-[#b45309] shrink-0" />
+                <span>Sin ración activa · Elige una provisión para potenciar a tu héroe</span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Bandeja tallada de pestañas (Todos / Comida / Pociones) */}
+        <div className="px-3 pb-2 shrink-0">
+          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl mat-wood-dark border-2 border-[#2A1407] shadow-[inset_0_2px_4px_rgba(0,0,0,0.45)]">
+            {filterTabs.map(({ key, label, count, icon }) => {
+              const active = filter === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    sound.playSFX('click');
+                    setFilter(key);
+                  }}
+                  className={`h-[30px] px-2 rounded-lg border-[1.5px] flex items-center justify-center gap-1.5 font-serif text-[10.5px] transition-transform active:translate-y-[1px] cursor-pointer ${
+                    active
+                      ? 'mat-brass border-[#2A1407] text-[#240F04] font-black shadow-[inset_0_1.5px_0_#FEF08A,0_2px_0_#160702]'
+                      : 'bg-[#36190A] hover:bg-[#4A2511] border-[#1B0A03] text-[#FDE68A] font-bold'
+                  }`}
+                >
+                  {icon}
+                  <span className="truncate">{label}</span>
+                  <span
+                    className={`px-1 py-0.2 rounded text-[8.5px] font-mono font-black ${
+                      active ? 'bg-[#240F04]/15 text-[#240F04]' : 'bg-black/35 text-[#FEF3C7]'
+                    }`}
+                  >
+                    {count}
                   </span>
-                </span>
-                <span className="text-[11px] font-bold text-stone-200 truncate leading-tight">
-                  {activeFoodBuff.name}
-                </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Cuadrícula desplazable de tarjetas de papel con remaches */}
+        <div
+          className="relative flex-1 min-h-0 overflow-hidden px-2"
+          style={{
+            WebkitMaskImage:
+              'linear-gradient(to bottom, transparent 0px, black 8px, black calc(100% - 10px), transparent 100%)',
+            maskImage:
+              'linear-gradient(to bottom, transparent 0px, black 8px, black calc(100% - 10px), transparent 100%)',
+          }}
+        >
+          <ForgeMaskedSlider className="w-full h-full" contentClassName="px-1 py-2">
+            {visibleConsumables.length === 0 ? (
+              <div className="relative mx-auto my-6 max-w-[290px] rounded-xl bg-[#FFFAF0] border-2 border-[#2A1407] shadow-[0_4px_0_#160702] p-5 text-center space-y-2">
+                <BrassCornerRivets />
+                <div className="w-11 h-11 rounded-full bg-[#fef3c7] border-2 border-[#d97706]/60 flex items-center justify-center mx-auto">
+                  <Utensils className="w-5 h-5 text-[#b45309]" />
+                </div>
+                <p className="font-serif font-black text-[13px] text-[#240F04]">
+                  {allConsumables.length === 0 ? 'Sin Provisiones de Combate' : 'Sin objetos en esta categoría'}
+                </p>
+                <p className="text-[10.5px] text-[#5a3114] leading-snug">
+                  {allConsumables.length === 0
+                    ? 'No tienes comida ni cócteles en la mochila. Puedes recibir una cesta de raciones de emergencia.'
+                    : 'Prueba otra pestaña para ver el resto de tus consumibles disponibles.'}
+                </p>
+                {allConsumables.length === 0 && (
+                  <button
+                    type="button"
+                    onClick={handleGrantEmergencyRations}
+                    className="mt-2 px-4 py-2 mat-brass border-2 border-[#2A1407] text-[#240F04] font-serif font-black text-[11px] rounded-lg shadow-[0_3px_0_#2A1407] cursor-pointer inline-flex items-center gap-1.5 active:translate-y-0.5"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Recibir Raciones de Combate</span>
+                  </button>
+                )}
               </div>
-            </div>
-            <div className="text-right shrink-0 pl-2">
-              <span className="text-[9px] text-amber-400 font-mono font-bold block">
-                {activeFoodBuff.shieldHp ? `Escudo: ${activeFoodBuff.shieldHp} PV` : 'Activo todo el combate'}
-              </span>
-            </div>
-          </div>
-        ) : (
-          <div className="w-full max-w-[370px] bg-[#220c04]/80 border border-amber-700/50 rounded-xl px-3 py-1 flex items-center justify-center gap-2 text-center text-[10px] text-amber-200/90">
-            <Utensils className="w-3.5 h-3.5 text-amber-400" />
-            <span>Sin ración activa: ¡Elige una provisión para potenciar al equipo en combate!</span>
-          </div>
-        )}
-      </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {visibleConsumables.map((item) => {
+                  const def = getCombatConsumableDefinition(item.id, item.name);
+                  const isCurrentlyActive = activeFoodBuff?.id === item.id;
+                  return (
+                    <button
+                      key={`${item.id}-${item.name}`}
+                      type="button"
+                      onClick={() => {
+                        sound.playSFX('click');
+                        setSelectedItem(item);
+                      }}
+                      className={`group relative rounded-xl bg-[#FFFAF0] border-2 p-2.5 flex flex-col items-center text-center cursor-pointer transition-transform hover:-translate-y-0.5 active:translate-y-0.5 ${
+                        isCurrentlyActive
+                          ? 'border-[#d97706] ring-2 ring-[#F5C542] shadow-[0_3px_0_#92400e]'
+                          : 'border-[#2A1407] shadow-[0_3px_0_#160702]'
+                      }`}
+                    >
+                      <BrassCornerRivets small />
 
-      {/* 4 Wooden Shelves: Matching InventoryView geometry */}
-      <div className="relative z-10 w-full flex-1 flex flex-col justify-start pt-6 sm:pt-8 overflow-hidden pointer-events-auto">
-        {SHELF_ROWS.map((rowIndex) => {
-          const shelfStartIndex = rowIndex * SLOTS_PER_ROW;
-          const shelfItems = allConsumables.slice(shelfStartIndex, shelfStartIndex + SLOTS_PER_ROW);
-          const hasItemsOnShelf = shelfItems.length > 0;
-
-          return (
-            <div
-              key={rowIndex}
-              className="relative w-full mb-8 sm:mb-9 flex flex-col items-center overflow-visible"
-            >
-              {/* If items exist on this shelf, render their wooden plates and item sprites */}
-              {hasItemsOnShelf ? (
-                <div className="absolute bottom-[58px] sm:bottom-[64px] inset-x-0 w-full px-2 sm:px-3 flex items-end justify-between z-10 pointer-events-auto">
-                  {Array.from({ length: SLOTS_PER_ROW }).map((_, slotIdx) => {
-                    const item = shelfItems[slotIdx];
-                    if (!item) {
-                      return <div key={slotIdx} className="flex-1 max-w-[70px] h-[56px]" />;
-                    }
-
-                    const isCurrentlyActive = activeFoodBuff?.id === item.id;
-
-                    return (
-                      <div
-                        key={slotIdx}
-                        className="relative flex-1 flex flex-col items-center justify-end max-w-[72px]"
-                      >
-                        {/* Round wooden plate resting directly on the top surface plane */}
-                        <div className="relative w-[62px] sm:w-[68px] aspect-[1/0.46] flex items-center justify-center">
-                          <img
-                            src="/assets/items/base item app.webp"
-                            alt=""
-                            className="w-full h-full object-contain pointer-events-none filter drop-shadow-[0_3px_4px_rgba(0,0,0,0.85)]"
-                          />
-                        </div>
-
-                        {/* Active Food Aura Glow */}
-                        {isCurrentlyActive && (
-                          <div className="absolute -bottom-1 inset-x-0 mx-auto w-12 h-6 rounded-full bg-amber-400/40 blur-xs animate-pulse pointer-events-none" />
-                        )}
-
-                        {/* Item seated upright on the plate */}
-                        <button
-                          onClick={() => {
-                            sound.playSFX('click');
-                            setSelectedItem(item);
-                          }}
-                          className={`absolute bottom-2.5 sm:bottom-3 inset-x-0 mx-auto w-12 h-12 sm:w-13 sm:h-13 flex items-center justify-center group cursor-pointer transition-transform hover:scale-115 active:scale-95 z-10 ${
-                            isCurrentlyActive ? 'brightness-110 drop-shadow-[0_0_10px_#f59e0b]' : ''
-                          }`}
-                          title={`${item.name} (${item.count})`}
+                      {/* Rareza + Cantidad */}
+                      <div className="w-full flex items-center justify-between gap-1 mb-1 px-0.5">
+                        <span
+                          className={`px-1 py-0.2 rounded border text-[7.5px] font-mono font-black uppercase leading-none ${rarityPillClass(
+                            item.rarity
+                          )}`}
                         >
-                          <img
-                            src={item.icon}
-                            alt={item.name}
-                            className="w-full h-full object-contain filter drop-shadow-[0_4px_6px_rgba(0,0,0,0.9)] group-hover:brightness-110"
-                          />
-                        </button>
+                          {item.rarity || 'SR'}
+                        </span>
+                        <span className="px-1.5 py-0.2 rounded bg-[#240F04] text-[#FEF3C7] text-[8.5px] font-mono font-black leading-none">
+                          ×{item.count}
+                        </span>
+                      </div>
 
-                        {/* Active Badge on top */}
+                      {/* Icono sobre platillo sutil */}
+                      <div className="relative w-12 h-12 my-0.5 rounded-lg bg-[#F5E6C8]/85 border border-[#C89F68] flex items-center justify-center p-1 group-hover:scale-105 transition-transform">
+                        <DishIcon
+                          src={item.icon}
+                          alt={item.name}
+                          className="w-full h-full object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.35)]"
+                        />
                         {isCurrentlyActive && (
-                          <span className="absolute -top-2 inset-x-0 mx-auto w-max px-1 py-0.2 bg-amber-500 text-stone-950 text-[7px] font-black uppercase tracking-tight rounded shadow z-30 animate-bounce">
+                          <span className="absolute -bottom-1.5 inset-x-0 mx-auto w-max px-1 py-[1px] rounded bg-[#d97706] border border-[#2A1407] text-white text-[6.5px] font-black uppercase leading-none">
                             ACTIVO
                           </span>
                         )}
-
-                        {/* Quantity Number positioned at bottom right of plate */}
-                        <span className="absolute bottom-0 right-0 sm:right-0.5 text-xs sm:text-[13px] font-black font-sans text-white leading-none tracking-tight drop-shadow-[0_2px_2px_rgba(0,0,0,1)] pointer-events-none select-none z-20">
-                          {item.count}
-                        </span>
                       </div>
-                    );
-                  })}
-                </div>
-              ) : null}
 
-              {/* Wooden Shelf Plank: adjusted 15% to the left (-40% translate) matching InventoryView */}
-              <div className="relative z-0 w-[126%] left-1/2 -translate-x-[40%] max-w-none h-[103px] sm:h-[113px]">
-                <img
-                  src="/assets/items/baldas.webp"
-                  alt="Estantería"
-                  className="w-full h-full object-fill pointer-events-none drop-shadow-[0_10px_20px_rgba(0,0,0,0.95)]"
-                />
+                      {/* Nombre legible en tinta oscura */}
+                      <div className="font-serif font-black text-[10.5px] text-[#240F04] leading-tight line-clamp-2 min-h-[26px] flex items-center justify-center mt-1">
+                        {item.name}
+                      </div>
+
+                      {/* Etiqueta rápida de efecto */}
+                      <span className="mt-1 w-full px-1.5 py-0.5 rounded bg-[#fef3c7] border border-[#d99b38]/75 text-[#8c4b07] text-[8px] font-mono font-black truncate">
+                        {def.foodEffectBadge}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-            </div>
-          );
-        })}
-      </div>
+            )}
+          </ForgeMaskedSlider>
+        </div>
 
-      {/* Empty State Banner if player has 0 consumables */}
-      {allConsumables.length === 0 && (
-        <div className="absolute top-[48%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 flex flex-col items-center text-center px-4 py-3 bg-[#240c04]/95 border-2 border-amber-600/80 rounded-2xl shadow-2xl max-w-[280px] pointer-events-auto backdrop-blur-xs">
-          <Utensils className="w-7 h-7 text-amber-400 mb-1 drop-shadow" />
-          <span className="font-serif font-black text-amber-200 text-sm">Sin Comida de Combate</span>
-          <p className="text-[11px] text-stone-300 mt-1 leading-snug">
-            No tienes platos en la mochila. Puedes solicitar una cesta de provisiones para tus héroes en combate.
-          </p>
+        {/* Barra inferior de madera tallada */}
+        <div className="px-3.5 py-2.5 mat-wood-dark border-t-2 border-[#2A1407] flex items-center justify-between gap-2 shrink-0">
+          <span className="text-[10.5px] font-serif font-bold text-[#F4E1C1]">
+            En mochila:{' '}
+            <strong className="font-mono text-[#FEF08A]">{allConsumables.length}</strong> consumibles
+          </span>
           <button
-            onClick={handleGrantEmergencyRations}
-            className="mt-3 px-4 py-1.5 bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-stone-950 font-black text-xs rounded-xl shadow-lg border border-amber-300 cursor-pointer flex items-center gap-1.5 active:scale-95 transition-all"
+            type="button"
+            onClick={() => {
+              sound.playSFX('click');
+              onClose();
+            }}
+            className="px-4 py-1.5 mat-brass border-2 border-[#2A1407] text-[#240F04] font-serif font-black text-[11px] rounded-lg shadow-[0_2px_0_#160702] hover:brightness-105 active:translate-y-0.5 cursor-pointer"
           >
-            <Sparkles className="w-3.5 h-3.5 text-stone-950" />
-            <span>Recibir Raciones de Combate</span>
+            Volver al Combate
           </button>
         </div>
-      )}
-
-      {/* Bottom Bar: Back to Combat */}
-      <div className="relative z-20 w-full p-2.5 bg-[#140602]/90 border-t border-amber-900/60 flex items-center justify-between">
-        <span className="text-[10px] text-stone-400">
-          En mochila: <strong className="text-amber-300">{allConsumables.length}</strong> tipos de consumibles
-        </span>
-        <button
-          onClick={() => {
-            sound.playSFX('click');
-            onClose();
-          }}
-          className="px-4 py-1.5 bg-gradient-to-r from-amber-700 to-amber-600 hover:from-amber-600 hover:to-amber-500 text-stone-100 font-bold text-xs rounded-lg border border-amber-500/60 cursor-pointer active:scale-95 transition-all shadow"
-        >
-          Volver al Combate
-        </button>
       </div>
 
-      {/* Item Detail & Action Inspector Modal */}
+      {/* Modal de detalle y confirmación en papel con remaches (estilo UI nuevo) */}
       {selectedItem && (() => {
         const def = getCombatConsumableDefinition(selectedItem.id, selectedItem.name);
         const isCurrentlyActive = activeFoodBuff?.id === selectedItem.id;
 
         return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xs p-4 select-none animate-fade-in">
-            <div className="wood-frame max-w-sm w-full p-5 rounded-2xl space-y-3.5 border-2 border-amber-500 shadow-[0_0_30px_rgba(245,158,11,0.5)] relative bg-[#180703]">
-              {/* Modal Header */}
-              <div className="flex items-center justify-between pb-2 border-b border-amber-900/60">
-                <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 bg-amber-950 border border-amber-600 text-amber-300 text-[10px] font-black rounded uppercase">
-                    {selectedItem.rarity || 'SR'}
-                  </span>
-                  <span className="font-serif font-black text-amber-200 text-sm truncate max-w-[200px]">
-                    {selectedItem.name}
-                  </span>
-                </div>
-                <button
-                  onClick={() => setSelectedItem(null)}
-                  className="text-stone-400 hover:text-white cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setSelectedItem(null);
+            }}
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-[#140A05]/82 p-3 select-none animate-fade-in"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-[348px] rounded-2xl border-[3px] border-[#E5A93B] mat-wood-oak p-2.5 shadow-[0_14px_30px_rgba(0,0,0,0.88)]"
+            >
+              <div className="relative rounded-xl bg-[#FFFAF0] border-2 border-[#2A1407] p-4 space-y-3 text-[#240F04] shadow-[inset_0_2px_0_#FFFFFF]">
+                <BrassCornerRivets />
 
-              {/* Item Showcase Card */}
-              <div className="bg-[#100502] border border-amber-800/40 rounded-xl p-3.5 flex flex-col items-center space-y-2.5">
-                <div className="relative w-20 h-20 flex items-center justify-center">
-                  <img
-                    src="/assets/items/base item app.webp"
-                    alt=""
-                    className="absolute bottom-0 w-22 object-contain pointer-events-none"
-                  />
-                  <img
-                    src={selectedItem.icon}
-                    alt={selectedItem.name}
-                    className="w-16 h-16 object-contain relative z-10 filter drop-shadow-xl"
-                  />
-                </div>
-
-                <div className="text-center space-y-1">
-                  <div className="text-xs text-amber-400 font-bold">
-                    Disponibles: <span className="text-white font-mono">{selectedItem.count}</span> unidades
+                {/* Cabecera del objeto */}
+                <div className="flex items-start justify-between gap-2 border-b border-dashed border-[#C89F68] pb-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-13 h-13 rounded-xl bg-[#F5E6C8] border-2 border-[#2A1407] p-1.5 flex items-center justify-center shrink-0 shadow-[0_2px_0_#160702]">
+                      <DishIcon
+                        src={selectedItem.icon}
+                        alt={selectedItem.name}
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 mb-0.5">
+                        <span
+                          className={`px-1.5 py-0.5 rounded border text-[8.5px] font-mono font-black uppercase leading-none ${rarityPillClass(
+                            selectedItem.rarity
+                          )}`}
+                        >
+                          {selectedItem.rarity || 'SR'}
+                        </span>
+                        <span className="text-[9.5px] font-mono font-bold text-[#7a4b25]">
+                          Disponibles: <strong className="text-[#240F04]">{selectedItem.count}</strong>
+                        </span>
+                      </div>
+                      <h3 className="font-serif font-black text-[14px] text-[#240F04] leading-tight">
+                        {selectedItem.name}
+                      </h3>
+                    </div>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playSFX('click');
+                      setSelectedItem(null);
+                    }}
+                    aria-label="Cerrar detalle"
+                    className="w-7 h-7 rounded-lg border-[1.5px] border-[#2A1407] bg-[#3B1C0E] text-[#FEF3C7] flex items-center justify-center hover:bg-[#5a2914] active:translate-y-0.5 cursor-pointer shrink-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
                 </div>
 
-                {/* Effect Banner Card */}
-                <div className="w-full p-2.5 rounded-xl bg-gradient-to-b from-[#2d1204] to-[#1a0802] border-2 border-amber-500/80 shadow-md">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] font-black uppercase text-amber-300 tracking-wider flex items-center gap-1">
-                      <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
-                      <span>Efecto de Banquete</span>
+                {/* Caja de efecto en pergamino cálido legible */}
+                <div className="rounded-xl bg-[#F5E6C8]/80 border-[1.5px] border-[#B88E56] p-3 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[9.5px] font-mono font-black uppercase tracking-wider text-[#92400e] flex items-center gap-1">
+                      <Sparkles className="w-3.5 h-3.5 text-[#b45309]" />
+                      <span>Efecto en Combate</span>
                     </span>
-                    <span className="px-2 py-0.5 bg-amber-500 text-stone-950 text-[10px] font-black rounded uppercase">
+                    <span className="px-2 py-0.5 rounded border border-[#2A1407] mat-brass text-[#240F04] text-[9px] font-black uppercase">
                       {def.foodEffectBadge}
                     </span>
                   </div>
-                  <h4 className="font-serif font-bold text-xs text-amber-100 mb-1">
+                  <h4 className="font-serif font-black text-[12.5px] text-[#240F04]">
                     {def.foodEffectTitle}
                   </h4>
-                  <p className="text-[11px] text-stone-300 leading-snug">
+                  {def.damageConversion && (
+                    <div className="px-2 py-1 rounded-lg bg-[#2c1306] text-[#FEF08A] text-[10.5px] font-mono font-black flex items-center justify-between gap-2">
+                      <span>Conversión: {def.damageConversion.label}</span>
+                      {def.damageConversion.convertedBonusPct ? (
+                        <span className="text-[#4ade80]">
+                          +{Math.round(def.damageConversion.convertedBonusPct * 100)}%
+                        </span>
+                      ) : null}
+                    </div>
+                  )}
+                  <p className="text-[11px] text-[#4E2A12] leading-snug">
                     {def.detailedEffect}
                   </p>
                 </div>
-              </div>
 
-              {/* Action Buttons */}
-              <div className="flex flex-col gap-2 pt-1">
-                <button
-                  onClick={() => handleUseFoodInBattle(selectedItem)}
-                  className="w-full py-2.5 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 font-black text-xs sm:text-sm rounded-xl shadow-[0_0_15px_rgba(251,191,36,0.5)] border border-amber-200 cursor-pointer flex items-center justify-center gap-2 active:scale-95 transition-all uppercase tracking-wider"
-                >
-                  <Utensils className="w-4 h-4 text-stone-950" />
-                  <span>
-                    {isCurrentlyActive ? 'Renovar Banquete (1)' : 'Comer / Usar en Combate (1)'}
-                  </span>
-                </button>
-
-                <button
-                  onClick={() => setSelectedItem(null)}
-                  className="w-full py-1.5 bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold text-xs rounded-xl cursor-pointer"
-                >
-                  Cancelar
-                </button>
+                {/* Botones de acción */}
+                <div className="flex gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playSFX('click');
+                      setSelectedItem(null);
+                    }}
+                    className="flex-1 py-2 rounded-lg border-2 border-[#2A1407] bg-[#3B1C0E] text-[#FDE68A] font-serif font-bold text-[11px] shadow-[0_2px_0_#160702] hover:bg-[#4e2512] active:translate-y-0.5 cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleUseFoodInBattle(selectedItem)}
+                    className="flex-[1.5] py-2 rounded-lg border-2 border-[#103824] mat-emerald text-white font-serif font-black text-[11px] shadow-[0_3px_0_#103824] hover:brightness-110 active:translate-y-0.5 cursor-pointer flex items-center justify-center gap-1.5 uppercase tracking-wide"
+                  >
+                    <Utensils className="w-3.5 h-3.5 text-[#FEF08A]" />
+                    <span>{isCurrentlyActive ? 'Renovar (1)' : 'Usar (1)'}</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>

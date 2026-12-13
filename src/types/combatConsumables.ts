@@ -1,3 +1,13 @@
+import type { DndDamageType } from './dndCombatDamage';
+import {
+  buildModularCombatConsumable,
+  parseCookedDishIngredientIds,
+} from '../data/cookingModularBuffs';
+import {
+  buildBarCocktailCombatConsumable,
+  parseBarCocktailId,
+} from '../data/barCocktailsData';
+
 export type CombatConsumableBuffType =
   | 'atk_boost'
   | 'def_shield'
@@ -9,7 +19,32 @@ export type CombatConsumableBuffType =
   | 'lifesteal'
   | 'haste'
   | 'fortune'
-  | 'instant_heal';
+  | 'instant_heal'
+  | 'damage_conversion';
+
+export type DamageConversionScope =
+  | 'all'
+  | 'physical'
+  | 'elemental'
+  | DndDamageType[];
+
+export interface CombatDamageConversion {
+  from: DamageConversionScope;
+  to: DndDamageType;
+  convertedBonusPct?: number;
+  boostNativeToo?: boolean;
+  label: string;
+}
+
+export type CocktailSpecialMutator =
+  | 'thermal_shock'
+  | 'overload_orb'
+  | 'crit_shield'
+  | 'drain_enemy_orb'
+  | 'cross_corrosion'
+  | 'vampiric_siphon'
+  | 'echo_detonate'
+  | 'thorns_counter';
 
 export interface CombatConsumableDefinition {
   id: string;
@@ -22,6 +57,7 @@ export interface CombatConsumableDefinition {
   defMultiplier?: number;
   shieldHp?: number;
   immediateHeal?: number;
+  fullHealPercent?: number;
   regenPerTurn?: number;
   ultGaugeBonus?: number;
   critRateBonus?: number;
@@ -31,6 +67,9 @@ export interface CombatConsumableDefinition {
   purifyDebuffs?: boolean;
   lifestealRate?: number;
   goldXpMultiplier?: number;
+  damageConversion?: CombatDamageConversion;
+  cocktailMutator?: CocktailSpecialMutator;
+  cocktailMutatorLabel?: string;
 }
 
 export interface ActiveCombatFoodBuff {
@@ -51,15 +90,74 @@ export interface ActiveCombatFoodBuff {
   evadeNextHit?: boolean;
   lifestealRate?: number;
   goldXpMultiplier?: number;
+  damageConversion?: CombatDamageConversion;
+  cocktailMutator?: CocktailSpecialMutator;
+  cocktailMutatorLabel?: string;
+}
+
+const PHYSICAL_DND_TYPES: ReadonlySet<DndDamageType> = new Set([
+  'bludgeoning',
+  'piercing',
+  'slashing',
+]);
+
+const ELEMENTAL_DND_TYPES: ReadonlySet<DndDamageType> = new Set([
+  'fire',
+  'cold',
+  'lightning',
+  'thunder',
+  'acid',
+  'poison',
+  'necrotic',
+  'radiant',
+  'force',
+  'psychic',
+]);
+
+export function resolveConvertedDndDamageType(
+  rawType: DndDamageType,
+  conversion?: CombatDamageConversion
+): { type: DndDamageType; wasConverted: boolean } {
+  if (!conversion) {
+    return { type: rawType, wasConverted: false };
+  }
+  if (rawType === conversion.to) {
+    return { type: rawType, wasConverted: false };
+  }
+
+  let matches = false;
+  if (conversion.from === 'all') {
+    matches = true;
+  } else if (conversion.from === 'physical') {
+    matches = PHYSICAL_DND_TYPES.has(rawType);
+  } else if (conversion.from === 'elemental') {
+    matches = ELEMENTAL_DND_TYPES.has(rawType);
+  } else if (Array.isArray(conversion.from)) {
+    matches = conversion.from.includes(rawType);
+  }
+
+  return matches
+    ? { type: conversion.to, wasConverted: true }
+    : { type: rawType, wasConverted: false };
 }
 
 /**
- * Authentic combat food matching and buff lookup
+ * Authentic combat food, cocktail & alcohol buff lookup
  */
 export function getCombatConsumableDefinition(
   itemId: string,
   itemName: string
 ): CombatConsumableDefinition {
+  const barCocktailIngredientIds = parseBarCocktailId(itemId);
+  if (barCocktailIngredientIds) {
+    return buildBarCocktailCombatConsumable(itemId, itemName, barCocktailIngredientIds);
+  }
+
+  const modularIngredientIds = parseCookedDishIngredientIds(itemId);
+  if (modularIngredientIds) {
+    return buildModularCombatConsumable(itemId, itemName, modularIngredientIds);
+  }
+
   const norm = `${itemId} ${itemName}`.toLowerCase();
 
   // Steak & Chips (7DS - Evasión & +25% ATK)
@@ -105,6 +203,23 @@ export function getCombatConsumableDefinition(
       purifyDebuffs: true,
       detailedEffect:
         'Banquete de 7DS Grand Cross: Esquiva con certeza total el siguiente golpe enemigo y purifica alteraciones.',
+    };
+  }
+
+  // Estofado de Catarina (100% Vida + Purifica + Regeneración)
+  if (norm.includes('catarina')) {
+    return {
+      id: 'latente_estofado_catarina',
+      name: 'Estofado de Catarina',
+      foodEffectTitle: '🍲 Estofado de Catarina (Cura 100% Vida & Purifica)',
+      foodEffectBadge: 'Cura 100% PV & Purifica',
+      foodBuffType: 'instant_heal',
+      fullHealPercent: 1,
+      immediateHeal: 120,
+      regenPerTurn: 18,
+      purifyDebuffs: true,
+      detailedEffect:
+        'Estofado legendario originario de Catarina: Restaura el 100% de la vida máxima del equipo, purifica alteraciones de estado y regenera vitalidad cada turno.',
     };
   }
 
@@ -410,7 +525,7 @@ export function getCombatConsumableDefinition(
     };
   }
 
-  // Poción de Sangre / Furia
+  // Poción de Sangre / Furia (legado inventario)
   if (norm.includes('sangre') || norm.includes('furia')) {
     return {
       id: 'potion_fury',
@@ -425,18 +540,129 @@ export function getCombatConsumableDefinition(
     };
   }
 
-  // Poción de Vida
-  if (norm.includes('pocion') || norm.includes('poción') || norm.includes('elixir') || norm.includes('potion')) {
-    const isMayor = norm.includes('mayor') || norm.includes('large');
+  // Compatibilidad para brebajes/pociones heredadas en inventario
+  if (
+    norm.includes('veneno') ||
+    norm.includes('toxina') ||
+    norm.includes('ponzoña') ||
+    norm.includes('ponzona') ||
+    norm.includes('licor sombr') ||
+    norm.includes('ácido') ||
+    norm.includes('acido')
+  ) {
+    return {
+      id: itemId,
+      name: itemName || 'Brebaje Corrosivo',
+      foodEffectTitle: '☠️ Ponzoña Corrosiva (+28% ATK · +25% CRIT · Perforación)',
+      foodEffectBadge: 'ATK +28% · CRIT +25%',
+      foodBuffType: 'crit_boost',
+      atkMultiplier: 1.28,
+      critRateBonus: 0.25,
+      pierceDefense: true,
+      detailedEffect:
+        'Brebaje Concentrado: Impregna tus ataques con toxinas corrosivas (+28% ATK, +25% Tasa Crítica y perforación de armadura).',
+    };
+  }
+
+  if (
+    norm.includes('aceite') ||
+    norm.includes('unguento') ||
+    norm.includes('ungüento') ||
+    norm.includes('balsamo') ||
+    norm.includes('bálsamo') ||
+    norm.includes('barniz') ||
+    norm.includes('frote')
+  ) {
+    return {
+      id: itemId,
+      name: itemName || 'Aceite de Armas',
+      foodEffectTitle: '⚔️ Filo Alquímico (+30% ATK · +35% Daño Crítico)',
+      foodEffectBadge: 'Filo +30% ATK · CRIT',
+      foodBuffType: 'atk_boost',
+      atkMultiplier: 1.3,
+      critDamageBonus: 0.35,
+      pierceDefense: true,
+      detailedEffect:
+        'Aceite Táctico: Afila y potencia el arma con +30% de ataque, +35% de daño crítico y perforación parcial.',
+    };
+  }
+
+  if (
+    norm.includes('encantamiento') ||
+    norm.includes('runa') ||
+    norm.includes('sello') ||
+    norm.includes('glifo') ||
+    norm.includes('talism') ||
+    norm.includes('conjuro')
+  ) {
+    return {
+      id: itemId,
+      name: itemName || 'Runa Arcana',
+      foodEffectTitle: '🔮 Égida Rúnica (+28% DEF · Escudo 45 PV · +1 Ulti)',
+      foodEffectBadge: 'DEF +28% · Escudo 45',
+      foodBuffType: 'def_shield',
+      defMultiplier: 0.72,
+      shieldHp: 45,
+      ultGaugeBonus: 1,
+      detailedEffect:
+        'Sello Rúnico: Activa una runa protectora que reduce un 28% el daño, otorga escudo de 45 PV y +1 Carga Definitiva.',
+    };
+  }
+
+  if (
+    norm.includes('elixir') ||
+    norm.includes('quintaesencia') ||
+    norm.includes('filtro') ||
+    norm.includes('destilado') ||
+    norm.includes('nectar') ||
+    norm.includes('néctar') ||
+    norm.includes('lagrima_fenix') ||
+    norm.includes('lágrima') ||
+    norm.includes('lagrima')
+  ) {
+    return {
+      id: itemId,
+      name: itemName || 'Elixir Restaurador',
+      foodEffectTitle: '✨ Elixir Supremo (+50 PV · Regen +12 · Purifica)',
+      foodEffectBadge: '+50 PV · Regen +12',
+      foodBuffType: 'hp_regen',
+      immediateHeal: 50,
+      regenPerTurn: 12,
+      purifyDebuffs: true,
+      detailedEffect:
+        'Elixir Concentrado: Restaura 50 PV al instante, regenera +12 PV por turno y purifica alteraciones de estado.',
+    };
+  }
+
+  if (
+    norm.includes('pocion') ||
+    norm.includes('poción') ||
+    norm.includes('pócima') ||
+    norm.includes('pocima') ||
+    norm.includes('tonico') ||
+    norm.includes('tónico') ||
+    norm.includes('brebaje') ||
+    norm.includes('infusion') ||
+    norm.includes('infusión') ||
+    norm.includes('esencia') ||
+    norm.includes('tintura') ||
+    norm.includes('potion') ||
+    norm.includes('frasco_eter') ||
+    norm.includes('crafted_combo_') ||
+    norm.includes('crafted_pair_') ||
+    norm.includes('crafted_single_')
+  ) {
+    const isMayor = norm.includes('mayor') || norm.includes('large') || norm.includes('suprem');
     const healAmount = isMayor ? 60 : 40;
     return {
       id: itemId,
-      name: itemName || 'Poción de Vida',
-      foodEffectTitle: `🧪 Poción Revitalizante (+${healAmount} PV)`,
-      foodEffectBadge: `+${healAmount} PV`,
+      name: itemName || 'Frasco Vital',
+      foodEffectTitle: `🧪 Destilado Vital (+${healAmount} PV · +15% ATK)`,
+      foodEffectBadge: `+${healAmount} PV · +15% ATK`,
       foodBuffType: 'instant_heal',
       immediateHeal: healAmount,
-      detailedEffect: `Alquimia de Combate: Restaura ${healAmount} PV de vitalidad a Magordito de inmediato.`,
+      atkMultiplier: 1.15,
+      detailedEffect: `Destilado Vital: Restaura ${healAmount} PV de vitalidad de inmediato e impulsa el ataque un +15%.`,
     };
   }
 

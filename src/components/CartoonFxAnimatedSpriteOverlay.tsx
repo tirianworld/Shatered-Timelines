@@ -139,63 +139,6 @@ export const CartoonFxAnimatedSpriteOverlay: React.FC<CartoonFxAnimatedSpriteOve
 
   return (
     <div className="absolute inset-0 pointer-events-none z-45 overflow-visible select-none">
-      <style>{`
-        @keyframes cfxrSlashSweepA {
-          0% { transform: translate(-60px, -60px) rotate(-35deg) scale(0.4); opacity: 0; }
-          20% { transform: translate(0px, 0px) rotate(-35deg) scale(1.25); opacity: 0.95; }
-          65% { transform: translate(30px, 30px) rotate(-35deg) scale(1.1); opacity: 0.9; }
-          100% { transform: translate(70px, 60px) rotate(-35deg) scale(0.3); opacity: 0; }
-        }
-
-        @keyframes cfxrSlashSweepB {
-          0% { transform: translate(60px, -60px) rotate(35deg) scale(0.4); opacity: 0; }
-          20% { transform: translate(0px, 0px) rotate(35deg) scale(1.2); opacity: 0.95; }
-          65% { transform: translate(-30px, 30px) rotate(35deg) scale(1.05); opacity: 0.9; }
-          100% { transform: translate(-70px, 60px) rotate(35deg) scale(0.3); opacity: 0; }
-        }
-
-        @keyframes cfxrRingExpand {
-          0% { transform: scale(0.2); opacity: 0; }
-          25% { transform: scale(0.7); opacity: 0.95; }
-          75% { transform: scale(1.3); opacity: 0.8; }
-          100% { transform: scale(1.7); opacity: 0; }
-        }
-
-        @keyframes cfxrSkullPop {
-          0% { transform: scale(0.3) translateY(30px); opacity: 0; }
-          30% { transform: scale(1.3) translateY(-10px); opacity: 1; filter: drop-shadow(0 0 25px #a855f7); }
-          70% { transform: scale(1.1) translateY(-25px); opacity: 0.85; }
-          100% { transform: scale(1.5) translateY(-45px); opacity: 0; filter: drop-shadow(0 0 35px #7c3aed); }
-        }
-
-        @keyframes cfxrSpikePop {
-          0% { transform: scaleY(0.2) scaleX(0.5); opacity: 0; }
-          25% { transform: scaleY(1.3) scaleX(1.1); opacity: 1; }
-          70% { transform: scaleY(1.05) scaleX(1.0); opacity: 0.9; }
-          100% { transform: scaleY(0.4) scaleX(0.8); opacity: 0; }
-        }
-
-        @keyframes cfxrBloodBurst {
-          0% { transform: scale(0.3); opacity: 0; }
-          30% { transform: scale(1.25); opacity: 1; }
-          75% { transform: scale(1.1); opacity: 0.85; }
-          100% { transform: scale(1.4); opacity: 0; }
-        }
-
-        @keyframes cfxrStarSpin {
-          0% { transform: rotate(0deg) scale(0.3); opacity: 0; }
-          30% { transform: rotate(180deg) scale(1.3); opacity: 1; filter: drop-shadow(0 0 30px #facc15); }
-          70% { transform: rotate(360deg) scale(1.1); opacity: 0.9; }
-          100% { transform: rotate(540deg) scale(0.4); opacity: 0; }
-        }
-
-        @keyframes cfxrHitPop {
-          0% { transform: scale(0.4); opacity: 0; }
-          35% { transform: scale(1.25); opacity: 1; }
-          70% { transform: scale(1.05); opacity: 0.9; }
-          100% { transform: scale(1.4); opacity: 0; }
-        }
-      `}</style>
 
       {/* =================================================================== */}
       {/* 1. ACTIVE SKILL ANIMATED SPRITES                                    */}

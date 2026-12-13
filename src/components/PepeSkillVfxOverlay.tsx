@@ -1,4 +1,15 @@
-import { resolveEnemyVfxFrame, type EnemyVfxFrame } from '../utils/enemyVfxFrame';
+import { getVfxCanvasDpr } from '../utils/canvasDpr';
+import {
+  getEnemyDomPositionStyle,
+  resolveEnemyVfxFrame,
+  type EnemyVfxFrame,
+} from '../utils/enemyVfxFrame';
+import {
+  getHeroAuraScaleStyle,
+  getHeroScaledImpactStyle,
+  resolveHeroVfxFrame,
+  type HeroVfxFrame,
+} from '../utils/heroVfxFrame';
 import React, { useEffect, useRef } from 'react';
 
 export interface PepeSkillVfxOverlayProps {
@@ -6,6 +17,7 @@ export interface PepeSkillVfxOverlayProps {
   tier?: 1 | 2 | 3;
   vfxKey?: number;
   enemyFrame?: EnemyVfxFrame;
+  heroFrame?: HeroVfxFrame;
 }
 
 interface CanvasParticle {
@@ -23,6 +35,7 @@ interface CanvasParticle {
 
 export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
   enemyFrame,
+  heroFrame,
   skillType,
   tier = 1,
   vfxKey = 0,
@@ -51,16 +64,17 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
 
     const width = container.clientWidth || 407;
     const height = container.clientHeight || 380;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getVfxCanvasDpr();
     canvas.width = width * dpr;
     canvas.height = height * dpr;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const heroX = width * 0.255;
-    const heroY = height * 0.62;
+    const { heroX, heroY, heroScale } = resolveHeroVfxFrame(heroFrame, width, height, 0.255, 0.62);
     const { enemyX, enemyY, headX, headY, enemyScale } = resolveEnemyVfxFrame(enemyFrame, width, height);
+    const effEnemyScale = enemyScale * heroScale;
+    const speedScale = 0.4 + 0.6 * heroScale;
     const countMult = tier === 3 ? 1.48 : tier === 2 ? 1.24 : 1.0;
 
     const particles: CanvasParticle[] = [];
@@ -70,13 +84,13 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
       const count = Math.round(28 * countMult);
       for (let i = 0; i < count; i++) {
         const angle = -Math.PI + Math.random() * Math.PI * 2;
-        const speed = 3.6 + Math.random() * (5.6 + tier * 0.95);
+        const speed = (3.6 + Math.random() * (5.6 + tier * 0.95)) * speedScale;
         particles.push({
-          x: enemyX + (Math.random() - 0.5) * 44,
-          y: enemyY + (Math.random() - 0.5) * 66,
+          x: enemyX + (Math.random() - 0.5) * 44 * heroScale,
+          y: enemyY + (Math.random() - 0.5) * 66 * heroScale,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 0.9,
-          size: 2.1 + Math.random() * 3.3,
+          vy: Math.sin(angle) * speed - 0.9 * speedScale,
+          size: (2.1 + Math.random() * 3.3) * heroScale,
           life: 0,
           maxLife: 19 + Math.random() * 16,
           color: firePalette[i % firePalette.length],
@@ -89,13 +103,13 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
       const count = Math.round(24 * countMult);
       for (let i = 0; i < count; i++) {
         const angle = -Math.PI + Math.random() * Math.PI * 2;
-        const speed = 3.0 + Math.random() * (4.8 + tier * 0.85);
+        const speed = (3.0 + Math.random() * (4.8 + tier * 0.85)) * speedScale;
         particles.push({
-          x: headX + (Math.random() - 0.5) * 34 * enemyScale,
-          y: headY + (Math.random() - 0.5) * 24 * enemyScale,
+          x: headX + (Math.random() - 0.5) * 34 * effEnemyScale,
+          y: headY + (Math.random() - 0.5) * 24 * effEnemyScale,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed * 0.75 - 1.1,
-          size: 2.0 + Math.random() * 3.1,
+          vy: Math.sin(angle) * speed * 0.75 - 1.1 * speedScale,
+          size: (2.0 + Math.random() * 3.1) * heroScale,
           life: 0,
           maxLife: 19 + Math.random() * 14,
           color: bonkPalette[i % bonkPalette.length],
@@ -108,11 +122,11 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
       const count = Math.round(24 * countMult);
       for (let i = 0; i < count; i++) {
         particles.push({
-          x: heroX + (Math.random() - 0.5) * 86,
-          y: heroY + 62 + (Math.random() - 0.5) * 32,
-          vx: (Math.random() - 0.5) * 0.85,
-          vy: -(1.7 + Math.random() * (2.5 + tier * 0.45)),
-          size: 2.2 + Math.random() * 3.2,
+          x: heroX + (Math.random() - 0.5) * 86 * heroScale,
+          y: heroY + 62 * heroScale + (Math.random() - 0.5) * 32 * heroScale,
+          vx: (Math.random() - 0.5) * 0.85 * heroScale,
+          vy: -(1.7 + Math.random() * (2.5 + tier * 0.45)) * speedScale,
+          size: (2.2 + Math.random() * 3.2) * heroScale,
           life: -Math.random() * 10,
           maxLife: 28 + Math.random() * 18,
           color: bastionPalette[i % bastionPalette.length],
@@ -179,25 +193,28 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
         if (progress < 0.65) {
           const fp = progress / 0.65;
           const flashAlpha = Math.sin(fp * Math.PI) * (0.76 + tier * 0.08);
+          const impactX = enemyX - 4 * heroScale;
+          const impactY = enemyY - 4 * heroScale;
+          const radius = (48 + tier * 14) * heroScale;
           ctx.save();
-          const grad = ctx.createRadialGradient(enemyX - 4, enemyY - 4, 2, enemyX - 4, enemyY - 4, 48 + tier * 14);
+          const grad = ctx.createRadialGradient(impactX, impactY, 2 * heroScale, impactX, impactY, radius);
           grad.addColorStop(0, `rgba(254, 215, 170, ${flashAlpha})`);
           grad.addColorStop(0.42, `rgba(249, 115, 22, ${flashAlpha * 0.65})`);
           grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
           ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.arc(enemyX - 4, enemyY - 4, 48 + tier * 14, 0, Math.PI * 2);
+          ctx.arc(impactX, impactY, radius, 0, Math.PI * 2);
           ctx.fill();
 
           // Sweeping additive energy cleave arc
           const startAngle = -Math.PI * 0.72 + fp * 0.4;
           const endAngle = startAngle + Math.PI * 0.85;
           ctx.beginPath();
-          ctx.arc(enemyX - 8, enemyY - 4, 42 + tier * 10 + fp * 16, startAngle, endAngle);
+          ctx.arc(enemyX - 8 * heroScale, enemyY - 4 * heroScale, (42 + tier * 10 + fp * 16) * heroScale, startAngle, endAngle);
           ctx.strokeStyle = `rgba(253, 186, 116, ${flashAlpha * 0.88})`;
-          ctx.lineWidth = 4.0 * (1 - fp * 0.45);
+          ctx.lineWidth = Math.max(1.2, 4.0 * heroScale * (1 - fp * 0.45));
           ctx.shadowColor = '#f97316';
-          ctx.shadowBlur = 16;
+          ctx.shadowBlur = 16 * heroScale;
           ctx.lineCap = 'round';
           ctx.stroke();
           ctx.restore();
@@ -211,25 +228,25 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
           ctx.beginPath();
           ctx.ellipse(
             enemyX,
-            enemyY + 48,
-            22 + p * (62 + tier * 11),
-            7 + p * (18 + tier * 3),
+            enemyY + 48 * heroScale,
+            (22 + p * (62 + tier * 11)) * heroScale,
+            (7 + p * (18 + tier * 3)) * heroScale,
             0,
             0,
             Math.PI * 2
           );
           ctx.strokeStyle = `rgba(249, 115, 22, ${alpha})`;
-          ctx.lineWidth = (2.8 + tier * 0.4) * (1 - p * 0.45);
+          ctx.lineWidth = Math.max(1, (2.8 + tier * 0.4) * heroScale * (1 - p * 0.45));
           ctx.shadowColor = '#ef4444';
-          ctx.shadowBlur = 14;
+          ctx.shadowBlur = 14 * heroScale;
           ctx.stroke();
 
           if (tier >= 2 && p > 0.14) {
             const p2 = (p - 0.14) / 0.86;
             ctx.beginPath();
-            ctx.arc(enemyX, enemyY - 4, 16 + p2 * (56 + tier * 9), 0, Math.PI * 2);
+            ctx.arc(enemyX, enemyY - 4 * heroScale, (16 + p2 * (56 + tier * 9)) * heroScale, 0, Math.PI * 2);
             ctx.strokeStyle = `rgba(251, 146, 60, ${(1 - p2) * 0.58})`;
-            ctx.lineWidth = 2.2;
+            ctx.lineWidth = Math.max(1, 2.2 * heroScale);
             ctx.stroke();
           }
           ctx.restore();
@@ -241,27 +258,27 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
           const fp = progress / 0.56;
           const flashAlpha = Math.sin(fp * Math.PI) * (0.82 + tier * 0.06);
           ctx.save();
-          const grad = ctx.createRadialGradient(headX, headY, 2, headX, headY, (44 + tier * 12) * enemyScale);
+          const grad = ctx.createRadialGradient(headX, headY, 2 * heroScale, headX, headY, (44 + tier * 12) * effEnemyScale);
           grad.addColorStop(0, `rgba(254, 249, 195, ${flashAlpha})`);
           grad.addColorStop(0.45, `rgba(251, 191, 36, ${flashAlpha * 0.7})`);
           grad.addColorStop(1, 'rgba(249, 115, 22, 0)');
           ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.arc(headX, headY, (44 + tier * 12) * enemyScale, 0, Math.PI * 2);
+          ctx.arc(headX, headY, (44 + tier * 12) * effEnemyScale, 0, Math.PI * 2);
           ctx.fill();
 
           const rayCount = tier === 3 ? 10 : tier === 2 ? 8 : 6;
           for (let r = 0; r < rayCount; r++) {
             const ang = (r * Math.PI * 2) / rayCount + 0.2;
-            const innerDist = (14 + fp * 10) * enemyScale;
-            const outerDist = (30 + fp * (26 + tier * 7)) * enemyScale;
+            const innerDist = (14 + fp * 10) * effEnemyScale;
+            const outerDist = (30 + fp * (26 + tier * 7)) * effEnemyScale;
             ctx.beginPath();
             ctx.moveTo(headX + Math.cos(ang) * innerDist, headY + Math.sin(ang) * innerDist * 0.72);
             ctx.lineTo(headX + Math.cos(ang) * outerDist, headY + Math.sin(ang) * outerDist * 0.72);
             ctx.strokeStyle = `rgba(254, 240, 138, ${flashAlpha * 0.9})`;
-            ctx.lineWidth = 2.5 * (1 - fp * 0.45);
+            ctx.lineWidth = Math.max(1, 2.5 * heroScale * (1 - fp * 0.45));
             ctx.shadowColor = '#f59e0b';
-            ctx.shadowBlur = 10;
+            ctx.shadowBlur = 10 * heroScale;
             ctx.lineCap = 'round';
             ctx.stroke();
           }
@@ -279,9 +296,9 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
             ctx.beginPath();
             ctx.ellipse(
               enemyX,
-              enemyY + 48 * enemyScale,
-              (22 + rp * (58 + tier * 10)) * enemyScale,
-              (7 + rp * (16 + tier * 2.5)) * enemyScale,
+              enemyY + 48 * effEnemyScale,
+              (22 + rp * (58 + tier * 10)) * effEnemyScale,
+              (7 + rp * (16 + tier * 2.5)) * effEnemyScale,
               0,
               0,
               Math.PI * 2
@@ -290,9 +307,9 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
               r === 0
                 ? `rgba(251, 191, 36, ${(1 - rp) * 0.82})`
                 : `rgba(249, 115, 22, ${(1 - rp) * 0.64})`;
-            ctx.lineWidth = (2.8 - r * 0.55) * (1 - rp * 0.45);
+            ctx.lineWidth = Math.max(1, (2.8 - r * 0.55) * heroScale * (1 - rp * 0.45));
             ctx.shadowColor = '#f59e0b';
-            ctx.shadowBlur = 12;
+            ctx.shadowBlur = 12 * heroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -301,11 +318,11 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
             const sp = p / 0.68;
             ctx.save();
             ctx.beginPath();
-            ctx.ellipse(heroX, heroY + 74, 18 + sp * 36, 5 + sp * 10, 0, 0, Math.PI * 2);
+            ctx.ellipse(heroX, heroY + 74 * heroScale, (18 + sp * 36) * heroScale, (5 + sp * 10) * heroScale, 0, 0, Math.PI * 2);
             ctx.strokeStyle = `rgba(249, 115, 22, ${(1 - sp) * 0.52})`;
-            ctx.lineWidth = 2.0;
+            ctx.lineWidth = Math.max(1, 2.0 * heroScale);
             ctx.shadowColor = '#f97316';
-            ctx.shadowBlur = 10;
+            ctx.shadowBlur = 10 * heroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -315,9 +332,9 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
         if (progress > 0.14 && progress < 0.98) {
           const dp = (progress - 0.14) / 0.84;
           const dizzyAlpha = dp < 0.15 ? dp / 0.15 : dp > 0.78 ? (1 - dp) / 0.22 : 1;
-          const orbitCenterY = headY - 22 * enemyScale + Math.sin(dp * Math.PI * 2) * 3;
-          const orbitRx = (34 + tier * 4) * enemyScale;
-          const orbitRy = (10 + tier * 1.5) * enemyScale;
+          const orbitCenterY = headY - 22 * effEnemyScale + Math.sin(dp * Math.PI * 2) * 3 * heroScale;
+          const orbitRx = (34 + tier * 4) * effEnemyScale;
+          const orbitRy = (10 + tier * 1.5) * effEnemyScale;
 
           ctx.save();
           ctx.globalCompositeOperation = 'source-over';
@@ -327,9 +344,9 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
           ctx.beginPath();
           ctx.ellipse(headX, orbitCenterY, orbitRx, orbitRy, -0.06, 0, Math.PI * 2);
           ctx.strokeStyle = 'rgba(254, 240, 138, 0.55)';
-          ctx.lineWidth = 1.6;
-          ctx.setLineDash([6, 6]);
-          ctx.lineDashOffset = -dp * 42;
+          ctx.lineWidth = Math.max(0.9, 1.6 * heroScale);
+          ctx.setLineDash([6 * heroScale, 6 * heroScale]);
+          ctx.lineDashOffset = -dp * 42 * heroScale;
           ctx.stroke();
           ctx.setLineDash([]);
 
@@ -346,14 +363,14 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
           }).sort((a, b) => a.depth - b.depth);
 
           for (const st of starList) {
-            const starSize = (7.2 + tier * 0.9) * (0.84 + st.depth * 0.22) * enemyScale;
+            const starSize = (7.2 + tier * 0.9) * (0.84 + st.depth * 0.22) * effEnemyScale;
             drawComicFivePointStar(st.x, st.y, starSize, baseSpin * 0.9 + st.idx * 0.6);
             ctx.shadowColor = '#f59e0b';
-            ctx.shadowBlur = 8;
+            ctx.shadowBlur = 8 * heroScale;
             ctx.fillStyle = st.idx % 2 === 0 ? '#fde047' : '#fef08a';
             ctx.fill();
             ctx.shadowBlur = 0;
-            ctx.lineWidth = 1.8;
+            ctx.lineWidth = Math.max(0.8, 1.8 * heroScale);
             ctx.strokeStyle = '#111827';
             ctx.stroke();
           }
@@ -370,9 +387,9 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
             ctx.beginPath();
             ctx.ellipse(
               heroX,
-              heroY + 76,
-              24 + p * (58 + tier * 10),
-              7 + p * (17 + tier * 3),
+              heroY + 76 * heroScale,
+              (24 + p * (58 + tier * 10)) * heroScale,
+              (7 + p * (17 + tier * 3)) * heroScale,
               0,
               0,
               Math.PI * 2
@@ -381,9 +398,9 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
               r % 2 === 0
                 ? `rgba(56, 189, 248, ${(1 - p) * 0.78})`
                 : `rgba(251, 191, 36, ${(1 - p) * 0.66})`;
-            ctx.lineWidth = (2.8 - r * 0.35) * (1 - p * 0.4);
+            ctx.lineWidth = Math.max(1, (2.8 - r * 0.35) * heroScale * (1 - p * 0.4));
             ctx.shadowColor = r % 2 === 0 ? '#38bdf8' : '#fbbf24';
-            ctx.shadowBlur = 14;
+            ctx.shadowBlur = 14 * heroScale;
             ctx.stroke();
             ctx.restore();
           }
@@ -392,20 +409,20 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
         if (progress > 0.05 && progress < 0.88) {
           const p = (progress - 0.05) / 0.83;
           const hexAlpha = Math.sin(p * Math.PI) * (0.58 + tier * 0.12);
-          const hexRadius = 46 + Math.sin(p * Math.PI * 0.8) * (18 + tier * 5);
+          const hexRadius = (46 + Math.sin(p * Math.PI * 0.8) * (18 + tier * 5)) * heroScale;
 
           ctx.save();
-          drawHexagon(heroX, heroY - 12, hexRadius, p * 0.4);
+          drawHexagon(heroX, heroY - 12 * heroScale, hexRadius, p * 0.4);
           ctx.strokeStyle = `rgba(56, 189, 248, ${hexAlpha})`;
-          ctx.lineWidth = tier === 3 ? 3.0 : 2.2;
+          ctx.lineWidth = Math.max(1, (tier === 3 ? 3.0 : 2.2) * heroScale);
           ctx.shadowColor = '#38bdf8';
-          ctx.shadowBlur = 16;
+          ctx.shadowBlur = 16 * heroScale;
           ctx.stroke();
 
           if (tier >= 2) {
-            drawHexagon(heroX, heroY - 12, hexRadius * 0.72, -p * 0.55);
+            drawHexagon(heroX, heroY - 12 * heroScale, hexRadius * 0.72, -p * 0.55);
             ctx.strokeStyle = `rgba(251, 191, 36, ${hexAlpha * 0.78})`;
-            ctx.lineWidth = 1.8;
+            ctx.lineWidth = Math.max(1, 1.8 * heroScale);
             ctx.shadowColor = '#fbbf24';
             ctx.stroke();
           }
@@ -477,7 +494,10 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
 
     frameId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(frameId);
-  }, [isActiveSkill, skillType, tier, vfxKey]);
+  }, [enemyFrame, heroFrame, isActiveSkill, skillType, tier, vfxKey]);
+
+  const impactScaleStyle = getHeroScaledImpactStyle(heroFrame);
+  const auraScaleStyle = getHeroAuraScaleStyle(heroFrame, 205, -1);
 
   const hachazoShaderFilter =
     tier === 3
@@ -634,68 +654,6 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
           key={`pepe-vfx-${skillType}-${tier}-${vfxKey}`}
           className="absolute inset-0 pointer-events-none z-[25] overflow-hidden select-none"
         >
-          <style>{`
-            /* 1. HACHAZO (pepe_ataque): Tajo rotacional con barrido direccional y calor vivo */
-            @keyframes pepeHachazoSlashAAA {
-              0% {
-                transform: translate(-38px, -36px) scale(0.28) rotate(-32deg);
-                clip-path: inset(0 0 85% 0);
-                opacity: 0;
-              }
-              16% {
-                transform: translate(6px, 6px) scale(1.14) rotate(5deg);
-                clip-path: inset(0 0 0% 0);
-                opacity: 1;
-              }
-              30% {
-                transform: translate(-2px, -2px) scale(0.96) rotate(-2deg) skewX(-3deg);
-                clip-path: inset(0 0 0% 0);
-                opacity: 1;
-              }
-              52% {
-                transform: translate(3px, 3px) scale(1.05) rotate(2deg) skewX(2deg);
-                clip-path: inset(0 0 0% 0);
-                opacity: 0.94;
-              }
-              78% {
-                transform: translate(8px, 8px) scale(1.09) rotate(4deg);
-                clip-path: inset(22% 0 0% 0);
-                opacity: 0.78;
-              }
-              100% {
-                transform: translate(16px, 18px) scale(1.2) rotate(9deg);
-                clip-path: inset(100% 0 0% 0);
-                opacity: 0;
-              }
-            }
-
-            @keyframes pepeAttackEnergySweep {
-              0% {
-                opacity: 0;
-                -webkit-mask-position: 110% 110%;
-                mask-position: 110% 110%;
-              }
-              22% {
-                opacity: 1;
-              }
-              76% {
-                opacity: 0.85;
-              }
-              100% {
-                opacity: 0;
-                -webkit-mask-position: -30% -30%;
-                mask-position: -30% -30%;
-              }
-            }
-
-            /* 3. BALUARTE DE PEPE (pepe_escudo): Aura de fortaleza sin sprites extra */
-            @keyframes pepeBastionAuraBloom {
-              0% { transform: scaleX(0.55) scaleY(0.45); opacity: 0; }
-              22% { transform: scaleX(1.06) scaleY(1.04); opacity: 0.95; }
-              60% { transform: scaleX(1.0) scaleY(1.0); opacity: 0.86; }
-              100% { transform: scaleX(1.18) scaleY(1.08); opacity: 0; }
-            }
-          `}</style>
 
           {/* Real-time 60fps AAA Canvas Shader Engine */}
           <canvas
@@ -710,11 +668,20 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
             <div
               className={`absolute flex items-center justify-center pointer-events-none z-15 ${
                 tier === 3
-                  ? 'right-[4%] bottom-[22%] w-[186px] h-[182px]'
+                  ? 'w-[186px] h-[182px]'
                   : tier === 2
-                  ? 'right-[5%] bottom-[24%] w-[168px] h-[162px]'
-                  : 'right-[6%] bottom-[26%] w-[156px] h-[148px]'
+                  ? 'w-[168px] h-[162px]'
+                  : 'w-[156px] h-[148px]'
               }`}
+              style={{
+                ...getEnemyDomPositionStyle(
+                  enemyFrame,
+                  tier === 3 ? 4 : tier === 2 ? 5 : 6,
+                  tier === 3 ? 22 : tier === 2 ? 24 : 26,
+                  'body'
+                ),
+                ...impactScaleStyle,
+              }}
             >
               <img
                 src={hachazoSpriteUrl}
@@ -755,11 +722,11 @@ export const PepeSkillVfxOverlay: React.FC<PepeSkillVfxOverlayProps> = ({
           {/* ================================================================= */}
           {skillType === 'pepe_escudo' && (
             <div
-              className="absolute left-[4.5%] bottom-[4%] w-[205px] h-[290px] pointer-events-none z-0 flex items-end justify-center origin-bottom animate-[pepeBastionAuraBloom_0.98s_cubic-bezier(0.22,1,0.36,1)_forwards]"
-              style={{ mixBlendMode: 'screen' }}
+              className="absolute left-[4.5%] bottom-[4%] w-[205px] h-[290px] pointer-events-none z-0 flex items-end justify-center"
+              style={{ mixBlendMode: 'screen', ...auraScaleStyle }}
             >
               <div
-                className="w-full h-full rounded-full"
+                className="w-full h-full rounded-full origin-bottom animate-[pepeBastionAuraBloom_0.98s_cubic-bezier(0.22,1,0.36,1)_forwards]"
                 style={{
                   background:
                     tier === 3
