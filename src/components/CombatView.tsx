@@ -132,6 +132,7 @@ import {
 } from '../types/dndCombatDamage';
 import { MIDAS_ANIMATED_PARTS } from '../data/midasAnimatedParts';
 import { HeroJmoCfxrCombatOverlay } from './HeroJmoCfxrCombatOverlay';
+import { MagicCharmChainVfx } from './MagicCharmChainVfx';
 import { MagorditoSkillVfxOverlay } from './MagorditoSkillVfxOverlay';
 import {
   MONGRAAL_CARD_IMAGES,
@@ -10257,6 +10258,9 @@ export const createChamberEnemies = (floor: number, missionId?: string | null, d
       ],
     };
     configIds = xpRooms[difficultyTier][Math.min(Math.max(floor, 1), 4) - 1];
+  } else if (missionId?.startsWith('passive_trial:')) {
+    // Misión Solo de Desbloqueo de Pasiva — 1v1 contra Guardián de la Prueba escalado al nivel del héroe
+    configIds = ['gladiador_onirico'];
   } else if (missionId === 'evento_coliseo_suenos') {
     const chamber = COLISEO_SUENOS_CHAMBERS[floor - 1] || COLISEO_SUENOS_CHAMBERS[0];
     configIds = chamber.enemyConfigIds;
@@ -10382,8 +10386,13 @@ export const createChamberEnemies = (floor: number, missionId?: string | null, d
     ? midasN2BaseHpScale[missionId] ??
       (goldLevelSource ? midasN2BaseHpScale[goldLevelSource] : undefined)
     : undefined;
+  const passiveTrialLv = missionId?.startsWith('passive_trial:')
+    ? Math.max(1, parseInt(missionId.split(':')[2] || '1', 10) || 1)
+    : null;
   const hpScale =
-    midasBaseScale
+    passiveTrialLv !== null
+      ? 0.72 + passiveTrialLv * 0.045
+      : midasBaseScale
       ? midasBaseScale * (1 + Math.max(0, scaleFloor - 1) * 0.05)
       : missionId === 'evento_coliseo_suenos'
       ? floor >= 3
@@ -10443,8 +10452,8 @@ export const createChamberEnemies = (floor: number, missionId?: string | null, d
     return {
       uid: `${cfgId}_f${floor}_s${idx}_${Date.now()}_${Math.random()}`,
       configId: cfgId,
-      name: `${cfg.name}${letter}`,
-      title: cfg.title,
+      name: passiveTrialLv !== null ? `Prueba de Pasiva (Nv. ${passiveTrialLv})` : `${cfg.name}${letter}`,
+      title: passiveTrialLv !== null ? 'Guardián del Despertar' : cfg.title,
       hp: scaledMaxHp,
       maxHp: scaledMaxHp,
       ultimateOrbs: cfgId === 'semiboss_melenudo' ? 2 : 0,
@@ -10710,8 +10719,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     teamSupports,
     heroes,
     unlockHero,
+    unlockHeroPassive,
     equippedSkins,
   } = useGame();
+  const passiveTrialHeroId = useMemo(() => {
+    if (!selectedCombatMissionId?.startsWith('passive_trial:')) return null;
+    const rawId = selectedCombatMissionId.split(':')[1] || null;
+    return rawId;
+  }, [selectedCombatMissionId]);
   const arlemSkinId = equippedSkins.arlem_diaz ?? 'clasico';
   const edacornSkinId = equippedSkins.edacorn ?? 'clasico';
   const perseoSkinId = equippedSkins.perseo ?? 'clasico';
@@ -10805,7 +10820,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       Boolean(selectedCombatMissionId?.startsWith('midas_dungeon_rematch_')) ||
       selectedCombatMissionId === 'midas_dungeon_easy_insectos' ||
       selectedCombatMissionId === 'midas_dungeon_easy_aurumvorax' ||
-      Boolean(selectedCombatMissionId?.startsWith('midas_dungeon_n2_'))
+      Boolean(selectedCombatMissionId?.startsWith('midas_dungeon_n2_')) ||
+      Boolean(selectedCombatMissionId?.startsWith('passive_trial:'))
     ) return 1;
     if (selectedCombatMissionId === 'm3_cuevas_rojo') return 1;
     if (selectedCombatMissionId === 'm4_cuevas_azul') return 1;
@@ -11364,6 +11380,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const isTome2Combat = Boolean(selectedCombatMissionId?.startsWith('t2_'));
 
   const assignedCombatHeroIds = useMemo(() => {
+    if (passiveTrialHeroId) return [passiveTrialHeroId];
     const rawIds = Array.from(new Set(team.filter((id): id is string => Boolean(id))));
     return isTome2Combat
       ? (() => {
@@ -11373,10 +11390,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           return (t2Ids.length > 0 ? t2Ids : DEFAULT_ALBA_DORADA_PARTY).slice(0, 4);
         })()
       : rawIds.slice(0, 4);
-  }, [team, isTome2Combat]);
+  }, [team, isTome2Combat, passiveTrialHeroId]);
 
   // Selección del héroe activo y lista de integrantes del equipo en combate
   const defaultHeroId = useMemo(() => {
+    if (passiveTrialHeroId) return passiveTrialHeroId;
     if (selectedCombatMissionId === 'm3_cuevas_rojo') return 'edacorn';
     if (isTome2Combat) {
       const firstT2Assigned = team.find(
@@ -11386,9 +11404,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     }
     const firstAssigned = team.find((h) => h !== null && h !== undefined);
     return firstAssigned || 'pepe_loux';
-  }, [selectedCombatMissionId, team, isTome2Combat]);
+  }, [selectedCombatMissionId, team, isTome2Combat, passiveTrialHeroId]);
 
   const partyHeroesList = useMemo(() => {
+    if (passiveTrialHeroId) {
+      return [passiveTrialHeroId];
+    }
     if (pvp?.myHeroIds && pvp.myHeroIds.length > 0) {
       return pvp.myHeroIds;
     }
@@ -11406,7 +11427,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       return unique;
     }
     return ['smurph_draco', 'roxanne', 'magordito', 'kairon', 'ragnavaldr', 'chispo_deez', 'giovani', 'prometeo', 'perseo', 'edacorn', 'pepe_loux', 'arlem_diaz'];
-  }, [team, isTome2Combat, pvp?.myHeroIds]);
+  }, [team, isTome2Combat, pvp?.myHeroIds, passiveTrialHeroId]);
   const partyHeroesListRef = useRef<string[]>(partyHeroesList);
   partyHeroesListRef.current = partyHeroesList;
 
@@ -12952,10 +12973,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           case 'prometeo_espada_verde':
             return getPrometeoCombatSprite('attack', prometeoSkinId);
           case 'prometeo_bola_fuego':
-          case 'prometeo_fire_bolt':
             return heroCastReleased
               ? getPrometeoCombatSprite('cast_release', prometeoSkinId)
               : getPrometeoCombatSprite('cast', prometeoSkinId);
+          case 'prometeo_fire_bolt':
+            return getPrometeoCombatSprite('cast_release', prometeoSkinId);
           default:
             return getPrometeoCombatSprite('attack', prometeoSkinId);
         }
@@ -18998,6 +19020,36 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         setSelectedCombatMissionId('evento_asalto_orco_epilogo');
         navigateTo('story');
       }, 1500);
+      return;
+    }
+
+    // Specialized Solo Victory Handling for Passive Awakening Trial (passive_trial:<heroId>:<level>)
+    if (passiveTrialHeroId) {
+      sound.playSFX('victory');
+      launchConfetti();
+      unlockHeroPassive(passiveTrialHeroId);
+      addGold(2500);
+      addCrystals(100);
+      const trialHeroName =
+        heroes.find((h) => h.id === passiveTrialHeroId)?.name ??
+        getHeroById(passiveTrialHeroId)?.name ??
+        passiveTrialHeroId;
+      setDndProcBanner({
+        text: `🔓 ¡PASIVA DE ${trialHeroName.toUpperCase()} DESBLOQUEADA!`,
+        color: '#facc15',
+        icon: '✨',
+      });
+      setWaveClearBanner({
+        floor: 1,
+        gold: 2500,
+        crystals: 100,
+        nextFloor: 1,
+      });
+      setIsMissionVictory(true);
+      setTimeout(() => {
+        setSelectedCombatMissionId(null);
+        navigateTo('heroes');
+      }, 2200);
       return;
     }
 
@@ -29945,24 +29997,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             transition: 'transform 480ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
         >
-        {/* Línea limpia de la Velada Encantadora de Roxanne: une al héroe con el enemigo encantado */}
+        {/* Cadena de magia encantada de la Velada Encantadora: une al héroe con el enemigo encantado */}
         {targetEnemy.conditions.some((c) => c.type === 'charmed') && (
-          <svg
-            className="absolute inset-0 w-full h-full pointer-events-none z-[15]"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-          >
-            <path
-              d="M 30 61 Q 54 38 78 56"
-              fill="none"
-              stroke="#f472b6"
-              strokeWidth={2.5}
-              strokeLinecap="round"
-              vectorEffect="non-scaling-stroke"
-              className="animate-[charmLineGlow_1.8s_ease-in-out_infinite]"
-              style={{ filter: 'drop-shadow(0 0 6px rgba(236,72,153,0.85))' }}
-            />
-          </svg>
+          <MagicCharmChainVfx heroFrame={heroVfxFrame} enemyFrame={enemyVfxFrame} />
         )}
         {/* Arena Cave / Mansion / Forest / Sealed Gates / Bandits Ambush Background */}
         {(() => {
@@ -34571,7 +34608,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         <div className="absolute inset-0 bg-[#140A05]/85 z-50 flex items-center justify-center p-4">
           <div className="relative w-full max-w-[340px] mat-wood-dark border-2 border-[#B93829] rounded-xl p-5 shadow-[0_6px_0_#160702] flex flex-col items-center text-center animate-in fade-in zoom-in-95">
             <h3 className="text-xl font-serif font-black text-red-400 tracking-wider mb-1">
-              {selectedCombatMissionId === 'm22_cryovain_final'
+              {passiveTrialHeroId
+                ? 'PRUEBA DE PASIVA FALLIDA'
+                : selectedCombatMissionId === 'm22_cryovain_final'
                 ? 'BATALLA FINAL CONTRA CRYOVAIN FALLIDA'
                 : selectedCombatMissionId === 'midas_dungeon_boss_ignivrax'
                 ? 'COMBATE CONTRA IGNIVRAX FALLIDO'

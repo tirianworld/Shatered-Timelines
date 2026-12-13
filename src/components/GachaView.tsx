@@ -306,10 +306,10 @@ const LIGHT_MASK_THEME: Record<
 
 /** Marcos reales del menú de Héroes según rareza. */
 const RARITY_FRAME_IMG: Record<string, string> = {
-  UR: '/assets/ui/marco_ur.webp',
-  SSR: '/assets/ui/marco_ssr.webp',
-  SR: '/assets/ui/marco_sr.webp',
-  R: '/assets/ui/marco_r.webp',
+  UR: '/assets/ui/marco_ur.webp?v=gh1',
+  SSR: '/assets/ui/marco_ssr.webp?v=gh1',
+  SR: '/assets/ui/marco_sr.webp?v=gh1',
+  R: '/assets/ui/marco_r.webp?v=gh1',
 };
 
 /** Orbes reales de atributo del menú de Héroes. */

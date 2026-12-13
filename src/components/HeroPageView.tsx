@@ -286,6 +286,9 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
     isSkinUnlocked,
     unlockHeroSkin,
     equipHeroSkin,
+    isHeroPassiveUnlocked,
+    setSelectedCombatMissionId,
+    setCurrentTab,
   } = useGame();
 
   const [tab, setTab] = useState<HeroTab>('descripcion');
@@ -322,6 +325,7 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
     timer: number | null;
     ticks: number;
     moved: boolean;
+    cleanup?: () => void;
   } | null>(null);
 
   const baseHero = useMemo(() => INITIAL_HEROES.find((h) => h.id === heroId), [heroId]);
@@ -669,7 +673,10 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
 
   const stopPress = () => {
     const press = pressRef.current;
-    if (press && press.timer !== null) window.clearTimeout(press.timer);
+    if (press) {
+      if (press.timer !== null) window.clearTimeout(press.timer);
+      if (press.cleanup) press.cleanup();
+    }
     pressRef.current = null;
   };
 
@@ -681,11 +688,12 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
     ticks: number;
     moved: boolean;
   }) => {
-    if (pressRef.current !== press || press.moved) return;
+    if (pressRef.current !== press) return;
     press.timer = null;
-    if (!stepAssign(press.itemId, press.direction, press.mode)) return;
-    sound.playSFX('click');
-    press.ticks += 1;
+    if (press.itemId && stepAssign(press.itemId, press.direction, press.mode)) {
+      sound.playSFX('click');
+      press.ticks += 1;
+    }
     press.timer = window.setTimeout(() => pressTick(press), Math.max(45, 150 - press.ticks * 9));
   };
 
@@ -697,37 +705,76 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
   ) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     stopPress();
-    const press = {
+    const press: NonNullable<typeof pressRef.current> = {
       itemId,
       direction,
       mode,
       x: e.clientX,
       y: e.clientY,
-      timer: null as number | null,
+      timer: null,
       ticks: 0,
       moved: false,
     };
-    pressRef.current = press;
-    press.timer = window.setTimeout(() => pressTick(press), 300);
-  };
 
-  const movePress = (e: React.PointerEvent) => {
-    const press = pressRef.current;
-    if (!press) return;
-    if (Math.abs(e.clientX - press.x) > 10 || Math.abs(e.clientY - press.y) > 10) {
-      press.moved = true;
+    const handleWindowMove = (ev: PointerEvent) => {
+      if (pressRef.current !== press) return;
+      if (Math.abs(ev.clientX - press.x) > 8 || Math.abs(ev.clientY - press.y) > 8) {
+        press.moved = true;
+      }
+      const target = document
+        .elementFromPoint(ev.clientX, ev.clientY)
+        ?.closest('[data-press-item]') as HTMLElement | null;
+      if (
+        target &&
+        target.dataset.pressMode === press.mode &&
+        target.dataset.pressDir === String(press.direction)
+      ) {
+        const nextId = target.dataset.pressItem || '';
+        if (nextId && nextId !== press.itemId) {
+          press.itemId = nextId;
+          // If already rapid-adding (or moved directly onto another bottle), apply immediately without stutter
+          if (press.ticks > 0) {
+            if (stepAssign(press.itemId, press.direction, press.mode)) {
+              sound.playSFX('click');
+              press.ticks += 1;
+            }
+          }
+        }
+      } else {
+        // Paused briefly while pointer is in the gap between slots; resumes seamlessly on next slot
+        press.itemId = '';
+      }
+    };
+
+    const handleWindowEnd = (ev: PointerEvent) => {
+      if (pressRef.current !== press) return;
+      const isQuickTap = !press.moved && press.ticks === 0;
+      const finalId = press.itemId;
       stopPress();
-    }
+      if (isQuickTap && ev.type === 'pointerup' && finalId) {
+        if (stepAssign(finalId, press.direction, press.mode)) sound.playSFX('click');
+      }
+    };
+
+    window.addEventListener('pointermove', handleWindowMove);
+    window.addEventListener('pointerup', handleWindowEnd);
+    window.addEventListener('pointercancel', handleWindowEnd);
+    press.cleanup = () => {
+      window.removeEventListener('pointermove', handleWindowMove);
+      window.removeEventListener('pointerup', handleWindowEnd);
+      window.removeEventListener('pointercancel', handleWindowEnd);
+    };
+
+    pressRef.current = press;
+    press.timer = window.setTimeout(() => pressTick(press), 260);
   };
 
-  const endPress = (e: React.PointerEvent) => {
-    const press = pressRef.current;
-    if (!press) return;
-    const isQuickTap = !press.moved && press.ticks === 0;
-    stopPress();
-    if (isQuickTap && e.type === 'pointerup') {
-      if (stepAssign(press.itemId, press.direction, press.mode)) sound.playSFX('click');
-    }
+  const movePress = () => {
+    // Handled globally via window pointermove while press is active
+  };
+
+  const endPress = () => {
+    // Handled globally via window pointerup/pointercancel while press is active
   };
 
   useEffect(() => {
@@ -915,27 +962,76 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
 
       {/* HABILIDAD PASIVA */}
       <BookRibbon title="Habilidad pasiva" />
-      <button
-        type="button"
-        onClick={() => {
+      {(() => {
+        const isPassiveUnlocked = isHeroPassiveUnlocked(hero.id);
+        const startPassiveTrial = () => {
           sound.playSFX('click');
-          setShowPassiveModal(true);
-        }}
-        aria-label={`Ver habilidad exclusiva de ${hero.name}`}
-        className="group w-full flex items-center gap-2.5 text-left cursor-pointer rounded-[8px] border border-[#8A5A2B]/60 mat-parchment-inset px-2.5 py-2 hover:brightness-[1.03] active:scale-[0.99] transition-all shrink-0"
-      >
-        <div className="w-[46px] h-[46px] rounded-[7px] border-2 border-[#2A1407] mat-iron p-1 flex items-center justify-center shrink-0">
-          <img
-            src={passiveIconSrc}
-            alt="Habilidad pasiva"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-contain rounded-[3px] group-hover:scale-105 transition-transform"
-          />
-        </div>
-        <p className="text-[9.5px] font-bold leading-[1.2] text-[#40200a] line-clamp-3 flex-1">
-          <span className="text-[#8a1c0b] font-black">{passive.name}:</span> {passive.shortSummary}
-        </p>
-      </button>
+          setShowPassiveModal(false);
+          setSelectedCombatMissionId(`passive_trial:${hero.id}:${level}`);
+          onClose();
+          setCurrentTab('combat');
+        };
+        return (
+          <div className="w-full rounded-[8px] border border-[#8A5A2B]/60 mat-parchment-inset px-2.5 py-2 shrink-0 flex flex-col gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                sound.playSFX('click');
+                setShowPassiveModal(true);
+              }}
+              aria-label={`Ver habilidad exclusiva de ${hero.name}`}
+              className="group w-full flex items-center gap-2.5 text-left cursor-pointer hover:brightness-[1.03] active:scale-[0.99] transition-all"
+            >
+              <div className="relative w-[46px] h-[46px] rounded-[7px] border-2 border-[#2A1407] mat-iron p-1 flex items-center justify-center shrink-0 overflow-hidden">
+                <img
+                  src={passiveIconSrc}
+                  alt="Habilidad pasiva"
+                  referrerPolicy="no-referrer"
+                  className={`w-full h-full object-contain rounded-[3px] group-hover:scale-105 transition-transform ${
+                    isPassiveUnlocked ? '' : 'opacity-45 grayscale-[45%]'
+                  }`}
+                />
+                {!isPassiveUnlocked && (
+                  <div className="absolute inset-0 bg-[#140803]/45 flex items-center justify-center">
+                    <div className="w-6 h-6 rounded-full bg-[#2a1205]/95 border border-[#f5c542] flex items-center justify-center shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+                      <Lock className="w-3.5 h-3.5 text-[#fde68a]" strokeWidth={2.6} />
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5 mb-0.5">
+                  <span className="text-[10px] font-black text-[#8a1c0b] truncate">
+                    {passive.name}
+                  </span>
+                  {!isPassiveUnlocked ? (
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded bg-[#3b1507] border border-[#b45309]/70 text-[8px] font-black text-[#fde68a] uppercase tracking-wide shrink-0">
+                      <Lock className="w-2.5 h-2.5" /> Bloqueada
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded bg-[#14532d] border border-[#4ade80]/60 text-[8px] font-black text-[#bbf7d0] uppercase tracking-wide shrink-0">
+                      Activa
+                    </span>
+                  )}
+                </div>
+                <p className="text-[9.5px] font-bold leading-[1.2] text-[#40200a] line-clamp-2">
+                  {passive.shortSummary}
+                </p>
+              </div>
+            </button>
+            {!isPassiveUnlocked && (
+              <button
+                type="button"
+                onClick={startPassiveTrial}
+                className="w-full py-1.5 px-2.5 rounded-[6px] bg-gradient-to-b from-[#d97706] via-[#b45309] to-[#7c2d12] border border-[#fde68a]/80 text-[#fffbeb] text-[10px] font-black tracking-wide shadow-[0_2px_0_#2a1105] hover:brightness-110 active:translate-y-[1px] transition-all cursor-pointer flex items-center justify-center gap-1.5"
+              >
+                <Sword className="w-3.5 h-3.5 text-[#fde68a]" />
+                <span>Desbloquear Pasiva · Misión Solo (Nv. {level})</span>
+              </button>
+            )}
+          </div>
+        );
+      })()}
 
       {/* RANGO & ASCENSIÓN DE RAREZA (R → SR → SSR, máx. SSR) */}
       {(() => {
@@ -1440,6 +1536,9 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
                   <button
                     key={`sel-${p.id}`}
                     type="button"
+                    data-press-item={p.id}
+                    data-press-dir="-1"
+                    data-press-mode="xp"
                     title={`${p.name}: ${qty} asignada(s) · toca para quitar una`}
                     onPointerDown={(e) => {
                       e.preventDefault();
@@ -1448,9 +1547,8 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
                     onPointerMove={movePress}
                     onPointerUp={endPress}
                     onPointerCancel={stopPress}
-                    onPointerLeave={stopPress}
                     onContextMenu={(e) => e.preventDefault()}
-                    className="relative h-[44px] w-[44px] rounded-[7px] border-2 border-[#E5A93B] mat-wood-oak shrink-0 cursor-pointer select-none touch-pan-y active:scale-95 transition-transform"
+                    className="relative h-[44px] w-[44px] rounded-[7px] border-2 border-[#E5A93B] mat-wood-oak shrink-0 cursor-pointer select-none touch-none active:scale-95 transition-transform"
                   >
                     <img
                       src={p.icon}
@@ -1491,6 +1589,9 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
                 key={potion.id}
                 role="button"
                 tabIndex={0}
+                data-press-item={potion.id}
+                data-press-dir="1"
+                data-press-mode="xp"
                 title={`${potion.name} · +${potion.effect?.xpAmount ?? 0} EXP · quedan ${remaining}`}
                 onPointerDown={(e) => {
                   e.preventDefault();
@@ -1499,9 +1600,8 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
                 onPointerMove={movePress}
                 onPointerUp={endPress}
                 onPointerCancel={stopPress}
-                onPointerLeave={stopPress}
                 onContextMenu={(e) => e.preventDefault()}
-                className={`relative aspect-square rounded-[8px] border-2 mat-wood-dark select-none touch-pan-y cursor-pointer active:scale-95 transition-transform shadow-[0_2px_0_#160702] ${
+                className={`relative aspect-square rounded-[8px] border-2 mat-wood-dark select-none touch-none cursor-pointer active:scale-95 transition-transform shadow-[0_2px_0_#160702] ${
                   qty > 0 ? 'border-[#F5C542] ring-1 ring-[#F5C542]' : 'border-[#2A1407]'
                 }`}
               >
@@ -1699,6 +1799,9 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
                     key={`sel-${r.id}`}
                     role="button"
                     tabIndex={0}
+                    data-press-item={r.id}
+                    data-press-dir="-1"
+                    data-press-mode="mat"
                     title={`${r.name}: ${qty} asignado(s) · toca para quitar`}
                     onPointerDown={(e) => {
                       e.preventDefault();
@@ -1707,9 +1810,8 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
                     onPointerMove={movePress}
                     onPointerUp={endPress}
                     onPointerCancel={stopPress}
-                    onPointerLeave={stopPress}
                     onContextMenu={(e) => e.preventDefault()}
-                    className="relative h-[44px] w-[44px] rounded-[7px] border-2 border-[#E5A93B] mat-wood-oak shrink-0 select-none touch-pan-y cursor-pointer active:scale-95"
+                    className="relative h-[44px] w-[44px] rounded-[7px] border-2 border-[#E5A93B] mat-wood-oak shrink-0 select-none touch-none cursor-pointer active:scale-95"
                   >
                     <img
                       src={r.icon}
@@ -1741,6 +1843,9 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
                 key={r.id}
                 role="button"
                 tabIndex={0}
+                data-press-item={r.id}
+                data-press-dir="1"
+                data-press-mode="mat"
                 title={`${r.name} · quedan ${remaining} de ${r.owned} · necesitas ${r.need}`}
                 onPointerDown={(e) => {
                   e.preventDefault();
@@ -1749,9 +1854,8 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
                 onPointerMove={movePress}
                 onPointerUp={endPress}
                 onPointerCancel={stopPress}
-                onPointerLeave={stopPress}
                 onContextMenu={(e) => e.preventDefault()}
-                className={`relative w-[58px] h-[58px] rounded-[8px] border-2 mat-wood-dark shrink-0 select-none touch-pan-y cursor-pointer active:scale-95 transition-transform shadow-[0_2px_0_#160702] ${
+                className={`relative w-[58px] h-[58px] rounded-[8px] border-2 mat-wood-dark shrink-0 select-none touch-none cursor-pointer active:scale-95 transition-transform shadow-[0_2px_0_#160702] ${
                   qty > 0 ? 'border-[#F5C542] ring-1 ring-[#F5C542]' : 'border-[#2A1407]'
                 }`}
               >
@@ -2770,6 +2874,15 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
             heroClass: hero.heroClass,
             attribute: hero.attribute,
             alliance: hero.alliance,
+          }}
+          isLocked={!isHeroPassiveUnlocked(hero.id)}
+          heroLevel={level}
+          onStartPassiveTrial={() => {
+            sound.playSFX('click');
+            setShowPassiveModal(false);
+            setSelectedCombatMissionId(`passive_trial:${hero.id}:${level}`);
+            onClose();
+            setCurrentTab('combat');
           }}
           portalTarget={pageCanvasRef.current}
           onClose={() => setShowPassiveModal(false)}

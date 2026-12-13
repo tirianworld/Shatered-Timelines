@@ -14,133 +14,36 @@ export interface SkillVfxContext {
 export interface HeroSpriteCue {
   kind: 'projectile' | 'beam' | 'slash' | 'orb' | 'impact' | 'muzzle' | 'ono' | 'drop';
   src: string;
-  /** Optional multi-frame flipbook textures for animated fire/ice/energy orbs in WebGL2 GPU shader */
   frames?: string[];
-  /** Flipbook FPS (default 14) */
   frameFps?: number;
-  /** Start normalized X (0..1) */
   fromX: number;
-  /** Start normalized Y (0..1) */
   fromY: number;
-  /** End normalized X (0..1) for projectile/beam/drop/orb */
   toX?: number;
-  /** End normalized Y (0..1) for projectile/beam/drop/orb */
   toY?: number;
-  /** Calibrated base width in reference px (at 380px arena height, automatically scaled to actual container & character!) */
   widthPx: number;
-  /** Delay before appearing (ms) */
+  /** When set (e.g. melee trails), sizes the sprite directly to the enemy's live bounding silhouette. */
+  enemySizeRatio?: number;
   delayMs: number;
-  /** Animation duration (ms) */
   durationMs: number;
-  /** Extra rotation offset (deg) added to flight aim angle (or static rotation for impact/ono) */
   rotateDeg?: number;
-  /** Horizontal flip (true flips left-pointing art to point cleanly RIGHT toward enemy!) */
   flipX?: boolean;
-  /** Vertical flip (true mirrors top<->bottom so curved arcs match downward vs upward swings) */
   flipY?: boolean;
-  /** Spin degrees during flight (for orbs, cards) */
   spinDeg?: number;
-  /** Parabolic arc lift in reference px (negative lifts upward) */
   arcPx?: number;
-  /** Optional glow drop-shadow color */
   glowColor?: string;
-  /** Optional blend mode */
   blend?: 'normal' | 'screen';
-  /** Progressive VFX-style reveal & dissolve mode (no instant pop on/off!) */
   sweepMode?: 'arc-ccw' | 'arc-cw' | 'linear' | 'radial' | 'orb';
-  /** Conic start angle (deg, 0 = 12 o'clock) for arc-ccw / arc-cw sweeps */
   sweepStartDeg?: number;
-  /** Total angular span (deg) of the arc from start tip -> far cutting tip */
   sweepSpanDeg?: number;
-  /** Conic/radial center X (%) inside the sprite */
   sweepCxPct?: number;
-  /** Conic/radial center Y (%) inside the sprite */
   sweepCyPct?: number;
-  /** Linear sweep angle (deg, 90 = left -> right) */
   sweepDirDeg?: number;
-  /** Charge-up fraction at start anchor before flying (for GPU 'orb' mode) */
   chargeFrac?: number;
-  /** Parabolic flight lift in Unity world units (matches addCfxrProj arcY 1:1) */
   arcWorldY?: number;
 }
 
-/** All melee weapon trails with 3-frame animated elemental flipbooks (_a1/_a2/_a3.webp) */
-const ANIMATED_MELEE_TRAIL_BASES: string[] = [
-  'kairon_vfx_tajo_acero',
-  'kairon_vfx_tajo_s2',
-  'arlem_vfx_estocada_t1',
-  'arlem_vfx_estocada_t2',
-  'arlem_vfx_estocada_t3',
-  'arlem_vfx_estocada_gold',
-  'arlem_vfx_estocada_t3_gold',
-  'arlem_vfx_tajo_solar',
-  'midas_vfx_espada_aurea',
-  'midas_vfx_espada_s2',
-  'chispo_vfx_dagas',
-  'pepe_vfx_hachazo_t1',
-  'pepe_vfx_hachazo_t2',
-  'pepe_vfx_hachazo_t3',
-  'pepe_vfx_remo_t1',
-  'pepe_vfx_remo_t2',
-  'pepe_vfx_remo_t3',
-  'edacorn_vfx_corte_veneno',
-  'edacorn_vfx_corte_s2',
-  'durnik_vfx_martillo',
-  'prometeo_vfx_tajo_verde',
-  'prometeo_vfx_tajo_s2',
-  'raxxar_vfx_tajo',
-  'raxxar_vfx_tajo_s2',
-  'perseo_vfx_ice_slash',
-  'perseo_vfx_ice_s2',
-  'roxanne_vfx_estocada',
-  'stariax_vfx_slash',
-  'stariax_vfx_pirueta',
-  'enemy_vfx_ebony_sword',
-  'enemy_vfx_claw_slash',
-];
-
-const MELEE_TRAIL_FRAMES: Record<string, string[]> = Object.fromEntries(
-  ANIMATED_MELEE_TRAIL_BASES.map((base) => [
-    `/assets/combat/${base}.webp`,
-    [
-      `/assets/combat/${base}_a1.webp`,
-      `/assets/combat/${base}_a2.webp`,
-      `/assets/combat/${base}_a3.webp`,
-    ],
-  ])
-);
-
-/** Prewarm list so every GPU-shaded melee weapon trail & flipbook frame is decoded before frame 0 */
-export const ALL_WEAPON_TRAIL_SPRITES: string[] = [
-  ...ANIMATED_MELEE_TRAIL_BASES.flatMap((base) => [
-    `/assets/combat/${base}_a1.webp`,
-    `/assets/combat/${base}_a2.webp`,
-    `/assets/combat/${base}_a3.webp`,
-  ]),
-  '/assets/combat/prometeo_vfx_bola.webp',
-  '/assets/combat/prometeo_vfx_bola_f2.webp',
-  '/assets/combat/prometeo_vfx_bola_f3.webp',
-  '/assets/combat/perseo_vfx_bola_hielo_f1.webp',
-  '/assets/combat/perseo_vfx_bola_hielo_f2.webp',
-  '/assets/combat/perseo_vfx_bola_hielo_f3.webp',
-  '/assets/combat/barled_vfx_bola_feerica_f1.webp',
-  '/assets/combat/barled_vfx_bola_feerica_f2.webp',
-  '/assets/combat/barled_vfx_bola_feerica_f3.webp',
-  '/assets/combat/lymeir_vfx_bola_tricolor_f1.webp',
-  '/assets/combat/lymeir_vfx_bola_tricolor_f2.webp',
-  '/assets/combat/lymeir_vfx_bola_tricolor_f3.webp',
-  '/assets/combat/giovani_vfx_bola_oscura_f1.webp',
-  '/assets/combat/giovani_vfx_bola_oscura_f2.webp',
-  '/assets/combat/giovani_vfx_bola_oscura_f3.webp',
-  '/assets/combat/stariax_vfx_bola_veneno_f1.webp',
-  '/assets/combat/stariax_vfx_bola_veneno_f2.webp',
-  '/assets/combat/stariax_vfx_bola_veneno_f3.webp',
-  '/assets/combat/smurph_vfx_rayo.webp',
-  '/assets/combat/stariax_vfx_saliva.webp',
-  '/assets/combat/magordito_vfx_impacto_aqua.webp',
-  '/assets/combat/magordito_vfx_impacto_aqua_t2.webp',
-  '/assets/combat/magordito_vfx_impacto_aqua_t3.webp',
-];
+/** Legacy static weapon trails cleared — rebuilt hero-by-hero using pure AAA CFXR 1-4 WebGL2 particles. */
+export const ALL_WEAPON_TRAIL_SPRITES: string[] = [];
 
 export interface HeroSkillVfxBundle {
   cfxr: JmoSpawnOptions[];
@@ -148,21 +51,35 @@ export interface HeroSkillVfxBundle {
 }
 
 /**
- * Exact normalized (u, v) launch origin measured directly on each hero's actual combat
- * _cast / _attack sprite (0..1 left->right, 0..1 top->bottom) so every fireball, iceball,
- * bullet, lantern bolt, dragon breath or venom orb emerges straight from the real hand,
- * raised orb, claw, mouth, lute, lantern, grimoire, tome or gun barrel!
+ * Exact normalized (u, v) launch origin measured on each redesigned hero's combat sprite
+ * so projectiles & cast auras emerge straight from the character's hand/weapon.
  */
 const HERO_SKILL_LAUNCH_UV: Record<string, [number, number]> = {
-  // Prometeo (cupped flaming hands in prometeo_cast.webp)
-  prometeo_bola_fuego: [0.78, 0.25],
-  llamarada_infernal: [0.78, 0.25],
-  prometeo_fire_bolt: [0.78, 0.25],
   // Perseo (raised glowing left hand in perseo_cast.webp)
   perseo_bola_hielo: [0.84, 0.13],
   perseo_proyectil_hielo: [0.84, 0.15],
-  // Smurph Draco (outstretched glowing dragon claw & dragon snout in smurph_cast.webp)
-  smurph_bolas_fuego: [0.8, 0.31],
+  perseo_espada_hielo: [0.76, 0.28],
+  // Prometeo (cupped flaming hands in prometeo_cast.webp)
+  prometeo_fire_bolt: [0.78, 0.25],
+  prometeo_bola_fuego: [0.78, 0.25],
+  llamarada_infernal: [0.78, 0.25],
+  prometeo_espada_verde: [0.74, 0.30],
+  // Magordito (pointing armored gauntlet in magordito_cast_rayo.webp)
+  rayo_necrotico: [0.76, 0.20],
+  drenar_maldiciones: [0.76, 0.20],
+  fortalecer_marioneta: [0.76, 0.24],
+  // Kairon (extended revolver barrel in kairon_attack.webp / kairon_attack_dual.webp)
+  kairon_tiro_doble: [0.84, 0.34],
+  kairon_s1: [0.84, 0.34],
+  kairon_disparo_dual: [0.84, 0.32],
+  kairon_s2: [0.84, 0.32],
+  kairon_espadazo_largo: [0.76, 0.30],
+  kairon_ult: [0.76, 0.30],
+  // Mongraal (heavy revolver barrel in mongraal_attack.webp)
+  mongraal_tiro_normal: [0.92, 0.24],
+  mongraal_cargar_y_disparar: [0.92, 0.24],
+  // Smurph Draco (glowing dragon claw & dragon snout in smurph_cast.webp)
+  smurph_bolas_fuego: [0.80, 0.31],
   smurph_aliento_rayo: [0.58, 0.19],
   // Barled (magic lute headstock & strumming hand in barled_cast.webp)
   barled_fuego_feerico: [0.76, 0.35],
@@ -176,27 +93,16 @@ const HERO_SKILL_LAUNCH_UV: Record<string, [number, number]> = {
   // Stariax (mouth in stariax_cast_escupitajo.webp)
   stariax_escupitajo: [0.78, 0.18],
   lluvia_caustica: [0.78, 0.18],
-  // Kairon (revolver barrels in kairon_attack_dual.webp)
-  kairon_disparo_dual: [0.78, 0.16],
-  kairon_tiro_doble: [0.78, 0.16],
-  // Mongraal (heavy revolver barrel in mongraal_attack.webp)
-  mongraal_tiro_normal: [0.94, 0.22],
-  mongraal_cargar_y_disparar: [0.94, 0.22],
-  // Magordito (pointing armored gauntlet in magordito_cast_rayo.webp)
-  rayo_necrotico: [0.76, 0.2],
-  drenar_maldiciones: [0.76, 0.2],
+  // Raxxar & Ragnavaldr (throwing arm)
+  raxxar_lanza: [0.78, 0.24],
+  ragnavaldr_doble_lanza: [0.78, 0.26],
+  ragnavaldr_cuchillo_hielo: [0.80, 0.24],
 };
 
-/**
- * Calibrated anchors and character-fitted scales so BOTH Unity CFXR prefabs AND bespoke
- * comic sprites stay locked to the actual Hero & Enemy silhouette sizes across normal mobs
- * and giant bosses (0.30x..1.45x).
- */
 function getAnchors(heroFrame?: HeroVfxFrame, enemyFrame?: EnemyVfxFrame, skillType?: string) {
   const hf = heroFrame ?? DEFAULT_HERO_FRAME;
   const ef = enemyFrame ?? DEFAULT_ENEMY_FRAME;
 
-  // Tightly clamped character fit multipliers so VFX never explode over the whole screen or vanish on bosses
   const hScale = Math.min(1.15, Math.max(0.32, hf.scaleMul ?? 1));
   const eScale = Math.min(1.38, Math.max(0.65, (ef.height ?? 0.46) / 0.46));
 
@@ -222,560 +128,279 @@ function getAnchors(heroFrame?: HeroVfxFrame, enemyFrame?: EnemyVfxFrame, skillT
   const headX = ef.headX;
   const headY = ef.headY;
   const enemyFeetX = ef.x;
-  const enemyFeetY = Math.min(0.9, ef.y + (ef.height ?? 0.46) * 0.43);
+  const enemyFeetY =
+    ef.top !== undefined
+      ? Math.min(0.94, ef.top + (ef.height ?? 0.46))
+      : Math.min(0.92, ef.y + (ef.height ?? 0.46) * 0.5);
+  // Sky-falling lightning bolts & divine pillars land 25% lower in Y on the enemy
+  const skyStrikeY = Math.min(0.98, enemyFeetY * 1.25);
 
   const aimAngleUnityDeg = (Math.atan2(-(ey - handY), ex - handX) * 180) / Math.PI;
   const aimAngleCssDeg = (Math.atan2(ey - handY, ex - handX) * 180) / Math.PI;
 
   return {
-    hx, hy, handX, handY, heroFeetX, heroFeetY,
-    ex, ey, headX, headY, enemyFeetX, enemyFeetY,
-    hScale, eScale, aimAngleUnityDeg, aimAngleCssDeg,
+    hx,
+    hy,
+    handX,
+    handY,
+    heroFeetX,
+    heroFeetY,
+    ex,
+    ey,
+    headX,
+    headY,
+    enemyFeetX,
+    enemyFeetY,
+    skyStrikeY,
+    hScale,
+    eScale,
+    aimAngleUnityDeg,
+    aimAngleCssDeg,
   };
 }
 
 /**
- * 4-Phase AAA Hero VFX Choreography (Cast -> Delivery -> Impact -> Aftermath):
- * Combines 5-8 real Unity JMO Cartoon FX Remaster Prefabs (recolored via HSV hue-shift)
- * with character-proportioned bespoke comic attack sprites (bullets, spears, bolts,
- * blades, feathers, cards, popups) in 100% verified Left -> Right orientation!
+ * AAA 7DS Grand Cross-style Combat VFX Choreography built hero-by-hero with
+ * pure multi-layered JMO Cartoon FX Remaster (CFXR 1-4) WebGL2 particles.
+ *
+ * Currently redesigned:
+ *  1. PERSEO (Sangre de Escarcha): perseo_proyectil_hielo, perseo_espada_hielo, perseo_bola_hielo + 5-stack Detonation
  */
 export function buildHeroJmoSkillBundle(ctx: SkillVfxContext): HeroSkillVfxBundle {
   const { skillType, tier, heroFrame, enemyFrame } = ctx;
   const a = getAnchors(heroFrame, enemyFrame, skillType);
 
-  // Subtle, controlled Tier scale progression (never bloats sprites beyond the character silhouette)
-  const tierMul = tier === 3 ? 1.14 : tier === 2 ? 1.07 : 1.0;
+  const tierMul = tier === 3 ? 1.18 : tier === 2 ? 1.09 : 1.0;
   const hFit = a.hScale * tierMul;
   const eFit = a.eScale * tierMul;
 
   const cfxr: JmoSpawnOptions[] = [];
   const sprites: HeroSpriteCue[] = [];
 
-  // ---------------------------------------------------------------------------
-  // CALIBRATED UNITY PREFAB HELPERS (scales matched to measured Unity radii!)
-  // ---------------------------------------------------------------------------
-
-  /**
-   * Subtle crisp impact sparkle (replaces CFXR Flash which created blown-out 5-lobe white blobs!).
-   * Uses a tiny, fast, non-obscuring sparks burst offset cleanly behind the impact point.
-   */
-  const addHitFlash = (delaySec: number, scaleMul = 1.0, extra: Partial<JmoSpawnOptions> = {}) => {
-    cfxr.push({
-      prefabId: 'sparks_hit_omni',
-      x: a.ex + 0.02,
-      y: a.ey,
-      scale: 0.26 * eFit * scaleMul,
-      delaySec,
-      maxLifeSec: 0.65,
-      ...extra,
-    });
-  };
-
-  /** Speed/action shock lines at hero or enemy (kept sleek and subtle so center stays crisp) */
-  const addLinesPoof = (at: 'hero' | 'enemy', delaySec: number, scaleMul = 1.0, extra: Partial<JmoSpawnOptions> = {}) => {
-    cfxr.push({
-      prefabId: 'lines_poof',
-      x: at === 'hero' ? a.handX : a.ex,
-      y: at === 'hero' ? a.handY : a.ey,
-      scale: 0.32 * (at === 'hero' ? hFit : eFit) * scaleMul,
-      delaySec,
-      maxLifeSec: 0.7,
-      ...extra,
-    });
-  };
-
-  /** Arcane cast portal right at hero's hand (cleanly separated on the hero side) */
-  const addCastPortal = (delaySec: number, scaleMul = 1.0, extra: Partial<JmoSpawnOptions> = {}) => {
-    cfxr.push({
-      prefabId: 'portal',
-      x: a.handX,
-      y: a.handY,
-      scale: 0.17 * hFit * scaleMul,
-      eulerDeg: [0, 35, 0],
-      delaySec,
-      stopEmissionAfterSec: 0.22,
-      maxLifeSec: 0.75,
-      ...extra,
-    });
-  };
-
-  /**
-   * Lean, cohesive 2-beat impact on ENEMIGO (only the right prefabs, same elemental family):
-   *  Beat 1 (t):      Crisp focal impact starburst / hit prefab
-   *  Beat 2 (t+0.06): Optional cohesive ring OR lingering thematic residue (never over-stacked!)
-   */
-  const addMagorditoImpact = (opts: {
-    delaySec: number;
-    corePrefab: string;
-    ringPrefab?: string;
-    auraPrefab?: string;
-    accentPrefab?: string;
-    hueShiftDeg?: number;
-    auraHueShiftDeg?: number;
-    satMul?: number;
-    scaleMul?: number;
-  }) => {
-    const sc = opts.scaleMul ?? 1.0;
-    const baseColor =
-      opts.hueShiftDeg !== undefined
-        ? { hueShiftDeg: opts.hueShiftDeg, ...(opts.satMul ? { satMul: opts.satMul } : {}) }
-        : {};
-    const auraHue = opts.auraHueShiftDeg ?? opts.hueShiftDeg;
-    const auraColor =
-      auraHue !== undefined
-        ? { hueShiftDeg: auraHue, ...(opts.satMul ? { satMul: opts.satMul } : {}) }
-        : {};
-    cfxr.push({
-      prefabId: opts.corePrefab,
-      x: a.ex,
-      y: a.ey,
-      scale: 0.48 * eFit * sc,
-      delaySec: opts.delaySec,
-      maxLifeSec: 1.3,
-      ...baseColor,
-    });
-    if (opts.ringPrefab) {
-      cfxr.push({
-        prefabId: opts.ringPrefab,
-        x: a.ex,
-        y: a.ey,
-        scale: 0.36 * eFit * sc,
-        delaySec: opts.delaySec + 0.05,
-        maxLifeSec: 1.4,
-        ...baseColor,
-      });
-    } else if (opts.auraPrefab) {
-      cfxr.push({
-        prefabId: opts.auraPrefab,
-        x: a.ex,
-        y: a.ey,
-        scale: 0.3 * eFit * sc,
-        delaySec: opts.delaySec + 0.06,
-        stopEmissionAfterSec: 0.5,
-        maxLifeSec: 1.4,
-        ...auraColor,
-      });
-    }
-    if (opts.accentPrefab && tier >= 2) {
-      cfxr.push({
-        prefabId: opts.accentPrefab,
-        x: a.ex,
-        y: a.ey,
-        scale: 0.36 * eFit * sc,
-        delaySec: opts.delaySec + 0.09,
-        maxLifeSec: 1.4,
-        ...auraColor,
-      });
-    }
-  };
-
-  /** Progressive GPU-shaded melee weapon trail (3-frame elemental flipbook + 3D volumetric shading + HDR Bloom!) */
-  const addSlashSprite = (
-    src: string,
-    opts: {
-      delayMs?: number;
-      durationMs?: number;
-      widthPx?: number;
-      fromX?: number;
-      fromY?: number;
-      rotateDeg?: number;
-      flipX?: boolean;
-      flipY?: boolean;
-      spinDeg?: number;
-      glowColor?: string;
-      sweepMode?: HeroSpriteCue['sweepMode'];
-      sweepStartDeg?: number;
-      sweepSpanDeg?: number;
-      sweepCxPct?: number;
-      sweepCyPct?: number;
-      sweepDirDeg?: number;
-      frameFps?: number;
-    } = {}
-  ) => {
-    const frames = MELEE_TRAIL_FRAMES[src];
-    sprites.push({
-      kind: 'slash',
-      src: frames ? frames[0] : src,
-      frames,
-      frameFps: opts.frameFps ?? 15,
-      fromX: opts.fromX ?? a.ex - 0.02,
-      fromY: opts.fromY ?? a.ey,
-      widthPx: opts.widthPx ?? Math.round(142 * eFit),
-      delayMs: opts.delayMs ?? 0,
-      durationMs: opts.durationMs ?? 560,
-      rotateDeg: opts.rotateDeg ?? -8,
-      flipX: opts.flipX,
-      flipY: opts.flipY,
-      spinDeg: opts.spinDeg,
-      glowColor: opts.glowColor,
-      sweepMode: opts.sweepMode ?? 'arc-ccw',
-      sweepStartDeg: opts.sweepStartDeg ?? 18,
-      sweepSpanDeg: opts.sweepSpanDeg ?? 295,
-      sweepCxPct: opts.sweepCxPct ?? 54,
-      sweepCyPct: opts.sweepCyPct ?? 38,
-      sweepDirDeg: opts.sweepDirDeg ?? 135,
-    });
-  };
-
-  /** Unity CFXR projectile trail traveling cleanly LEFT (heroHand) -> RIGHT (enemyBody) */
-  const addCfxrProj = (
-    prefabId: string,
-    delaySec: number,
-    durationSec: number,
-    scaleMul = 1.0,
-    arcY = 0,
-    startDy = 0,
-    extra: Partial<JmoSpawnOptions> = {}
-  ) => {
-    cfxr.push({
-      prefabId,
-      x: a.handX,
-      y: a.handY + startDy,
-      scale: 0.28 * hFit * scaleMul,
-      eulerDeg: [0, 90, a.aimAngleUnityDeg],
-      delaySec,
-      travelTo: { x: a.ex, y: a.ey, durationSec, arcY, ease: 'linear' },
-      stopEmissionAfterSec: durationSec + 0.03,
-      maxLifeSec: durationSec + 0.85,
-      ...extra,
-    });
-  };
-
-  /** Bespoke hero projectile sprite sized boldly and proportionally to the hero */
-  const addSpriteProj = (
+  const addOno = (
     src: string,
     delayMs: number,
-    durationMs: number,
-    baseWidthPx: number,
-    opts: Partial<HeroSpriteCue> = {}
+    baseWidthPx = 88,
+    rotateDeg = -9,
+    dy = -0.21,
+    dx = -0.03,
+    durationMs = 580,
   ) => {
-    sprites.push({
-      kind: 'projectile',
-      src,
-      fromX: a.handX,
-      fromY: a.handY,
-      toX: a.ex,
-      toY: a.ey,
-      widthPx: Math.min(188, Math.round(baseWidthPx * 1.42 * hFit)),
-      delayMs,
-      durationMs,
-      rotateDeg: a.aimAngleCssDeg,
-      ...opts,
-    });
-  };
-
-  /** Ground-anchored Unity Runic Aura/Shield tightly fitted under hero's feet */
-  const addHeroAura = (
-    prefabId: string,
-    scaleMul = 1.0,
-    stopAfter = 0.85,
-    extra: Partial<JmoSpawnOptions> = {}
-  ) => {
-    cfxr.push({
-      prefabId,
-      x: a.heroFeetX,
-      y: a.heroFeetY,
-      scale: 0.64 * hFit * scaleMul,
-      eulerDeg: [38, 0, 0],
-      stopEmissionAfterSec: stopAfter,
-      maxLifeSec: stopAfter + 1.05,
-      ...extra,
-    });
-  };
-
-  /** Ground-anchored ring/shockwave tightly fitted under enemy's feet */
-  const addEnemyGround = (
-    prefabId: string,
-    delaySec: number,
-    scaleMul = 1.0,
-    extra: Partial<JmoSpawnOptions> = {}
-  ) => {
-    cfxr.push({
-      prefabId,
-      x: a.enemyFeetX,
-      y: a.enemyFeetY - 0.02,
-      scale: 0.42 * eFit * scaleMul,
-      eulerDeg: [28, 0, 0],
-      delaySec,
-      maxLifeSec: 1.4,
-      ...extra,
-    });
-  };
-
-  /** Focused Unity Muzzle Flash pointing LEFT -> RIGHT at hero's weapon barrel */
-  const addMuzzle = (delaySec: number, scaleMul = 1.0, dy = 0, extra: Partial<JmoSpawnOptions> = {}) => {
-    cfxr.push({
-      prefabId: 'muzzle_flash',
-      x: a.handX + 0.015,
-      y: a.handY + dy,
-      scale: 0.25 * hFit * scaleMul,
-      eulerDeg: [0, 0, -90 + a.aimAngleUnityDeg],
-      delaySec,
-      maxLifeSec: 0.7,
-      ...extra,
-    });
-  };
-
-  /** Directional sparks bursting LEFT -> RIGHT cleanly behind enemy so torso stays crisp */
-  const addSparksRight = (delaySec: number, scaleMul = 1.0, extra: Partial<JmoSpawnOptions> = {}) => {
-    cfxr.push({
-      prefabId: 'sparks_hit_dir',
-      x: a.ex + 0.03,
-      y: a.ey,
-      scale: 0.48 * eFit * scaleMul,
-      eulerDeg: [0, 0, -90 + a.aimAngleUnityDeg],
-      delaySec,
-      maxLifeSec: 0.9,
-      ...extra,
-    });
-  };
-
-  /** Bold comic onomatopoeia popup cleanly framed ABOVE enemy head (zero top/right edge clipping!) */
-  const addOno = (src: string, delayMs: number, baseWidthPx = 88, rotateDeg = -9, dy = -0.21) => {
     sprites.push({
       kind: 'ono',
       src,
-      fromX: Math.min(0.82, Math.max(0.18, a.ex - 0.03)),
-      fromY: Math.max(0.17, Math.min(0.76, a.ey + Math.min(-0.22, dy - 0.025))),
-      widthPx: Math.min(176, Math.round(baseWidthPx * 1.44 * eFit)),
+      fromX: Math.min(0.86, Math.max(0.14, a.ex + dx)),
+      fromY: Math.max(0.14, Math.min(0.78, a.ey + dy)),
+      widthPx: Math.min(176, Math.round(baseWidthPx * 1.38 * eFit)),
       delayMs,
-      durationMs: 640,
+      durationMs,
       rotateDeg,
+    });
+  };
+
+  const addOnoAt = (
+    src: string,
+    x: number,
+    y: number,
+    delayMs: number,
+    baseWidthPx = 74,
+    rotateDeg = -10,
+    durationMs = 520,
+  ) => {
+    sprites.push({
+      kind: 'ono',
+      src,
+      fromX: Math.min(0.88, Math.max(0.12, x)),
+      fromY: Math.max(0.12, Math.min(0.80, y)),
+      widthPx: Math.min(164, Math.round(baseWidthPx * 1.32 * Math.max(hFit, eFit))),
+      delayMs,
+      durationMs,
+      rotateDeg,
+    });
+  };
+
+  // Pre-computed comic scatter patterns so multi-hit onomatopoeias pop cleanly in distinct spots
+  const ONO_SCATTER: Array<[number, number, number]> = [
+    [-0.11, -0.24, -14],
+    [0.09, -0.18, 12],
+    [-0.08, -0.08, -9],
+    [0.11, -0.26, 16],
+    [-0.02, -0.29, -6],
+    [0.10, -0.07, 10],
+    [-0.13, -0.15, -16],
+    [0.03, -0.14, 7],
+  ];
+
+  /**
+   * AAA 7DS-grade animated weapon trail using our pre-baked 4-frame hand-painted trails
+   * (each pixel has its own subtle self-colored glow pre-baked offline into baked_trails/ —
+   * ZERO real-time glow calculation and ZERO white blowout!).
+   */
+  const addMeleeTrail = (
+    basePathNoExt: string,
+    opts: {
+      delayMs: number;
+      durationMs?: number;
+      widthPx?: number;
+      rotateDeg?: number;
+      dx?: number;
+      dy?: number;
+      flipX?: boolean;
+      flipY?: boolean;
+      sweepMode?: 'arc-ccw' | 'arc-cw' | 'linear';
+      sweepStartDeg?: number;
+      sweepDirDeg?: number;
+      glowColor?: string;
+      doubleGleam?: boolean;
+    },
+  ) => {
+    const fileName = basePathNoExt.split('/').pop() ?? basePathNoExt;
+    const bakedBase = `/assets/combat/baked_trails/${fileName}`;
+    const frames = [
+      `${bakedBase}.webp`,
+      `${bakedBase}_a1.webp`,
+      `${bakedBase}_a2.webp`,
+      `${bakedBase}_a3.webp`,
+    ];
+    const fromX = Math.min(0.88, Math.max(0.14, a.ex + (opts.dx ?? -0.02)));
+    const fromY = Math.min(0.84, Math.max(0.14, a.ey + (opts.dy ?? 0)));
+    // Express trail size relative to the enemy's actual silhouette (~0.92x..1.14x of enemy height)
+    // so slashes always fit small mobs, standard enemies, and giant bosses cleanly!
+    const relMul = Math.min(1.16, Math.max(0.82, (opts.widthPx ?? 260) / 260));
+    const widthPx = Math.round(168 * relMul * a.eScale);
+    const durationMs = opts.durationMs ?? 275;
+
+    sprites.push({
+      kind: 'slash',
+      src: frames[0],
+      frames,
+      frameFps: 20,
+      fromX,
+      fromY,
+      widthPx,
+      enemySizeRatio: 0.96 * relMul,
+      delayMs: opts.delayMs,
+      durationMs,
+      rotateDeg: opts.rotateDeg ?? -8,
+      flipX: opts.flipX,
+      flipY: opts.flipY,
+      blend: 'normal',
+      sweepMode: opts.sweepMode ?? 'arc-ccw',
+      sweepStartDeg: opts.sweepStartDeg ?? 36,
+      sweepDirDeg: opts.sweepDirDeg ?? 135,
     });
   };
 
   switch (skillType) {
     // =========================================================================
-    // 1. KAIRON (Cohesive Ballistic Dual Pistols & Cyber-Steel Longblade)
+    // 1. PERSEO — SANGRE DE ESCARCHA (7DS Grand Cross Style · Pure CFXR 1-4)
     // =========================================================================
-    case 'kairon_disparo_dual': {
-      const shots = tier === 3 ? 4 : tier === 2 ? 3 : 2;
-      for (let i = 0; i < shots; i++) {
-        const dSec = i * 0.11;
-        const dy = i % 2 === 0 ? -0.024 : 0.02;
-        addMuzzle(dSec, 0.85, dy);
-        addCfxrProj('laser_orange_trail', dSec + 0.01, 0.19, 0.75, 0, dy);
-        addSpriteProj('/assets/combat/kairon_vfx_bullet.webp', Math.round((dSec + 0.01) * 1000), 195, 64, {
-          fromY: a.handY + dy,
-          toY: a.ey + dy * 0.6,
-          glowColor: '#f59e0b',
+
+    case 'perseo_proyectil_hielo': {
+      // Staggered Crystalline Volley (T1: 2 shards, T2: 4 shards, T3: 6 rapid lances) — zero flat auras on Perseo
+      const count = tier === 3 ? 6 : tier === 2 ? 4 : 2;
+      const stepSec = tier === 3 ? 0.065 : 0.085;
+      const flightSec = 0.23;
+
+      for (let i = 0; i < count; i++) {
+        const launchDelay = 0.05 + i * stepSec;
+        const spreadY = (i - (count - 1) / 2) * 0.026;
+        const arcLift = (i % 2 === 0 ? 1 : -1) * (0.08 + (i % 3) * 0.03);
+
+        // Primary CFXR3 Iceball B + Trail projectile
+        cfxr.push({
+          prefabId: 'iceball_b_trail',
+          x: a.handX,
+          y: a.handY + spreadY,
+          scale: (0.24 + (tier - 1) * 0.03) * hFit,
+          eulerDeg: [0, 90, a.aimAngleUnityDeg],
+          delaySec: launchDelay,
+          prewarmSec: 0.12,
+          travelTo: {
+            x: a.ex + ((i % 3) - 1) * 0.025,
+            y: a.ey + spreadY * 0.7,
+            durationSec: flightSec,
+            arcY: arcLift,
+          },
+        });
+
+        // High-speed crystalline streak companion
+        cfxr.push({
+          prefabId: 'plasma_shoot_blue',
+          x: a.handX,
+          y: a.handY + spreadY,
+          scale: 0.22 * hFit,
+          eulerDeg: [0, 90, a.aimAngleUnityDeg],
+          delaySec: launchDelay + 0.01,
+          travelTo: {
+            x: a.ex,
+            y: a.ey + spreadY * 0.6,
+            durationSec: flightSec * 0.9,
+          },
+        });
+
+        // Per-shard rhythmic frost hit (7DS multi-hit feel)
+        const hitTime = launchDelay + flightSec;
+        const [ox, oy, orot] = ONO_SCATTER[i % ONO_SCATTER.length];
+        addOno(
+          i % 2 === 0 ? '/assets/combat/perseo_ono_frost.webp' : '/assets/combat/perseo_ono_crack.webp',
+          Math.round(hitTime * 1000),
+          64 + (i % 2) * 8,
+          orot,
+          oy,
+          ox,
+          490,
+        );
+        cfxr.push({
+          prefabId: 'hit_ice_b',
+          x: a.ex + ((i % 3) - 1) * 0.03,
+          y: a.ey + spreadY * 0.7,
+          scale: 0.30 * eFit,
+          delaySec: hitTime,
+        });
+        cfxr.push({
+          prefabId: 'sparks_hit_dir',
+          x: a.ex,
+          y: a.ey + spreadY * 0.5,
+          scale: 0.26 * eFit,
+          eulerDeg: [0, 90, a.aimAngleUnityDeg],
+          hueShiftDeg: 185,
+          delaySec: hitTime,
         });
       }
-      addMagorditoImpact({
-        delaySec: 0.19,
-        corePrefab: 'laser_orange_impact',
-        accentPrefab: 'sparks_hit_omni',
-      });
-      addOno('/assets/combat/kairon_vfx_bang.webp', 170, 78, -9);
-      break;
-    }
 
-    case 'kairon_tiro_doble': {
-      addMuzzle(0.0, 1.0, -0.02);
-      addCfxrProj('laser_orange_trail', 0.01, 0.21, 0.9, 0, -0.02);
-      addSpriteProj('/assets/combat/kairon_vfx_bullet.webp', 15, 210, 70, {
-        fromY: a.handY - 0.02,
-        toY: a.ey - 0.02,
-        glowColor: '#fbbf24',
-      });
-      addMuzzle(0.14, 1.05, 0.02);
-      addSpriteProj('/assets/combat/kairon_vfx_bullet.webp', 150, 205, 74, {
-        fromY: a.handY + 0.02,
-        toY: a.ey + 0.02,
-        glowColor: '#f97316',
-      });
-      addMagorditoImpact({
-        delaySec: 0.21,
-        corePrefab: 'laser_orange_impact',
-        accentPrefab: 'sparks_exp_straight_double',
-      });
-      addOno('/assets/combat/kairon_vfx_bang.webp', 220, 84, 8);
-      break;
-    }
-
-    case 'kairon_espadazo_largo': {
-      // kairon_cast.webp: tajo curvo ascendente (abajo-izq -> derecha -> arriba)
-      addSlashSprite('/assets/combat/kairon_vfx_tajo_acero.webp', {
-        delayMs: 0,
-        durationMs: 520,
-        widthPx: Math.round(212 * eFit),
-        rotateDeg: -8,
-        glowColor: '#38bdf8',
-        sweepMode: 'arc-ccw',
-        sweepStartDeg: 195,
-        sweepSpanDeg: 255,
-        sweepCxPct: 48,
-        sweepCyPct: 42,
-      });
-      addMagorditoImpact({
-        delaySec: 0.13,
-        corePrefab: 'hit_electric_a',
-        auraPrefab: 'electrified_1',
-      });
-      addOno('/assets/combat/arlem_vfx_slash.webp', 150, 90, -8);
-      if (tier >= 2) {
-        addSlashSprite('/assets/combat/kairon_vfx_tajo_acero.webp', {
-          delayMs: tier === 3 ? 115 : 140,
-          durationMs: 510,
-          widthPx: Math.round(206 * eFit),
-          rotateDeg: 14,
-          flipY: true,
-          glowColor: '#38bdf8',
-          sweepMode: 'arc-cw',
-          sweepStartDeg: 165,
-          sweepSpanDeg: 255,
-          sweepCxPct: 48,
-          sweepCyPct: 58,
-        });
-      }
-      if (tier === 3) {
-        addSlashSprite('/assets/combat/kairon_vfx_tajo_acero.webp', {
-          delayMs: 235,
-          durationMs: 540,
-          widthPx: Math.round(236 * eFit),
-          rotateDeg: -14,
-          glowColor: '#7dd3fc',
-          sweepMode: 'arc-ccw',
-          sweepStartDeg: 195,
-          sweepSpanDeg: 265,
-          sweepCxPct: 48,
-          sweepCyPct: 42,
-        });
-        addHitFlash(0.28, 1.05, { hueShiftDeg: 180 });
-      }
-      break;
-    }
-
-    // =========================================================================
-    // 2. MONGRAAL (Cohesive Heavy Rifleman & Charged Plasma)
-    // =========================================================================
-    case 'mongraal_tiro_normal': {
-      addMuzzle(0.0, 1.05);
-      addCfxrProj('laser_orange_trail', 0.01, 0.2, 0.9, 0, 0, { hueShiftDeg: -14, satMul: 1.2 });
-      addSpriteProj('/assets/combat/mongraal_vfx_bullet.webp', 10, 205, 76, { glowColor: '#f97316' });
-      addMagorditoImpact({
-        delaySec: 0.19,
-        corePrefab: 'laser_orange_impact',
-        accentPrefab: 'sparks_exp_double',
-        hueShiftDeg: -14,
-      });
-      addOno('/assets/combat/mongraal_vfx_bang.webp', 175, 82, -8);
-      break;
-    }
-
-    case 'mongraal_cargar_y_disparar': {
+      // Phase 3 — Finisher Glacial Shatter at final impact
+      const finalHit = 0.05 + (count - 1) * stepSec + flightSec;
       cfxr.push({
-        prefabId: 'electric_barrier',
-        x: a.handX,
-        y: a.handY,
-        scale: 0.32 * hFit,
-        hueShiftDeg: -158,
-        satMul: 1.2,
-        stopEmissionAfterSec: 0.2,
-        maxLifeSec: 0.75,
+        prefabId: 'hit_ice_debris',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.44 * eFit,
+        delaySec: finalHit,
       });
-      addMuzzle(0.18, 1.15);
-      addCfxrProj('laser_donut_blue_trail', 0.19, 0.21, 1.0, 0, 0, { hueShiftDeg: -165, satMul: 1.2 });
-      addSpriteProj('/assets/combat/mongraal_vfx_bullet.webp', 195, 210, 92, { glowColor: '#ef4444' });
-      addMagorditoImpact({
-        delaySec: 0.38,
-        corePrefab: 'laser_orange_impact',
-        ringPrefab: 'wave_explosion_red',
-        hueShiftDeg: -14,
-        scaleMul: 1.02,
-      });
-      addOno('/assets/combat/mongraal_vfx_bang.webp', 360, 92, -6);
-      break;
-    }
-
-    // =========================================================================
-    // 3. MAGORDITO (4-Phase AAA Necrotic Aquamarine Storm & Soul Siphon)
-    // =========================================================================
-    case 'rayo_necrotico': {
-      const rayoSrc =
-        tier === 3
-          ? '/assets/combat/magordito_vfx_rayo_t3.webp'
-          : tier === 2
-          ? '/assets/combat/magordito_vfx_rayo_t2.webp'
-          : '/assets/combat/magordito_vfx_rayo.webp';
-      const impSrc =
-        tier === 3
-          ? '/assets/combat/magordito_vfx_impacto_aqua_t3.webp'
-          : tier === 2
-          ? '/assets/combat/magordito_vfx_impacto_aqua_t2.webp'
-          : '/assets/combat/magordito_vfx_impacto_aqua.webp';
-      addCastPortal(0.0, 0.9, { hueShiftDeg: -32 });
       cfxr.push({
-        prefabId: 'lightning_strike',
+        prefabId: 'hit_ice_a_ground',
         x: a.enemyFeetX,
-        y: a.enemyFeetY - 0.03,
-        scale: 0.36 * eFit,
-        eulerDeg: [18, 0, 0],
-        hueShiftDeg: -22,
-        satMul: 1.15,
-        maxLifeSec: 1.5,
-      });
-      sprites.push({
-        kind: 'drop',
-        src: rayoSrc,
-        fromX: a.ex,
-        fromY: Math.max(0.12, a.ey - 0.30),
-        toX: a.ex,
-        toY: a.ey - 0.02,
-        widthPx: Math.round((tier === 3 ? 148 : 130) * eFit),
-        delayMs: 0,
-        durationMs: 410,
-        glowColor: '#2dd4bf',
-      });
-      addHitFlash(0.08, 0.95, { hueShiftDeg: 145 });
-      sprites.push({
-        kind: 'impact',
-        src: impSrc,
-        fromX: a.ex,
-        fromY: a.ey,
-        widthPx: Math.round(168 * eFit),
-        delayMs: 100,
-        durationMs: 420,
-        glowColor: '#5eead4',
+        y: a.enemyFeetY,
+        scale: 0.42 * eFit,
+        delaySec: finalHit + 0.02,
       });
       cfxr.push({
-        prefabId: 'hit_electric_a',
+        prefabId: 'sparks_hit_omni',
         x: a.ex,
         y: a.ey,
-        scale: 0.48 * eFit,
-        hueShiftDeg: -22,
-        delaySec: 0.08,
-        maxLifeSec: 1.3,
+        scale: 0.32 * eFit,
+        hueShiftDeg: 185,
+        delaySec: finalHit,
       });
-      cfxr.push({
-        prefabId: 'electric_explosion_green',
-        x: a.ex,
-        y: a.ey,
-        scale: 0.36 * eFit,
-        hueShiftDeg: 38,
-        delaySec: 0.12,
-        maxLifeSec: 1.4,
-      });
-      cfxr.push({
-        prefabId: 'electrified_1',
-        x: a.ex,
-        y: a.ey,
-        scale: 0.28 * eFit,
-        hueShiftDeg: -22,
-        delaySec: 0.16,
-        stopEmissionAfterSec: 0.55,
-        maxLifeSec: 1.4,
-      });
+
       if (tier >= 2) {
         cfxr.push({
-          prefabId: 'skull_heads_burst',
+          prefabId: 'sword_hit_ice_slash',
           x: a.ex,
           y: a.ey,
-          scale: 0.34 * eFit,
-          hueShiftDeg: -34,
-          delaySec: 0.18,
-          maxLifeSec: 1.4,
+          scale: 0.42 * eFit,
+          delaySec: finalHit + 0.03,
         });
       }
       if (tier === 3) {
@@ -783,1682 +408,2750 @@ export function buildHeroJmoSkillBundle(ctx: SkillVfxContext): HeroSkillVfxBundl
           prefabId: 'wave_explosion_blue',
           x: a.ex,
           y: a.ey,
-          scale: 0.44 * eFit,
-          hueShiftDeg: -36,
-          delaySec: 0.22,
-          maxLifeSec: 1.5,
-        });
-      }
-      addOno('/assets/combat/giovani_vfx_zap.webp', 155, 88, -8);
-      break;
-    }
-
-    case 'drenar_maldiciones': {
-      // Delegated cleanly to the classic MagorditoSkillVfxOverlay soul-rip effect
-      // (peeling spectral ghost echoes of the real enemy sprite with SVG liquid ripple shaders + soul wisps).
-      break;
-    }
-
-    case 'fortalecer_marioneta': {
-      addHeroAura('magic_aura_a_runic', 1.0, 0.9, { hueShiftDeg: 118 });
-      cfxr.push({
-        prefabId: 'electric_barrier_green',
-        x: a.hx,
-        y: a.hy,
-        scale: 0.48 * hFit,
-        hueShiftDeg: 38,
-        stopEmissionAfterSec: 0.75,
-        maxLifeSec: 1.45,
-      });
-      addOno('/assets/combat/magordito_vfx_bonk.webp', 120, 74, -8, -0.18);
-      break;
-    }
-
-    // =========================================================================
-    // 4. ARLEM DÍAZ (Cohesive Golden/Cyan Rapier & Bardic Sanctuary)
-    // =========================================================================
-    case 'arlem_fuego': {
-      // Estoque de Arlem: conserva su forma triangular de perforación recta en todos los tiers,
-      // escalando a 2 estocadas en Tier 2 y ráfaga de 3 estocadas doradas + explosión triple en Tier 3!
-      const isGold = tier === 3;
-      const thrustSrc = isGold
-        ? '/assets/combat/arlem_vfx_estocada_gold.webp'
-        : '/assets/combat/arlem_vfx_estocada_t1.webp';
-      const burstSrc = isGold
-        ? '/assets/combat/arlem_vfx_estocada_t3_gold.webp'
-        : '/assets/combat/arlem_vfx_estocada_t3.webp';
-      const thrustGlow = isGold ? '#fbbf24' : '#22d3ee';
-      const hue = isGold ? 0 : 138;
-
-      // Estocada 1 (triangular recta siguiendo el empuje del estoque)
-      addSlashSprite(thrustSrc, {
-        fromX: a.ex - 0.04,
-        fromY: a.ey + (tier >= 2 ? -0.025 : 0),
-        widthPx: Math.round((tier === 3 ? 222 : 206) * eFit),
-        delayMs: 0,
-        durationMs: 490,
-        rotateDeg: tier >= 2 ? -12 : -6,
-        glowColor: thrustGlow,
-        sweepMode: 'linear',
-        sweepDirDeg: 90,
-      });
-      addMagorditoImpact({
-        delaySec: 0.13,
-        corePrefab: 'hit_light_a',
-        ringPrefab: 'hit_light_b',
-        hueShiftDeg: hue,
-      });
-
-      if (tier >= 2) {
-        // Estocada 2 (segundo empuje triangular rápido a distinto ángulo)
-        addSlashSprite(thrustSrc, {
-          fromX: a.ex - 0.03,
-          fromY: a.ey + 0.03,
-          widthPx: Math.round(212 * eFit),
-          delayMs: tier === 3 ? 110 : 135,
-          durationMs: 480,
-          rotateDeg: 11,
-          glowColor: thrustGlow,
-          sweepMode: 'linear',
-          sweepDirDeg: 90,
-        });
-      }
-
-      if (tier === 2) {
-        // Remate de multi-estocada triangular (sprite específico T2/T3)
-        addSlashSprite(burstSrc, {
-          fromX: a.ex - 0.01,
-          fromY: a.ey,
-          widthPx: Math.round(186 * eFit),
-          delayMs: 215,
-          durationMs: 510,
-          rotateDeg: -4,
-          glowColor: thrustGlow,
-          sweepMode: 'linear',
-          sweepDirDeg: 62,
-        });
-        addOno('/assets/combat/arlem_vfx_slash.webp', 165, 92, -8);
-      } else if (tier === 3) {
-        // Estocada 3 (empuje horizontal decisivo) + ráfaga triple dorada
-        addSlashSprite(thrustSrc, {
-          fromX: a.ex - 0.02,
-          fromY: a.ey,
-          widthPx: Math.round(240 * eFit),
-          delayMs: 210,
-          durationMs: 500,
-          rotateDeg: 0,
-          glowColor: '#fde047',
-          sweepMode: 'linear',
-          sweepDirDeg: 90,
-        });
-        addSlashSprite(burstSrc, {
-          fromX: a.ex,
-          fromY: a.ey,
-          widthPx: Math.round(214 * eFit),
-          delayMs: 265,
-          durationMs: 540,
-          rotateDeg: -4,
-          glowColor: '#fbbf24',
-          sweepMode: 'linear',
-          sweepDirDeg: 62,
-        });
-        addHitFlash(0.28, 1.15);
-        addOno('/assets/combat/arlem_vfx_slash_gold.webp', 225, 98, -7);
-      } else {
-        addOno('/assets/combat/arlem_vfx_slash.webp', 145, 88, -9);
-      }
-      break;
-    }
-
-    case 'arlem_curacion': {
-      addHeroAura('resurrection_light', 1.1, 0.9, { hueShiftDeg: 75 });
-      cfxr.push({
-        prefabId: 'hit_magic_stars_rainbow',
-        x: a.hx,
-        y: a.hy - 0.02,
-        scale: 0.5 * hFit,
-        delaySec: 0.08,
-        maxLifeSec: 1.4,
-      });
-      break;
-    }
-
-    case 'arlem_rankup': {
-      addHeroAura('magic_aura_a_runic', 1.05, 0.95);
-      cfxr.push({
-        prefabId: 'falling_stars',
-        x: a.hx,
-        y: a.hy - 0.12,
-        scale: 0.46 * hFit,
-        stopEmissionAfterSec: 0.65,
-        maxLifeSec: 1.5,
-      });
-      break;
-    }
-
-    // =========================================================================
-    // 5. PEPE LOUX (Cohesive Heavy Axe Cleave, Ocean Oar & Bulwark)
-    // =========================================================================
-    case 'pepe_ataque': {
-      const axeSrc =
-        tier === 3
-          ? '/assets/combat/pepe_vfx_hachazo_t3.webp'
-          : tier === 2
-          ? '/assets/combat/pepe_vfx_hachazo_t2.webp'
-          : '/assets/combat/pepe_vfx_hachazo_t1.webp';
-      addSlashSprite(axeSrc, {
-        widthPx: Math.round((tier === 3 ? 188 : 174) * eFit),
-        delayMs: 0,
-        durationMs: 570,
-        rotateDeg: 0,
-        flipX: true,
-        glowColor: '#f97316',
-        sweepMode: tier === 3 ? 'radial' : 'linear',
-        sweepStartDeg: 10,
-        sweepSpanDeg: 255,
-        sweepCxPct: 50,
-        sweepCyPct: 50,
-        sweepDirDeg: 135,
-      });
-      addMagorditoImpact({
-        delaySec: 0.14,
-        corePrefab: 'hit_fire_a',
-        accentPrefab: 'sparks_exp_double',
-      });
-      addOno(tier === 3 ? '/assets/combat/prometeo_vfx_boom.webp' : '/assets/combat/magordito_vfx_bonk.webp', 145, 92, -8);
-      break;
-    }
-
-    case 'pepe_remo': {
-      const remoSrc =
-        tier === 3
-          ? '/assets/combat/pepe_vfx_remo_t3.webp'
-          : tier === 2
-          ? '/assets/combat/pepe_vfx_remo_t2.webp'
-          : '/assets/combat/pepe_vfx_remo_t1.webp';
-      addSlashSprite(remoSrc, {
-        widthPx: Math.round(170 * eFit),
-        delayMs: 0,
-        durationMs: 570,
-        rotateDeg: 0,
-        flipX: true,
-        glowColor: '#38bdf8',
-        sweepMode: 'linear',
-        sweepDirDeg: 145,
-      });
-      addEnemyGround('water_splash', 0.14, 0.72);
-      addMagorditoImpact({
-        delaySec: 0.15,
-        corePrefab: 'bubbles_hit',
-        ringPrefab: 'wave_explosion_blue',
-      });
-      addOno('/assets/combat/magordito_vfx_bonk.webp', 150, 90, -7);
-      break;
-    }
-
-    case 'pepe_escudo': {
-      addHeroAura('power_aura', 0.94, 0.85, { prewarmSec: 0.7 });
-      addHeroAura('magic_aura_b_runic', 0.86, 0.82, { delaySec: 0.04, prewarmSec: 0.6 });
-      break;
-    }
-
-    // =========================================================================
-    // 6. EDACORN (Cohesive Emerald Assassin — ZERO Red Particles)
-    // =========================================================================
-    case 'ataque_furtivo':
-    case 'edacorn_riposte': {
-      // edacorn_attack.webp: tajo curvo ascendente de dagas (abajo-izq -> derecha-arriba)
-      addSlashSprite('/assets/combat/edacorn_vfx_corte_veneno.webp', {
-        delayMs: 0,
-        durationMs: 510,
-        widthPx: Math.round(208 * eFit),
-        rotateDeg: -10,
-        glowColor: '#34d399',
-        sweepMode: 'arc-ccw',
-        sweepStartDeg: 190,
-        sweepSpanDeg: 255,
-        sweepCxPct: 46,
-        sweepCyPct: 40,
-      });
-      addMagorditoImpact({
-        delaySec: 0.13,
-        corePrefab: 'hit_light_a_green',
-        auraPrefab: 'poison_cloud',
-      });
-      addOno('/assets/combat/edacorn_vfx_slash.webp', 120, 90, -10);
-      if (tier >= 2) {
-        addSlashSprite('/assets/combat/edacorn_vfx_corte_veneno.webp', {
-          delayMs: tier === 3 ? 110 : 135,
-          durationMs: 500,
-          widthPx: Math.round(202 * eFit),
-          rotateDeg: 14,
-          flipY: true,
-          glowColor: '#34d399',
-          sweepMode: 'arc-cw',
-          sweepStartDeg: 170,
-          sweepSpanDeg: 255,
-          sweepCxPct: 46,
-          sweepCyPct: 60,
-        });
-        addOno('/assets/combat/edacorn_vfx_slosh.webp', 235, 92, 9, -0.05);
-      }
-      if (tier === 3) {
-        addSlashSprite('/assets/combat/edacorn_vfx_corte_veneno.webp', {
-          delayMs: 225,
-          durationMs: 530,
-          widthPx: Math.round(230 * eFit),
-          rotateDeg: -16,
-          glowColor: '#4ade80',
-          sweepMode: 'arc-ccw',
-          sweepStartDeg: 190,
-          sweepSpanDeg: 265,
-          sweepCxPct: 46,
-          sweepCyPct: 40,
-        });
-        addHitFlash(0.26, 1.0, { hueShiftDeg: 105 });
-      }
-      break;
-    }
-
-    case 'contraataque': {
-      addLinesPoof('hero', 0.0, 0.85, { hueShiftDeg: 105 });
-      addSlashSprite('/assets/combat/edacorn_vfx_corte_veneno.webp', {
-        fromX: a.hx + 0.03,
-        fromY: a.hy,
-        widthPx: Math.round(186 * hFit),
-        delayMs: 0,
-        durationMs: 510,
-        rotateDeg: -12,
-        glowColor: '#34d399',
-        sweepMode: 'arc-ccw',
-        sweepStartDeg: 190,
-        sweepSpanDeg: 255,
-        sweepCxPct: 46,
-        sweepCyPct: 40,
-      });
-      addHeroAura('magic_aura_b_runic', 0.88, 0.82, { hueShiftDeg: 85 });
-      cfxr.push({
-        prefabId: 'hit_light_a_green',
-        x: a.hx,
-        y: a.hy,
-        scale: 0.44 * hFit,
-        delaySec: 0.06,
-        maxLifeSec: 1.2,
-      });
-      break;
-    }
-
-    case 'sigilo': {
-      cfxr.push({
-        prefabId: 'smoke_poof',
-        x: a.hx,
-        y: a.hy,
-        scale: 0.48 * hFit,
-        tint: [0.45, 0.92, 0.7],
-        maxLifeSec: 1.3,
-      });
-      cfxr.push({
-        prefabId: 'magic_exp_green',
-        x: a.hx,
-        y: a.hy,
-        scale: 0.3 * hFit,
-        delaySec: 0.05,
-        maxLifeSec: 1.3,
-      });
-      cfxr.push({
-        prefabId: 'magic_poof',
-        x: a.hx,
-        y: a.hy,
-        scale: 0.24 * hFit,
-        hueShiftDeg: 105,
-        delaySec: 0.08,
-        maxLifeSec: 1.2,
-      });
-      cfxr.push({
-        prefabId: 'wind_zone',
-        x: a.hx,
-        y: a.hy,
-        scale: 0.36 * hFit,
-        stopEmissionAfterSec: 0.55,
-        maxLifeSec: 1.3,
-      });
-      break;
-    }
-
-    // =========================================================================
-    // 7. CHISPO DEEZ (Cohesive Radiant Paladin Warhammer & Divine Smite)
-    // =========================================================================
-    case 'chispo_martillo':
-    case 'martillo_titan': {
-      addSlashSprite('/assets/combat/durnik_vfx_martillo.webp', {
-        fromX: a.ex - 0.02,
-        fromY: a.ey - 0.02,
-        widthPx: Math.round(172 * eFit),
-        delayMs: 0,
-        durationMs: 540,
-        rotateDeg: 0,
-        flipX: true,
-        glowColor: '#facc15',
-        sweepMode: 'linear',
-        sweepDirDeg: 215,
-      });
-      if (tier >= 2) {
-        addSlashSprite('/assets/combat/durnik_vfx_martillo.webp', {
-          fromX: a.ex + 0.01,
-          fromY: a.ey,
-          widthPx: Math.round((tier === 3 ? 196 : 178) * eFit),
-          delayMs: 170,
-          durationMs: 540,
-          rotateDeg: -8,
-          glowColor: '#fde047',
-          sweepMode: 'linear',
-          sweepDirDeg: 145,
-        });
-      }
-      addMagorditoImpact({
-        delaySec: 0.14,
-        corePrefab: 'hit_light_a',
-        ringPrefab: 'hit_light_b',
-        scaleMul: tier === 3 ? 1.18 : 1.0,
-      });
-      addOno('/assets/combat/magordito_vfx_bonk.webp', 150, 92, -8);
-      break;
-    }
-
-    case 'chispo_luz_divina':
-    case 'chispo_alas': {
-      addHeroAura('resurrection_light', 1.15, 0.95);
-      cfxr.push({
-        prefabId: 'sky_rays',
-        x: a.hx,
-        y: a.hy - 0.16,
-        scale: 0.72 * hFit,
-        stopEmissionAfterSec: 0.8,
-        maxLifeSec: 1.5,
-      });
-      break;
-    }
-
-    case 'chispo_castigo_divino':
-    case 'chispa_sagrada': {
-      cfxr.push({
-        prefabId: 'sky_rays',
-        x: a.ex,
-        y: a.ey - 0.18,
-        scale: 0.72 * eFit,
-        stopEmissionAfterSec: 0.5,
-        maxLifeSec: 1.3,
-      });
-      cfxr.push({
-        prefabId: 'lightning_strike',
-        x: a.enemyFeetX,
-        y: a.enemyFeetY - 0.03,
-        scale: 0.36 * eFit,
-        eulerDeg: [18, 0, 0],
-        hueShiftDeg: -145,
-        satMul: 1.25,
-        delaySec: 0.04,
-        maxLifeSec: 1.5,
-      });
-      addMagorditoImpact({
-        delaySec: 0.08,
-        corePrefab: 'hit_light_a',
-        ringPrefab: 'hit_light_b',
-      });
-      addOno('/assets/combat/giovani_vfx_zap.webp', 130, 88, -7);
-      break;
-    }
-
-    case 'chispo_dagas':
-    case 'chispo_truco': {
-      addSlashSprite('/assets/combat/chispo_vfx_dagas.webp', {
-        fromX: a.ex,
-        fromY: a.ey,
-        widthPx: Math.round(186 * eFit),
-        delayMs: 0,
-        durationMs: 500,
-        rotateDeg: -6,
-        glowColor: '#facc15',
-        sweepMode: 'linear',
-        sweepDirDeg: 95,
-      });
-      if (tier >= 2) {
-        addSlashSprite('/assets/combat/chispo_vfx_dagas.webp', {
-          fromX: a.ex,
-          fromY: a.ey,
-          widthPx: Math.round(180 * eFit),
-          delayMs: tier === 3 ? 120 : 155,
-          durationMs: 490,
-          rotateDeg: 18,
-          flipX: true,
-          glowColor: '#fde047',
-          sweepMode: 'linear',
-          sweepDirDeg: 95,
-        });
-      }
-      if (tier === 3) {
-        addSlashSprite('/assets/combat/chispo_vfx_dagas.webp', {
-          fromX: a.ex,
-          fromY: a.ey,
-          widthPx: Math.round(202 * eFit),
-          delayMs: 240,
-          durationMs: 520,
-          rotateDeg: -16,
-          glowColor: '#fbbf24',
-          sweepMode: 'linear',
-          sweepDirDeg: 95,
-        });
-      }
-      addMagorditoImpact({
-        delaySec: 0.14,
-        corePrefab: 'hit_light_a',
-        accentPrefab: 'hit_light_fireworks',
-      });
-      addOno('/assets/combat/arlem_vfx_slash_gold.webp', 140, 90, -8);
-      break;
-    }
-
-    // =========================================================================
-    // 8. GIOVANI VÁZQUEZ (Cohesive Dark Feathers, Cards & Shadow Tome)
-    // =========================================================================
-    case 'giovani_plumas': {
-      const count = tier === 3 ? 4 : tier === 2 ? 3 : 2;
-      addCastPortal(0.0, 0.85, { hueShiftDeg: 55 });
-      for (let i = 0; i < count; i++) {
-        const dMs = i * 90;
-        const dy = (i - (count - 1) / 2) * 0.028;
-        addSpriteProj('/assets/combat/giovani_vfx_pluma.webp', dMs, 240, 68, {
-          fromY: a.handY + dy,
-          toY: a.ey + dy * 0.6,
-          arcPx: -14 + i * 8,
-          glowColor: '#a855f7',
-        });
-      }
-      addMagorditoImpact({
-        delaySec: 0.2,
-        corePrefab: 'sword_hit_ghost_slash',
-        accentPrefab: 'skull_heads_burst',
-        auraHueShiftDeg: 62,
-      });
-      addOno('/assets/combat/giovani_vfx_zap.webp', 210, 76, -8);
-      break;
-    }
-
-    case 'giovani_treta': {
-      const cards = tier === 3 ? 3 : 2;
-      for (let i = 0; i < cards; i++) {
-        addSpriteProj('/assets/combat/giovani_vfx_naipe.webp', i * 95, 255, 50, {
-          fromY: a.handY + (i - 0.5) * 0.025,
-          toY: a.ey,
-          spinDeg: 540,
-          arcPx: -22,
-          glowColor: '#c084fc',
-        });
-      }
-      addMagorditoImpact({
-        delaySec: 0.22,
-        corePrefab: 'monster_explosion_purple',
-        auraPrefab: 'poison_cloud_purple',
-      });
-      addOno('/assets/combat/giovani_vfx_zap.webp', 230, 88, -7);
-      break;
-    }
-
-    case 'giovani_tomo': {
-      addCastPortal(0.0, 0.85, { hueShiftDeg: 62 });
-      sprites.push({
-        kind: 'orb',
-        src: '/assets/combat/giovani_vfx_bola_oscura_f1.webp',
-        frames: [
-          '/assets/combat/giovani_vfx_bola_oscura_f1.webp',
-          '/assets/combat/giovani_vfx_bola_oscura_f2.webp',
-          '/assets/combat/giovani_vfx_bola_oscura_f3.webp',
-        ],
-        frameFps: 14,
-        fromX: a.handX,
-        fromY: a.handY,
-        toX: a.ex,
-        toY: a.ey,
-        widthPx: Math.round(104 * hFit),
-        delayMs: 0,
-        durationMs: 680,
-        spinDeg: -680,
-        glowColor: '#a855f7',
-        sweepMode: 'orb',
-        chargeFrac: 0.28,
-        arcWorldY: 0.24,
-      });
-      cfxr.push({
-        prefabId: 'souls_escape',
-        x: a.handX,
-        y: a.handY,
-        scale: 0.28 * hFit * 1.15,
-        eulerDeg: [0, 90, a.aimAngleUnityDeg],
-        hueShiftDeg: 62,
-        satMul: 1.2,
-        delaySec: 0.19,
-        travelTo: {
-          x: a.ex,
-          y: a.ey,
-          durationSec: 0.42,
-          arcY: 0.24,
-          ease: 'linear',
-          scaleFrom: 0.46,
-          scaleTo: 1.42,
-        },
-        stopEmissionAfterSec: 0.45,
-        maxLifeSec: 1.25,
-      });
-      addMagorditoImpact({
-        delaySec: 0.6,
-        corePrefab: 'magic_exp_purple_blue',
-        ringPrefab: 'wave_explosion_purple',
-        auraPrefab: 'skull_resonance',
-        scaleMul: 1.12,
-      });
-      addOno('/assets/combat/giovani_vfx_zap.webp', 610, 92, -8);
-      break;
-    }
-
-    // =========================================================================
-    // 9. PROMETEO (Cohesive Pyromancer — Fireball B No Smoke & Fire Bolt PNGs)
-    // =========================================================================
-    case 'prometeo_fire_bolt': {
-      const bolts = tier === 3 ? 3 : tier === 2 ? 2 : 1;
-      addCastPortal(0.0, 0.85, { hueShiftDeg: 178 });
-      for (let i = 0; i < bolts; i++) {
-        const dSec = i * 0.11;
-        const dy = (i - (bolts - 1) / 2) * 0.026;
-        // Keep the bespoke Fire Bolt projectile PNG/WebP flying cleanly!
-        addSpriteProj('/assets/combat/prometeo_vfx_fire_bolt.webp', Math.round(dSec * 1000), 265, 82, {
-          fromY: a.handY + dy,
-          toY: a.ey + dy * 0.6,
-          arcPx: -14 + i * 8,
-          glowColor: '#f97316',
-        });
-        // Impact of each Fire Bolt: CFXR3 Fireball B + Fire Trail (No Smoke)
-        cfxr.push({
-          prefabId: 'fireball_b_trail_nosmoke',
-          x: a.ex,
-          y: a.ey + dy * 0.6,
-          scale: 0.44 * eFit,
-          delaySec: dSec + 0.24,
-          stopEmissionAfterSec: 0.26,
-          maxLifeSec: 0.9,
-        });
-      }
-      addOno('/assets/combat/prometeo_vfx_boom.webp', 260, 80, -8);
-      break;
-    }
-
-    case 'prometeo_espada_verde': {
-      // prometeo_attack.webp: tajo curvo descendente por encima de la cabeza (arriba-izq -> sobre la cabeza -> abajo-der)
-      addSlashSprite('/assets/combat/prometeo_vfx_tajo_verde.webp', {
-        widthPx: Math.round(216 * eFit),
-        delayMs: 0,
-        durationMs: 520,
-        rotateDeg: 10,
-        flipY: true,
-        glowColor: '#22c55e',
-        sweepMode: 'arc-cw',
-        sweepStartDeg: 250,
-        sweepSpanDeg: 250,
-        sweepCxPct: 50,
-        sweepCyPct: 62,
-      });
-      addMagorditoImpact({
-        delaySec: 0.13,
-        corePrefab: 'hit_fire_a',
-        ringPrefab: 'explosion_green_hdr',
-        hueShiftDeg: 98,
-      });
-      if (tier >= 2) {
-        addSlashSprite('/assets/combat/prometeo_vfx_tajo_verde.webp', {
-          widthPx: Math.round(210 * eFit),
-          delayMs: tier === 3 ? 120 : 145,
-          durationMs: 510,
-          rotateDeg: -12,
-          glowColor: '#4ade80',
-          sweepMode: 'arc-ccw',
-          sweepStartDeg: 285,
-          sweepSpanDeg: 250,
-          sweepCxPct: 50,
-          sweepCyPct: 38,
-        });
-      }
-      if (tier === 3) {
-        addSlashSprite('/assets/combat/prometeo_vfx_tajo_verde.webp', {
-          widthPx: Math.round(240 * eFit),
-          delayMs: 245,
-          durationMs: 540,
-          rotateDeg: 14,
-          flipY: true,
-          glowColor: '#86efac',
-          sweepMode: 'arc-cw',
-          sweepStartDeg: 250,
-          sweepSpanDeg: 260,
-          sweepCxPct: 50,
-          sweepCyPct: 62,
-        });
-        addHitFlash(0.28, 1.1, { hueShiftDeg: 98 });
-      }
-      addOno('/assets/combat/edacorn_vfx_slash.webp', 150, 92, -8);
-      break;
-    }
-
-    case 'prometeo_bola_fuego':
-    case 'llamarada_infernal': {
-      addCastPortal(0.0, 0.85, { hueShiftDeg: 175 });
-      // Multi-frame animated GPU-shaded Prometeo fireball (3 fire frames cycling at 14fps!):
-      // launches right from Prometeo's cupped hands, starts tiny (0.18x) and grows into a roaring sun (1.42x) -> explosion!
-      sprites.push({
-        kind: 'orb',
-        src: '/assets/combat/prometeo_vfx_bola.webp',
-        frames: [
-          '/assets/combat/prometeo_vfx_bola.webp',
-          '/assets/combat/prometeo_vfx_bola_f2.webp',
-          '/assets/combat/prometeo_vfx_bola_f3.webp',
-        ],
-        frameFps: 14,
-        fromX: a.handX,
-        fromY: a.handY,
-        toX: a.ex,
-        toY: a.ey,
-        widthPx: Math.round(108 * hFit),
-        delayMs: 0,
-        durationMs: 700,
-        spinDeg: -720,
-        glowColor: '#f97316',
-        sweepMode: 'orb',
-        chargeFrac: 0.285,
-        arcWorldY: 0.26,
-      });
-      // Synchronized Unity CFXR3 Fireball B + Fire Trail (No Smoke) growing continuously from small (0.42x) to huge (1.48x)!
-      cfxr.push({
-        prefabId: 'fireball_b_trail_nosmoke',
-        x: a.handX,
-        y: a.handY,
-        scale: 0.28 * hFit * 1.5,
-        eulerDeg: [0, 90, a.aimAngleUnityDeg],
-        delaySec: 0.2,
-        prewarmSec: 0.25,
-        travelTo: {
-          x: a.ex,
-          y: a.ey,
-          durationSec: 0.43,
-          arcY: 0.26,
-          ease: 'linear',
-          scaleFrom: 0.42,
-          scaleTo: 1.48,
-        },
-        stopEmissionAfterSec: 0.46,
-        maxLifeSec: 1.25,
-      });
-      // Dramatic cohesive Fire Explosion on impact!
-      addMagorditoImpact({
-        delaySec: 0.61,
-        corePrefab: 'fire_explosion_a',
-        ringPrefab: 'explosion_orange_hdr',
-        accentPrefab: 'fire_explosion_b',
-        scaleMul: 1.15,
-      });
-      addOno('/assets/combat/prometeo_vfx_boom.webp', 630, 90, -7);
-      break;
-    }
-
-    // =========================================================================
-    // 10. BARLED (Cohesive Fae Druid Bard)
-    // =========================================================================
-    case 'barled_fuego_feerico': {
-      addCastPortal(0.0, 0.82, { hueShiftDeg: 85 });
-      sprites.push({
-        kind: 'orb',
-        src: '/assets/combat/barled_vfx_bola_feerica_f1.webp',
-        frames: [
-          '/assets/combat/barled_vfx_bola_feerica_f1.webp',
-          '/assets/combat/barled_vfx_bola_feerica_f2.webp',
-          '/assets/combat/barled_vfx_bola_feerica_f3.webp',
-        ],
-        frameFps: 14,
-        fromX: a.handX,
-        fromY: a.handY,
-        toX: a.ex,
-        toY: a.ey,
-        widthPx: Math.round(104 * hFit),
-        delayMs: 0,
-        durationMs: 680,
-        spinDeg: -680,
-        glowColor: '#ec4899',
-        sweepMode: 'orb',
-        chargeFrac: 0.28,
-        arcWorldY: 0.22,
-      });
-      cfxr.push({
-        prefabId: 'lightball_a_trail',
-        x: a.handX,
-        y: a.handY,
-        scale: 0.28 * hFit * 1.4,
-        eulerDeg: [0, 90, a.aimAngleUnityDeg],
-        hueShiftDeg: -62,
-        satMul: 1.2,
-        delaySec: 0.19,
-        prewarmSec: 0.22,
-        travelTo: {
-          x: a.ex,
-          y: a.ey,
-          durationSec: 0.42,
-          arcY: 0.22,
-          ease: 'linear',
-          scaleFrom: 0.44,
-          scaleTo: 1.45,
-        },
-        stopEmissionAfterSec: 0.45,
-        maxLifeSec: 1.2,
-      });
-      addMagorditoImpact({
-        delaySec: 0.6,
-        corePrefab: 'hit_magic_stars_pink',
-        ringPrefab: 'wave_explosion_purple',
-        scaleMul: 1.12,
-      });
-      break;
-    }
-
-    case 'barled_curacion': {
-      addHeroAura('resurrection_light', 1.05, 0.9, { hueShiftDeg: 82 });
-      cfxr.push({
-        prefabId: 'shield_leaves_a',
-        x: a.heroFeetX,
-        y: a.heroFeetY - 0.02,
-        scale: 0.66 * hFit,
-        eulerDeg: [24, 0, 0],
-        prewarmSec: 1.1,
-        stopEmissionAfterSec: 0.85,
-        maxLifeSec: 1.5,
-      });
-      break;
-    }
-
-    case 'barled_inspiracion': {
-      addHeroAura('magic_aura_a_runic', 1.0, 0.9, { hueShiftDeg: -50 });
-      cfxr.push({
-        prefabId: 'hit_magic_stars_rainbow',
-        x: a.hx,
-        y: a.hy - 0.03,
-        scale: 0.52 * hFit,
-        delaySec: 0.08,
-        maxLifeSec: 1.5,
-      });
-      break;
-    }
-
-    // =========================================================================
-    // 11. RAXXAR (Cohesive Crimson Lion Greatsword, Spear & Fire Shield)
-    // =========================================================================
-    case 'raxxar_espada': {
-      // raxxar_attack.webp: tajo curvo ascendente de mandoble carmesí (abajo-izq -> derecha -> arriba)
-      addSlashSprite('/assets/combat/raxxar_vfx_tajo.webp', {
-        widthPx: Math.round(214 * eFit),
-        delayMs: 0,
-        durationMs: 520,
-        rotateDeg: -12,
-        glowColor: '#ef4444',
-        sweepMode: 'arc-ccw',
-        sweepStartDeg: 195,
-        sweepSpanDeg: 255,
-        sweepCxPct: 52,
-        sweepCyPct: 44,
-      });
-      addMagorditoImpact({
-        delaySec: 0.14,
-        corePrefab: 'hit_fire_a',
-        accentPrefab: 'sparks_exp_double',
-        hueShiftDeg: -16,
-      });
-      if (tier >= 2) {
-        addSlashSprite('/assets/combat/raxxar_vfx_tajo.webp', {
-          widthPx: Math.round(208 * eFit),
-          delayMs: tier === 3 ? 125 : 150,
-          durationMs: 510,
-          rotateDeg: 14,
-          flipY: true,
-          glowColor: '#f97316',
-          sweepMode: 'arc-cw',
-          sweepStartDeg: 165,
-          sweepSpanDeg: 255,
-          sweepCxPct: 52,
-          sweepCyPct: 56,
-        });
-      }
-      if (tier === 3) {
-        addSlashSprite('/assets/combat/raxxar_vfx_tajo.webp', {
-          widthPx: Math.round(240 * eFit),
-          delayMs: 250,
-          durationMs: 540,
-          rotateDeg: -16,
-          glowColor: '#ef4444',
-          sweepMode: 'arc-ccw',
-          sweepStartDeg: 195,
-          sweepSpanDeg: 265,
-          sweepCxPct: 52,
-          sweepCyPct: 44,
-        });
-        addHitFlash(0.28, 1.15, { hueShiftDeg: -16 });
-      }
-      addOno('/assets/combat/raxxar_vfx_zap.webp', 150, 92, -8);
-      break;
-    }
-
-    case 'raxxar_lanza': {
-      addCfxrProj('laser_orange_trail', 0.0, 0.23, 0.9, 0, 0, { hueShiftDeg: -22, satMul: 1.3 });
-      addSpriteProj('/assets/combat/raxxar_vfx_lanza.webp', 0, 230, 112, { glowColor: '#dc2626' });
-      addMagorditoImpact({
-        delaySec: 0.2,
-        corePrefab: 'hit_fire_b',
-        accentPrefab: 'sparks_exp_double',
-        hueShiftDeg: -18,
-      });
-      addOno('/assets/combat/raxxar_vfx_zap.webp', 210, 88, -7);
-      break;
-    }
-
-    case 'raxxar_escudo': {
-      cfxr.push({
-        prefabId: 'fire_shield_a',
-        x: a.heroFeetX,
-        y: a.heroFeetY - 0.02,
-        scale: 0.68 * hFit,
-        eulerDeg: [24, 0, 0],
-        hueShiftDeg: -16,
-        prewarmSec: 1.2,
-        stopEmissionAfterSec: 0.9,
-        maxLifeSec: 1.55,
-      });
-      addHeroAura('power_aura', 0.92, 0.85, { hueShiftDeg: -20, prewarmSec: 0.5 });
-      break;
-    }
-
-    // =========================================================================
-    // 12. RAGNAVALDR (Cohesive Frost Berserker)
-    // =========================================================================
-    case 'ragnavaldr_cuchillo_hielo':
-    case 'lanza_glacial': {
-      addCfxrProj('iceball_a_trail', 0.0, 0.28, 1.35, 0.12);
-      sprites.push({
-        kind: 'drop',
-        src: '/assets/combat/ragnavaldr_vfx_cuchillo_hielo.webp',
-        fromX: a.ex,
-        fromY: Math.max(0.12, a.ey - 0.32),
-        toX: a.ex,
-        toY: a.ey,
-        widthPx: Math.round(132 * eFit),
-        delayMs: 130,
-        durationMs: 360,
-        glowColor: '#38bdf8',
-      });
-      addMagorditoImpact({
-        delaySec: 0.22,
-        corePrefab: 'hit_ice_a',
-        accentPrefab: 'hit_ice_debris',
-      });
-      break;
-    }
-
-    case 'ragnavaldr_doble_lanza': {
-      addSpriteProj('/assets/combat/ragnavaldr_vfx_lanza.webp', 0, 220, 108, {
-        fromY: a.handY - 0.024,
-        toY: a.ey - 0.02,
-        glowColor: '#fb923c',
-      });
-      addSpriteProj('/assets/combat/ragnavaldr_vfx_lanza.webp', 140, 220, 112, {
-        fromY: a.handY + 0.024,
-        toY: a.ey + 0.02,
-        glowColor: '#38bdf8',
-      });
-      addMagorditoImpact({
-        delaySec: 0.17,
-        corePrefab: 'hit_ice_a',
-        accentPrefab: 'hit_ice_debris',
-      });
-      if (tier === 3) {
-        addSlashSprite('/assets/combat/perseo_vfx_ice_slash.webp', {
-          widthPx: Math.round(186 * eFit),
-          delayMs: 220,
-          durationMs: 550,
-          rotateDeg: -8,
-          glowColor: '#38bdf8',
-          sweepMode: 'arc-ccw',
-          sweepStartDeg: 18,
-          sweepSpanDeg: 300,
-          sweepCxPct: 54,
-          sweepCyPct: 38,
-        });
-      }
-      addOno('/assets/combat/arlem_vfx_slash.webp', 190, 88, -8);
-      break;
-    }
-
-    case 'ragnavaldr_furia': {
-      cfxr.push({
-        prefabId: 'ice_shield',
-        x: a.heroFeetX,
-        y: a.heroFeetY - 0.02,
-        scale: 0.7 * hFit,
-        eulerDeg: [24, 0, 0],
-        prewarmSec: 1.3,
-        stopEmissionAfterSec: 0.9,
-        maxLifeSec: 1.55,
-      });
-      cfxr.push({
-        prefabId: 'wave_explosion_blue',
-        x: a.hx,
-        y: a.hy,
-        scale: 0.42 * hFit,
-        delaySec: 0.05,
-        maxLifeSec: 1.4,
-      });
-      break;
-    }
-
-    // =========================================================================
-    // 13. SMURPH DRACO (Cohesive Dragonborn Slam, Fireballs & Lightning Breath)
-    // =========================================================================
-    case 'smurph_aterrizaje_heroico':
-    case 'smurph_landing_impact': {
-      addMagorditoImpact({
-        delaySec: 0.02,
-        corePrefab: 'explosion_2_bigger',
-        ringPrefab: 'wave_explosion_red',
-        scaleMul: 1.0,
-      });
-      addOno('/assets/combat/prometeo_vfx_boom.webp', 90, 96, -6);
-      break;
-    }
-
-    case 'smurph_bolas_fuego': {
-      const count = tier === 3 ? 3 : 2;
-      for (let i = 0; i < count; i++) {
-        const dSec = i * 0.16;
-        const dy = (i - (count - 1) / 2) * 0.028;
-        const arc = 0.22 - i * 0.06;
-        // Multi-frame animated dragon fireballs launching straight from Smurph's glowing claw, growing small -> giant!
-        sprites.push({
-          kind: 'orb',
-          src: '/assets/combat/prometeo_vfx_bola.webp',
-          frames: [
-            '/assets/combat/prometeo_vfx_bola.webp',
-            '/assets/combat/prometeo_vfx_bola_f2.webp',
-            '/assets/combat/prometeo_vfx_bola_f3.webp',
-          ],
-          frameFps: 15,
-          fromX: a.handX,
-          fromY: a.handY + dy,
-          toX: a.ex,
-          toY: a.ey + dy * 0.5,
-          widthPx: Math.round(92 * hFit),
-          delayMs: Math.round(dSec * 1000),
-          durationMs: 620,
-          spinDeg: -700,
-          glowColor: '#f97316',
-          sweepMode: 'orb',
-          chargeFrac: 0.24,
-          arcWorldY: arc,
+          scale: 0.48 * eFit,
+          delaySec: finalHit + 0.02,
         });
         cfxr.push({
-          prefabId: 'fireball_b_trail_nosmoke',
-          x: a.handX,
-          y: a.handY + dy,
-          scale: 0.28 * hFit * 1.35,
-          eulerDeg: [0, 90, a.aimAngleUnityDeg],
-          delaySec: dSec + 0.15,
-          prewarmSec: 0.22,
-          travelTo: {
-            x: a.ex,
-            y: a.ey + dy * 0.5,
-            durationSec: 0.4,
-            arcY: arc,
-            ease: 'linear',
-            scaleFrom: 0.44,
-            scaleTo: 1.4,
-          },
-          stopEmissionAfterSec: 0.43,
-          maxLifeSec: 1.15,
-        });
-      }
-      addMagorditoImpact({
-        delaySec: 0.54,
-        corePrefab: 'fire_explosion_a',
-        ringPrefab: 'explosion_orange_hdr',
-        accentPrefab: 'fire_explosion_b',
-        scaleMul: 1.12,
-      });
-      addOno('/assets/combat/prometeo_vfx_boom.webp', 560, 94, -7);
-      break;
-    }
-
-    case 'smurph_aliento_rayo': {
-      sprites.push({
-        kind: 'beam',
-        src: '/assets/combat/smurph_vfx_rayo.webp',
-        fromX: a.handX,
-        fromY: a.handY,
-        toX: a.ex,
-        toY: a.ey,
-        widthPx: Math.round(200 * hFit),
-        delayMs: 20,
-        durationMs: 460,
-        rotateDeg: a.aimAngleCssDeg,
-        glowColor: '#38bdf8',
-      });
-      addMagorditoImpact({
-        delaySec: 0.09,
-        corePrefab: 'electric_explosion',
-        auraPrefab: 'electrified_1',
-      });
-      addOno('/assets/combat/giovani_vfx_zap.webp', 140, 90, -8);
-      break;
-    }
-
-    // =========================================================================
-    // 14. ROXANNE (Cohesive Crimson-Rose Rapier Duelist)
-    // =========================================================================
-    case 'roxanne_estocada': {
-      const roxFrames = MELEE_TRAIL_FRAMES['/assets/combat/roxanne_vfx_estocada.webp'];
-      const thrusts =
-        tier === 3
-          ? [
-              { delay: 0, dyFrom: -0.02, dyTo: -0.045, angOff: -8 },
-              { delay: 115, dyFrom: 0.015, dyTo: 0.045, angOff: 8 },
-              { delay: 225, dyFrom: 0, dyTo: 0, angOff: 0 },
-            ]
-          : tier === 2
-          ? [
-              { delay: 0, dyFrom: -0.018, dyTo: -0.035, angOff: -6 },
-              { delay: 145, dyFrom: 0.018, dyTo: 0.035, angOff: 6 },
-            ]
-          : [{ delay: 0, dyFrom: 0, dyTo: 0, angOff: 0 }];
-      for (const th of thrusts) {
-        sprites.push({
-          kind: 'beam',
-          src: roxFrames ? roxFrames[0] : '/assets/combat/roxanne_vfx_estocada.webp',
-          frames: roxFrames,
-          frameFps: 15,
-          fromX: a.handX,
-          fromY: a.handY + th.dyFrom,
-          toX: a.ex,
-          toY: a.ey + th.dyTo,
-          widthPx: Math.round(196 * hFit),
-          delayMs: th.delay,
-          durationMs: 490,
-          rotateDeg: a.aimAngleCssDeg + th.angOff,
-          glowColor: '#f43f5e',
-        });
-      }
-      addMagorditoImpact({
-        delaySec: 0.14,
-        corePrefab: 'hit_light_c_pink',
-        accentPrefab: 'hit_petals',
-        scaleMul: tier === 3 ? 1.15 : 1.0,
-      });
-      addOno('/assets/combat/roxanne_vfx_tshk.webp', 150, 82, -10);
-      break;
-    }
-
-    case 'roxanne_inspiracion': {
-      addHeroAura('magic_aura_b_runic', 0.94, 0.9, { hueShiftDeg: -45 });
-      cfxr.push({
-        prefabId: 'hit_petals',
-        x: a.hx,
-        y: a.hy,
-        scale: 0.52 * hFit,
-        delaySec: 0.06,
-        maxLifeSec: 1.5,
-      });
-      break;
-    }
-
-    case 'roxanne_velada': {
-      addMagorditoImpact({
-        delaySec: 0.04,
-        corePrefab: 'hit_light_c_pink',
-        accentPrefab: 'hit_petals',
-      });
-      break;
-    }
-
-    // =========================================================================
-    // 15. MIDAS NIÑA (Cohesive Golden Sovereign)
-    // =========================================================================
-    case 'midas_toque_dorado': {
-      addCastPortal(0.0, 0.88, { hueShiftDeg: 178 });
-      addMagorditoImpact({
-        delaySec: 0.05,
-        corePrefab: 'hit_light_b',
-        auraPrefab: 'shiny_treasure',
-      });
-      break;
-    }
-
-    case 'midas_polvo_dorado': {
-      cfxr.push({
-        prefabId: 'sky_rays',
-        x: a.ex,
-        y: a.ey - 0.16,
-        scale: 0.72 * eFit,
-        stopEmissionAfterSec: 0.6,
-        maxLifeSec: 1.4,
-      });
-      addMagorditoImpact({
-        delaySec: 0.06,
-        corePrefab: 'hit_light_b',
-        auraPrefab: 'falling_stars',
-      });
-      break;
-    }
-
-    case 'midas_espada_aurea': {
-      // midas_nina_attack.webp: tajo curvo descendente áureo (arriba -> abajo-derecha)
-      addSlashSprite('/assets/combat/midas_vfx_espada_aurea.webp', {
-        widthPx: Math.round(216 * eFit),
-        delayMs: 0,
-        durationMs: 520,
-        rotateDeg: -6,
-        glowColor: '#fbbf24',
-        sweepMode: 'arc-cw',
-        sweepStartDeg: 335,
-        sweepSpanDeg: 245,
-        sweepCxPct: 54,
-        sweepCyPct: 38,
-      });
-      addMagorditoImpact({
-        delaySec: 0.13,
-        corePrefab: 'hit_light_a',
-        auraPrefab: 'shiny_treasure',
-      });
-      addOno('/assets/combat/arlem_vfx_slash_gold.webp', 150, 92, -8);
-      if (tier >= 2) {
-        addSlashSprite('/assets/combat/midas_vfx_espada_aurea.webp', {
-          widthPx: Math.round(210 * eFit),
-          delayMs: tier === 3 ? 120 : 145,
-          durationMs: 510,
-          rotateDeg: 10,
-          flipY: true,
-          glowColor: '#fde047',
-          sweepMode: 'arc-ccw',
-          sweepStartDeg: 205,
-          sweepSpanDeg: 245,
-          sweepCxPct: 54,
-          sweepCyPct: 62,
-        });
-      }
-      if (tier === 3) {
-        addSlashSprite('/assets/combat/midas_vfx_espada_aurea.webp', {
-          widthPx: Math.round(240 * eFit),
-          delayMs: 245,
-          durationMs: 540,
-          rotateDeg: -12,
-          glowColor: '#fbbf24',
-          sweepMode: 'arc-cw',
-          sweepStartDeg: 335,
-          sweepSpanDeg: 255,
-          sweepCxPct: 54,
-          sweepCyPct: 38,
-        });
-        addHitFlash(0.28, 1.15);
-      }
-      break;
-    }
-
-    // =========================================================================
-    // 16. STARIAX (Cohesive Venomous Acrobat — ZERO Red Particles, ZERO Clouds)
-    // =========================================================================
-    case 'stariax_dagas_dobles': {
-      addSlashSprite('/assets/combat/stariax_vfx_slash.webp', {
-        fromX: a.ex,
-        fromY: a.ey,
-        widthPx: Math.round(186 * eFit),
-        delayMs: 0,
-        durationMs: 500,
-        rotateDeg: -6,
-        glowColor: '#4ade80',
-        sweepMode: 'linear',
-        sweepDirDeg: 120,
-      });
-      addMagorditoImpact({
-        delaySec: 0.14,
-        corePrefab: 'hit_light_a_green',
-      });
-      addOno('/assets/combat/edacorn_vfx_slash.webp', 140, 88, -9);
-      if (tier >= 2) {
-        addSlashSprite('/assets/combat/stariax_vfx_slash.webp', {
-          fromX: a.ex,
-          fromY: a.ey,
-          widthPx: Math.round(180 * eFit),
-          delayMs: tier === 3 ? 115 : 150,
-          durationMs: 490,
-          rotateDeg: 18,
-          flipX: true,
-          glowColor: '#4ade80',
-          sweepMode: 'linear',
-          sweepDirDeg: 120,
-        });
-      }
-      if (tier === 3) {
-        addSlashSprite('/assets/combat/stariax_vfx_slash.webp', {
-          fromX: a.ex,
-          fromY: a.ey,
-          widthPx: Math.round(202 * eFit),
-          delayMs: 230,
-          durationMs: 520,
-          rotateDeg: -18,
-          glowColor: '#a855f7',
-          sweepMode: 'linear',
-          sweepDirDeg: 120,
-        });
-      }
-      break;
-    }
-
-    case 'stariax_pirueta': {
-      addSlashSprite('/assets/combat/stariax_vfx_pirueta.webp', {
-        fromX: a.ex,
-        fromY: a.ey,
-        widthPx: Math.round(178 * eFit),
-        delayMs: 0,
-        durationMs: 620,
-        rotateDeg: 0,
-        spinDeg: 220,
-        glowColor: '#c084fc',
-        sweepMode: 'arc-cw',
-        sweepStartDeg: 0,
-        sweepSpanDeg: 360,
-        sweepCxPct: 50,
-        sweepCyPct: 50,
-      });
-      addMagorditoImpact({
-        delaySec: 0.16,
-        corePrefab: 'hit_light_a_green',
-        auraPrefab: 'wind_zone',
-        auraHueShiftDeg: 110,
-      });
-      addOno('/assets/combat/edacorn_vfx_slosh.webp', 165, 88, -7);
-      break;
-    }
-
-    case 'stariax_escupitajo':
-    case 'lluvia_caustica': {
-      sprites.push({
-        kind: 'orb',
-        src: '/assets/combat/stariax_vfx_bola_veneno_f1.webp',
-        frames: [
-          '/assets/combat/stariax_vfx_bola_veneno_f1.webp',
-          '/assets/combat/stariax_vfx_bola_veneno_f2.webp',
-          '/assets/combat/stariax_vfx_bola_veneno_f3.webp',
-        ],
-        frameFps: 14,
-        fromX: a.handX,
-        fromY: a.handY,
-        toX: a.ex,
-        toY: a.ey,
-        widthPx: Math.round(98 * hFit),
-        delayMs: 0,
-        durationMs: 650,
-        spinDeg: -660,
-        glowColor: '#4ade80',
-        sweepMode: 'orb',
-        chargeFrac: 0.25,
-        arcWorldY: 0.2,
-      });
-      cfxr.push({
-        prefabId: 'bubbles_hit',
-        x: a.handX,
-        y: a.handY,
-        scale: 0.28 * hFit * 1.05,
-        eulerDeg: [0, 90, a.aimAngleUnityDeg],
-        hueShiftDeg: -85,
-        satMul: 1.3,
-        delaySec: 0.16,
-        travelTo: {
+          prefabId: 'disintegrate_cyan_hdr',
           x: a.ex,
           y: a.ey,
-          durationSec: 0.42,
-          arcY: 0.2,
-          ease: 'linear',
-          scaleFrom: 0.45,
-          scaleTo: 1.38,
-        },
-        stopEmissionAfterSec: 0.45,
-        maxLifeSec: 1.2,
-      });
-      sprites.push({
-        kind: 'impact',
-        src: '/assets/combat/stariax_vfx_saliva.webp',
-        fromX: a.ex,
-        fromY: a.ey,
-        widthPx: Math.round(178 * eFit),
-        delayMs: 560,
-        durationMs: 480,
-        glowColor: '#4ade80',
-      });
-      addMagorditoImpact({
-        delaySec: 0.56,
-        corePrefab: 'explosion_green_hdr',
-        scaleMul: 1.1,
-      });
-      addOno('/assets/combat/edacorn_vfx_slosh.webp', 575, 90, -8);
-      break;
-    }
-
-    // =========================================================================
-    // 17. PERSEO (Cohesive Cryomancer — Pure CFXR3 Ice Shield & Iceball A)
-    // =========================================================================
-    case 'perseo_proyectil_hielo': {
-      const bolts = tier === 3 ? 3 : tier === 2 ? 2 : 1;
-      addCastPortal(0.0, 0.85, { hueShiftDeg: 6 });
-      for (let i = 0; i < bolts; i++) {
-        const dSec = i * 0.11;
-        const dy = (i - (bolts - 1) / 2) * 0.026;
-        addSpriteProj('/assets/combat/perseo_vfx_ice_bolt.webp', Math.round(dSec * 1000), 255, 80, {
-          fromY: a.handY + dy,
-          toY: a.ey + dy * 0.6,
-          glowColor: '#38bdf8',
+          scale: 0.46 * eFit,
+          delaySec: finalHit + 0.05,
         });
       }
-      addMagorditoImpact({
-        delaySec: 0.24,
-        corePrefab: 'hit_ice_b',
-        accentPrefab: 'hit_ice_debris',
-      });
-      addOno('/assets/combat/arlem_vfx_slash.webp', 250, 84, -8);
       break;
     }
 
     case 'perseo_espada_hielo': {
-      // perseo_attack.webp: tajo curvo descendente glacial (arriba-der -> arco exterior -> abajo-der)
-      addSlashSprite('/assets/combat/perseo_vfx_ice_slash.webp', {
-        widthPx: Math.round(210 * eFit),
-        delayMs: 0,
-        durationMs: 520,
-        rotateDeg: -6,
-        flipX: true,
-        glowColor: '#38bdf8',
-        sweepMode: 'arc-cw',
-        sweepStartDeg: 340,
-        sweepSpanDeg: 265,
-        sweepCxPct: 44,
-        sweepCyPct: 50,
+      // AAA Rebuilt Glacial Blade — sequential non-overlapping X-combo using Tier 1 trail
+      addOno('/assets/combat/perseo_ono_slash.webp', 100, 90, -14);
+      addMeleeTrail('/assets/combat/perseo_vfx_ice_slash', {
+        delayMs: 20,
+        durationMs: 190,
+        widthPx: 256,
+        rotateDeg: -28,
+        dx: -0.02,
+        dy: -0.02,
+        sweepMode: 'arc-ccw',
       });
-      addMagorditoImpact({
-        delaySec: 0.13,
-        corePrefab: 'hit_ice_a',
-        accentPrefab: 'hit_ice_debris',
-      });
-      addOno('/assets/combat/arlem_vfx_slash.webp', 150, 90, -8);
+      cfxr.push({ prefabId: 'sword_hit_ice_slash', x: a.ex, y: a.ey, scale: 0.48 * eFit, delaySec: 0.09 });
+      cfxr.push({ prefabId: 'hit_ice_a', x: a.ex, y: a.ey, scale: 0.44 * eFit, delaySec: 0.09 });
+      cfxr.push({ prefabId: 'hit_ice_debris', x: a.ex, y: a.ey, scale: 0.44 * eFit, delaySec: 0.10 });
+      cfxr.push({ prefabId: 'blood_directional', x: a.ex + 0.02, y: a.ey, scale: 0.24 * eFit, eulerDeg: [0, 90, -18], delaySec: 0.10 });
+      cfxr.push({ prefabId: 'sparks_hit_omni', x: a.ex, y: a.ey, scale: 0.34 * eFit, hueShiftDeg: 185, delaySec: 0.09 });
+
+      // Tier 2 (Silver) — Clean X-Cross counter-slash right after Hit 1 clears
       if (tier >= 2) {
-        addSlashSprite('/assets/combat/perseo_vfx_ice_slash.webp', {
-          widthPx: Math.round(204 * eFit),
-          delayMs: tier === 3 ? 120 : 145,
-          durationMs: 510,
-          rotateDeg: 10,
+        addOno('/assets/combat/perseo_ono_slash.webp', 285, 86, 14, -0.14, 0.09, 500);
+        addMeleeTrail('/assets/combat/perseo_vfx_ice_slash', {
+          delayMs: 210,
+          durationMs: 190,
+          widthPx: 266,
+          rotateDeg: 28,
+          dx: 0.02,
+          dy: 0.01,
           flipX: true,
-          flipY: true,
-          glowColor: '#7dd3fc',
-          sweepMode: 'arc-ccw',
-          sweepStartDeg: 200,
-          sweepSpanDeg: 265,
-          sweepCxPct: 44,
-          sweepCyPct: 50,
-        });
-      }
-      if (tier === 3) {
-        addSlashSprite('/assets/combat/perseo_vfx_ice_slash.webp', {
-          widthPx: Math.round(236 * eFit),
-          delayMs: 245,
-          durationMs: 540,
-          rotateDeg: -14,
-          flipX: true,
-          glowColor: '#38bdf8',
           sweepMode: 'arc-cw',
-          sweepStartDeg: 340,
-          sweepSpanDeg: 270,
-          sweepCxPct: 44,
-          sweepCyPct: 50,
         });
-        addHitFlash(0.28, 1.1, { hueShiftDeg: 185 });
+        cfxr.push({ prefabId: 'sword_hit_ice_cross', x: a.ex, y: a.ey, scale: 0.54 * eFit, delaySec: 0.28 });
+        cfxr.push({ prefabId: 'hit_ice_b', x: a.ex, y: a.ey, scale: 0.42 * eFit, delaySec: 0.28 });
+      }
+
+      // Tier 3 (Gold) — Sequential 3rd Finisher Cleave right after the X clears
+      if (tier === 3) {
+        addOno('/assets/combat/perseo_ono_crack.webp', 475, 98, -6, -0.27, -0.02, 580);
+        addMeleeTrail('/assets/combat/perseo_vfx_ice_slash', {
+          delayMs: 400,
+          durationMs: 215,
+          widthPx: 286,
+          rotateDeg: -6,
+          dx: 0,
+          dy: 0.01,
+          flipY: true,
+          sweepMode: 'arc-ccw',
+        });
+        cfxr.push({ prefabId: 'wave_explosion_blue', x: a.ex, y: a.ey, scale: 0.56 * eFit, delaySec: 0.47 });
+        cfxr.push({ prefabId: 'hit_ice_a_ground', x: a.enemyFeetX, y: a.enemyFeetY, scale: 0.50 * eFit, delaySec: 0.48 });
+        cfxr.push({ prefabId: 'hit_ice_debris', x: a.ex, y: a.ey - 0.03, scale: 0.54 * eFit, delaySec: 0.48 });
+        cfxr.push({ prefabId: 'disintegrate_cyan_hdr', x: a.ex, y: a.ey, scale: 0.54 * eFit, delaySec: 0.49 });
       }
       break;
     }
 
     case 'perseo_bola_hielo': {
-      // Multi-frame animated GPU-shaded crystalline Iceball matching Prometeo's comic vortex style!
-      // Launches straight from Perseo's raised glowing left hand, growing small -> giant + Iceball A + Ice Trail -> glacial explosion!
-      sprites.push({
-        kind: 'orb',
-        src: '/assets/combat/perseo_vfx_bola_hielo_f1.webp',
-        frames: [
-          '/assets/combat/perseo_vfx_bola_hielo_f1.webp',
-          '/assets/combat/perseo_vfx_bola_hielo_f2.webp',
-          '/assets/combat/perseo_vfx_bola_hielo_f3.webp',
-        ],
-        frameFps: 14,
-        fromX: a.handX,
-        fromY: a.handY,
-        toX: a.ex,
-        toY: a.ey,
-        widthPx: Math.round(108 * hFit),
-        delayMs: 0,
-        durationMs: 700,
-        spinDeg: -720,
-        glowColor: '#38bdf8',
-        sweepMode: 'orb',
-        chargeFrac: 0.285,
-        arcWorldY: 0.2,
+      addOno('/assets/combat/perseo_ono_freeze.webp', 410, 94, -7);
+      // Crisp hand-sparkle anticipation + Giant Dual-Layer Glacial Meteor Launch (zero flat auras on Perseo)
+      cfxr.push({
+        prefabId: 'sparks_hit_omni',
+        x: a.handX,
+        y: a.handY,
+        scale: 0.22 * hFit,
+        hueShiftDeg: 185,
+        delaySec: 0.06,
       });
+
+      const launchSec = 0.14;
+      const travelSec = 0.34;
+      const impactSec = launchSec + travelSec;
+
       cfxr.push({
         prefabId: 'iceball_a_trail',
         x: a.handX,
         y: a.handY,
-        scale: 0.28 * hFit * 1.7,
+        scale: (0.48 + (tier - 1) * 0.06) * hFit,
         eulerDeg: [0, 90, a.aimAngleUnityDeg],
-        delaySec: 0.2,
-        prewarmSec: 0.25,
-        travelTo: {
-          x: a.ex,
-          y: a.ey,
-          durationSec: 0.43,
-          arcY: 0.2,
-          ease: 'linear',
-          scaleFrom: 0.44,
-          scaleTo: 1.48,
-        },
-        stopEmissionAfterSec: 0.46,
-        maxLifeSec: 1.3,
-      });
-      addMagorditoImpact({
-        delaySec: 0.61,
-        corePrefab: 'hit_ice_a',
-        ringPrefab: 'wave_explosion_blue',
-        accentPrefab: 'hit_ice_debris',
-        scaleMul: 1.15,
-      });
-      break;
-    }
-
-    // =========================================================================
-    // 18. LYMEIR (Cohesive Lantern Grimoire Sage)
-    // =========================================================================
-    case 'lymeir_saeta_farol': {
-      addCastPortal(0.0, 0.85, { hueShiftDeg: 6 });
-      addSpriteProj('/assets/combat/lymeir_vfx_saeta.webp', 15, 280, 82, {
-        flipX: true,
-        rotateDeg: a.aimAngleCssDeg - 34,
-        arcPx: -18,
-        glowColor: '#22d3ee',
-      });
-      addMagorditoImpact({
-        delaySec: 0.26,
-        corePrefab: 'hit_light_a',
-        auraPrefab: 'shiny_star_field',
-      });
-      break;
-    }
-
-    case 'lymeir_grimorio_tricolor': {
-      addCastPortal(0.0, 0.85, { hueShiftDeg: 175 });
-      sprites.push({
-        kind: 'orb',
-        src: '/assets/combat/lymeir_vfx_bola_tricolor_f1.webp',
-        frames: [
-          '/assets/combat/lymeir_vfx_bola_tricolor_f1.webp',
-          '/assets/combat/lymeir_vfx_bola_tricolor_f2.webp',
-          '/assets/combat/lymeir_vfx_bola_tricolor_f3.webp',
-        ],
-        frameFps: 14,
-        fromX: a.handX,
-        fromY: a.handY,
-        toX: a.ex,
-        toY: a.ey,
-        widthPx: Math.round(106 * hFit),
-        delayMs: 0,
-        durationMs: 690,
-        spinDeg: -700,
-        glowColor: '#fbbf24',
-        sweepMode: 'orb',
-        chargeFrac: 0.28,
-        arcWorldY: 0.22,
-      });
-      cfxr.push({
-        prefabId: 'lightball_a_trail',
-        x: a.handX,
-        y: a.handY,
-        scale: 0.28 * hFit * 1.45,
-        eulerDeg: [0, 90, a.aimAngleUnityDeg],
-        delaySec: 0.19,
+        delaySec: launchSec,
         prewarmSec: 0.22,
         travelTo: {
           x: a.ex,
           y: a.ey,
-          durationSec: 0.43,
+          durationSec: travelSec,
           arcY: 0.22,
-          ease: 'linear',
-          scaleFrom: 0.44,
-          scaleTo: 1.46,
         },
-        stopEmissionAfterSec: 0.46,
-        maxLifeSec: 1.25,
       });
-      addMagorditoImpact({
-        delaySec: 0.6,
-        corePrefab: 'hit_magic_stars_rainbow',
-        ringPrefab: 'fire_explosion_rainbow',
-        scaleMul: 1.15,
+      cfxr.push({
+        prefabId: 'iceball_b_trail',
+        x: a.handX,
+        y: a.handY,
+        scale: (0.38 + (tier - 1) * 0.05) * hFit,
+        eulerDeg: [0, 90, a.aimAngleUnityDeg],
+        delaySec: launchSec + 0.03,
+        prewarmSec: 0.15,
+        travelTo: {
+          x: a.ex,
+          y: a.ey,
+          durationSec: travelSec,
+          arcY: 0.25,
+        },
       });
+
+      // Phase 3 — Cataclysmic Glacial Shatter Impact
+      cfxr.push({
+        prefabId: 'wave_explosion_blue',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.56 * eFit,
+        delaySec: impactSec,
+      });
+      cfxr.push({
+        prefabId: 'hit_ice_a',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.52 * eFit,
+        delaySec: impactSec,
+      });
+      cfxr.push({
+        prefabId: 'hit_ice_b',
+        x: a.ex,
+        y: a.ey - 0.03,
+        scale: 0.46 * eFit,
+        delaySec: impactSec + 0.03,
+      });
+      cfxr.push({
+        prefabId: 'hit_ice_a_ground',
+        x: a.enemyFeetX,
+        y: a.enemyFeetY,
+        scale: 0.54 * eFit,
+        delaySec: impactSec + 0.02,
+      });
+      cfxr.push({
+        prefabId: 'hit_ice_debris',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.56 * eFit,
+        delaySec: impactSec + 0.02,
+      });
+      cfxr.push({
+        prefabId: 'disintegrate_cyan_hdr',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.54 * eFit,
+        delaySec: impactSec + 0.04,
+      });
+      cfxr.push({
+        prefabId: 'sparks_hit_omni',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.38 * eFit,
+        hueShiftDeg: 185,
+        delaySec: impactSec,
+      });
+
+      if (tier >= 2) {
+        cfxr.push({
+          prefabId: 'sword_hit_ice_cross',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.54 * eFit,
+          delaySec: impactSec + 0.06,
+        });
+      }
+      if (tier === 3) {
+        // Delayed secondary crystal implosion (7DS Gold-card double-burst payoff!)
+        cfxr.push({
+          prefabId: 'laser_blue_impact',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.52 * eFit,
+          delaySec: impactSec + 0.16,
+        });
+        cfxr.push({
+          prefabId: 'hit_ice_debris',
+          x: a.ex,
+          y: a.ey - 0.04,
+          scale: 0.58 * eFit,
+          delaySec: impactSec + 0.16,
+        });
+        cfxr.push({
+          prefabId: 'wave_explosion_blue',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.60 * eFit,
+          delaySec: impactSec + 0.17,
+        });
+      }
+      break;
+    }
+
+    // =========================================================================
+    // 2. PROMETEO — CAZADOR DE SANGRE ÍGNEO (7DS Style · Dual Inferno CFXR 1-4)
+    // =========================================================================
+
+    case 'prometeo_fire_bolt': {
+      // Crisp fiery hand spark (zero flat auras)
+      cfxr.push({
+        prefabId: 'sparks_hit_omni',
+        x: a.handX,
+        y: a.handY,
+        scale: 0.20 * hFit,
+        hueShiftDeg: 14,
+        delaySec: 0,
+      });
+
+      const bolts = tier === 3 ? 3 : tier === 2 ? 2 : 1;
+      const stepSec = 0.095;
+      const flightSec = 0.21;
+
+      for (let i = 0; i < bolts; i++) {
+        const launchDelay = 0.04 + i * stepSec;
+        const spreadY = (i - (bolts - 1) / 2) * 0.032;
+        const arcLift = (i % 2 === 0 ? 1 : -1) * 0.08;
+
+        cfxr.push({
+          prefabId: 'fireball_b_trail_nosmoke',
+          x: a.handX,
+          y: a.handY + spreadY,
+          scale: (0.28 + (tier - 1) * 0.04) * hFit,
+          eulerDeg: [0, 90, a.aimAngleUnityDeg],
+          delaySec: launchDelay,
+          prewarmSec: 0.12,
+          travelTo: {
+            x: a.ex + ((i % 3) - 1) * 0.025,
+            y: a.ey + spreadY * 0.65,
+            durationSec: flightSec,
+            arcY: arcLift,
+          },
+        });
+        cfxr.push({
+          prefabId: 'laser_orange_trail',
+          x: a.handX,
+          y: a.handY + spreadY,
+          scale: 0.24 * hFit,
+          eulerDeg: [0, 90, a.aimAngleUnityDeg],
+          delaySec: launchDelay + 0.01,
+          travelTo: {
+            x: a.ex,
+            y: a.ey + spreadY * 0.6,
+            durationSec: flightSec * 0.88,
+          },
+        });
+
+        const hitTime = launchDelay + flightSec;
+        const [ox, oy, orot] = ONO_SCATTER[i % ONO_SCATTER.length];
+        addOno('/assets/combat/prometeo_vfx_boom.webp', Math.round(hitTime * 1000), 68 + i * 5, orot, oy, ox, 520);
+        cfxr.push({
+          prefabId: 'hit_fire_a',
+          x: a.ex + ((i % 3) - 1) * 0.025,
+          y: a.ey + spreadY * 0.6,
+          scale: 0.36 * eFit,
+          delaySec: hitTime,
+        });
+        cfxr.push({
+          prefabId: 'sparks_hit_dir',
+          x: a.ex,
+          y: a.ey + spreadY * 0.5,
+          scale: 0.28 * eFit,
+          eulerDeg: [0, 90, a.aimAngleUnityDeg],
+          hueShiftDeg: 12,
+          delaySec: hitTime,
+        });
+      }
+
+      const finalHit = 0.04 + (bolts - 1) * stepSec + flightSec;
+      cfxr.push({
+        prefabId: 'hit_fire_c',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.44 * eFit,
+        delaySec: finalHit,
+      });
+      cfxr.push({
+        prefabId: 'sparks_exp_straight_double',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.36 * eFit,
+        delaySec: finalHit + 0.01,
+      });
+
+      if (tier >= 2) {
+        cfxr.push({
+          prefabId: 'hit_fire_d_ground',
+          x: a.enemyFeetX,
+          y: a.enemyFeetY,
+          scale: 0.44 * eFit,
+          delaySec: finalHit + 0.02,
+        });
+      }
+      if (tier === 3) {
+        cfxr.push({
+          prefabId: 'fire_explosion_a',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.48 * eFit,
+          delaySec: finalHit + 0.02,
+        });
+        cfxr.push({
+          prefabId: 'wave_explosion_red',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.48 * eFit,
+          delaySec: finalHit + 0.03,
+        });
+      }
+      break;
+    }
+
+    case 'prometeo_espada_verde':
+    case 'prometeo_s2': {
+      // AAA Rebuilt Cursed Emerald Flame Blade — sequential non-overlapping X-combo using Tier 1 trail
+      const emeraldIceHue = -52;
+      addOno('/assets/combat/edacorn_vfx_slash.webp', 100, 90, -14);
+      addMeleeTrail('/assets/combat/prometeo_vfx_tajo_verde', {
+        delayMs: 20,
+        durationMs: 190,
+        widthPx: 258,
+        rotateDeg: -28,
+        dx: -0.02,
+        dy: -0.02,
+        sweepMode: 'arc-ccw',
+      });
+      cfxr.push({ prefabId: 'sword_hit_ice_slash', x: a.ex, y: a.ey, scale: 0.48 * eFit, hueShiftDeg: emeraldIceHue, delaySec: 0.09 });
+      cfxr.push({ prefabId: 'hit_ice_a', x: a.ex, y: a.ey, scale: 0.42 * eFit, hueShiftDeg: emeraldIceHue, delaySec: 0.09 });
+      cfxr.push({ prefabId: 'hit_ice_debris', x: a.ex, y: a.ey, scale: 0.42 * eFit, hueShiftDeg: emeraldIceHue, delaySec: 0.10 });
+      cfxr.push({ prefabId: 'blood_directional', x: a.ex + 0.02, y: a.ey, scale: 0.24 * eFit, eulerDeg: [0, 90, -18], delaySec: 0.10 });
+      cfxr.push({ prefabId: 'sparks_hit_omni', x: a.ex, y: a.ey, scale: 0.32 * eFit, hueShiftDeg: 105, delaySec: 0.09 });
+
+      if (tier >= 2) {
+        addOno('/assets/combat/edacorn_vfx_slash.webp', 285, 86, 14, -0.14, 0.09, 500);
+        addMeleeTrail('/assets/combat/prometeo_vfx_tajo_verde', {
+          delayMs: 210,
+          durationMs: 190,
+          widthPx: 268,
+          rotateDeg: 28,
+          dx: 0.02,
+          dy: 0.01,
+          flipX: true,
+          sweepMode: 'arc-cw',
+        });
+        cfxr.push({ prefabId: 'sword_hit_ice_cross', x: a.ex, y: a.ey, scale: 0.54 * eFit, hueShiftDeg: emeraldIceHue, delaySec: 0.28 });
+        cfxr.push({ prefabId: 'hit_ice_b', x: a.ex, y: a.ey, scale: 0.42 * eFit, hueShiftDeg: emeraldIceHue, delaySec: 0.28 });
+      }
+
+      if (tier === 3) {
+        addOno('/assets/combat/edacorn_vfx_slash.webp', 475, 98, -6, -0.27, -0.02, 580);
+        addMeleeTrail('/assets/combat/prometeo_vfx_tajo_verde', {
+          delayMs: 400,
+          durationMs: 215,
+          widthPx: 288,
+          rotateDeg: -6,
+          dx: 0,
+          dy: 0.01,
+          flipY: true,
+          sweepMode: 'arc-ccw',
+        });
+        cfxr.push({ prefabId: 'wave_explosion_blue', x: a.ex, y: a.ey, scale: 0.54 * eFit, hueShiftDeg: emeraldIceHue, delaySec: 0.47 });
+        cfxr.push({ prefabId: 'hit_ice_a_ground', x: a.enemyFeetX, y: a.enemyFeetY, scale: 0.50 * eFit, hueShiftDeg: emeraldIceHue, delaySec: 0.48 });
+        cfxr.push({ prefabId: 'disintegrate_cyan_hdr', x: a.ex, y: a.ey, scale: 0.52 * eFit, hueShiftDeg: emeraldIceHue, delaySec: 0.49 });
+      }
+      break;
+    }
+
+    case 'prometeo_bola_fuego':
+    case 'llamarada_infernal':
+    case 'prometeo_ult': {
+      addOno('/assets/combat/prometeo_vfx_boom.webp', 460, 94, -7);
+      // Crisp ignition spark at Prometeo's hands (zero flat auras)
+      cfxr.push({
+        prefabId: 'sparks_hit_omni',
+        x: a.handX,
+        y: a.handY,
+        scale: 0.24 * hFit,
+        hueShiftDeg: 14,
+        delaySec: 0.04,
+      });
+
+      const launchSec = 0.14;
+      const travelSec = 0.34;
+      const impactSec = launchSec + travelSec;
+
+      // Colossal Dual-Layer Fireball Meteor (parabolic arc maintained)
+      cfxr.push({
+        prefabId: 'fireball_a_trail',
+        x: a.handX,
+        y: a.handY,
+        scale: (0.50 + (tier - 1) * 0.06) * hFit,
+        eulerDeg: [0, 90, a.aimAngleUnityDeg],
+        delaySec: launchSec,
+        prewarmSec: 0.22,
+        travelTo: {
+          x: a.ex,
+          y: a.ey,
+          durationSec: travelSec,
+          arcY: 0.22,
+        },
+      });
+      cfxr.push({
+        prefabId: 'fireball_b_trail',
+        x: a.handX,
+        y: a.handY,
+        scale: (0.40 + (tier - 1) * 0.05) * hFit,
+        eulerDeg: [0, 90, a.aimAngleUnityDeg],
+        delaySec: launchSec + 0.03,
+        prewarmSec: 0.15,
+        travelTo: {
+          x: a.ex,
+          y: a.ey,
+          durationSec: travelSec,
+          arcY: 0.25,
+        },
+      });
+
+      // Cataclysmic Conflagration Impact
+      cfxr.push({
+        prefabId: 'fire_explosion_b',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.56 * eFit,
+        delaySec: impactSec,
+      });
+      cfxr.push({
+        prefabId: 'explosion_orange_hdr',
+        x: a.ex,
+        y: a.ey - 0.02,
+        scale: 0.54 * eFit,
+        delaySec: impactSec + 0.02,
+      });
+      cfxr.push({
+        prefabId: 'wave_explosion_red',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.56 * eFit,
+        delaySec: impactSec,
+      });
+      cfxr.push({
+        prefabId: 'hit_fire_d_ground',
+        x: a.enemyFeetX,
+        y: a.enemyFeetY,
+        scale: 0.54 * eFit,
+        delaySec: impactSec + 0.02,
+      });
+      cfxr.push({
+        prefabId: 'sparks_explosion_hdr',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.50 * eFit,
+        delaySec: impactSec + 0.03,
+      });
+      cfxr.push({
+        prefabId: 'sparks_hit_omni',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.36 * eFit,
+        hueShiftDeg: 14,
+        delaySec: impactSec,
+      });
+
+      if (tier >= 2) {
+        cfxr.push({
+          prefabId: 'sword_hit_fire_cross',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.54 * eFit,
+          delaySec: impactSec + 0.06,
+        });
+        cfxr.push({
+          prefabId: 'fire_ring',
+          x: a.enemyFeetX,
+          y: a.enemyFeetY,
+          scale: 0.48 * eFit,
+          delaySec: impactSec + 0.05,
+        });
+      }
+      if (tier === 3) {
+        // Delayed Dual-Inferno Secondary Burst (Crimson + Cursed Emerald flash!)
+        cfxr.push({
+          prefabId: 'fire_explosion_a',
+          x: a.ex,
+          y: a.ey - 0.03,
+          scale: 0.58 * eFit,
+          delaySec: impactSec + 0.16,
+        });
+        cfxr.push({
+          prefabId: 'explosion_green_hdr',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.50 * eFit,
+          delaySec: impactSec + 0.17,
+        });
+        cfxr.push({
+          prefabId: 'laser_orange_impact',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.52 * eFit,
+          delaySec: impactSec + 0.16,
+        });
+      }
+      break;
+    }
+
+    // =========================================================================
+    // 3. MAGORDITO — NIGROMANTE OSCURO (7DS Style · Necrotic Soul CFXR 1-4)
+    // =========================================================================
+
+    case 'rayo_necrotico':
+    case 'mago_s1': {
+      // Strikes VERTICALLY DOWN FROM THE SKY directly onto the enemy!
+      const necroAquaHue = -26;
+      const strikes = tier === 3 ? 3 : tier === 2 ? 2 : 1;
+      const stepSec = 0.09;
+      const dropSec = 0.16;
+
+      for (let i = 0; i < strikes; i++) {
+        const launchDelay = 0.02 + i * stepSec;
+        const offsetX = (i - (strikes - 1) / 2) * 0.045;
+        const targetX = a.ex + offsetX;
+        const groundY = a.skyStrikeY;
+
+        // Vertical CFXR sky lightning bolt striking down onto the center of the enemy's ground shadow
+        cfxr.push({
+          prefabId: 'lightning_strike',
+          x: targetX,
+          y: groundY,
+          scale: (0.48 + (tier - 1) * 0.06) * eFit,
+          hueShiftDeg: necroAquaHue,
+          delaySec: launchDelay,
+        });
+        // Vertical descending aquamarine beam from top of screen -> center of enemy ground shadow
+        cfxr.push({
+          prefabId: 'laser_blue_trail',
+          x: targetX,
+          y: 0.02,
+          scale: (0.36 + (tier - 1) * 0.05) * eFit,
+          eulerDeg: [0, 90, -90],
+          hueShiftDeg: necroAquaHue,
+          delaySec: launchDelay,
+          travelTo: {
+            x: targetX,
+            y: groundY,
+            durationSec: dropSec,
+          },
+        });
+        cfxr.push({
+          prefabId: 'laser_donut_blue_trail',
+          x: targetX,
+          y: 0.04,
+          scale: 0.30 * eFit,
+          eulerDeg: [0, 90, -90],
+          hueShiftDeg: necroAquaHue,
+          delaySec: launchDelay + 0.015,
+          travelTo: {
+            x: targetX,
+            y: groundY,
+            durationSec: dropSec,
+          },
+        });
+
+        const hitTime = launchDelay + dropSec;
+        const [ox, oy, orot] = ONO_SCATTER[i % ONO_SCATTER.length];
+        addOno('/assets/combat/giovani_vfx_zap.webp', Math.round(hitTime * 1000), 72 + i * 6, orot, oy, ox, 520);
+        cfxr.push({
+          prefabId: 'lightning_impact',
+          x: targetX,
+          y: groundY,
+          scale: 0.46 * eFit,
+          hueShiftDeg: necroAquaHue,
+          delaySec: hitTime,
+        });
+        cfxr.push({
+          prefabId: 'laser_blue_impact',
+          x: targetX,
+          y: groundY,
+          scale: 0.42 * eFit,
+          hueShiftDeg: necroAquaHue,
+          delaySec: hitTime,
+        });
+        cfxr.push({
+          prefabId: 'sparks_hit_omni',
+          x: targetX,
+          y: groundY,
+          scale: 0.32 * eFit,
+          hueShiftDeg: 155,
+          delaySec: hitTime,
+        });
+      }
+
+      const finalHit = 0.02 + (strikes - 1) * stepSec + dropSec;
+      cfxr.push({
+        prefabId: 'skull_fire_blue',
+        x: a.ex,
+        y: a.enemyFeetY - 0.04,
+        scale: 0.44 * eFit,
+        hueShiftDeg: -22,
+        delaySec: finalHit,
+      });
+      cfxr.push({
+        prefabId: 'souls_escape',
+        x: a.ex,
+        y: a.enemyFeetY,
+        scale: 0.44 * eFit,
+        hueShiftDeg: -20,
+        delaySec: finalHit + 0.02,
+      });
+      cfxr.push({
+        prefabId: 'disintegrate_cyan_hdr',
+        x: a.ex,
+        y: a.enemyFeetY,
+        scale: 0.48 * eFit,
+        hueShiftDeg: -24,
+        delaySec: finalHit + 0.01,
+      });
+
+      if (tier >= 2) {
+        cfxr.push({
+          prefabId: 'skull_heads_burst',
+          x: a.ex,
+          y: a.enemyFeetY - 0.02,
+          scale: 0.46 * eFit,
+          hueShiftDeg: -20,
+          delaySec: finalHit + 0.03,
+        });
+        cfxr.push({
+          prefabId: 'wave_explosion_blue',
+          x: a.ex,
+          y: a.enemyFeetY,
+          scale: 0.52 * eFit,
+          hueShiftDeg: -24,
+          delaySec: finalHit + 0.02,
+        });
+      }
+      if (tier === 3) {
+        cfxr.push({
+          prefabId: 'skull_resonance',
+          x: a.ex,
+          y: a.enemyFeetY,
+          scale: 0.54 * eFit,
+          hueShiftDeg: -20,
+          delaySec: finalHit + 0.05,
+        });
+        cfxr.push({
+          prefabId: 'explosion_purple_hdr',
+          x: a.ex,
+          y: a.enemyFeetY,
+          scale: 0.50 * eFit,
+          delaySec: finalHit + 0.12,
+        });
+        cfxr.push({
+          prefabId: 'disintegrate_cyan_hdr',
+          x: a.ex,
+          y: a.enemyFeetY - 0.03,
+          scale: 0.54 * eFit,
+          hueShiftDeg: -24,
+          delaySec: finalHit + 0.14,
+        });
+      }
+      break;
+    }
+
+    case 'drenar_maldiciones':
+    case 'mago_s2': {
+      addOno('/assets/combat/edacorn_vfx_slash.webp', 150, 88, -8);
+      // Spectral Ghost Slash + Soul-Drain Return back to Magordito!
+      const necroAquaHue = -22;
+      cfxr.push({
+        prefabId: 'sword_trail_ghost_180',
+        x: a.ex - 0.03,
+        y: a.ey,
+        scale: 0.56 * eFit,
+        eulerDeg: [16, 0, -26],
+        hueShiftDeg: necroAquaHue,
+        delaySec: 0.04,
+      });
+      cfxr.push({
+        prefabId: 'sword_hit_ghost_slash',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.48 * eFit,
+        hueShiftDeg: necroAquaHue,
+        delaySec: 0.13,
+      });
+      cfxr.push({
+        prefabId: 'skull_heads_burst',
+        x: a.ex,
+        y: a.ey - 0.02,
+        scale: 0.44 * eFit,
+        hueShiftDeg: necroAquaHue,
+        delaySec: 0.14,
+      });
+      cfxr.push({
+        prefabId: 'souls_escape',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.46 * eFit,
+        hueShiftDeg: necroAquaHue,
+        delaySec: 0.15,
+      });
+      cfxr.push({
+        prefabId: 'sparks_hit_omni',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.32 * eFit,
+        hueShiftDeg: 155,
+        delaySec: 0.13,
+      });
+
+      // Reverse Soul-Drain essence flying BACK from Enemy -> Magordito!
+      const reverseAngle = (Math.atan2(-(a.hy - a.ey), a.hx - a.ex) * 180) / Math.PI;
+      cfxr.push({
+        prefabId: 'plasma_shoot_blue',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.32 * eFit,
+        eulerDeg: [0, 90, reverseAngle],
+        hueShiftDeg: -26,
+        delaySec: 0.22,
+        travelTo: {
+          x: a.hx,
+          y: a.hy,
+          durationSec: 0.30,
+          arcY: 0.18,
+        },
+      });
+      cfxr.push({
+        prefabId: 'sparks_hit_omni',
+        x: a.hx,
+        y: a.hy,
+        scale: 0.24 * hFit,
+        hueShiftDeg: 155,
+        delaySec: 0.52,
+      });
+
+      if (tier >= 2) {
+        cfxr.push({
+          prefabId: 'sword_trail_ghost_180',
+          x: a.ex - 0.02,
+          y: a.ey,
+          scale: 0.54 * eFit,
+          eulerDeg: [-18, 0, 148],
+          hueShiftDeg: necroAquaHue,
+          delaySec: 0.16,
+        });
+        cfxr.push({
+          prefabId: 'skull_resonance',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.50 * eFit,
+          hueShiftDeg: necroAquaHue,
+          delaySec: 0.24,
+        });
+        cfxr.push({
+          prefabId: 'wave_explosion_purple',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.48 * eFit,
+          delaySec: 0.24,
+        });
+      }
+      if (tier === 3) {
+        cfxr.push({
+          prefabId: 'sword_trail_ghost_360',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.60 * eFit,
+          eulerDeg: [12, 0, -10],
+          hueShiftDeg: necroAquaHue,
+          delaySec: 0.26,
+        });
+        cfxr.push({
+          prefabId: 'monster_explosion_purple',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.54 * eFit,
+          delaySec: 0.34,
+        });
+        cfxr.push({
+          prefabId: 'poison_cloud_skulls',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.48 * eFit,
+          hueShiftDeg: -30,
+          delaySec: 0.35,
+        });
+        cfxr.push({
+          prefabId: 'disintegrate_cyan_hdr',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.52 * eFit,
+          hueShiftDeg: -24,
+          delaySec: 0.36,
+        });
+      }
+      break;
+    }
+
+    case 'fortalecer_marioneta':
+    case 'mago_ult': {
+      addOno('/assets/combat/magordito_vfx_bonk.webp', 120, 86, -8, -0.18);
+      // Titanic Heavy Blunt-Force Punch — Clean particle-only concussive aquamarine impact strictly ON THE ENEMY (zero quad artifacts!)
+      const aquaHue = -24;
+      const aquaWarmHue = 152;
+      cfxr.push({
+        prefabId: 'explosion_quick',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.48 * eFit,
+        hueShiftDeg: aquaWarmHue,
+        delaySec: 0.07,
+      });
+      cfxr.push({
+        prefabId: 'hit_electric_a',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.46 * eFit,
+        hueShiftDeg: aquaHue,
+        delaySec: 0.07,
+      });
+      cfxr.push({
+        prefabId: 'wave_explosion_blue',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.52 * eFit,
+        hueShiftDeg: aquaHue,
+        delaySec: 0.08,
+      });
+      cfxr.push({
+        prefabId: 'sparks_exp_double',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.44 * eFit,
+        hueShiftDeg: aquaWarmHue,
+        delaySec: 0.08,
+      });
+      cfxr.push({
+        prefabId: 'sparks_hit_dir',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.38 * eFit,
+        eulerDeg: [0, 90, 0],
+        hueShiftDeg: 155,
+        delaySec: 0.08,
+      });
+
+      if (tier >= 2) {
+        cfxr.push({
+          prefabId: 'explosion_projections',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.48 * eFit,
+          hueShiftDeg: aquaWarmHue,
+          delaySec: 0.09,
+        });
+        cfxr.push({
+          prefabId: 'smoke_poof',
+          x: a.ex,
+          y: a.enemyFeetY,
+          scale: 0.46 * eFit,
+          hueShiftDeg: aquaWarmHue,
+          delaySec: 0.10,
+        });
+        cfxr.push({
+          prefabId: 'hit_fire_a',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.46 * eFit,
+          hueShiftDeg: aquaWarmHue,
+          delaySec: 0.10,
+        });
+      }
+      if (tier === 3) {
+        cfxr.push({
+          prefabId: 'sparks_explosion_hdr',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.54 * eFit,
+          hueShiftDeg: aquaWarmHue,
+          delaySec: 0.12,
+        });
+        cfxr.push({
+          prefabId: 'skull_resonance',
+          x: a.ex,
+          y: a.enemyFeetY,
+          scale: 0.56 * eFit,
+          hueShiftDeg: aquaHue,
+          delaySec: 0.14,
+        });
+        cfxr.push({
+          prefabId: 'wave_explosion_blue',
+          x: a.ex,
+          y: a.enemyFeetY,
+          scale: 0.62 * eFit,
+          hueShiftDeg: aquaHue,
+          delaySec: 0.17,
+        });
+      }
+      break;
+    }
+
+    // =========================================================================
+    // 4. PEPE LOUX — PATRIARCA DE LA MANSIÓN LOUX (7DS Style · Forged Axe + Aquatic Oar)
+    // =========================================================================
+
+    case 'pepe_ataque':
+    case 'pepe_s1': {
+      // AAA Rebuilt Dwarven Battle-Axe — sequential non-overlapping X-combo using Tier 1 trail
+      const goldIceHue = -148;
+      addOno('/assets/combat/arlem_vfx_slash_gold.webp', 100, 90, -14);
+      addMeleeTrail('/assets/combat/pepe_vfx_hachazo_t1', {
+        delayMs: 20,
+        durationMs: 195,
+        widthPx: 260,
+        rotateDeg: -26,
+        dx: -0.02,
+        dy: -0.02,
+        sweepMode: 'arc-ccw',
+      });
+      cfxr.push({ prefabId: 'sword_hit_ice_slash', x: a.ex, y: a.ey, scale: 0.50 * eFit, hueShiftDeg: goldIceHue, delaySec: 0.09 });
+      cfxr.push({ prefabId: 'hit_ice_a', x: a.ex, y: a.ey, scale: 0.44 * eFit, hueShiftDeg: goldIceHue, delaySec: 0.09 });
+      cfxr.push({ prefabId: 'sparks_exp_double', x: a.ex, y: a.ey, scale: 0.40 * eFit, delaySec: 0.10 });
+      cfxr.push({ prefabId: 'sparks_hit_omni', x: a.ex, y: a.ey, scale: 0.34 * eFit, hueShiftDeg: 22, delaySec: 0.09 });
+
+      if (tier >= 2) {
+        addOno('/assets/combat/arlem_vfx_slash_gold.webp', 290, 86, 14, -0.14, 0.09, 500);
+        addMeleeTrail('/assets/combat/pepe_vfx_hachazo_t1', {
+          delayMs: 215,
+          durationMs: 195,
+          widthPx: 272,
+          rotateDeg: 26,
+          dx: 0.02,
+          dy: 0.01,
+          flipX: true,
+          sweepMode: 'arc-cw',
+        });
+        cfxr.push({ prefabId: 'sword_hit_ice_cross', x: a.ex, y: a.ey, scale: 0.54 * eFit, hueShiftDeg: goldIceHue, delaySec: 0.29 });
+        cfxr.push({ prefabId: 'sparks_explosion_hdr', x: a.ex, y: a.ey, scale: 0.46 * eFit, delaySec: 0.30 });
+      }
+
+      if (tier === 3) {
+        addOno('/assets/combat/arlem_vfx_slash_gold.webp', 485, 98, -6, -0.27, -0.02, 580);
+        addMeleeTrail('/assets/combat/pepe_vfx_hachazo_t1', {
+          delayMs: 410,
+          durationMs: 215,
+          widthPx: 292,
+          rotateDeg: -6,
+          dx: 0,
+          dy: 0.01,
+          flipY: true,
+          sweepMode: 'arc-ccw',
+        });
+        cfxr.push({ prefabId: 'wave_explosion_blue', x: a.ex, y: a.ey, scale: 0.56 * eFit, hueShiftDeg: goldIceHue, delaySec: 0.48 });
+        cfxr.push({ prefabId: 'hit_ice_a_ground', x: a.enemyFeetX, y: a.enemyFeetY, scale: 0.50 * eFit, hueShiftDeg: goldIceHue, delaySec: 0.49 });
+        cfxr.push({ prefabId: 'disintegrate_cyan_hdr', x: a.ex, y: a.ey, scale: 0.52 * eFit, hueShiftDeg: goldIceHue, delaySec: 0.50 });
+      }
+      break;
+    }
+
+    case 'pepe_remo':
+    case 'pepe_ult': {
+      // AAA Rebuilt Aquatic Oar Smash — sequential non-overlapping X-combo using Tier 1 trail
+      const oceanHue = 8;
+      addOno('/assets/combat/magordito_vfx_bonk.webp', 100, 90, -12);
+      addMeleeTrail('/assets/combat/pepe_vfx_remo_t1', {
+        delayMs: 20,
+        durationMs: 195,
+        widthPx: 260,
+        rotateDeg: -24,
+        dx: -0.02,
+        dy: -0.02,
+        sweepMode: 'arc-ccw',
+      });
+      cfxr.push({ prefabId: 'water_splash', x: a.ex, y: a.ey, scale: 0.56 * eFit, delaySec: 0.09 });
+      cfxr.push({ prefabId: 'bubbles_hit', x: a.ex, y: a.ey, scale: 0.52 * eFit, delaySec: 0.10 });
+      cfxr.push({ prefabId: 'wave_explosion_blue', x: a.ex, y: a.enemyFeetY, scale: 0.50 * eFit, hueShiftDeg: oceanHue, delaySec: 0.11 });
+      cfxr.push({ prefabId: 'sparks_hit_dir', x: a.ex, y: a.ey, scale: 0.34 * eFit, eulerDeg: [0, 90, -10], hueShiftDeg: 158, delaySec: 0.10 });
+
+      if (tier >= 2) {
+        addOno('/assets/combat/magordito_vfx_bonk.webp', 290, 86, 13, -0.14, 0.09, 500);
+        addMeleeTrail('/assets/combat/pepe_vfx_remo_t1', {
+          delayMs: 215,
+          durationMs: 195,
+          widthPx: 272,
+          rotateDeg: 24,
+          dx: 0.02,
+          dy: 0.01,
+          flipX: true,
+          sweepMode: 'arc-cw',
+        });
+        cfxr.push({ prefabId: 'bubbles_whirl', x: a.ex, y: a.ey, scale: 0.54 * eFit, delaySec: 0.28 });
+        cfxr.push({ prefabId: 'water_splash', x: a.ex, y: a.enemyFeetY, scale: 0.60 * eFit, delaySec: 0.29 });
+        cfxr.push({ prefabId: 'hit_ice_b_ground', x: a.enemyFeetX, y: a.enemyFeetY, scale: 0.50 * eFit, hueShiftDeg: oceanHue, delaySec: 0.30 });
+      }
+      if (tier === 3) {
+        addOno('/assets/combat/magordito_vfx_bonk.webp', 485, 96, -5, -0.27, -0.02, 580);
+        addMeleeTrail('/assets/combat/pepe_vfx_remo_t1', {
+          delayMs: 410,
+          durationMs: 215,
+          widthPx: 292,
+          rotateDeg: -4,
+          dx: 0,
+          dy: 0.01,
+          flipY: true,
+          sweepMode: 'arc-ccw',
+        });
+        cfxr.push({ prefabId: 'water_splash', x: a.ex, y: a.ey - 0.02, scale: 0.68 * eFit, delaySec: 0.48 });
+        cfxr.push({ prefabId: 'bubbles_whirl', x: a.ex, y: a.enemyFeetY, scale: 0.62 * eFit, delaySec: 0.49 });
+        cfxr.push({ prefabId: 'wave_explosion_blue', x: a.ex, y: a.enemyFeetY, scale: 0.62 * eFit, hueShiftDeg: oceanHue, delaySec: 0.50 });
+        cfxr.push({ prefabId: 'smoke_poof', x: a.ex, y: a.enemyFeetY, scale: 0.46 * eFit, delaySec: 0.51 });
+      }
+      break;
+    }
+
+    case 'pepe_escudo':
+    case 'pepe_s2': {
+      // Égida Familiar — Clean Golden Aristocratic Bastion Burst (zero flat body rings!)
+      cfxr.push({
+        prefabId: 'hit_light_a',
+        x: a.hx,
+        y: a.hy,
+        scale: 0.38 * hFit,
+        delaySec: 0.04,
+      });
+      cfxr.push({
+        prefabId: 'shiny_treasure',
+        x: a.hx,
+        y: a.hy,
+        scale: 0.42 * hFit,
+        delaySec: 0.06,
+      });
+      cfxr.push({
+        prefabId: 'sparks_hit_omni',
+        x: a.hx,
+        y: a.hy,
+        scale: 0.34 * hFit,
+        hueShiftDeg: 26,
+        delaySec: 0.06,
+      });
+      cfxr.push({
+        prefabId: 'sky_rays',
+        x: a.heroFeetX,
+        y: a.heroFeetY,
+        scale: 0.36 * hFit,
+        delaySec: 0.08,
+      });
+
+      if (tier >= 2) {
+        cfxr.push({
+          prefabId: 'resurrection_light',
+          x: a.heroFeetX,
+          y: a.heroFeetY,
+          scale: 0.38 * hFit,
+          delaySec: 0.12,
+        });
+        cfxr.push({
+          prefabId: 'shiny_star_field',
+          x: a.hx,
+          y: a.hy - 0.03,
+          scale: 0.40 * hFit,
+          delaySec: 0.14,
+        });
+      }
+      if (tier === 3) {
+        cfxr.push({
+          prefabId: 'magic_exp_red_yellow',
+          x: a.hx,
+          y: a.hy,
+          scale: 0.44 * hFit,
+          delaySec: 0.16,
+        });
+        cfxr.push({
+          prefabId: 'hit_light_fireworks',
+          x: a.hx,
+          y: a.hy - 0.02,
+          scale: 0.42 * hFit,
+          delaySec: 0.18,
+        });
+      }
+      break;
+    }
+
+    // =========================================================================
+    // 5. KAIRON — PISTOLERO ERRANTE DE KALIRIA (7DS Style · Bullet Sprites + CFXR 1-4)
+    // =========================================================================
+
+    case 'kairon_tiro_doble':
+    case 'kairon_s1': {
+      // Rapid precision revolver shots using real kairon_vfx_bullet.webp + kairon_vfx_muzzle.webp + 1 comic BANG! per bullet
+      const shots = tier === 3 ? 4 : tier === 2 ? 3 : 2;
+      const stepSec = 0.095;
+      const flightSec = 0.15;
+
+      for (let i = 0; i < shots; i++) {
+        const launchSec = 0.03 + i * stepSec;
+        const spreadY = (i % 2 === 0 ? -1 : 1) * 0.018;
+        const hitSec = launchSec + flightSec;
+
+        // One comic BANG! per shot popping at scattered points along the shot / above the barrel & enemy
+        const bangSpots: Array<[number, number, number]> = [
+          [a.handX + 0.08, a.handY - 0.13, -14],
+          [a.ex - 0.08, a.ey - 0.21, 13],
+          [a.handX + 0.14, a.handY - 0.04, -8],
+          [a.ex + 0.07, a.ey - 0.16, 16],
+        ];
+        const [bx, by, brot] = bangSpots[i % bangSpots.length];
+        addOnoAt('/assets/combat/kairon_vfx_bang.webp', bx, by, Math.round(launchSec * 1000) + 25, 66 + (i % 2) * 8, brot, 480);
+
+        // Muzzle flash sprite at revolver barrel
+        sprites.push({
+          kind: 'muzzle',
+          src: '/assets/combat/kairon_vfx_muzzle.webp',
+          fromX: a.handX + 0.012,
+          fromY: a.handY + spreadY,
+          widthPx: Math.round(78 * hFit),
+          delayMs: Math.round(launchSec * 1000),
+          durationMs: 115,
+          rotateDeg: a.aimAngleCssDeg,
+          glowColor: 'rgba(255, 195, 75, 0.85)',
+          blend: 'screen',
+        });
+
+        // Flying bullet sprite
+        sprites.push({
+          kind: 'projectile',
+          src: '/assets/combat/kairon_vfx_bullet.webp',
+          fromX: a.handX + 0.015,
+          fromY: a.handY + spreadY,
+          toX: a.ex + ((i % 3) - 1) * 0.018,
+          toY: a.ey + spreadY * 1.4,
+          widthPx: Math.round(62 * hFit),
+          delayMs: Math.round(launchSec * 1000),
+          durationMs: Math.round(flightSec * 1000),
+          rotateDeg: a.aimAngleCssDeg,
+          glowColor: 'rgba(255, 185, 60, 0.9)',
+        });
+
+        // CFXR muzzle smoke & fiery bullet tracer
+        cfxr.push({
+          prefabId: 'smoke_poof',
+          x: a.handX + 0.015,
+          y: a.handY + spreadY,
+          scale: 0.16 * hFit,
+          delaySec: launchSec,
+        });
+        cfxr.push({
+          prefabId: 'laser_orange_trail',
+          x: a.handX + 0.015,
+          y: a.handY + spreadY,
+          scale: 0.22 * hFit,
+          eulerDeg: [0, 90, a.aimAngleUnityDeg],
+          delaySec: launchSec,
+          travelTo: {
+            x: a.ex,
+            y: a.ey + spreadY * 1.4,
+            durationSec: flightSec * 0.9,
+          },
+        });
+
+        // CFXR bullet impact on enemy
+        cfxr.push({
+          prefabId: 'sparks_hit_dir',
+          x: a.ex + ((i % 3) - 1) * 0.018,
+          y: a.ey + spreadY * 1.4,
+          scale: 0.34 * eFit,
+          eulerDeg: [0, 90, a.aimAngleUnityDeg],
+          hueShiftDeg: 12,
+          delaySec: hitSec,
+        });
+        cfxr.push({
+          prefabId: 'hit_fire_a',
+          x: a.ex + ((i % 3) - 1) * 0.018,
+          y: a.ey + spreadY * 1.4,
+          scale: 0.34 * eFit,
+          hueShiftDeg: 14,
+          delaySec: hitSec,
+        });
+      }
+
+      const finalHit = 0.03 + (shots - 1) * stepSec + flightSec;
+      cfxr.push({
+        prefabId: 'sparks_exp_straight_double',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.40 * eFit,
+        delaySec: finalHit,
+      });
+      if (tier >= 2) {
+        cfxr.push({
+          prefabId: 'explosion_quick',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.42 * eFit,
+          hueShiftDeg: 18,
+          delaySec: finalHit + 0.01,
+        });
+        cfxr.push({
+          prefabId: 'sparks_explosion_hdr',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.44 * eFit,
+          delaySec: finalHit + 0.02,
+        });
+      }
+      if (tier === 3) {
+        cfxr.push({
+          prefabId: 'wave_explosion_red',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.50 * eFit,
+          hueShiftDeg: 22,
+          delaySec: finalHit + 0.02,
+        });
+      }
+      break;
+    }
+
+    case 'kairon_disparo_dual':
+    case 'kairon_s2': {
+      // Twin-pistol high-tempo barrage firing alternating upper & lower barrels + 1 comic BANG! per bullet
+      const shots = tier === 3 ? 8 : tier === 2 ? 6 : 4;
+      const stepSec = 0.055;
+      const flightSec = 0.14;
+
+      for (let i = 0; i < shots; i++) {
+        const launchSec = 0.02 + i * stepSec;
+        const barrelOffsetY = i % 2 === 0 ? -0.026 : 0.024;
+        const targetJitterX = ((i % 3) - 1) * 0.022;
+        const targetJitterY = barrelOffsetY * 1.35 + ((i % 4) - 1.5) * 0.01;
+        const hitSec = launchSec + flightSec;
+
+        // One comic BANG! per bullet popping across varied spots (barrel, mid-air, around target)
+        const dualBangSpots: Array<[number, number, number]> = [
+          [a.handX + 0.06, a.handY - 0.15, -16],
+          [a.handX + 0.13, a.handY + 0.03, 14],
+          [a.ex - 0.11, a.ey - 0.22, -11],
+          [a.ex + 0.09, a.ey - 0.16, 15],
+          [a.handX + 0.10, a.handY - 0.08, -7],
+          [a.ex - 0.04, a.ey - 0.27, 10],
+          [a.ex + 0.11, a.ey - 0.07, -14],
+          [a.ex - 0.09, a.ey - 0.11, 12],
+        ];
+        const [bx, by, brot] = dualBangSpots[i % dualBangSpots.length];
+        addOnoAt('/assets/combat/kairon_vfx_bang.webp', bx, by, Math.round(launchSec * 1000) + 20, 58 + (i % 3) * 7, brot, 450);
+
+        sprites.push({
+          kind: 'muzzle',
+          src: '/assets/combat/kairon_vfx_muzzle.webp',
+          fromX: a.handX + 0.014,
+          fromY: a.handY + barrelOffsetY,
+          widthPx: Math.round(86 * hFit),
+          delayMs: Math.round(launchSec * 1000),
+          durationMs: 110,
+          rotateDeg: a.aimAngleCssDeg,
+          glowColor: 'rgba(255, 165, 50, 0.9)',
+          blend: 'screen',
+        });
+
+        sprites.push({
+          kind: 'projectile',
+          src: '/assets/combat/kairon_vfx_bullet.webp',
+          fromX: a.handX + 0.018,
+          fromY: a.handY + barrelOffsetY,
+          toX: a.ex + targetJitterX,
+          toY: a.ey + targetJitterY,
+          widthPx: Math.round(66 * hFit),
+          delayMs: Math.round(launchSec * 1000),
+          durationMs: Math.round(flightSec * 1000),
+          rotateDeg: a.aimAngleCssDeg,
+          glowColor: 'rgba(255, 150, 40, 0.95)',
+        });
+
+        if (i % 2 === 0) {
+          cfxr.push({
+            prefabId: 'smoke_poof',
+            x: a.handX + 0.016,
+            y: a.handY + barrelOffsetY,
+            scale: 0.18 * hFit,
+            delaySec: launchSec,
+          });
+        }
+        cfxr.push({
+          prefabId: 'laser_orange_trail',
+          x: a.handX + 0.018,
+          y: a.handY + barrelOffsetY,
+          scale: 0.24 * hFit,
+          eulerDeg: [0, 90, a.aimAngleUnityDeg],
+          delaySec: launchSec,
+          travelTo: {
+            x: a.ex + targetJitterX,
+            y: a.ey + targetJitterY,
+            durationSec: flightSec * 0.9,
+          },
+        });
+
+        cfxr.push({
+          prefabId: 'hit_fire_a',
+          x: a.ex + targetJitterX,
+          y: a.ey + targetJitterY,
+          scale: 0.36 * eFit,
+          delaySec: hitSec,
+        });
+        cfxr.push({
+          prefabId: 'sparks_hit_dir',
+          x: a.ex + targetJitterX,
+          y: a.ey + targetJitterY,
+          scale: 0.34 * eFit,
+          eulerDeg: [0, 90, a.aimAngleUnityDeg],
+          hueShiftDeg: 10,
+          delaySec: hitSec,
+        });
+      }
+
+      const finalHit = 0.02 + (shots - 1) * stepSec + flightSec;
+      cfxr.push({
+        prefabId: 'hit_fire_c',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.46 * eFit,
+        delaySec: finalHit,
+      });
+      cfxr.push({
+        prefabId: 'sparks_exp_double',
+        x: a.ex,
+        y: a.ey,
+        scale: 0.46 * eFit,
+        delaySec: finalHit + 0.01,
+      });
+
+      if (tier >= 2) {
+        cfxr.push({
+          prefabId: 'fire_explosion_a',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.50 * eFit,
+          delaySec: finalHit + 0.01,
+        });
+        cfxr.push({
+          prefabId: 'hit_fire_d_ground',
+          x: a.enemyFeetX,
+          y: a.enemyFeetY,
+          scale: 0.48 * eFit,
+          delaySec: finalHit + 0.02,
+        });
+      }
+      if (tier === 3) {
+        cfxr.push({
+          prefabId: 'wave_explosion_red',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.56 * eFit,
+          delaySec: finalHit + 0.02,
+        });
+        cfxr.push({
+          prefabId: 'sparks_explosion_hdr',
+          x: a.ex,
+          y: a.ey,
+          scale: 0.54 * eFit,
+          delaySec: finalHit + 0.03,
+        });
+      }
+      break;
+    }
+
+    case 'kairon_espadazo_largo':
+    case 'kairon_ult': {
+      // AAA Rebuilt Astral Steel Longsword — sequential non-overlapping X-combo using Tier 1 trail
+      const steelAmberHue = -152;
+      addOno('/assets/combat/arlem_vfx_slash.webp', 100, 90, -14);
+      addMeleeTrail('/assets/combat/kairon_vfx_tajo_acero', {
+        delayMs: 20,
+        durationMs: 190,
+        widthPx: 260,
+        rotateDeg: -28,
+        dx: -0.02,
+        dy: -0.02,
+        sweepMode: 'arc-ccw',
+      });
+      cfxr.push({ prefabId: 'sword_hit_ice_slash', x: a.ex, y: a.ey, scale: 0.50 * eFit, hueShiftDeg: steelAmberHue, delaySec: 0.09 });
+      cfxr.push({ prefabId: 'hit_light_b', x: a.ex, y: a.ey, scale: 0.44 * eFit, delaySec: 0.09 });
+      cfxr.push({ prefabId: 'blood_directional', x: a.ex + 0.02, y: a.ey, scale: 0.24 * eFit, eulerDeg: [0, 90, -18], delaySec: 0.10 });
+      cfxr.push({ prefabId: 'sparks_hit_omni', x: a.ex, y: a.ey, scale: 0.34 * eFit, hueShiftDeg: 18, delaySec: 0.09 });
+
+      if (tier >= 2) {
+        addOno('/assets/combat/arlem_vfx_slash.webp', 285, 86, 14, -0.14, 0.09, 500);
+        addMeleeTrail('/assets/combat/kairon_vfx_tajo_acero', {
+          delayMs: 210,
+          durationMs: 190,
+          widthPx: 270,
+          rotateDeg: 28,
+          dx: 0.02,
+          dy: 0.01,
+          flipX: true,
+          sweepMode: 'arc-cw',
+        });
+        cfxr.push({ prefabId: 'sword_hit_light_cross', x: a.ex, y: a.ey, scale: 0.54 * eFit, delaySec: 0.28 });
+        cfxr.push({ prefabId: 'sparks_exp_straight_double', x: a.ex, y: a.ey, scale: 0.46 * eFit, delaySec: 0.29 });
+      }
+      if (tier === 3) {
+        addOno('/assets/combat/arlem_vfx_slash_gold.webp', 475, 98, -6, -0.27, -0.02, 580);
+        addMeleeTrail('/assets/combat/kairon_vfx_tajo_acero', {
+          delayMs: 400,
+          durationMs: 215,
+          widthPx: 288,
+          rotateDeg: -6,
+          dx: 0,
+          dy: 0.01,
+          flipY: true,
+          sweepMode: 'arc-ccw',
+        });
+        cfxr.push({ prefabId: 'wave_explosion_red', x: a.ex, y: a.ey, scale: 0.54 * eFit, hueShiftDeg: 28, delaySec: 0.47 });
+        cfxr.push({ prefabId: 'hit_fire_d_ground', x: a.enemyFeetX, y: a.enemyFeetY, scale: 0.50 * eFit, hueShiftDeg: 24, delaySec: 0.48 });
+        cfxr.push({ prefabId: 'sparks_explosion_hdr', x: a.ex, y: a.ey, scale: 0.52 * eFit, delaySec: 0.48 });
+      }
+      break;
+    }
+
+    // =========================================================================
+    // 6. MONGRAAL — ARTILLERO DE PÓLVORA PESADA (Bullet Sprites + Heavy CFXR)
+    // =========================================================================
+
+    case 'mongraal_tiro_normal': {
+      const shots = tier === 3 ? 3 : tier === 2 ? 2 : 1;
+      const stepSec = 0.12;
+      const flightSec = 0.16;
+      for (let i = 0; i < shots; i++) {
+        const launchSec = 0.03 + i * stepSec;
+        const spreadY = (i - (shots - 1) / 2) * 0.022;
+        const hitSec = launchSec + flightSec;
+
+        const bangSpots: Array<[number, number, number]> = [
+          [a.handX + 0.08, a.handY - 0.14, -14],
+          [a.ex - 0.08, a.ey - 0.20, 12],
+          [a.ex + 0.08, a.ey - 0.15, -9],
+        ];
+        const [bx, by, brot] = bangSpots[i % bangSpots.length];
+        addOnoAt('/assets/combat/mongraal_vfx_bang.webp', bx, by, Math.round(launchSec * 1000) + 25, 70 + i * 6, brot, 500);
+
+        sprites.push({
+          kind: 'muzzle',
+          src: '/assets/combat/mongraal_vfx_muzzle.webp',
+          fromX: a.handX + 0.015,
+          fromY: a.handY + spreadY,
+          widthPx: Math.round(92 * hFit),
+          delayMs: Math.round(launchSec * 1000),
+          durationMs: 120,
+          rotateDeg: a.aimAngleCssDeg,
+          glowColor: 'rgba(255, 170, 45, 0.9)',
+          blend: 'screen',
+        });
+        sprites.push({
+          kind: 'projectile',
+          src: '/assets/combat/mongraal_vfx_bullet.webp',
+          fromX: a.handX + 0.018,
+          fromY: a.handY + spreadY,
+          toX: a.ex,
+          toY: a.ey + spreadY,
+          widthPx: Math.round(74 * hFit),
+          delayMs: Math.round(launchSec * 1000),
+          durationMs: Math.round(flightSec * 1000),
+          rotateDeg: a.aimAngleCssDeg,
+          glowColor: 'rgba(255, 145, 35, 0.92)',
+        });
+
+        cfxr.push({ prefabId: 'smoke_poof', x: a.handX + 0.018, y: a.handY + spreadY, scale: 0.22 * hFit, delaySec: launchSec });
+        cfxr.push({
+          prefabId: 'laser_orange_trail',
+          x: a.handX + 0.018,
+          y: a.handY + spreadY,
+          scale: 0.28 * hFit,
+          eulerDeg: [0, 90, a.aimAngleUnityDeg],
+          delaySec: launchSec,
+          travelTo: { x: a.ex, y: a.ey + spreadY, durationSec: flightSec * 0.9 },
+        });
+        cfxr.push({ prefabId: 'hit_fire_a', x: a.ex, y: a.ey + spreadY, scale: 0.42 * eFit, delaySec: hitSec });
+        cfxr.push({
+          prefabId: 'sparks_hit_dir',
+          x: a.ex,
+          y: a.ey + spreadY,
+          scale: 0.38 * eFit,
+          eulerDeg: [0, 90, a.aimAngleUnityDeg],
+          delaySec: hitSec,
+        });
+      }
+      const finalHit = 0.03 + (shots - 1) * stepSec + flightSec;
+      cfxr.push({ prefabId: 'explosion_quick', x: a.ex, y: a.ey, scale: 0.48 * eFit, delaySec: finalHit });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'fire_explosion_a', x: a.ex, y: a.ey, scale: 0.50 * eFit, delaySec: finalHit + 0.02 });
+      }
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'wave_explosion_red', x: a.ex, y: a.ey, scale: 0.56 * eFit, delaySec: finalHit + 0.02 });
+        cfxr.push({ prefabId: 'sparks_explosion_hdr', x: a.ex, y: a.ey, scale: 0.52 * eFit, delaySec: finalHit + 0.03 });
+      }
+      break;
+    }
+
+    case 'mongraal_cargar_y_disparar': {
+      // Heavy charged artillery blast — anticipation spark -> massive shell + seismic boom
+      const launchSec = 0.16;
+      const flightSec = 0.18;
+      const hitSec = launchSec + flightSec;
+      cfxr.push({ prefabId: 'sparks_hit_omni', x: a.handX, y: a.handY, scale: 0.28 * hFit, hueShiftDeg: 14, delaySec: 0.02 });
+
+      addOnoAt('/assets/combat/mongraal_vfx_bang.webp', a.handX + 0.09, a.handY - 0.15, Math.round(launchSec * 1000) + 15, 86, -12, 540);
+      addOno('/assets/combat/prometeo_vfx_boom.webp', Math.round(hitSec * 1000), 94, 8, -0.22, 0.04, 600);
+
+      sprites.push({
+        kind: 'muzzle',
+        src: '/assets/combat/mongraal_vfx_muzzle.webp',
+        fromX: a.handX + 0.015,
+        fromY: a.handY,
+        widthPx: Math.round(120 * hFit),
+        delayMs: Math.round(launchSec * 1000),
+        durationMs: 145,
+        rotateDeg: a.aimAngleCssDeg,
+        glowColor: 'rgba(255, 130, 30, 0.95)',
+        blend: 'screen',
+      });
+      sprites.push({
+        kind: 'projectile',
+        src: '/assets/combat/mongraal_vfx_bullet.webp',
+        fromX: a.handX + 0.02,
+        fromY: a.handY,
+        toX: a.ex,
+        toY: a.ey,
+        widthPx: Math.round(98 * hFit),
+        delayMs: Math.round(launchSec * 1000),
+        durationMs: Math.round(flightSec * 1000),
+        rotateDeg: a.aimAngleCssDeg,
+        glowColor: 'rgba(255, 110, 20, 0.95)',
+      });
+
+      cfxr.push({ prefabId: 'smoke_poof', x: a.handX + 0.02, y: a.handY, scale: 0.30 * hFit, delaySec: launchSec });
+      cfxr.push({
+        prefabId: 'fireball_b_trail_nosmoke',
+        x: a.handX + 0.02,
+        y: a.handY,
+        scale: 0.36 * hFit,
+        eulerDeg: [0, 90, a.aimAngleUnityDeg],
+        delaySec: launchSec,
+        travelTo: { x: a.ex, y: a.ey, durationSec: flightSec },
+      });
+      cfxr.push({ prefabId: 'fire_explosion_b', x: a.ex, y: a.ey, scale: 0.56 * eFit, delaySec: hitSec });
+      cfxr.push({ prefabId: 'wave_explosion_red', x: a.ex, y: a.enemyFeetY, scale: 0.58 * eFit, delaySec: hitSec + 0.02 });
+      cfxr.push({ prefabId: 'sparks_exp_double', x: a.ex, y: a.ey, scale: 0.52 * eFit, delaySec: hitSec + 0.01 });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'hit_fire_d_ground', x: a.enemyFeetX, y: a.enemyFeetY, scale: 0.54 * eFit, delaySec: hitSec + 0.03 });
+        cfxr.push({ prefabId: 'explosion_projections', x: a.ex, y: a.ey, scale: 0.52 * eFit, delaySec: hitSec + 0.02 });
+      }
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'fire_explosion_a', x: a.ex, y: a.ey - 0.03, scale: 0.62 * eFit, delaySec: hitSec + 0.14 });
+        cfxr.push({ prefabId: 'sparks_explosion_hdr', x: a.ex, y: a.ey, scale: 0.60 * eFit, delaySec: hitSec + 0.14 });
+      }
+      break;
+    }
+
+    // =========================================================================
+    // 7. RAXXAR — PALADÍN DRACÓNICO DEL RAYO CARMESÍ (7DS Crimson-Lightning CFXR)
+    // =========================================================================
+
+    case 'raxxar_espada': {
+      // AAA Rebuilt Crimson-Lightning Blade — sequential non-overlapping X-combo using Tier 1 trail
+      const crimsonIceHue = 165;
+      addOno('/assets/combat/raxxar_vfx_zap.webp', 100, 88, -14);
+      addMeleeTrail('/assets/combat/raxxar_vfx_tajo', {
+        delayMs: 20,
+        durationMs: 190,
+        widthPx: 260,
+        rotateDeg: -28,
+        dx: -0.02,
+        dy: -0.02,
+        sweepMode: 'arc-ccw',
+      });
+      cfxr.push({ prefabId: 'sword_hit_fire_slash', x: a.ex, y: a.ey, scale: 0.50 * eFit, hueShiftDeg: -14, delaySec: 0.09 });
+      cfxr.push({ prefabId: 'hit_electric_a', x: a.ex, y: a.ey, scale: 0.44 * eFit, hueShiftDeg: crimsonIceHue, delaySec: 0.09 });
+      cfxr.push({ prefabId: 'sparks_hit_omni', x: a.ex, y: a.ey, scale: 0.34 * eFit, hueShiftDeg: -12, delaySec: 0.09 });
+      cfxr.push({ prefabId: 'blood_directional', x: a.ex + 0.02, y: a.ey, scale: 0.24 * eFit, eulerDeg: [0, 90, -18], delaySec: 0.10 });
+
+      if (tier >= 2) {
+        addOno('/assets/combat/raxxar_vfx_tzzzk.webp', 285, 86, 14, -0.14, 0.09, 500);
+        addMeleeTrail('/assets/combat/raxxar_vfx_tajo', {
+          delayMs: 210,
+          durationMs: 190,
+          widthPx: 270,
+          rotateDeg: 28,
+          dx: 0.02,
+          dy: 0.01,
+          flipX: true,
+          sweepMode: 'arc-cw',
+        });
+        cfxr.push({ prefabId: 'sword_hit_fire_cross', x: a.ex, y: a.ey, scale: 0.54 * eFit, hueShiftDeg: -14, delaySec: 0.28 });
+        cfxr.push({ prefabId: 'hit_electric_b', x: a.ex, y: a.ey, scale: 0.46 * eFit, hueShiftDeg: crimsonIceHue, delaySec: 0.28 });
+      }
+      if (tier === 3) {
+        addOno('/assets/combat/raxxar_vfx_zzzt.webp', 475, 96, -6, -0.27, -0.02, 580);
+        addMeleeTrail('/assets/combat/raxxar_vfx_tajo', {
+          delayMs: 400,
+          durationMs: 215,
+          widthPx: 288,
+          rotateDeg: -6,
+          dx: 0,
+          dy: 0.01,
+          flipY: true,
+          sweepMode: 'arc-ccw',
+        });
+        cfxr.push({ prefabId: 'wave_explosion_red', x: a.ex, y: a.ey, scale: 0.54 * eFit, delaySec: 0.47 });
+        cfxr.push({ prefabId: 'lightning_impact', x: a.ex, y: a.enemyFeetY, scale: 0.52 * eFit, hueShiftDeg: crimsonIceHue, delaySec: 0.48 });
+        cfxr.push({ prefabId: 'sparks_explosion_hdr', x: a.ex, y: a.ey, scale: 0.52 * eFit, delaySec: 0.48 });
+      }
+      break;
+    }
+
+    case 'raxxar_escudo': {
+      // Clean crimson-gold draconic shield bastion burst (zero flat rings!)
+      cfxr.push({ prefabId: 'hit_light_a', x: a.hx, y: a.hy, scale: 0.40 * hFit, delaySec: 0.04 });
+      cfxr.push({ prefabId: 'sparks_hit_omni', x: a.hx, y: a.hy, scale: 0.36 * hFit, hueShiftDeg: -10, delaySec: 0.05 });
+      cfxr.push({ prefabId: 'sky_rays', x: a.heroFeetX, y: a.heroFeetY, scale: 0.38 * hFit, delaySec: 0.08 });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'shiny_treasure', x: a.hx, y: a.hy, scale: 0.42 * hFit, delaySec: 0.10 });
+        cfxr.push({ prefabId: 'resurrection_light', x: a.heroFeetX, y: a.heroFeetY, scale: 0.40 * hFit, delaySec: 0.12 });
+      }
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'magic_exp_red_yellow', x: a.hx, y: a.hy, scale: 0.46 * hFit, delaySec: 0.14 });
+        cfxr.push({ prefabId: 'hit_light_fireworks', x: a.hx, y: a.hy - 0.02, scale: 0.44 * hFit, delaySec: 0.16 });
+      }
+      break;
+    }
+
+    case 'raxxar_lanza': {
+      // Thrown crimson-lightning spear using real raxxar_vfx_lanza.webp + sky lightning finisher
+      const count = tier === 3 ? 3 : tier === 2 ? 2 : 1;
+      const stepSec = 0.11;
+      const flightSec = 0.18;
+      const crimsonHue = 165;
+      for (let i = 0; i < count; i++) {
+        const launchSec = 0.03 + i * stepSec;
+        const spreadY = (i - (count - 1) / 2) * 0.025;
+        const hitSec = launchSec + flightSec;
+        const [ox, oy, orot] = ONO_SCATTER[i % ONO_SCATTER.length];
+        addOno(i % 2 === 0 ? '/assets/combat/raxxar_vfx_zap.webp' : '/assets/combat/raxxar_vfx_tzzzk.webp', Math.round(hitSec * 1000), 74, orot, oy, ox, 520);
+
+        sprites.push({
+          kind: 'projectile',
+          src: '/assets/combat/raxxar_vfx_lanza.webp',
+          fromX: a.handX,
+          fromY: a.handY + spreadY,
+          toX: a.ex,
+          toY: a.ey + spreadY,
+          widthPx: Math.round(115 * hFit),
+          delayMs: Math.round(launchSec * 1000),
+          durationMs: Math.round(flightSec * 1000),
+          rotateDeg: a.aimAngleCssDeg,
+          glowColor: 'rgba(255, 65, 65, 0.92)',
+        });
+        cfxr.push({
+          prefabId: 'laser_orange_trail',
+          x: a.handX,
+          y: a.handY + spreadY,
+          scale: 0.28 * hFit,
+          eulerDeg: [0, 90, a.aimAngleUnityDeg],
+          hueShiftDeg: -18,
+          delaySec: launchSec,
+          travelTo: { x: a.ex, y: a.ey + spreadY, durationSec: flightSec * 0.9 },
+        });
+        cfxr.push({ prefabId: 'lightning_impact', x: a.ex, y: a.ey + spreadY, scale: 0.44 * eFit, hueShiftDeg: crimsonHue, delaySec: hitSec });
+        cfxr.push({ prefabId: 'sparks_hit_dir', x: a.ex, y: a.ey + spreadY, scale: 0.36 * eFit, eulerDeg: [0, 90, a.aimAngleUnityDeg], hueShiftDeg: -16, delaySec: hitSec });
+      }
+      const finalHit = 0.03 + (count - 1) * stepSec + flightSec;
+      cfxr.push({ prefabId: 'lightning_strike', x: a.ex, y: a.skyStrikeY, scale: 0.54 * eFit, hueShiftDeg: crimsonHue, delaySec: finalHit });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'wave_explosion_red', x: a.ex, y: a.enemyFeetY, scale: 0.54 * eFit, delaySec: finalHit + 0.02 });
+      }
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'electric_explosion', x: a.ex, y: a.ey, scale: 0.56 * eFit, hueShiftDeg: crimsonHue, delaySec: finalHit + 0.03 });
+      }
+      break;
+    }
+
+    // =========================================================================
+    // 8. RAGNAVALDR — LANZAS GEMELAS Y ESCARCHA NÓRDICA (7DS Nordic Spear + Ice)
+    // =========================================================================
+
+    case 'ragnavaldr_doble_lanza':
+    case 'rag_s1': {
+      // Twin-spear piercing thrusts using real ragnavaldr_vfx_lanza.webp
+      const hits = tier === 3 ? 4 : tier === 2 ? 3 : 2;
+      const stepSec = 0.095;
+      const flightSec = 0.14;
+      for (let i = 0; i < hits; i++) {
+        const launchSec = 0.03 + i * stepSec;
+        const spreadY = (i % 2 === 0 ? -1 : 1) * 0.024;
+        const hitSec = launchSec + flightSec;
+        const [ox, oy, orot] = ONO_SCATTER[i % ONO_SCATTER.length];
+        addOno('/assets/combat/arlem_vfx_slash.webp', Math.round(hitSec * 1000), 68, orot, oy, ox, 480);
+
+        sprites.push({
+          kind: 'projectile',
+          src: '/assets/combat/ragnavaldr_vfx_lanza.webp',
+          fromX: a.handX,
+          fromY: a.handY + spreadY,
+          toX: a.ex,
+          toY: a.ey + spreadY,
+          widthPx: Math.round(110 * hFit),
+          delayMs: Math.round(launchSec * 1000),
+          durationMs: Math.round(flightSec * 1000),
+          rotateDeg: a.aimAngleCssDeg,
+          glowColor: 'rgba(130, 225, 255, 0.85)',
+        });
+        cfxr.push({ prefabId: 'sword_hit_ice_slash', x: a.ex, y: a.ey + spreadY, scale: 0.42 * eFit, delaySec: hitSec });
+        cfxr.push({ prefabId: 'sparks_hit_dir', x: a.ex, y: a.ey + spreadY, scale: 0.32 * eFit, eulerDeg: [0, 90, a.aimAngleUnityDeg], hueShiftDeg: 175, delaySec: hitSec });
+        cfxr.push({ prefabId: 'blood_directional', x: a.ex + 0.02, y: a.ey + spreadY, scale: 0.22 * eFit, eulerDeg: [0, 90, -14], delaySec: hitSec + 0.01 });
+      }
+      const finalHit = 0.03 + (hits - 1) * stepSec + flightSec;
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'sword_hit_ice_cross', x: a.ex, y: a.ey, scale: 0.54 * eFit, delaySec: finalHit + 0.01 });
+      }
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'wave_explosion_blue', x: a.ex, y: a.enemyFeetY, scale: 0.56 * eFit, delaySec: finalHit + 0.02 });
+        cfxr.push({ prefabId: 'hit_ice_debris', x: a.ex, y: a.ey, scale: 0.52 * eFit, delaySec: finalHit + 0.02 });
+      }
+      break;
+    }
+
+    case 'ragnavaldr_furia':
+    case 'rag_s2': {
+      // Primal Nordic Druidic Fury burst (clean vertical eruption, zero flat rings!)
+      cfxr.push({ prefabId: 'hit_leaves_a', x: a.hx, y: a.hy, scale: 0.46 * hFit, delaySec: 0.03 });
+      cfxr.push({ prefabId: 'hit_light_a_green', x: a.hx, y: a.hy, scale: 0.42 * hFit, delaySec: 0.05 });
+      cfxr.push({ prefabId: 'sparks_hit_omni', x: a.hx, y: a.hy, scale: 0.36 * hFit, hueShiftDeg: 85, delaySec: 0.05 });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'sky_rays', x: a.heroFeetX, y: a.heroFeetY, scale: 0.42 * hFit, hueShiftDeg: 80, delaySec: 0.09 });
+        cfxr.push({ prefabId: 'hit_leaves_b', x: a.hx, y: a.hy - 0.03, scale: 0.48 * hFit, delaySec: 0.10 });
+      }
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'wave_explosion_blue', x: a.hx, y: a.heroFeetY, scale: 0.48 * hFit, hueShiftDeg: -55, delaySec: 0.14 });
+        cfxr.push({ prefabId: 'sparks_explosion_hdr', x: a.hx, y: a.hy, scale: 0.46 * hFit, delaySec: 0.14 });
+      }
+      break;
+    }
+
+    case 'ragnavaldr_cuchillo_hielo':
+    case 'rag_ult': {
+      // Glacial Ice-Knife volley using real ragnavaldr_vfx_cuchillo_hielo.webp + shatter detonation
+      const count = tier === 3 ? 4 : tier === 2 ? 3 : 2;
+      const stepSec = 0.085;
+      const flightSec = 0.18;
+      for (let i = 0; i < count; i++) {
+        const launchSec = 0.03 + i * stepSec;
+        const spreadY = (i - (count - 1) / 2) * 0.025;
+        const hitSec = launchSec + flightSec;
+        const [ox, oy, orot] = ONO_SCATTER[i % ONO_SCATTER.length];
+        addOno(i % 2 === 0 ? '/assets/combat/perseo_ono_frost.webp' : '/assets/combat/perseo_ono_crack.webp', Math.round(hitSec * 1000), 68, orot, oy, ox, 500);
+
+        sprites.push({
+          kind: 'projectile',
+          src: '/assets/combat/ragnavaldr_vfx_cuchillo_hielo.webp',
+          fromX: a.handX,
+          fromY: a.handY + spreadY,
+          toX: a.ex,
+          toY: a.ey + spreadY,
+          widthPx: Math.round(86 * hFit),
+          delayMs: Math.round(launchSec * 1000),
+          durationMs: Math.round(flightSec * 1000),
+          rotateDeg: a.aimAngleCssDeg,
+          glowColor: 'rgba(95, 220, 255, 0.92)',
+        });
+        cfxr.push({
+          prefabId: 'iceball_b_trail',
+          x: a.handX,
+          y: a.handY + spreadY,
+          scale: 0.24 * hFit,
+          eulerDeg: [0, 90, a.aimAngleUnityDeg],
+          delaySec: launchSec,
+          travelTo: { x: a.ex, y: a.ey + spreadY, durationSec: flightSec },
+        });
+        cfxr.push({ prefabId: 'hit_ice_a', x: a.ex, y: a.ey + spreadY, scale: 0.42 * eFit, delaySec: hitSec });
+      }
+      const finalHit = 0.03 + (count - 1) * stepSec + flightSec;
+      cfxr.push({ prefabId: 'hit_ice_debris', x: a.ex, y: a.ey, scale: 0.54 * eFit, delaySec: finalHit });
+      cfxr.push({ prefabId: 'hit_ice_a_ground', x: a.enemyFeetX, y: a.enemyFeetY, scale: 0.50 * eFit, delaySec: finalHit + 0.02 });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'wave_explosion_blue', x: a.ex, y: a.ey, scale: 0.56 * eFit, delaySec: finalHit + 0.02 });
+      }
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'disintegrate_cyan_hdr', x: a.ex, y: a.ey, scale: 0.58 * eFit, delaySec: finalHit + 0.04 });
+      }
+      break;
+    }
+
+    // =========================================================================
+    // 9. SMURPH DRACO — HECHICERO DRACÓNICO (Aerial Slam, Fireballs & Lightning Breath)
+    // =========================================================================
+
+    case 'smurph_aterrizaje_heroico': {
+      // Heroic Dragon Dive-Slam — seismic shockwave centered on enemy ground shadow
+      addOno('/assets/combat/magordito_vfx_bonk.webp', 140, 92, -8);
+      cfxr.push({ prefabId: 'explosion_quick', x: a.ex, y: a.enemyFeetY, scale: 0.56 * eFit, delaySec: 0.11 });
+      cfxr.push({ prefabId: 'wave_explosion_red', x: a.ex, y: a.enemyFeetY, scale: 0.58 * eFit, hueShiftDeg: 18, delaySec: 0.12 });
+      cfxr.push({ prefabId: 'hit_fire_d_ground', x: a.enemyFeetX, y: a.enemyFeetY, scale: 0.54 * eFit, delaySec: 0.12 });
+      cfxr.push({ prefabId: 'smoke_poof', x: a.ex, y: a.enemyFeetY, scale: 0.50 * eFit, delaySec: 0.13 });
+      cfxr.push({ prefabId: 'sparks_exp_double', x: a.ex, y: a.ey, scale: 0.48 * eFit, delaySec: 0.12 });
+      if (tier >= 2) {
+        addOno('/assets/combat/prometeo_vfx_boom.webp', 240, 88, 10, -0.25, 0.08, 540);
+        cfxr.push({ prefabId: 'fire_explosion_a', x: a.ex, y: a.ey, scale: 0.54 * eFit, delaySec: 0.21 });
+        cfxr.push({ prefabId: 'explosion_projections', x: a.ex, y: a.ey, scale: 0.52 * eFit, delaySec: 0.22 });
+      }
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'fire_explosion_b', x: a.ex, y: a.ey - 0.02, scale: 0.62 * eFit, delaySec: 0.28 });
+        cfxr.push({ prefabId: 'sparks_explosion_hdr', x: a.ex, y: a.ey, scale: 0.58 * eFit, delaySec: 0.29 });
+      }
+      break;
+    }
+
+    case 'smurph_bolas_fuego': {
+      // Draconic Fireball Volley (parabolic arcs + 1 BOOM! per fireball!)
+      const count = tier === 3 ? 4 : tier === 2 ? 3 : 2;
+      const stepSec = 0.095;
+      const flightSec = 0.24;
+      for (let i = 0; i < count; i++) {
+        const launchSec = 0.04 + i * stepSec;
+        const spreadY = (i - (count - 1) / 2) * 0.026;
+        const hitSec = launchSec + flightSec;
+        const [ox, oy, orot] = ONO_SCATTER[i % ONO_SCATTER.length];
+        addOno('/assets/combat/prometeo_vfx_boom.webp', Math.round(hitSec * 1000), 70 + i * 5, orot, oy, ox, 520);
+
+        cfxr.push({
+          prefabId: 'fireball_b_trail_nosmoke',
+          x: a.handX,
+          y: a.handY + spreadY,
+          scale: (0.30 + (tier - 1) * 0.04) * hFit,
+          eulerDeg: [0, 90, a.aimAngleUnityDeg],
+          delaySec: launchSec,
+          prewarmSec: 0.12,
+          travelTo: { x: a.ex + ((i % 3) - 1) * 0.025, y: a.ey + spreadY * 0.6, durationSec: flightSec, arcY: 0.14 + (i % 2) * 0.06 },
+        });
+        cfxr.push({ prefabId: 'hit_fire_a', x: a.ex, y: a.ey + spreadY * 0.6, scale: 0.44 * eFit, delaySec: hitSec });
+      }
+      const finalHit = 0.04 + (count - 1) * stepSec + flightSec;
+      cfxr.push({ prefabId: 'fire_explosion_a', x: a.ex, y: a.ey, scale: 0.54 * eFit, delaySec: finalHit });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'hit_fire_d_ground', x: a.enemyFeetX, y: a.enemyFeetY, scale: 0.52 * eFit, delaySec: finalHit + 0.02 });
+      }
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'wave_explosion_red', x: a.ex, y: a.ey, scale: 0.60 * eFit, delaySec: finalHit + 0.02 });
+        cfxr.push({ prefabId: 'sparks_explosion_hdr', x: a.ex, y: a.ey, scale: 0.56 * eFit, delaySec: finalHit + 0.03 });
+      }
+      break;
+    }
+
+    case 'smurph_aliento_rayo': {
+      // Draconic Lightning Breath — rapid crackling lightning bolts from snout to enemy + multi ZAP!
+      const pulses = tier === 3 ? 4 : tier === 2 ? 3 : 2;
+      const stepSec = 0.085;
+      const flightSec = 0.15;
+      for (let i = 0; i < pulses; i++) {
+        const launchSec = 0.03 + i * stepSec;
+        const spreadY = (i % 2 === 0 ? -1 : 1) * 0.022;
+        const hitSec = launchSec + flightSec;
+        const [ox, oy, orot] = ONO_SCATTER[i % ONO_SCATTER.length];
+        addOno('/assets/combat/giovani_vfx_zap.webp', Math.round(hitSec * 1000), 70 + i * 5, orot, oy, ox, 500);
+
+        cfxr.push({
+          prefabId: 'laser_blue_trail',
+          x: a.handX,
+          y: a.handY + spreadY,
+          scale: 0.34 * hFit,
+          eulerDeg: [0, 90, a.aimAngleUnityDeg],
+          delaySec: launchSec,
+          travelTo: { x: a.ex, y: a.ey + spreadY, durationSec: flightSec },
+        });
+        cfxr.push({ prefabId: 'hit_electric_a', x: a.ex, y: a.ey + spreadY, scale: 0.44 * eFit, delaySec: hitSec });
+        cfxr.push({ prefabId: 'lightning_impact', x: a.ex, y: a.ey + spreadY, scale: 0.42 * eFit, delaySec: hitSec });
+      }
+      const finalHit = 0.03 + (pulses - 1) * stepSec + flightSec;
+      cfxr.push({ prefabId: 'electric_explosion', x: a.ex, y: a.ey, scale: 0.54 * eFit, delaySec: finalHit });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'wave_explosion_blue', x: a.ex, y: a.enemyFeetY, scale: 0.54 * eFit, delaySec: finalHit + 0.02 });
+      }
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'lightning_strike', x: a.ex, y: a.skyStrikeY, scale: 0.62 * eFit, delaySec: finalHit + 0.03 });
+      }
+      break;
+    }
+
+    // =========================================================================
+    // 10. EDACORN — PÍCARO DE SOMBRA Y VENENO (7DS Venom-Blade & Smoke Vanish)
+    // =========================================================================
+
+    case 'ataque_furtivo':
+    case 'eda_s1': {
+      // AAA Rebuilt Venom-Shadow Backstab — sequential non-overlapping X-combo using Tier 1 trail
+      const emeraldIceHue = -52;
+      addOno('/assets/combat/edacorn_vfx_slash.webp', 95, 88, -14);
+      addMeleeTrail('/assets/combat/edacorn_vfx_corte_veneno', {
+        delayMs: 20,
+        durationMs: 185,
+        widthPx: 256,
+        rotateDeg: -28,
+        dx: -0.02,
+        dy: -0.02,
+        sweepMode: 'arc-ccw',
+      });
+      cfxr.push({ prefabId: 'sword_hit_poison_slash', x: a.ex, y: a.ey, scale: 0.50 * eFit, delaySec: 0.09 });
+      cfxr.push({ prefabId: 'hit_ice_a', x: a.ex, y: a.ey, scale: 0.42 * eFit, hueShiftDeg: emeraldIceHue, delaySec: 0.09 });
+      cfxr.push({ prefabId: 'blood_directional', x: a.ex + 0.02, y: a.ey, scale: 0.26 * eFit, eulerDeg: [0, 90, -18], delaySec: 0.10 });
+      if (tier >= 2) {
+        addOno('/assets/combat/edacorn_vfx_slosh.webp', 275, 86, 14, -0.14, 0.09, 500);
+        addMeleeTrail('/assets/combat/edacorn_vfx_corte_veneno', {
+          delayMs: 200,
+          durationMs: 185,
+          widthPx: 266,
+          rotateDeg: 28,
+          dx: 0.02,
+          dy: 0.01,
+          flipX: true,
+          sweepMode: 'arc-cw',
+        });
+        cfxr.push({ prefabId: 'sword_hit_poison_cross', x: a.ex, y: a.ey, scale: 0.54 * eFit, delaySec: 0.27 });
+        cfxr.push({ prefabId: 'poison_cloud', x: a.ex, y: a.ey, scale: 0.44 * eFit, delaySec: 0.28 });
+      }
+      if (tier === 3) {
+        addOno('/assets/combat/edacorn_vfx_slash.webp', 455, 96, -8, -0.27, -0.02, 560);
+        addMeleeTrail('/assets/combat/edacorn_vfx_corte_veneno', {
+          delayMs: 380,
+          durationMs: 185,
+          widthPx: 278,
+          rotateDeg: -10,
+          dx: 0,
+          dy: 0.01,
+          flipY: true,
+          sweepMode: 'arc-ccw',
+        });
+        addMeleeTrail('/assets/combat/edacorn_vfx_corte_veneno', {
+          delayMs: 560,
+          durationMs: 205,
+          widthPx: 292,
+          rotateDeg: 18,
+          dx: 0.01,
+          dy: -0.01,
+          flipX: true,
+          flipY: true,
+          sweepMode: 'arc-cw',
+        });
+        cfxr.push({ prefabId: 'wave_explosion_blue', x: a.ex, y: a.ey, scale: 0.54 * eFit, hueShiftDeg: emeraldIceHue, delaySec: 0.58 });
+        cfxr.push({ prefabId: 'disintegrate_cyan_hdr', x: a.ex, y: a.ey, scale: 0.52 * eFit, hueShiftDeg: emeraldIceHue, delaySec: 0.59 });
+      }
+      break;
+    }
+
+    case 'contraataque':
+    case 'eda_s2': {
+      // Sharp Steel Counter-Stance flash (zero flat rings!)
+      cfxr.push({ prefabId: 'sparks_exp_straight_double', x: a.hx, y: a.hy, scale: 0.38 * hFit, delaySec: 0.04 });
+      cfxr.push({ prefabId: 'hit_light_a_green', x: a.hx, y: a.hy, scale: 0.38 * hFit, delaySec: 0.05 });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'sword_hit_poison_cross', x: a.hx + 0.04, y: a.hy, scale: 0.40 * hFit, delaySec: 0.08 });
+      }
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'sparks_explosion_hdr', x: a.hx, y: a.hy, scale: 0.44 * hFit, delaySec: 0.11 });
+      }
+      break;
+    }
+
+    case 'sigilo':
+    case 'eda_ult': {
+      // Crisp Ninja Smoke-Bomb Vanish (zero flat rings!)
+      cfxr.push({ prefabId: 'smoke_poof', x: a.hx, y: a.hy, scale: 0.48 * hFit, delaySec: 0.02 });
+      cfxr.push({ prefabId: 'magic_poof', x: a.hx, y: a.heroFeetY, scale: 0.44 * hFit, delaySec: 0.04 });
+      cfxr.push({ prefabId: 'sparks_hit_omni', x: a.hx, y: a.hy, scale: 0.30 * hFit, hueShiftDeg: 105, delaySec: 0.04 });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'hit_leaves_a', x: a.hx, y: a.hy - 0.02, scale: 0.42 * hFit, delaySec: 0.07 });
+      }
+      break;
+    }
+
+    // =========================================================================
+    // 11. STARIAX — ASESINA TIEFLING DE ÁCIDO Y DAGAS (7DS Venom-Dagger & Acid)
+    // =========================================================================
+
+    case 'stariax_dagas_dobles': {
+      // Sequential non-overlapping X-pattern twin dagger flurry (1 SLASH per strike!)
+      const strikes = tier === 3 ? 4 : tier === 2 ? 3 : 2;
+      const stepMs = 175;
+      const xAngles: Array<[number, boolean, boolean, number, number]> = [
+        [-28, false, false, -0.02, -0.02],
+        [28, true, false, 0.02, 0.01],
+        [-10, false, true, -0.01, 0.02],
+        [20, true, true, 0.02, -0.01],
+      ];
+      for (let i = 0; i < strikes; i++) {
+        const startMs = 20 + i * stepMs;
+        const hitSec = (startMs + 75) / 1000;
+        const [rot, fx, fy, dx, dy] = xAngles[i % xAngles.length];
+        const [ox, oy, orot] = ONO_SCATTER[i % ONO_SCATTER.length];
+        addOno('/assets/combat/edacorn_vfx_slash.webp', Math.round(hitSec * 1000), 68 + (i % 2) * 8, orot, oy, ox, 460);
+
+        addMeleeTrail('/assets/combat/stariax_vfx_slash', {
+          delayMs: startMs,
+          durationMs: 175,
+          widthPx: 242 + i * 10,
+          rotateDeg: rot,
+          dx,
+          dy,
+          flipX: fx,
+          flipY: fy,
+          sweepMode: i % 2 === 0 ? 'arc-ccw' : 'arc-cw',
+        });
+        cfxr.push({ prefabId: i % 2 === 0 ? 'sword_hit_light_slash' : 'sword_hit_light_cross', x: a.ex, y: a.ey, scale: 0.44 * eFit, delaySec: hitSec });
+        cfxr.push({ prefabId: 'blood_directional', x: a.ex + 0.02, y: a.ey, scale: 0.22 * eFit, eulerDeg: [0, 90, i % 2 === 0 ? -18 : 20], delaySec: hitSec + 0.01 });
+      }
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'sparks_explosion_hdr', x: a.ex, y: a.ey, scale: 0.50 * eFit, delaySec: (20 + (strikes - 1) * stepMs + 85) / 1000 });
+      }
+      break;
+    }
+
+    case 'stariax_pirueta': {
+      // Sequential non-overlapping X-spin whirlwind using Tier 1 pirueta trail
+      addOno('/assets/combat/edacorn_vfx_slash.webp', 100, 88, -12);
+      addMeleeTrail('/assets/combat/stariax_vfx_pirueta', {
+        delayMs: 20,
+        durationMs: 195,
+        widthPx: 266,
+        rotateDeg: -24,
+        dx: -0.02,
+        dy: -0.02,
+        sweepMode: 'arc-ccw',
+      });
+      cfxr.push({ prefabId: 'sword_hit_light_cross', x: a.ex, y: a.ey, scale: 0.52 * eFit, delaySec: 0.09 });
+      cfxr.push({ prefabId: 'sparks_exp_double', x: a.ex, y: a.ey, scale: 0.44 * eFit, delaySec: 0.10 });
+      if (tier >= 2) {
+        addOno('/assets/combat/edacorn_vfx_slash.webp', 290, 86, 14, -0.16, 0.09, 500);
+        addMeleeTrail('/assets/combat/stariax_vfx_pirueta', {
+          delayMs: 215,
+          durationMs: 195,
+          widthPx: 278,
+          rotateDeg: 24,
+          dx: 0.02,
+          dy: 0.01,
+          flipX: true,
+          sweepMode: 'arc-cw',
+        });
+        cfxr.push({ prefabId: 'wave_explosion_purple', x: a.ex, y: a.ey, scale: 0.52 * eFit, delaySec: 0.29 });
+      }
+      if (tier === 3) {
+        addOno('/assets/combat/edacorn_vfx_slash.webp', 485, 96, -5, -0.27, -0.02, 560);
+        addMeleeTrail('/assets/combat/stariax_vfx_pirueta', {
+          delayMs: 410,
+          durationMs: 215,
+          widthPx: 294,
+          rotateDeg: -6,
+          dx: 0,
+          dy: 0.01,
+          flipY: true,
+          sweepMode: 'arc-ccw',
+        });
+        cfxr.push({ prefabId: 'sparks_explosion_hdr', x: a.ex, y: a.ey, scale: 0.56 * eFit, delaySec: 0.48 });
+      }
+      break;
+    }
+
+    case 'stariax_escupitajo':
+    case 'lluvia_caustica': {
+      // Normal Saliva Spit (NOT corrosive acid!) — real stariax_vfx_saliva.webp + clean water splash & bubbles
+      const count = tier === 3 ? 4 : tier === 2 ? 3 : 2;
+      const stepSec = 0.09;
+      const flightSec = 0.20;
+      for (let i = 0; i < count; i++) {
+        const launchSec = 0.03 + i * stepSec;
+        const spreadY = (i - (count - 1) / 2) * 0.024;
+        const hitSec = launchSec + flightSec;
+        const [ox, oy, orot] = ONO_SCATTER[i % ONO_SCATTER.length];
+        addOno('/assets/combat/edacorn_vfx_slosh.webp', Math.round(hitSec * 1000), 68, orot, oy, ox, 500);
+
+        sprites.push({
+          kind: 'projectile',
+          src: '/assets/combat/stariax_vfx_saliva.webp',
+          fromX: a.handX,
+          fromY: a.handY + spreadY,
+          toX: a.ex,
+          toY: a.ey + spreadY,
+          widthPx: Math.round(68 * hFit),
+          delayMs: Math.round(launchSec * 1000),
+          durationMs: Math.round(flightSec * 1000),
+          rotateDeg: a.aimAngleCssDeg,
+          arcPx: -26,
+          glowColor: 'rgba(215, 240, 255, 0.85)',
+        });
+        cfxr.push({ prefabId: 'water_splash', x: a.ex, y: a.ey + spreadY, scale: 0.44 * eFit, delaySec: hitSec });
+        cfxr.push({ prefabId: 'bubbles_hit', x: a.ex, y: a.ey + spreadY, scale: 0.40 * eFit, delaySec: hitSec + 0.01 });
+      }
+      const finalHit = 0.03 + (count - 1) * stepSec + flightSec;
+      cfxr.push({ prefabId: 'water_splash', x: a.ex, y: a.enemyFeetY, scale: 0.54 * eFit, delaySec: finalHit });
+      cfxr.push({ prefabId: 'smoke_poof', x: a.ex, y: a.ey, scale: 0.36 * eFit, delaySec: finalHit + 0.02 });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'bubbles_whirl', x: a.ex, y: a.ey, scale: 0.46 * eFit, delaySec: finalHit + 0.02 });
+      }
+      break;
+    }
+
+    // =========================================================================
+    // 12. LYMEIR — GUARDIÁN DEL FAROL Y GRIMORIO TRICOLOR (Lantern Bolts + Tri-Elemental)
+    // =========================================================================
+
+    case 'lymeir_saeta_farol': {
+      // Glowing Lantern Bolt volley using real lymeir_vfx_saeta.webp + golden-cyan sparks
+      const count = tier === 3 ? 4 : tier === 2 ? 3 : 2;
+      const stepSec = 0.095;
+      const flightSec = 0.19;
+      for (let i = 0; i < count; i++) {
+        const launchSec = 0.03 + i * stepSec;
+        const spreadY = (i - (count - 1) / 2) * 0.024;
+        const hitSec = launchSec + flightSec;
+        const [ox, oy, orot] = ONO_SCATTER[i % ONO_SCATTER.length];
+        addOno('/assets/combat/giovani_vfx_zap.webp', Math.round(hitSec * 1000), 66, orot, oy, ox, 480);
+
+        sprites.push({
+          kind: 'projectile',
+          src: '/assets/combat/lymeir_vfx_saeta.webp',
+          fromX: a.handX,
+          fromY: a.handY + spreadY,
+          toX: a.ex,
+          toY: a.ey + spreadY,
+          widthPx: Math.round(88 * hFit),
+          delayMs: Math.round(launchSec * 1000),
+          durationMs: Math.round(flightSec * 1000),
+          rotateDeg: a.aimAngleCssDeg,
+          glowColor: 'rgba(255, 215, 110, 0.92)',
+        });
+        cfxr.push({
+          prefabId: 'lightball_a_trail',
+          x: a.handX,
+          y: a.handY + spreadY,
+          scale: 0.24 * hFit,
+          eulerDeg: [0, 90, a.aimAngleUnityDeg],
+          delaySec: launchSec,
+          travelTo: { x: a.ex, y: a.ey + spreadY, durationSec: flightSec },
+        });
+        cfxr.push({ prefabId: 'hit_light_b', x: a.ex, y: a.ey + spreadY, scale: 0.40 * eFit, delaySec: hitSec });
+      }
+      const finalHit = 0.03 + (count - 1) * stepSec + flightSec;
+      cfxr.push({ prefabId: 'sparks_exp_double', x: a.ex, y: a.ey, scale: 0.44 * eFit, delaySec: finalHit });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'magic_exp_red_yellow', x: a.ex, y: a.ey, scale: 0.48 * eFit, delaySec: finalHit + 0.02 });
+      }
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'hit_light_fireworks', x: a.ex, y: a.ey, scale: 0.54 * eFit, delaySec: finalHit + 0.03 });
+      }
+      break;
+    }
+
+    case 'lymeir_grimorio_tricolor': {
+      // Tri-elemental Grimoire Barrage: Fire + Ice + Lightning orbs in rapid succession!
+      const elems: Array<{ trail: string; hit: string; ono: string }> = [
+        { trail: 'fireball_b_trail_nosmoke', hit: 'hit_fire_a', ono: '/assets/combat/prometeo_vfx_boom.webp' },
+        { trail: 'iceball_b_trail', hit: 'hit_ice_a', ono: '/assets/combat/perseo_ono_frost.webp' },
+        { trail: 'lightball_b_trail', hit: 'hit_electric_a', ono: '/assets/combat/giovani_vfx_zap.webp' },
+      ];
+      const count = tier === 3 ? 6 : tier === 2 ? 4 : 3;
+      const stepSec = 0.085;
+      const flightSec = 0.22;
+      for (let i = 0; i < count; i++) {
+        const el = elems[i % 3];
+        const launchSec = 0.03 + i * stepSec;
+        const spreadY = ((i % 3) - 1) * 0.03;
+        const hitSec = launchSec + flightSec;
+        const [ox, oy, orot] = ONO_SCATTER[i % ONO_SCATTER.length];
+        addOno(el.ono, Math.round(hitSec * 1000), 66, orot, oy, ox, 480);
+
+        cfxr.push({
+          prefabId: el.trail,
+          x: a.handX,
+          y: a.handY + spreadY,
+          scale: 0.28 * hFit,
+          eulerDeg: [0, 90, a.aimAngleUnityDeg],
+          delaySec: launchSec,
+          travelTo: { x: a.ex, y: a.ey + spreadY, durationSec: flightSec, arcY: (i % 2 === 0 ? 1 : -1) * 0.09 },
+        });
+        cfxr.push({ prefabId: el.hit, x: a.ex, y: a.ey + spreadY, scale: 0.42 * eFit, delaySec: hitSec });
+      }
+      const finalHit = 0.03 + (count - 1) * stepSec + flightSec;
+      cfxr.push({ prefabId: 'fire_explosion_rainbow', x: a.ex, y: a.ey, scale: 0.52 * eFit, delaySec: finalHit });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'hit_magic_stars_rainbow', x: a.ex, y: a.ey, scale: 0.50 * eFit, delaySec: finalHit + 0.02 });
+      }
       break;
     }
 
     case 'lymeir_luz_vigilante': {
-      addHeroAura('resurrection_light', 1.1, 0.9);
-      cfxr.push({
-        prefabId: 'sky_rays',
-        x: a.hx,
-        y: a.hy - 0.16,
-        scale: 0.72 * hFit,
-        stopEmissionAfterSec: 0.75,
-        maxLifeSec: 1.4,
-      });
+      // Clean Vigilant Lantern Light Support Burst (zero flat rings!)
+      cfxr.push({ prefabId: 'sky_rays', x: a.heroFeetX, y: a.heroFeetY, scale: 0.42 * hFit, delaySec: 0.03 });
+      cfxr.push({ prefabId: 'resurrection_light', x: a.heroFeetX, y: a.heroFeetY, scale: 0.42 * hFit, delaySec: 0.05 });
+      cfxr.push({ prefabId: 'shiny_star_field', x: a.hx, y: a.hy - 0.02, scale: 0.42 * hFit, delaySec: 0.07 });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'hit_light_fireworks', x: a.hx, y: a.hy, scale: 0.44 * hFit, delaySec: 0.11 });
+      }
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'shiny_treasure', x: a.hx, y: a.hy, scale: 0.48 * hFit, delaySec: 0.14 });
+      }
       break;
     }
 
     // =========================================================================
-    // GENERIC / ULTIMATE FALLBACKS
+    // 13. MIDAS — SOBERANO ÁUREO (7DS Sovereign Gold & Aureate Greatsword)
     // =========================================================================
-    case 'estocada_sombra':
-      addLinesPoof('hero', 0.0, 0.85);
-      addSlashSprite('/assets/combat/enemy_vfx_ebony_sword.webp', {
-        widthPx: Math.round(182 * eFit),
-        delayMs: 0,
-        durationMs: 570,
-        rotateDeg: -8,
-        glowColor: '#a855f7',
+
+    case 'midas_toque_dorado': {
+      // Midas Touch — sovereign golden detonation
+      addOno('/assets/combat/arlem_vfx_slash_gold.webp', 130, 90, -8);
+      cfxr.push({ prefabId: 'shiny_treasure', x: a.ex, y: a.ey, scale: 0.54 * eFit, delaySec: 0.06 });
+      cfxr.push({ prefabId: 'magic_exp_red_yellow', x: a.ex, y: a.ey, scale: 0.50 * eFit, delaySec: 0.09 });
+      cfxr.push({ prefabId: 'sparks_exp_double', x: a.ex, y: a.ey, scale: 0.46 * eFit, delaySec: 0.10 });
+      if (tier >= 2) {
+        addOno('/assets/combat/prometeo_vfx_boom.webp', 220, 86, 11, -0.15, 0.09, 520);
+        cfxr.push({ prefabId: 'hit_light_fireworks', x: a.ex, y: a.ey, scale: 0.54 * eFit, delaySec: 0.18 });
+        cfxr.push({ prefabId: 'sky_rays', x: a.enemyFeetX, y: a.enemyFeetY, scale: 0.50 * eFit, delaySec: 0.19 });
+      }
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'wave_explosion_red', x: a.ex, y: a.enemyFeetY, scale: 0.60 * eFit, hueShiftDeg: 32, delaySec: 0.25 });
+        cfxr.push({ prefabId: 'sparks_explosion_hdr', x: a.ex, y: a.ey, scale: 0.58 * eFit, delaySec: 0.26 });
+      }
+      break;
+    }
+
+    case 'midas_polvo_dorado': {
+      // Golden Dust Shower — dazzling multi-burst aureate sparkles
+      const bursts = tier === 3 ? 4 : tier === 2 ? 3 : 2;
+      for (let i = 0; i < bursts; i++) {
+        const t = 0.05 + i * 0.09;
+        const [ox, oy, orot] = ONO_SCATTER[i % ONO_SCATTER.length];
+        addOno('/assets/combat/arlem_vfx_slash_gold.webp', Math.round(t * 1000) + 60, 68, orot, oy, ox, 480);
+        cfxr.push({ prefabId: 'shiny_star_field', x: a.ex + ((i % 3) - 1) * 0.04, y: a.ey - 0.03, scale: 0.48 * eFit, delaySec: t });
+        cfxr.push({ prefabId: 'hit_light_fireworks', x: a.ex + ((i % 3) - 1) * 0.04, y: a.ey, scale: 0.44 * eFit, delaySec: t + 0.03 });
+      }
+      cfxr.push({ prefabId: 'shiny_treasure', x: a.ex, y: a.enemyFeetY, scale: 0.56 * eFit, delaySec: 0.18 });
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'magic_exp_red_yellow', x: a.ex, y: a.ey, scale: 0.58 * eFit, delaySec: 0.30 });
+      }
+      break;
+    }
+
+    case 'midas_espada_aurea': {
+      // Sequential non-overlapping X-combo using Tier 1 Aureate Greatsword trail
+      const goldIceHue = -148;
+      addOno('/assets/combat/arlem_vfx_slash_gold.webp', 100, 92, -14);
+      addMeleeTrail('/assets/combat/midas_vfx_espada_aurea', {
+        delayMs: 20,
+        durationMs: 195,
+        widthPx: 262,
+        rotateDeg: -28,
+        dx: -0.02,
+        dy: -0.02,
         sweepMode: 'arc-ccw',
-        sweepStartDeg: 40,
-        sweepSpanDeg: 285,
-        sweepCxPct: 54,
-        sweepCyPct: 44,
       });
-      addHitFlash(0.14, 0.9);
-      cfxr.push({ prefabId: 'disintegrate_hdr', x: a.ex, y: a.ey, scale: 0.36 * eFit, delaySec: 0.15, maxLifeSec: 1.4 });
-      addOno('/assets/combat/arlem_vfx_slash.webp', 150, 88, -8);
+      cfxr.push({ prefabId: 'sword_hit_ice_slash', x: a.ex, y: a.ey, scale: 0.52 * eFit, hueShiftDeg: goldIceHue, delaySec: 0.09 });
+      cfxr.push({ prefabId: 'hit_light_b', x: a.ex, y: a.ey, scale: 0.46 * eFit, delaySec: 0.09 });
+      cfxr.push({ prefabId: 'shiny_treasure', x: a.ex, y: a.ey, scale: 0.44 * eFit, delaySec: 0.10 });
+      if (tier >= 2) {
+        addOno('/assets/combat/arlem_vfx_slash_gold.webp', 290, 86, 14, -0.14, 0.09, 500);
+        addMeleeTrail('/assets/combat/midas_vfx_espada_aurea', {
+          delayMs: 215,
+          durationMs: 195,
+          widthPx: 274,
+          rotateDeg: 28,
+          dx: 0.02,
+          dy: 0.01,
+          flipX: true,
+          sweepMode: 'arc-cw',
+        });
+        cfxr.push({ prefabId: 'sword_hit_light_cross', x: a.ex, y: a.ey, scale: 0.56 * eFit, delaySec: 0.29 });
+        cfxr.push({ prefabId: 'sparks_explosion_hdr', x: a.ex, y: a.ey, scale: 0.48 * eFit, delaySec: 0.30 });
+      }
+      if (tier === 3) {
+        addOno('/assets/combat/prometeo_vfx_boom.webp', 485, 98, -6, -0.27, -0.02, 580);
+        addMeleeTrail('/assets/combat/midas_vfx_espada_aurea', {
+          delayMs: 410,
+          durationMs: 215,
+          widthPx: 292,
+          rotateDeg: -6,
+          dx: 0,
+          dy: 0.01,
+          flipY: true,
+          sweepMode: 'arc-ccw',
+        });
+        cfxr.push({ prefabId: 'wave_explosion_blue', x: a.ex, y: a.enemyFeetY, scale: 0.58 * eFit, hueShiftDeg: goldIceHue, delaySec: 0.48 });
+        cfxr.push({ prefabId: 'hit_light_fireworks', x: a.ex, y: a.ey, scale: 0.56 * eFit, delaySec: 0.49 });
+      }
       break;
-
-    case 'estallido_sonico':
-    case 'pulso_mental':
-      addHitFlash(0.0, 0.95);
-      cfxr.push({ prefabId: 'wave_explosion_purple', x: a.ex, y: a.ey, scale: 0.46 * eFit, maxLifeSec: 1.5 });
-      cfxr.push({ prefabId: 'hit_magic_stars_rainbow', x: a.ex, y: a.ey, scale: 0.52 * eFit, delaySec: 0.06, maxLifeSec: 1.4 });
-      cfxr.push({ prefabId: 'firework_glows_cyan_purple', x: a.ex, y: a.ey, scale: 0.44 * eFit, delaySec: 0.1, maxLifeSec: 1.4 });
-      break;
-
-    case 'cataclismo_astral':
-    case 'dios_oscuro':
-      addHitFlash(0.0, 1.15);
-      cfxr.push({ prefabId: 'magic_exp_purple_blue', x: a.ex, y: a.ey, scale: 0.44 * eFit, maxLifeSec: 1.6 });
-      cfxr.push({ prefabId: 'enemy_explosion_lit', x: a.ex, y: a.ey, scale: 0.34 * eFit, delaySec: 0.06, maxLifeSec: 1.6 });
-      cfxr.push({ prefabId: 'wave_explosion_purple', x: a.ex, y: a.ey, scale: 0.5 * eFit, delaySec: 0.1, maxLifeSec: 1.6 });
-      cfxr.push({ prefabId: 'falling_stars', x: a.ex, y: a.ey - 0.14, scale: 0.5 * eFit, stopEmissionAfterSec: 0.65, maxLifeSec: 1.5 });
-      cfxr.push({ prefabId: 'disintegrate_hdr', x: a.ex, y: a.ey, scale: 0.38 * eFit, delaySec: 0.18, maxLifeSec: 1.5 });
-      break;
+    }
 
     // =========================================================================
-    // ENEMY / CREATURE VFX (Araknoide & Medusa)
+    // 14. CHISPO DEEZ — PALADÍN DE LA FORJA SAGRADA (Holy Hammer & Sky Smite)
     // =========================================================================
-    case 'araknoide_claw':
-      addSlashSprite('/assets/combat/enemy_vfx_claw_slash.webp', {
-        fromX: a.hx,
-        fromY: a.hy,
-        widthPx: Math.round(158 * hFit),
-        delayMs: 0,
-        durationMs: 540,
-        rotateDeg: 0,
-        glowColor: '#4ade80',
-        sweepMode: 'linear',
-        sweepDirDeg: 225,
+
+    case 'chispo_martillo': {
+      // Heavy Holy-Forge Hammer Slam
+      addOno('/assets/combat/magordito_vfx_bonk.webp', 135, 92, -9);
+      cfxr.push({ prefabId: 'explosion_quick', x: a.ex, y: a.ey, scale: 0.52 * eFit, hueShiftDeg: 22, delaySec: 0.10 });
+      cfxr.push({ prefabId: 'wave_explosion_red', x: a.ex, y: a.enemyFeetY, scale: 0.54 * eFit, hueShiftDeg: 28, delaySec: 0.11 });
+      cfxr.push({ prefabId: 'hit_fire_d_ground', x: a.enemyFeetX, y: a.enemyFeetY, scale: 0.50 * eFit, hueShiftDeg: 24, delaySec: 0.12 });
+      cfxr.push({ prefabId: 'sparks_exp_double', x: a.ex, y: a.ey, scale: 0.46 * eFit, delaySec: 0.11 });
+      if (tier >= 2) {
+        addOno('/assets/combat/magordito_vfx_bonk.webp', 235, 88, 12, -0.15, 0.09, 520);
+        cfxr.push({ prefabId: 'hit_light_b', x: a.ex, y: a.ey, scale: 0.52 * eFit, delaySec: 0.21 });
+        cfxr.push({ prefabId: 'sparks_explosion_hdr', x: a.ex, y: a.ey, scale: 0.50 * eFit, delaySec: 0.22 });
+      }
+      if (tier === 3) {
+        addOno('/assets/combat/prometeo_vfx_boom.webp', 330, 98, -6, -0.27, -0.02, 600);
+        cfxr.push({ prefabId: 'magic_exp_red_yellow', x: a.ex, y: a.ey, scale: 0.58 * eFit, delaySec: 0.30 });
+        cfxr.push({ prefabId: 'sky_rays', x: a.enemyFeetX, y: a.enemyFeetY, scale: 0.54 * eFit, delaySec: 0.31 });
+      }
+      break;
+    }
+
+    case 'chispo_luz_divina': {
+      // Clean Divine Light Healing / Buff Burst (zero flat rings!)
+      cfxr.push({ prefabId: 'resurrection_light', x: a.heroFeetX, y: a.heroFeetY, scale: 0.44 * hFit, delaySec: 0.03 });
+      cfxr.push({ prefabId: 'sky_rays', x: a.heroFeetX, y: a.heroFeetY, scale: 0.44 * hFit, delaySec: 0.05 });
+      cfxr.push({ prefabId: 'shiny_star_field', x: a.hx, y: a.hy - 0.02, scale: 0.42 * hFit, delaySec: 0.07 });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'hit_light_fireworks', x: a.hx, y: a.hy, scale: 0.46 * hFit, delaySec: 0.11 });
+      }
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'shiny_treasure', x: a.hx, y: a.hy, scale: 0.48 * hFit, delaySec: 0.14 });
+      }
+      break;
+    }
+
+    case 'chispo_castigo_divino': {
+      // Divine Smite Pillar descending from the sky onto enemy ground shadow!
+      const strikes = tier === 3 ? 3 : tier === 2 ? 2 : 1;
+      for (let i = 0; i < strikes; i++) {
+        const t = 0.04 + i * 0.10;
+        const [ox, oy, orot] = ONO_SCATTER[i % ONO_SCATTER.length];
+        addOno('/assets/combat/prometeo_vfx_boom.webp', Math.round(t * 1000) + 90, 78 + i * 6, orot, oy, ox, 540);
+        cfxr.push({ prefabId: 'lightning_strike', x: a.ex + ((i % 3) - 1) * 0.03, y: a.skyStrikeY, scale: 0.56 * eFit, hueShiftDeg: -145, delaySec: t });
+        cfxr.push({ prefabId: 'sky_rays', x: a.enemyFeetX, y: a.skyStrikeY, scale: 0.52 * eFit, delaySec: t + 0.02 });
+        cfxr.push({ prefabId: 'magic_exp_red_yellow', x: a.ex, y: a.ey, scale: 0.50 * eFit, delaySec: t + 0.06 });
+      }
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'hit_fire_d_ground', x: a.enemyFeetX, y: a.enemyFeetY, scale: 0.54 * eFit, hueShiftDeg: 24, delaySec: 0.22 });
+      }
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'hit_light_fireworks', x: a.ex, y: a.ey, scale: 0.58 * eFit, delaySec: 0.30 });
+      }
+      break;
+    }
+
+    // =========================================================================
+    // 15. GIOVANI — HECHICERO EMBAUCADOR DEL CUERVO (Feathers, Cards & Dark Tome)
+    // =========================================================================
+
+    case 'giovani_plumas': {
+      // Razor Raven Feather Volley using real giovani_vfx_pluma.webp
+      const count = tier === 3 ? 5 : tier === 2 ? 4 : 3;
+      const stepSec = 0.075;
+      const flightSec = 0.18;
+      for (let i = 0; i < count; i++) {
+        const launchSec = 0.03 + i * stepSec;
+        const spreadY = (i - (count - 1) / 2) * 0.024;
+        const hitSec = launchSec + flightSec;
+        const [ox, oy, orot] = ONO_SCATTER[i % ONO_SCATTER.length];
+        addOno('/assets/combat/edacorn_vfx_slash.webp', Math.round(hitSec * 1000), 62, orot, oy, ox, 460);
+
+        sprites.push({
+          kind: 'projectile',
+          src: '/assets/combat/giovani_vfx_pluma.webp',
+          fromX: a.handX,
+          fromY: a.handY + spreadY,
+          toX: a.ex,
+          toY: a.ey + spreadY,
+          widthPx: Math.round(70 * hFit),
+          delayMs: Math.round(launchSec * 1000),
+          durationMs: Math.round(flightSec * 1000),
+          rotateDeg: a.aimAngleCssDeg,
+          glowColor: 'rgba(175, 95, 255, 0.9)',
+        });
+        cfxr.push({ prefabId: 'sword_hit_ghost_slash', x: a.ex, y: a.ey + spreadY, scale: 0.38 * eFit, hueShiftDeg: 95, delaySec: hitSec });
+      }
+      const finalHit = 0.03 + (count - 1) * stepSec + flightSec;
+      cfxr.push({ prefabId: 'magic_exp_purple_blue', x: a.ex, y: a.ey, scale: 0.48 * eFit, delaySec: finalHit });
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'wave_explosion_purple', x: a.ex, y: a.enemyFeetY, scale: 0.56 * eFit, delaySec: finalHit + 0.02 });
+      }
+      break;
+    }
+
+    case 'giovani_treta': {
+      // Spinning Arcane Trick Cards using real giovani_vfx_naipe.webp
+      const count = tier === 3 ? 5 : tier === 2 ? 3 : 2;
+      const stepSec = 0.085;
+      const flightSec = 0.20;
+      for (let i = 0; i < count; i++) {
+        const launchSec = 0.03 + i * stepSec;
+        const spreadY = (i - (count - 1) / 2) * 0.026;
+        const hitSec = launchSec + flightSec;
+        const [ox, oy, orot] = ONO_SCATTER[i % ONO_SCATTER.length];
+        addOno('/assets/combat/giovani_vfx_zap.webp', Math.round(hitSec * 1000), 66, orot, oy, ox, 480);
+
+        sprites.push({
+          kind: 'projectile',
+          src: '/assets/combat/giovani_vfx_naipe.webp',
+          fromX: a.handX,
+          fromY: a.handY + spreadY,
+          toX: a.ex,
+          toY: a.ey + spreadY,
+          widthPx: Math.round(64 * hFit),
+          delayMs: Math.round(launchSec * 1000),
+          durationMs: Math.round(flightSec * 1000),
+          spinDeg: 720,
+          arcPx: (i % 2 === 0 ? -1 : 1) * 34,
+          glowColor: 'rgba(195, 110, 255, 0.92)',
+        });
+        cfxr.push({ prefabId: 'hit_magic_stars_pink', x: a.ex, y: a.ey + spreadY, scale: 0.40 * eFit, delaySec: hitSec });
+      }
+      const finalHit = 0.03 + (count - 1) * stepSec + flightSec;
+      cfxr.push({ prefabId: 'magic_exp_purple_blue', x: a.ex, y: a.ey, scale: 0.50 * eFit, delaySec: finalHit });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'firework_glows_cyan_purple', x: a.ex, y: a.ey, scale: 0.50 * eFit, delaySec: finalHit + 0.02 });
+      }
+      break;
+    }
+
+    case 'giovani_tomo': {
+      // Dark-Flame Grimoire Eruption
+      const launchSec = 0.08;
+      const travelSec = 0.24;
+      const hitSec = launchSec + travelSec;
+      addOno('/assets/combat/prometeo_vfx_boom.webp', Math.round(hitSec * 1000), 92, -8);
+      cfxr.push({
+        prefabId: 'fireball_b_trail_nosmoke',
+        x: a.handX,
+        y: a.handY,
+        scale: 0.36 * hFit,
+        eulerDeg: [0, 90, a.aimAngleUnityDeg],
+        hueShiftDeg: 255,
+        delaySec: launchSec,
+        travelTo: { x: a.ex, y: a.ey, durationSec: travelSec, arcY: 0.14 },
       });
-      cfxr.push({ prefabId: 'hit_light_a_green', x: a.hx, y: a.hy, scale: 0.46 * hFit, delaySec: 0.12, maxLifeSec: 1.2 });
+      cfxr.push({ prefabId: 'wave_explosion_purple', x: a.ex, y: a.enemyFeetY, scale: 0.56 * eFit, delaySec: hitSec });
+      cfxr.push({ prefabId: 'magic_exp_purple_blue', x: a.ex, y: a.ey, scale: 0.54 * eFit, delaySec: hitSec });
+      cfxr.push({ prefabId: 'skull_fire_blue', x: a.ex, y: a.ey, scale: 0.48 * eFit, hueShiftDeg: 75, delaySec: hitSec + 0.02 });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'firework_glows_cyan_purple', x: a.ex, y: a.ey, scale: 0.54 * eFit, delaySec: hitSec + 0.04 });
+      }
+      if (tier === 3) {
+        addOno('/assets/combat/giovani_vfx_zap.webp', Math.round((hitSec + 0.14) * 1000), 86, 12, -0.26, 0.08, 540);
+        cfxr.push({ prefabId: 'wave_explosion_purple', x: a.ex, y: a.ey, scale: 0.64 * eFit, delaySec: hitSec + 0.14 });
+      }
       break;
+    }
 
-    case 'araknoide_silk':
-      cfxr.push({ prefabId: 'poison_cloud', x: a.hx, y: a.hy, scale: 0.42 * hFit, hueShiftDeg: 140, stopEmissionAfterSec: 0.6, maxLifeSec: 1.4 });
-      cfxr.push({ prefabId: 'bubbles_whirl', x: a.hx, y: a.hy, scale: 0.38 * hFit, stopEmissionAfterSec: 0.55, maxLifeSec: 1.3 });
-      break;
+    // =========================================================================
+    // 16. ROXANNE — BARDA DE LA LIRA Y EL RAPIER (Petals, Stars & Rapier Lunges)
+    // =========================================================================
 
-    case 'araknoide_death':
-      cfxr.push({ prefabId: 'explosion_green_hdr', x: a.ex, y: a.ey, scale: 0.42 * eFit, maxLifeSec: 1.5 });
-      cfxr.push({ prefabId: 'poison_cloud_skulls', x: a.ex, y: a.ey, scale: 0.4 * eFit, delaySec: 0.05, stopEmissionAfterSec: 0.6, maxLifeSec: 1.5 });
+    case 'roxanne_inspiracion': {
+      // Clean Bardic Inspiration burst (zero flat rings!)
+      cfxr.push({ prefabId: 'hit_petals', x: a.hx, y: a.hy, scale: 0.46 * hFit, delaySec: 0.03 });
+      cfxr.push({ prefabId: 'shiny_star_field', x: a.hx, y: a.hy - 0.02, scale: 0.44 * hFit, delaySec: 0.05 });
+      cfxr.push({ prefabId: 'hit_light_c_pink', x: a.hx, y: a.hy, scale: 0.40 * hFit, delaySec: 0.06 });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'hit_light_fireworks', x: a.hx, y: a.hy, scale: 0.46 * hFit, delaySec: 0.10 });
+      }
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'hit_magic_stars_pink', x: a.hx, y: a.hy - 0.03, scale: 0.48 * hFit, delaySec: 0.14 });
+      }
       break;
+    }
 
-    case 'medusa_electric':
-      cfxr.push({ prefabId: 'electric_explosion', x: a.hx, y: a.hy, scale: 0.4 * hFit, maxLifeSec: 1.4 });
-      cfxr.push({ prefabId: 'hit_electric_b', x: a.hx, y: a.hy, scale: 0.5 * hFit, delaySec: 0.06, maxLifeSec: 1.3 });
+    case 'roxanne_velada': {
+      // Enchanting Rose-Petal Sonata on enemy
+      addOno('/assets/combat/roxanne_vfx_tshk.webp', 140, 84, -10);
+      cfxr.push({ prefabId: 'hit_petals', x: a.ex, y: a.ey, scale: 0.52 * eFit, delaySec: 0.06 });
+      cfxr.push({ prefabId: 'hit_magic_stars_pink', x: a.ex, y: a.ey, scale: 0.48 * eFit, delaySec: 0.09 });
+      cfxr.push({ prefabId: 'hit_light_c_pink', x: a.ex, y: a.ey, scale: 0.46 * eFit, delaySec: 0.10 });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'wave_explosion_purple', x: a.ex, y: a.enemyFeetY, scale: 0.52 * eFit, hueShiftDeg: 35, delaySec: 0.16 });
+      }
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'hit_magic_stars_rainbow', x: a.ex, y: a.ey, scale: 0.56 * eFit, delaySec: 0.22 });
+      }
       break;
+    }
 
-    case 'medusa_sting':
-      cfxr.push({ prefabId: 'hit_electric_c', x: a.hx, y: a.hy, scale: 0.48 * hFit, hueShiftDeg: 95, maxLifeSec: 1.3 });
-      cfxr.push({ prefabId: 'poison_cloud_purple', x: a.hx, y: a.hy, scale: 0.36 * hFit, delaySec: 0.05, stopEmissionAfterSec: 0.5, maxLifeSec: 1.4 });
+    case 'roxanne_estocada': {
+      // Sequential non-overlapping X-pattern rapier lunges (1 TSHK! per thrust!)
+      const thrusts = tier === 3 ? 4 : tier === 2 ? 3 : 2;
+      const stepMs = 175;
+      const xAngles: Array<[number, boolean, boolean, number, number]> = [
+        [-24, false, false, -0.02, -0.02],
+        [24, true, false, 0.02, 0.01],
+        [-8, false, true, -0.01, 0.02],
+        [16, true, true, 0.02, -0.01],
+      ];
+      for (let i = 0; i < thrusts; i++) {
+        const startMs = 20 + i * stepMs;
+        const hitSec = (startMs + 75) / 1000;
+        const [rot, fx, fy, dx, dy] = xAngles[i % xAngles.length];
+        const [ox, oy, orot] = ONO_SCATTER[i % ONO_SCATTER.length];
+        addOno('/assets/combat/roxanne_vfx_tshk.webp', Math.round(hitSec * 1000), 70, orot, oy, ox, 460);
+
+        addMeleeTrail('/assets/combat/roxanne_vfx_estocada', {
+          delayMs: startMs,
+          durationMs: 175,
+          widthPx: 244 + i * 10,
+          rotateDeg: rot,
+          dx,
+          dy,
+          flipX: fx,
+          flipY: fy,
+          sweepMode: i % 2 === 0 ? 'arc-ccw' : 'arc-cw',
+        });
+        cfxr.push({ prefabId: i % 2 === 0 ? 'sword_hit_light_slash' : 'sword_hit_light_cross', x: a.ex, y: a.ey, scale: 0.46 * eFit, delaySec: hitSec });
+        cfxr.push({ prefabId: 'hit_petals', x: a.ex, y: a.ey, scale: 0.38 * eFit, delaySec: hitSec + 0.01 });
+      }
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'hit_magic_stars_pink', x: a.ex, y: a.ey, scale: 0.54 * eFit, delaySec: (20 + (thrusts - 1) * stepMs + 85) / 1000 });
+      }
       break;
+    }
+
+    // =========================================================================
+    // 17. BARLED — BARDO FEÉRICO DEL LAÚD (Fey Leaves, Faerie Fire & Healing)
+    // =========================================================================
+
+    case 'barled_inspiracion': {
+      // Clean Fey Inspiration burst (zero flat rings!)
+      cfxr.push({ prefabId: 'hit_leaves_a', x: a.hx, y: a.hy, scale: 0.46 * hFit, delaySec: 0.03 });
+      cfxr.push({ prefabId: 'hit_light_a_green', x: a.hx, y: a.hy, scale: 0.42 * hFit, delaySec: 0.05 });
+      cfxr.push({ prefabId: 'shiny_star_field', x: a.hx, y: a.hy - 0.02, scale: 0.42 * hFit, delaySec: 0.07 });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'hit_magic_stars_rainbow', x: a.hx, y: a.hy, scale: 0.46 * hFit, delaySec: 0.11 });
+      }
+      break;
+    }
+
+    case 'barled_fuego_feerico': {
+      // Faerie Fire Rainbow-Fey Volley (1 ZAP! per orb!)
+      const count = tier === 3 ? 4 : tier === 2 ? 3 : 2;
+      const stepSec = 0.09;
+      const flightSec = 0.21;
+      for (let i = 0; i < count; i++) {
+        const launchSec = 0.03 + i * stepSec;
+        const spreadY = (i - (count - 1) / 2) * 0.026;
+        const hitSec = launchSec + flightSec;
+        const [ox, oy, orot] = ONO_SCATTER[i % ONO_SCATTER.length];
+        addOno('/assets/combat/giovani_vfx_zap.webp', Math.round(hitSec * 1000), 66, orot, oy, ox, 480);
+
+        cfxr.push({
+          prefabId: 'lightball_a_trail',
+          x: a.handX,
+          y: a.handY + spreadY,
+          scale: 0.26 * hFit,
+          eulerDeg: [0, 90, a.aimAngleUnityDeg],
+          hueShiftDeg: 75 + i * 35,
+          delaySec: launchSec,
+          travelTo: { x: a.ex, y: a.ey + spreadY, durationSec: flightSec, arcY: 0.10 },
+        });
+        cfxr.push({ prefabId: 'hit_magic_stars_rainbow', x: a.ex, y: a.ey + spreadY, scale: 0.42 * eFit, delaySec: hitSec });
+      }
+      const finalHit = 0.03 + (count - 1) * stepSec + flightSec;
+      cfxr.push({ prefabId: 'fire_explosion_rainbow', x: a.ex, y: a.ey, scale: 0.52 * eFit, delaySec: finalHit });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'hit_leaves_b', x: a.ex, y: a.ey, scale: 0.48 * eFit, delaySec: finalHit + 0.02 });
+      }
+      break;
+    }
+
+    case 'barled_curacion': {
+      // Clean Emerald Fey Healing burst (zero flat rings!)
+      cfxr.push({ prefabId: 'resurrection_light', x: a.heroFeetX, y: a.heroFeetY, scale: 0.42 * hFit, hueShiftDeg: 75, delaySec: 0.03 });
+      cfxr.push({ prefabId: 'hit_light_a_green', x: a.hx, y: a.hy, scale: 0.44 * hFit, delaySec: 0.05 });
+      cfxr.push({ prefabId: 'hit_leaves_b', x: a.hx, y: a.hy - 0.02, scale: 0.44 * hFit, delaySec: 0.07 });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'shiny_star_field', x: a.hx, y: a.hy, scale: 0.44 * hFit, delaySec: 0.10 });
+      }
+      break;
+    }
+
+    // =========================================================================
+    // 18. ARLEM DÍAZ — BARDO TROVADOR (Rank-Up Crescendo, Spring Heal & Solar Fire Slash)
+    // =========================================================================
+
+    case 'arlem_rankup':
+    case 'arlem_ult': {
+      // Clean Golden Rank-Up Crescendo (zero flat rings!)
+      cfxr.push({ prefabId: 'sky_rays', x: a.heroFeetX, y: a.heroFeetY, scale: 0.44 * hFit, delaySec: 0.03 });
+      cfxr.push({ prefabId: 'shiny_treasure', x: a.hx, y: a.hy, scale: 0.46 * hFit, delaySec: 0.05 });
+      cfxr.push({ prefabId: 'hit_light_fireworks', x: a.hx, y: a.hy - 0.02, scale: 0.46 * hFit, delaySec: 0.08 });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'shiny_star_field', x: a.hx, y: a.hy, scale: 0.48 * hFit, delaySec: 0.11 });
+      }
+      if (tier === 3) {
+        cfxr.push({ prefabId: 'magic_exp_red_yellow', x: a.hx, y: a.hy, scale: 0.50 * hFit, delaySec: 0.14 });
+      }
+      break;
+    }
+
+    case 'arlem_curacion':
+    case 'arlem_s2': {
+      // Clean Spring Ballad Healing burst (zero flat rings!)
+      cfxr.push({ prefabId: 'resurrection_light', x: a.heroFeetX, y: a.heroFeetY, scale: 0.44 * hFit, delaySec: 0.03 });
+      cfxr.push({ prefabId: 'water_splash', x: a.hx, y: a.heroFeetY, scale: 0.38 * hFit, delaySec: 0.06 });
+      cfxr.push({ prefabId: 'shiny_star_field', x: a.hx, y: a.hy - 0.02, scale: 0.44 * hFit, delaySec: 0.08 });
+      if (tier >= 2) {
+        cfxr.push({ prefabId: 'bubbles_hit', x: a.hx, y: a.hy, scale: 0.38 * hFit, delaySec: 0.11 });
+      }
+      break;
+    }
+
+    case 'arlem_fuego':
+    case 'arlem_s1': {
+      // Sequential non-overlapping X-combo using Tier 1 Solar Rapier trail
+      addOno('/assets/combat/arlem_vfx_slash_gold.webp', 100, 90, -14);
+      addMeleeTrail('/assets/combat/arlem_vfx_tajo_solar', {
+        delayMs: 20,
+        durationMs: 195,
+        widthPx: 260,
+        rotateDeg: -28,
+        dx: -0.02,
+        dy: -0.02,
+        sweepMode: 'arc-ccw',
+      });
+      cfxr.push({ prefabId: 'sword_hit_fire_slash', x: a.ex, y: a.ey, scale: 0.50 * eFit, delaySec: 0.09 });
+      cfxr.push({ prefabId: 'hit_fire_a', x: a.ex, y: a.ey, scale: 0.44 * eFit, delaySec: 0.09 });
+      cfxr.push({ prefabId: 'sparks_hit_omni', x: a.ex, y: a.ey, scale: 0.34 * eFit, hueShiftDeg: 18, delaySec: 0.09 });
+      if (tier >= 2) {
+        addOno('/assets/combat/arlem_vfx_slash_gold.webp', 290, 86, 14, -0.14, 0.09, 500);
+        addMeleeTrail('/assets/combat/arlem_vfx_tajo_solar', {
+          delayMs: 215,
+          durationMs: 195,
+          widthPx: 272,
+          rotateDeg: 28,
+          dx: 0.02,
+          dy: 0.01,
+          flipX: true,
+          sweepMode: 'arc-cw',
+        });
+        cfxr.push({ prefabId: 'sword_hit_fire_cross', x: a.ex, y: a.ey, scale: 0.54 * eFit, delaySec: 0.29 });
+        cfxr.push({ prefabId: 'fire_explosion_a', x: a.ex, y: a.ey, scale: 0.48 * eFit, delaySec: 0.30 });
+      }
+      if (tier === 3) {
+        addOno('/assets/combat/prometeo_vfx_boom.webp', 485, 96, -6, -0.27, -0.02, 580);
+        addMeleeTrail('/assets/combat/arlem_vfx_tajo_solar', {
+          delayMs: 410,
+          durationMs: 215,
+          widthPx: 292,
+          rotateDeg: -6,
+          dx: 0,
+          dy: 0.01,
+          flipY: true,
+          sweepMode: 'arc-ccw',
+        });
+        cfxr.push({ prefabId: 'wave_explosion_red', x: a.ex, y: a.enemyFeetY, scale: 0.56 * eFit, delaySec: 0.48 });
+        cfxr.push({ prefabId: 'hit_fire_d_ground', x: a.enemyFeetX, y: a.enemyFeetY, scale: 0.52 * eFit, delaySec: 0.49 });
+      }
+      break;
+    }
+
+    default: {
+      // Clean slate for all other heroes until redesigned one by one with CFXR 1-4
+      break;
+    }
   }
 
   return { cfxr, sprites };
 }
 
+/**
+ * Perseo's 5-Stack Glacial Shatter Detonation (260% ATQ AoE/Single-Target Ice Burst)
+ */
 export function buildPerseoDetonationSpawns(enemyFrame?: EnemyVfxFrame): JmoSpawnOptions[] {
-  const ef = enemyFrame ?? DEFAULT_ENEMY_FRAME;
-  const eFit = Math.min(1.38, Math.max(0.65, (ef.height ?? 0.46) / 0.46));
+  const a = getAnchors(undefined, enemyFrame, 'perseo_bola_hielo');
+  const eFit = a.eScale * 1.15;
   return [
-    { prefabId: 'sparks_hit_omni', x: ef.x, y: ef.y, scale: 0.34 * eFit, hueShiftDeg: 145, maxLifeSec: 0.7 },
-    { prefabId: 'hit_ice_a', x: ef.x, y: ef.y, scale: 0.58 * eFit, maxLifeSec: 1.5 },
-    { prefabId: 'hit_ice_debris', x: ef.x, y: ef.y, scale: 0.64 * eFit, delaySec: 0.04, maxLifeSec: 1.5 },
-    { prefabId: 'hit_ice_a_ground', x: ef.x, y: Math.min(0.9, ef.y + (ef.height ?? 0.46) * 0.43) - 0.02, scale: 0.46 * eFit, eulerDeg: [28, 0, 0], delaySec: 0.06, maxLifeSec: 1.5 },
-    { prefabId: 'wave_explosion_blue', x: ef.x, y: ef.y, scale: 0.48 * eFit, delaySec: 0.08, maxLifeSec: 1.5 },
+    {
+      prefabId: 'wave_explosion_blue',
+      x: a.ex,
+      y: a.ey,
+      scale: 0.62 * eFit,
+      delaySec: 0,
+    },
+    {
+      prefabId: 'hit_ice_a',
+      x: a.ex,
+      y: a.ey,
+      scale: 0.58 * eFit,
+      delaySec: 0,
+    },
+    {
+      prefabId: 'hit_ice_a_ground',
+      x: a.enemyFeetX,
+      y: a.enemyFeetY,
+      scale: 0.58 * eFit,
+      delaySec: 0.02,
+    },
+    {
+      prefabId: 'hit_ice_debris',
+      x: a.ex,
+      y: a.ey,
+      scale: 0.62 * eFit,
+      delaySec: 0.02,
+    },
+    {
+      prefabId: 'sword_hit_ice_cross',
+      x: a.ex,
+      y: a.ey,
+      scale: 0.58 * eFit,
+      delaySec: 0.04,
+    },
+    {
+      prefabId: 'disintegrate_cyan_hdr',
+      x: a.ex,
+      y: a.ey,
+      scale: 0.58 * eFit,
+      delaySec: 0.05,
+    },
+    {
+      prefabId: 'sparks_hit_omni',
+      x: a.ex,
+      y: a.ey,
+      scale: 0.42 * eFit,
+      hueShiftDeg: 185,
+      delaySec: 0.01,
+    },
+    {
+      prefabId: 'hit_ice_debris',
+      x: a.ex,
+      y: a.ey - 0.04,
+      scale: 0.52 * eFit,
+      delaySec: 0.14,
+    },
   ];
 }

@@ -895,11 +895,13 @@ const RAW_CANONICAL_HEROES_LIST: CanonicalHeroItem[] = [
 ];
 
 const getFrameForRarity = (rarity: Hero['rarity']): string =>
-  rarity === 'UR' || rarity === 'SSR'
-    ? '/assets/ui/marco_ssr.webp'
+  rarity === 'UR'
+    ? '/assets/ui/marco_ur.webp?v=gh1'
+    : rarity === 'SSR'
+    ? '/assets/ui/marco_ssr.webp?v=gh1'
     : rarity === 'R'
-    ? '/assets/ui/marco_r.webp'
-    : '/assets/ui/marco_sr.webp';
+    ? '/assets/ui/marco_r.webp?v=gh1'
+    : '/assets/ui/marco_sr.webp?v=gh1';
 
 export const heroToCanonicalItem = (hero: Hero): CanonicalHeroItem => {
   const hp = Math.round(hero.stats.maxHp);
@@ -928,7 +930,7 @@ export const heroToCanonicalItem = (hero: Hero): CanonicalHeroItem => {
 const RAW_CANONICAL_IDS = new Set(RAW_CANONICAL_HEROES_LIST.map((h) => h.id));
 
 export const CANONICAL_HEROES_LIST: CanonicalHeroItem[] = [
-  ...RAW_CANONICAL_HEROES_LIST,
+  ...RAW_CANONICAL_HEROES_LIST.map((h) => ({ ...h, frame: getFrameForRarity(h.rarity) })),
   ...INITIAL_HEROES.filter((h) => !RAW_CANONICAL_IDS.has(h.id)).map(heroToCanonicalItem),
 ].filter((h) => !TEMPORARILY_DISABLED_HERO_IDS.has(h.id));
 
@@ -1330,7 +1332,9 @@ export const HeroesView: React.FC = () => {
                         {/* Retrato del héroe a la izquierda con fondo acorde a su rareza */}
                         <div
                           className={`relative w-[58px] h-full shrink-0 overflow-hidden ${
-                            hero.rarity === 'SSR'
+                            hero.rarity === 'UR'
+                              ? 'bg-7ds-ur'
+                              : hero.rarity === 'SSR'
                               ? 'bg-7ds-ssr'
                               : hero.rarity === 'R'
                               ? 'bg-7ds-r'
@@ -1435,7 +1439,9 @@ export const HeroesView: React.FC = () => {
                       {/* Underneath: 7DS rarity backdrop + Hero Portrait safely contained inside the frame */}
                       <div
                         className={`absolute inset-[2px] rounded-[5px] overflow-hidden flex items-center justify-center ${
-                          hero.rarity === 'SSR'
+                          hero.rarity === 'UR'
+                            ? 'bg-7ds-ur'
+                            : hero.rarity === 'SSR'
                             ? 'bg-7ds-ssr'
                             : hero.rarity === 'R'
                             ? 'bg-7ds-r'
@@ -1587,7 +1593,9 @@ export const HeroesView: React.FC = () => {
                 <div className="relative w-24 h-24 mb-2">
                   <div
                     className={`absolute inset-0 rounded overflow-hidden ${
-                      selectedHero.rarity === 'SSR'
+                      selectedHero.rarity === 'UR'
+                        ? 'bg-7ds-ur'
+                        : selectedHero.rarity === 'SSR'
                         ? 'bg-7ds-ssr'
                         : selectedHero.rarity === 'R'
                         ? 'bg-7ds-r'

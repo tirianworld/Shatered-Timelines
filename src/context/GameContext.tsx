@@ -411,6 +411,9 @@ interface GameContextType {
   isSkinUnlocked: (heroId: string, skinId: string) => boolean;
   unlockHeroSkin: (heroId: string, skinId: string) => void;
   equipHeroSkin: (heroId: string, skinId: string) => boolean;
+  unlockedPassives: Record<string, boolean>;
+  isHeroPassiveUnlocked: (heroId: string) => boolean;
+  unlockHeroPassive: (heroId: string) => void;
   setHeroes: React.Dispatch<React.SetStateAction<Hero[]>>;
   banners: SummonBanner[];
   setBanners: React.Dispatch<React.SetStateAction<SummonBanner[]>>;
@@ -636,6 +639,35 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     return next;
   });
+
+  const UNLOCKED_PASSIVES_STORAGE_KEY = 'shattered_unlocked_passives_v1';
+  const [unlockedPassives, setUnlockedPassives] = useState<Record<string, boolean>>(() => {
+    const saved = safeGetJSON<Record<string, unknown> | null>(UNLOCKED_PASSIVES_STORAGE_KEY, null);
+    if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+      const next: Record<string, boolean> = {};
+      for (const [k, v] of Object.entries(saved)) {
+        if (v === true) next[k] = true;
+      }
+      return next;
+    }
+    return {};
+  });
+
+  const isHeroPassiveUnlocked = (heroId: string): boolean => Boolean(unlockedPassives[heroId]);
+
+  const unlockHeroPassive = (heroId: string): void => {
+    if (!heroId) return;
+    setUnlockedPassives((prev) => {
+      if (prev[heroId]) return prev;
+      const next = { ...prev, [heroId]: true };
+      try {
+        localStorage.setItem(UNLOCKED_PASSIVES_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
+      return next;
+    });
+  };
 
   const [heroes, setHeroes] = useState<Hero[]>(() => {
     const saved = safeGetJSON<Hero[] | null>(`${STORAGE_KEY}_heroes`, null);
@@ -3672,6 +3704,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isSkinUnlocked,
         unlockHeroSkin,
         equipHeroSkin,
+        unlockedPassives,
+        isHeroPassiveUnlocked,
+        unlockHeroPassive,
         setHeroes,
         banners,
         setBanners,

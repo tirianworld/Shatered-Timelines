@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Lock, Sword } from 'lucide-react';
 import { getHeroPassive, HeroPassiveSpec } from '../data/heroPassives';
 import { sound } from '../services/soundService';
 import { useCutoutAsset } from '../utils/cutoutAsset';
@@ -21,6 +22,9 @@ interface ExclusivePassiveModalProps {
   hero: ExclusivePassiveHeroInput;
   onClose: () => void;
   portalTarget?: HTMLElement | null;
+  isLocked?: boolean;
+  heroLevel?: number;
+  onStartPassiveTrial?: () => void;
 }
 
 const ATTRIBUTE_ORB_MAP: Record<string, string> = {
@@ -34,6 +38,9 @@ export const ExclusivePassiveModal: React.FC<ExclusivePassiveModalProps> = ({
   hero,
   onClose,
   portalTarget,
+  isLocked = false,
+  heroLevel = 1,
+  onStartPassiveTrial,
 }) => {
   const passive: HeroPassiveSpec = getHeroPassive(hero);
   const [showGlossary, setShowGlossary] = useState(false);
@@ -151,8 +158,15 @@ export const ExclusivePassiveModal: React.FC<ExclusivePassiveModalProps> = ({
                   alt={passive.name}
                   referrerPolicy="no-referrer"
                   draggable={false}
-                  className="w-full h-full object-cover object-top"
+                  className={`w-full h-full object-cover object-top ${isLocked ? 'opacity-50 grayscale-[45%]' : ''}`}
                 />
+                {isLocked && (
+                  <div className="absolute inset-0 bg-[#140803]/40 flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-full bg-[#2a1205]/95 border-2 border-[#f5c542] flex items-center justify-center shadow-[0_3px_8px_rgba(0,0,0,0.85)]">
+                      <Lock className="w-4 h-4 text-[#fde68a]" strokeWidth={2.6} />
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -300,11 +314,22 @@ export const ExclusivePassiveModal: React.FC<ExclusivePassiveModalProps> = ({
           </div>
         </div>
 
-        {/* Franja inferior ornamental del pergamino: etiqueta sutil + botón pergamino con lupa */}
-        <div className="absolute inset-x-[13.2%] top-[78.2%] bottom-[12.2%] flex items-center justify-between px-2.5 pointer-events-none">
-          <span className="text-[9.5px] font-extrabold text-[#5c3515]/85 truncate pr-2">
-            {passive.race}{passive.origin ? ` · ${passive.origin}` : ''} · {passive.group}
-          </span>
+        {/* Franja inferior ornamental del pergamino: botón de desbloqueo si está bloqueada o etiqueta sutil + lupa */}
+        <div className="absolute inset-x-[13.2%] top-[78.2%] bottom-[12.2%] flex items-center justify-between gap-1.5 px-2.5 pointer-events-none">
+          {isLocked && onStartPassiveTrial ? (
+            <button
+              type="button"
+              onClick={onStartPassiveTrial}
+              className="pointer-events-auto flex-1 py-1.5 px-2.5 rounded-[7px] bg-gradient-to-b from-[#d97706] via-[#b45309] to-[#7c2d12] border border-[#fde68a]/85 text-[#fffbeb] text-[10px] font-black tracking-wide shadow-[0_2px_0_#2a1105] hover:brightness-110 active:translate-y-[1px] transition-all cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              <Sword className="w-3.5 h-3.5 text-[#fde68a] shrink-0" />
+              <span className="truncate">Misión Solo (Nv. {heroLevel})</span>
+            </button>
+          ) : (
+            <span className="text-[9.5px] font-extrabold text-[#5c3515]/85 truncate pr-2">
+              {passive.race}{passive.origin ? ` · ${passive.origin}` : ''} · {passive.group}
+            </span>
+          )}
 
           <button
             type="button"

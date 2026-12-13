@@ -162,50 +162,19 @@ export const HeroJmoCfxrCombatOverlay: React.FC<HeroJmoCfxrCombatOverlayProps> =
     }
   }, [perseoDetonationKey, enemyFrame]);
 
-  // Edacorn persistent stealth aura
+  // Persistent flat ring auras disabled to keep hero sprites clean
   useEffect(() => {
     const engine = engineRef.current;
     if (!engine) return;
-    if (isEdacornStealthed) {
-      if (stealthInstanceIdRef.current < 0) {
-        const hf = heroFrame ?? DEFAULT_HERO_FRAME;
-        stealthInstanceIdRef.current = engine.spawn({
-          prefabId: 'magic_aura_b_runic',
-          x: hf.feetXPct / 100,
-          y: Math.min(0.86, hf.y + 0.16 * (hf.scaleMul ?? 1)),
-          scale: 0.62 * (hf.scaleMul ?? 1),
-          eulerDeg: [38, 0, 0],
-          hueShiftDeg: 85,
-        });
-      }
-    } else if (stealthInstanceIdRef.current >= 0) {
+    if (stealthInstanceIdRef.current >= 0) {
       engine.stopInstance(stealthInstanceIdRef.current);
       stealthInstanceIdRef.current = -1;
     }
-  }, [isEdacornStealthed, heroFrame]);
-
-  // Perseo persistent Unity CFXR3 Ice Shield (Escudo de Hielo sin primitiva)
-  useEffect(() => {
-    const engine = engineRef.current;
-    if (!engine) return;
-    if (isPerseoIceShielded) {
-      if (perseoShieldInstanceIdRef.current < 0) {
-        const hf = heroFrame ?? DEFAULT_HERO_FRAME;
-        const hScale = hf.scaleMul ?? 1;
-        perseoShieldInstanceIdRef.current = engine.spawn({
-          prefabId: 'ice_shield',
-          x: hf.feetXPct / 100,
-          y: Math.min(0.84, hf.y + 0.13 * hScale),
-          scale: 0.72 * hScale,
-          eulerDeg: [24, 0, 0],
-          prewarmSec: 1.4,
-        });
-      }
-    } else if (perseoShieldInstanceIdRef.current >= 0) {
+    if (perseoShieldInstanceIdRef.current >= 0) {
       engine.stopInstance(perseoShieldInstanceIdRef.current);
       perseoShieldInstanceIdRef.current = -1;
     }
-  }, [isPerseoIceShielded, heroFrame]);
+  }, [isEdacornStealthed, isPerseoIceShielded]);
 
   const cw = containerRef.current?.clientWidth || 420;
   const ch = containerRef.current?.clientHeight || 380;
@@ -218,9 +187,13 @@ export const HeroJmoCfxrCombatOverlay: React.FC<HeroJmoCfxrCombatOverlayProps> =
       className="absolute inset-0 w-full h-full pointer-events-none select-none overflow-visible z-[45]"
     >
 
-      {/* Layer 1: 100%-Faithful Unity JMO Cartoon FX Remaster WebGL2 HDR + Kino Bloom Canvas */}
+      {/* Layer 1: Unity JMO Cartoon FX Remaster WebGL2 Canvas with subtle cel-shaded ink contour */}
       <canvas
         ref={canvasRef}
+        style={{
+          filter:
+            'drop-shadow(0 0 1.1px rgba(8, 18, 36, 0.85)) drop-shadow(0 1.2px 0 rgba(8, 18, 36, 0.65)) contrast(1.12) saturate(1.18)',
+        }}
         className="absolute inset-0 w-full h-full pointer-events-none select-none z-[1]"
       />
 
@@ -231,12 +204,21 @@ export const HeroJmoCfxrCombatOverlay: React.FC<HeroJmoCfxrCombatOverlayProps> =
           const topPct = sp.fromY * 100;
           const dxPx = ((sp.toX ?? sp.fromX) - sp.fromX) * cw;
           const dyPx = ((sp.toY ?? sp.fromY) - sp.fromY) * ch;
-          const scaledWidthPx = Math.round(sp.widthPx * arenaScale);
+          const efH = (enemyFrame?.height ?? 0.46) * ch;
+          const efW = (enemyFrame?.width ?? 0.2) * cw;
+          const enemySilhouettePx = Math.max(efH * 0.94, efW * 1.28);
+          const scaledWidthPx =
+            sp.enemySizeRatio !== undefined
+              ? Math.round(Math.min(cw * 0.62, Math.max(84, enemySilhouettePx * sp.enemySizeRatio)))
+              : Math.round(sp.widthPx * arenaScale);
           const scaledArcPx = Math.round((sp.arcPx ?? 0) * arenaScale);
           const distPx = Math.max(48, Math.hypot(dxPx, dyPx));
-          const filter = sp.glowColor
-            ? `drop-shadow(0 0 7px ${sp.glowColor})`
-            : 'drop-shadow(0 2px 6px rgba(0,0,0,0.45))';
+          const filter =
+            sp.kind === 'slash'
+              ? 'none'
+              : sp.glowColor
+              ? `drop-shadow(0 0 5px ${sp.glowColor})`
+              : 'drop-shadow(0 2px 5px rgba(0,0,0,0.4))';
 
           if (sp.kind === 'beam') {
             const beamMask =
@@ -275,7 +257,7 @@ export const HeroJmoCfxrCombatOverlay: React.FC<HeroJmoCfxrCombatOverlayProps> =
           const sweepDir = sp.sweepDirDeg ?? 135;
 
           const progressiveMask =
-            isSlash || isImpact
+            isImpact
               ? sweepMode === 'arc-ccw'
                 ? `conic-gradient(from ${sweepStart}deg at ${sweepCx}% ${sweepCy}%, transparent max(0%, calc(100% - var(--slash-head))), #000 max(8%, calc(116% - var(--slash-head))), #000 min(94%, calc(100% - var(--slash-tail))), transparent min(100%, calc(116% - var(--slash-tail))))`
                 : sweepMode === 'arc-cw'
@@ -319,6 +301,7 @@ export const HeroJmoCfxrCombatOverlay: React.FC<HeroJmoCfxrCombatOverlayProps> =
             '--rot': `${(sp.rotateDeg ?? 0).toFixed(1)}deg`,
             '--spin': `${sp.spinDeg ?? 0}deg`,
             '--fx': sp.flipX ? '-1' : '1',
+            '--fy': sp.flipY ? '-1' : '1',
             '--sp-glow': filter,
             '--swing-from': swingFrom,
             '--swing-mid': swingMid,
