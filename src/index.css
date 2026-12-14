@@ -2943,3 +2943,50 @@ canvas {
   will-change: transform, opacity;
   backface-visibility: hidden;
 }
+
+@keyframes fgoCenterEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fgoCenterExit {
+  0% {
+    opacity: 0.92;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
+@keyframes fgoCenterHop {
+  0% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-7px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.animate-fgo-enter-center {
+  animation: fgoCenterEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fgo-exit-center {
+  animation: fgoCenterExit 0.24s ease-out both;
+}
+
+.animate-fgo-hop {
+  animation: fgoCenterHop 0.28s ease-out both;
+}
+

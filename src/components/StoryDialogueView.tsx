@@ -27,6 +27,67 @@ import {
 } from '../utils/roboticVoice';
 import { SPRITE_POSE_SCALE } from '../data/spriteContentRatio';
 import {
+  PERSEO_QUEST_TOME_ID,
+  PERSEO_M1_ID,
+  PERSEO_M1_EPILOGUE_ID,
+  PERSEO_M2_ID,
+  PERSEO_M2_EPILOGUE_ID,
+  PERSEO_M3_ID,
+  PERSEO_M3_EPILOGUE_ID,
+  STORY_PERSEO_M1_INTRO_DIALOGUE,
+  STORY_PERSEO_M1_EPILOGUE_DIALOGUE,
+  STORY_PERSEO_M2_INTRO_DIALOGUE,
+  STORY_PERSEO_M2_EPILOGUE_DIALOGUE,
+  STORY_PERSEO_M3_INTRO_DIALOGUE,
+  STORY_PERSEO_M3_EPILOGUE_DIALOGUE,
+} from '../data/perseoStoryData';
+import {
+  MEHETIA_M1_ID,
+  MEHETIA_M4_ID,
+  MEHETIA_M4_EPILOGUE_GARL_SUICIDE_ID,
+  MEHETIA_M4_EPILOGUE_ASTRAEA_SUICIDE_ID,
+  STORY_MEHETIA_M1_ENTRADA_DIALOGUE,
+  STORY_MEHETIA_M4_BOSS_INTRO_DIALOGUE,
+  STORY_MEHETIA_M4_EPILOGUE_GARL_SUICIDE_DIALOGUE,
+  STORY_MEHETIA_M4_EPILOGUE_ASTRAEA_SUICIDE_DIALOGUE,
+} from '../data/mehetiaStoryData';
+import {
+  LATRIA_P1_ID,
+  LATRIA_P2_ID,
+  LATRIA_P3_ID,
+  LATRIA_P4_ID,
+  LATRIA_P5_BOSS_ID,
+  LATRIA_P5_PHASE2_CINEMATIC_ID,
+  LATRIA_P5_BOSS_P2_ID,
+  LATRIA_P5_EPILOGUE_ID,
+  STORY_LATRIA_P1_INTRO_DIALOGUE,
+  STORY_LATRIA_P2_INTRO_DIALOGUE,
+  STORY_LATRIA_P3_INTRO_DIALOGUE,
+  STORY_LATRIA_P4_INTRO_DIALOGUE,
+  STORY_LATRIA_P5_OSTRAVA_INTRO_DIALOGUE,
+  STORY_LATRIA_P5_OSTRAVA_PHASE2_CINEMATIC,
+  STORY_LATRIA_P5_OSTRAVA_EPILOGUE_DIALOGUE,
+} from '../data/latriaStoryData';
+import {
+  BOLETARIA_M1_RECIBIDOR_ID,
+  BOLETARIA_M2_BERBALANGS_ID,
+  BOLETARIA_M3_DEMONIO_HUESO_ID,
+  BOLETARIA_M4_ALLANT_ID,
+  BOLETARIA_M4_ALLANT_EPILOGUE_ID,
+  BOLETARIA_M5_DORIAN_ID,
+  BOLETARIA_M6_FINAL_NEXO_ID,
+  BOLETARIA_M6_FINAL_NEXO_EPILOGUE_ID,
+  STORY_BOLETARIA_M1_RECIBIDOR_DIALOGUE,
+  STORY_BOLETARIA_M2_BERBALANGS_DIALOGUE,
+  STORY_BOLETARIA_M3_DEMONIO_HUESO_DIALOGUE,
+  STORY_BOLETARIA_M4_ALLANT_INTRO_DIALOGUE,
+  STORY_BOLETARIA_M4_ALLANT_EPILOGUE_DIALOGUE,
+  STORY_BOLETARIA_M5_DORIAN_DIALOGUE,
+  STORY_BOLETARIA_M6_FINAL_NEXO_INTRO_DIALOGUE,
+  STORY_BOLETARIA_M6_FINAL_NEXO_EPILOGUE_DIALOGUE,
+} from '../data/boletariaCastleStoryData';
+import { LatriaHeartAmbientOverlay, OstravaPuppetStringsExtension } from './LatriaHeartAmbientOverlay';
+import {
   STORY_TIRANO_DIALOGUE,
   STORY_ROBO_DIALOGUE,
   STORY_ROBO_EPILOGUE_DIALOGUE,
@@ -221,6 +282,7 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
     setActiveWorldPlane,
     isMissionCompleted,
     unlockHero,
+    unlockHeroPassive,
   } = useGame();
 
   const isTome2Ch1BarraconEpilogue =
@@ -262,6 +324,43 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
   const isTome2Ch1CidMission =
     selectedCombatMissionId === 't2_c1_m5_carreta_cid' ||
     selectedCombatMissionId === 't2_c1_m5_carreta_cid_epilogo';
+  const isMehetiaEntradaMission = selectedCombatMissionId === MEHETIA_M1_ID;
+  const isMehetiaBossIntroMission = selectedCombatMissionId === MEHETIA_M4_ID;
+  const isMehetiaBossEpilogueGarl =
+    selectedCombatMissionId === MEHETIA_M4_EPILOGUE_GARL_SUICIDE_ID;
+  const isMehetiaBossEpilogueAstraea =
+    selectedCombatMissionId === MEHETIA_M4_EPILOGUE_ASTRAEA_SUICIDE_ID;
+  const isMehetiaBossEpilogue = isMehetiaBossEpilogueGarl || isMehetiaBossEpilogueAstraea;
+  const isLatriaP1Intro = selectedCombatMissionId === LATRIA_P1_ID;
+  const isLatriaP2Intro = selectedCombatMissionId === LATRIA_P2_ID;
+  const isLatriaP3Intro = selectedCombatMissionId === LATRIA_P3_ID;
+  const isLatriaP4Intro = selectedCombatMissionId === LATRIA_P4_ID;
+  const isLatriaP5BossIntro = selectedCombatMissionId === LATRIA_P5_BOSS_ID;
+  const isLatriaP5Phase2Cinematic = selectedCombatMissionId === LATRIA_P5_PHASE2_CINEMATIC_ID;
+  const isLatriaP5BossEpilogue = selectedCombatMissionId === LATRIA_P5_EPILOGUE_ID;
+  const isLatriaFloorIntro =
+    isLatriaP1Intro ||
+    isLatriaP2Intro ||
+    isLatriaP3Intro ||
+    isLatriaP4Intro ||
+    isLatriaP5BossIntro ||
+    isLatriaP5Phase2Cinematic;
+  const isBoletariaM1Intro = selectedCombatMissionId === BOLETARIA_M1_RECIBIDOR_ID;
+  const isBoletariaM2Intro = selectedCombatMissionId === BOLETARIA_M2_BERBALANGS_ID;
+  const isBoletariaM3Intro = selectedCombatMissionId === BOLETARIA_M3_DEMONIO_HUESO_ID;
+  const isBoletariaM4Intro = selectedCombatMissionId === BOLETARIA_M4_ALLANT_ID;
+  const isBoletariaM4Epilogue = selectedCombatMissionId === BOLETARIA_M4_ALLANT_EPILOGUE_ID;
+  const isBoletariaM5Dorian = selectedCombatMissionId === BOLETARIA_M5_DORIAN_ID;
+  const isBoletariaM6Intro = selectedCombatMissionId === BOLETARIA_M6_FINAL_NEXO_ID;
+  const isBoletariaM6Epilogue = selectedCombatMissionId === BOLETARIA_M6_FINAL_NEXO_EPILOGUE_ID;
+  const isBoletariaCombatIntro =
+    isBoletariaM1Intro ||
+    isBoletariaM2Intro ||
+    isBoletariaM3Intro ||
+    isBoletariaM4Intro ||
+    isBoletariaM6Intro;
+  const isBoletariaStoryOrEpilogue =
+    isBoletariaM4Epilogue || isBoletariaM5Dorian || isBoletariaM6Epilogue;
   const isCh6VerdadGabrielMission =
     selectedCombatMissionId === 'm21d_verdad_gabriel' ||
     selectedCombatMissionId === 'm21d_verdad_gabriel_epilogo';
@@ -417,7 +516,26 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
     isMidasCap4BossEpilogue ||
     isMidasCap5BossEpilogue;
 
-  const rawDialogueLines = isMidasCap6BossEpilogue
+  const isPerseoM1Intro = selectedCombatMissionId === PERSEO_M1_ID;
+  const isPerseoM1Epilogue = selectedCombatMissionId === PERSEO_M1_EPILOGUE_ID;
+  const isPerseoM2Intro = selectedCombatMissionId === PERSEO_M2_ID;
+  const isPerseoM2Epilogue = selectedCombatMissionId === PERSEO_M2_EPILOGUE_ID;
+  const isPerseoM3Intro = selectedCombatMissionId === PERSEO_M3_ID;
+  const isPerseoM3Epilogue = selectedCombatMissionId === PERSEO_M3_EPILOGUE_ID;
+
+  const rawDialogueLines = isPerseoM3Epilogue
+    ? STORY_PERSEO_M3_EPILOGUE_DIALOGUE
+    : isPerseoM3Intro
+    ? STORY_PERSEO_M3_INTRO_DIALOGUE
+    : isPerseoM2Epilogue
+    ? STORY_PERSEO_M2_EPILOGUE_DIALOGUE
+    : isPerseoM2Intro
+    ? STORY_PERSEO_M2_INTRO_DIALOGUE
+    : isPerseoM1Epilogue
+    ? STORY_PERSEO_M1_EPILOGUE_DIALOGUE
+    : isPerseoM1Intro
+    ? STORY_PERSEO_M1_INTRO_DIALOGUE
+    : isMidasCap6BossEpilogue
     ? STORY_MIDAS_CAP6_BOSS_EPILOGUE_DIALOGUE
     : isMidasCap6Intro
     ? STORY_MIDAS_CAP6_INTRO_DIALOGUE
@@ -465,6 +583,44 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
       : STORY_TOMO2_C1_BARRACON_INTRO_DIALOGUE
     : isTome2Ch1CidMission
     ? STORY_TOMO2_C1_M5_CID_DIALOGUE
+    : isMehetiaEntradaMission
+    ? STORY_MEHETIA_M1_ENTRADA_DIALOGUE
+    : isMehetiaBossEpilogueGarl
+    ? STORY_MEHETIA_M4_EPILOGUE_GARL_SUICIDE_DIALOGUE
+    : isMehetiaBossEpilogueAstraea
+    ? STORY_MEHETIA_M4_EPILOGUE_ASTRAEA_SUICIDE_DIALOGUE
+    : isMehetiaBossIntroMission
+    ? STORY_MEHETIA_M4_BOSS_INTRO_DIALOGUE
+    : isLatriaP1Intro
+    ? STORY_LATRIA_P1_INTRO_DIALOGUE
+    : isLatriaP2Intro
+    ? STORY_LATRIA_P2_INTRO_DIALOGUE
+    : isLatriaP3Intro
+    ? STORY_LATRIA_P3_INTRO_DIALOGUE
+    : isLatriaP4Intro
+    ? STORY_LATRIA_P4_INTRO_DIALOGUE
+    : isLatriaP5BossIntro
+    ? STORY_LATRIA_P5_OSTRAVA_INTRO_DIALOGUE
+    : isLatriaP5Phase2Cinematic
+    ? STORY_LATRIA_P5_OSTRAVA_PHASE2_CINEMATIC
+    : isLatriaP5BossEpilogue
+    ? STORY_LATRIA_P5_OSTRAVA_EPILOGUE_DIALOGUE
+    : isBoletariaM1Intro
+    ? STORY_BOLETARIA_M1_RECIBIDOR_DIALOGUE
+    : isBoletariaM2Intro
+    ? STORY_BOLETARIA_M2_BERBALANGS_DIALOGUE
+    : isBoletariaM3Intro
+    ? STORY_BOLETARIA_M3_DEMONIO_HUESO_DIALOGUE
+    : isBoletariaM4Intro
+    ? STORY_BOLETARIA_M4_ALLANT_INTRO_DIALOGUE
+    : isBoletariaM4Epilogue
+    ? STORY_BOLETARIA_M4_ALLANT_EPILOGUE_DIALOGUE
+    : isBoletariaM5Dorian
+    ? STORY_BOLETARIA_M5_DORIAN_DIALOGUE
+    : isBoletariaM6Intro
+    ? STORY_BOLETARIA_M6_FINAL_NEXO_INTRO_DIALOGUE
+    : isBoletariaM6Epilogue
+    ? STORY_BOLETARIA_M6_FINAL_NEXO_EPILOGUE_DIALOGUE
     : isCh6VerdadGabrielMission
     ? STORY_CAPITULO6_VERDAD_GABRIEL_DIALOGUE
     : isCh6ForzarPuertaEpilogue
@@ -1201,10 +1357,19 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
         setTimeout(() => {
           handleStartDrinkingContest();
         }, 1050);
-      } else if (isMidasCap6BossEpilogue || isMidasCap5BossEpilogue || isMidasCap4BossEpilogue || isMidasCap3BossEpilogue || isMidasCap2BossEpilogue || isMidasCap1BossEpilogue || isMidasEasyEpilogue || isTome2Ch1CidMission || isCh6VerdadGabrielMission || isCh6ForzarPuertaEpilogue || isCh6CasaGabrielMission || isEventoColiseoEpilogue || isColiseoSuenosMission || isBulezauMazmorraEpilogue || isAireMazmorraEpilogue || isGorgonMazmorraEpilogue || isDespertarSuenosMission || isAudienciaBaronMission || isDespachoFertonMission || isMansionFertonLlegadaMission || isBaronMansionMission || isAldeaEpilogue || isLaberintoMission || isTitanEpilogue || isZancudoEpilogue || isCavernaAzulEpilogue || isFuriaCarmesiEpilogue || isRoboEpilogue || isBosqueEpilogue || isPuertasEpilogue || isEmboscadaEpilogue || isAsaltoOrcoEpilogue || isFertonEpilogue || isChispoEncuentroMission || isCallejonHoggoblinsEpilogue || isRecibidorMansionEpilogue || isDurnikEscalerasEpilogue || isPlantaIntermediaMansionEpilogue) {
+      } else if (isMehetiaEntradaMission) {
+        const alreadyCleared = isMissionCompleted(MEHETIA_M1_ID);
+        completeQuestMission(MEHETIA_M1_ID, 3);
+        if (!alreadyCleared) {
+          addGold(14000);
+          addCrystals(450);
+        }
+        setActiveQuestChapter(4);
+        handleReturnToQuests();
+      } else if (isBoletariaStoryOrEpilogue || isLatriaP5BossEpilogue || isMehetiaBossEpilogue || isPerseoM3Epilogue || isPerseoM2Epilogue || isPerseoM1Epilogue || isMidasCap6BossEpilogue || isMidasCap5BossEpilogue || isMidasCap4BossEpilogue || isMidasCap3BossEpilogue || isMidasCap2BossEpilogue || isMidasCap1BossEpilogue || isMidasEasyEpilogue || isTome2Ch1CidMission || isCh6VerdadGabrielMission || isCh6ForzarPuertaEpilogue || isCh6CasaGabrielMission || isEventoColiseoEpilogue || isColiseoSuenosMission || isBulezauMazmorraEpilogue || isAireMazmorraEpilogue || isGorgonMazmorraEpilogue || isDespertarSuenosMission || isAudienciaBaronMission || isDespachoFertonMission || isMansionFertonLlegadaMission || isBaronMansionMission || isAldeaEpilogue || isLaberintoMission || isTitanEpilogue || isZancudoEpilogue || isCavernaAzulEpilogue || isFuriaCarmesiEpilogue || isRoboEpilogue || isBosqueEpilogue || isPuertasEpilogue || isEmboscadaEpilogue || isAsaltoOrcoEpilogue || isFertonEpilogue || isChispoEncuentroMission || isCallejonHoggoblinsEpilogue || isRecibidorMansionEpilogue || isDurnikEscalerasEpilogue || isPlantaIntermediaMansionEpilogue) {
         handleCompleteStory();
-      } else if (isMidasCap6Intro || isMidasCap5Intro || isMidasCap4Intro || isMidasCap3Intro || isMidasCap2Intro || isMidasEasyMission || isTitanMission || isZancudoMission || isCavernaAzulMission || isRoboMission || isBosqueMission || isPuertasMission || isEmboscadaMission || isAsaltoOrcoMission || isFuriaCarmesiMission || (isFertonMission && !isFertonEpilogue) || (isCallejonHoggoblinsMission && !isCallejonHoggoblinsEpilogue) || (isRecibidorMansionMission && !isRecibidorMansionEpilogue) || (isDurnikEscalerasMission && !isDurnikEscalerasEpilogue) || (isPlantaIntermediaMansionMission && !isPlantaIntermediaMansionEpilogue) || (isGorgonMazmorraMission && !isGorgonMazmorraEpilogue) || (isAireMazmorraMission && !isAireMazmorraEpilogue) || (isBulezauMazmorraMission && !isBulezauMazmorraEpilogue)) {
-        setScreenFlash(isMidasCap6Intro ? 'gold' : isMidasCap5Intro ? 'purple' : isMidasCap4Intro ? 'cyan' : isMidasCap3Intro ? 'gold' : isMidasCap2Intro ? 'cyan' : isMidasEasyMission ? 'gold' : isBulezauMazmorraMission ? 'purple' : isAireMazmorraMission ? 'cyan' : isGorgonMazmorraMission ? 'pink' : isPlantaIntermediaMansionMission || isDurnikEscalerasMission || isRecibidorMansionMission ? 'gold' : isCallejonHoggoblinsMission ? 'red' : isFertonMission ? 'gold' : isTitanMission ? 'gold' : isZancudoMission ? 'purple' : isCavernaAzulMission ? 'cyan' : isFuriaCarmesiMission ? 'cyan' : 'red');
+      } else if (isBoletariaCombatIntro || isLatriaFloorIntro || isMehetiaBossIntroMission || isPerseoM3Intro || isPerseoM2Intro || isPerseoM1Intro || isMidasCap6Intro || isMidasCap5Intro || isMidasCap4Intro || isMidasCap3Intro || isMidasCap2Intro || isMidasEasyMission || isTitanMission || isZancudoMission || isCavernaAzulMission || isRoboMission || isBosqueMission || isPuertasMission || isEmboscadaMission || isAsaltoOrcoMission || isFuriaCarmesiMission || (isFertonMission && !isFertonEpilogue) || (isCallejonHoggoblinsMission && !isCallejonHoggoblinsEpilogue) || (isRecibidorMansionMission && !isRecibidorMansionEpilogue) || (isDurnikEscalerasMission && !isDurnikEscalerasEpilogue) || (isPlantaIntermediaMansionMission && !isPlantaIntermediaMansionEpilogue) || (isGorgonMazmorraMission && !isGorgonMazmorraEpilogue) || (isAireMazmorraMission && !isAireMazmorraEpilogue) || (isBulezauMazmorraMission && !isBulezauMazmorraEpilogue)) {
+        setScreenFlash(isBoletariaM4Intro || isBoletariaM2Intro ? 'cyan' : isBoletariaM3Intro ? 'red' : isBoletariaM6Intro ? 'purple' : isBoletariaM1Intro ? 'gold' : isLatriaP5Phase2Cinematic ? 'red' : isLatriaP5BossIntro ? 'gold' : isLatriaFloorIntro ? 'purple' : isMehetiaBossIntroMission ? 'red' : isPerseoM3Intro || isPerseoM2Intro || isPerseoM1Intro ? 'cyan' : isMidasCap6Intro ? 'gold' : isMidasCap5Intro ? 'purple' : isMidasCap4Intro ? 'cyan' : isMidasCap3Intro ? 'gold' : isMidasCap2Intro ? 'cyan' : isMidasEasyMission ? 'gold' : isBulezauMazmorraMission ? 'purple' : isAireMazmorraMission ? 'cyan' : isGorgonMazmorraMission ? 'pink' : isPlantaIntermediaMansionMission || isDurnikEscalerasMission || isRecibidorMansionMission ? 'gold' : isCallejonHoggoblinsMission ? 'red' : isFertonMission ? 'gold' : isTitanMission ? 'gold' : isZancudoMission ? 'purple' : isCavernaAzulMission ? 'cyan' : isFuriaCarmesiMission ? 'cyan' : 'red');
         setBattleTransitionAlert(true);
         setTimeout(() => {
           handleStartCombatAfterStory();
@@ -1223,7 +1388,7 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
         handleCompleteStory();
       }
     }
-  }, [isTyping, currentLine.text, currentLineIndex, dialogueLines.length, isMidasCap6BossEpilogue, isMidasCap6Intro, isMidasCap5BossEpilogue, isMidasCap5Intro, isMidasCap4BossEpilogue, isMidasCap4Intro, isMidasCap3BossEpilogue, isMidasCap3Intro, isMidasCap2BossEpilogue, isMidasCap2Intro, isMidasCap1BossEpilogue, isMidasEasyMission, isMidasEasyEpilogue, isTome2Ch1CidMission, isCh6VerdadGabrielMission, isCh6ForzarPuertaEpilogue, isCh6CasaGabrielMission, isEventoColiseoEpilogue, isColiseoSuenosMission, isBulezauMazmorraMission, isBulezauMazmorraEpilogue, isAireMazmorraMission, isAireMazmorraEpilogue, isGorgonMazmorraMission, isGorgonMazmorraEpilogue, isDespertarSuenosMission, isAudienciaBaronMission, isDespachoFertonMission, isPlantaIntermediaMansionMission, isPlantaIntermediaMansionEpilogue, isDurnikEscalerasMission, isDurnikEscalerasEpilogue, isRecibidorMansionMission, isRecibidorMansionEpilogue, isMansionFertonLlegadaMission, isTabernaDuergarEpilogue, isTabernaDuergarMission, isBaronMansionMission, isAldeaEpilogue, isLaberintoMission, isTitanMission, isTitanEpilogue, isZancudoMission, isZancudoEpilogue, isRoboMission, isRoboEpilogue, isBosqueMission, isBosqueEpilogue, isPuertasMission, isPuertasEpilogue, isEmboscadaMission, isEmboscadaEpilogue, isAsaltoOrcoMission, isAsaltoOrcoEpilogue, isMinasHistoriaMission, isFuriaCarmesiMission, isFuriaCarmesiEpilogue, isCavernaAzulMission, isCavernaAzulEpilogue, isFertonMission, isFertonEpilogue, isHobgoblinBossMission, isHobgoblinBossEpilogue, isChispoEncuentroMission, isCallejonHoggoblinsMission, isCallejonHoggoblinsEpilogue]);
+  }, [isTyping, currentLine.text, currentLineIndex, dialogueLines.length, isBoletariaCombatIntro, isBoletariaStoryOrEpilogue, isBoletariaM1Intro, isBoletariaM2Intro, isBoletariaM3Intro, isBoletariaM4Intro, isBoletariaM6Intro, isLatriaFloorIntro, isLatriaP5BossIntro, isLatriaP5Phase2Cinematic, isLatriaP5BossEpilogue, isMehetiaEntradaMission, isMehetiaBossIntroMission, isMehetiaBossEpilogue, isPerseoM3Intro, isPerseoM3Epilogue, isPerseoM2Intro, isPerseoM2Epilogue, isPerseoM1Intro, isPerseoM1Epilogue, isMidasCap6BossEpilogue, isMidasCap6Intro, isMidasCap5BossEpilogue, isMidasCap5Intro, isMidasCap4BossEpilogue, isMidasCap4Intro, isMidasCap3BossEpilogue, isMidasCap3Intro, isMidasCap2BossEpilogue, isMidasCap2Intro, isMidasCap1BossEpilogue, isMidasEasyMission, isMidasEasyEpilogue, isTome2Ch1CidMission, isCh6VerdadGabrielMission, isCh6ForzarPuertaEpilogue, isCh6CasaGabrielMission, isEventoColiseoEpilogue, isColiseoSuenosMission, isBulezauMazmorraMission, isBulezauMazmorraEpilogue, isAireMazmorraMission, isAireMazmorraEpilogue, isGorgonMazmorraMission, isGorgonMazmorraEpilogue, isDespertarSuenosMission, isAudienciaBaronMission, isDespachoFertonMission, isPlantaIntermediaMansionMission, isPlantaIntermediaMansionEpilogue, isDurnikEscalerasMission, isDurnikEscalerasEpilogue, isRecibidorMansionMission, isRecibidorMansionEpilogue, isMansionFertonLlegadaMission, isTabernaDuergarEpilogue, isTabernaDuergarMission, isBaronMansionMission, isAldeaEpilogue, isLaberintoMission, isTitanMission, isTitanEpilogue, isZancudoMission, isZancudoEpilogue, isRoboMission, isRoboEpilogue, isBosqueMission, isBosqueEpilogue, isPuertasMission, isPuertasEpilogue, isEmboscadaMission, isEmboscadaEpilogue, isAsaltoOrcoMission, isAsaltoOrcoEpilogue, isMinasHistoriaMission, isFuriaCarmesiMission, isFuriaCarmesiEpilogue, isCavernaAzulMission, isCavernaAzulEpilogue, isFertonMission, isFertonEpilogue, isHobgoblinBossMission, isHobgoblinBossEpilogue, isChispoEncuentroMission, isCallejonHoggoblinsMission, isCallejonHoggoblinsEpilogue]);
 
   const handleCompleteStory = () => {
     // Las bienvenidas del fogón y de la forja no son misiones: nunca deben
@@ -1245,7 +1410,21 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
       return;
     }
 
-    launchConfetti();
+    if (isMehetiaEntradaMission) {
+      const alreadyCleared = isMissionCompleted(MEHETIA_M1_ID);
+      completeQuestMission(MEHETIA_M1_ID, 3);
+      if (!alreadyCleared) {
+        addGold(14000);
+        addCrystals(450);
+      }
+      setActiveQuestChapter(4);
+      handleReturnToQuests();
+      return;
+    }
+
+    if (!isMehetiaBossEpilogueGarl) {
+      launchConfetti();
+    }
     setIsStoryCompleted(true);
     setIsAutoPlay(false);
 
@@ -1276,6 +1455,44 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
           description: 'Carta de paso entregada por Cid, el caballero esclavo, tras rescatar a Caldo de Dragón entre los escombros del barracón y guiarlos hacia Artorias en Kaliria.',
         });
       }
+      return;
+    }
+
+    if (isMehetiaEntradaMission) {
+      const alreadyCleared = isMissionCompleted(MEHETIA_M1_ID);
+      completeQuestMission(MEHETIA_M1_ID, 3);
+      if (!alreadyCleared) {
+        addGold(14000);
+        addCrystals(450);
+      }
+      setActiveQuestChapter(4);
+      handleReturnToQuests();
+      return;
+    }
+
+    if (isBoletariaM5Dorian) {
+      const alreadyCleared = isMissionCompleted(BOLETARIA_M5_DORIAN_ID);
+      completeQuestMission(BOLETARIA_M5_DORIAN_ID, 3);
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
+        addGold(20000);
+        addCrystals(600);
+        addShelfItem({
+          id: `vestigio_tormenta_${Date.now()}`,
+          name: 'Vestigio de Tormenta',
+          category: 'materials',
+          count: 1,
+          icon: '/assets/items/vestigio_tormenta.svg',
+          rarity: 'UR',
+          priceGold: 55000,
+          description: 'Reliquia del antiguo Reino de Cadiria entregada por el Rey Guerrero Dorian en la Capilla de los Lamentos junto a la misión especial «La Búsqueda del Balrog» (escondido en las montañas de Glacio).',
+        });
+      }
+      return;
+    }
+
+    if (isBoletariaCombatIntro || isBoletariaM4Epilogue || isBoletariaM6Epilogue || isMehetiaBossIntroMission || isMehetiaBossEpilogue || isLatriaFloorIntro || isLatriaP5BossEpilogue) {
       return;
     }
 
@@ -1384,6 +1601,76 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
           rarity: 'UR',
           priceGold: 190000,
           description: 'Núcleo de viento condensado recuperado al disipar al Elemental de Aire de la Segunda Cámara.',
+        });
+      }
+      return;
+    }
+
+    if (isPerseoM3Epilogue) {
+      const alreadyCleared = isMissionCompleted(PERSEO_M3_ID);
+      completeQuestMission(PERSEO_M3_ID, 3);
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
+        addGold(35000);
+        addCrystals(1200);
+        addShelfItem({
+          id: `reliquia_runica_avalon_${Date.now()}`,
+          name: 'Reliquia Rúnica de Ávalon',
+          category: 'materials',
+          count: 1,
+          icon: '/assets/portraits/chaman_avalon_thumb.webp',
+          rarity: 'UR',
+          priceGold: 95000,
+          description:
+            'Foco rúnico fracturado que dejó atrás el Chamán de la isla viajera de Ávalon al colapsar su portal en el Altar de la Escarcha.',
+        });
+      }
+      return;
+    }
+
+    if (isPerseoM2Epilogue) {
+      const alreadyCleared = isMissionCompleted(PERSEO_M2_ID);
+      completeQuestMission(PERSEO_M2_ID, 3);
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
+        addGold(22000);
+        addCrystals(750);
+        addShelfItem({
+          id: `collar_arcano_goblins_${Date.now()}`,
+          name: 'Collar Arcano de los Goblins',
+          category: 'materials',
+          count: 1,
+          icon: '/assets/items/collar_hielo_arcano.webp',
+          rarity: 'UR',
+          priceGold: 65000,
+          description:
+            'Segundo collar de hielo rúnico arrebatado del cuello del Lobo Terrible tras derrotar a los goblins en el claro del bosque. Sus runas apuntan hacia un altar glacial.',
+        });
+      }
+      return;
+    }
+
+    if (isPerseoM1Epilogue) {
+      const alreadyCleared = isMissionCompleted(PERSEO_M1_ID);
+      completeQuestMission(PERSEO_M1_ID, 3);
+      unlockHeroPassive('perseo');
+      if (alreadyCleared) {
+        setStoryReplayNoCurrency(true);
+      } else {
+        addGold(15000);
+        addCrystals(500);
+        addShelfItem({
+          id: `collar_hielo_arcano_${Date.now()}`,
+          name: 'Collar de Hielo Arcano',
+          category: 'materials',
+          count: 1,
+          icon: '/assets/items/collar_hielo_arcano.webp',
+          rarity: 'UR',
+          priceGold: 45000,
+          description:
+            'Collar de hielo rúnico hallado entre el pelaje del Oso Lechuza Polar. Aún despide rastros de magia elemental antinatural.',
         });
       }
       return;
@@ -2089,7 +2376,22 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
       finishOrderHqIntro();
       return;
     }
-    if (isTome2Ch1CidMission || isCh6VerdadGabrielMission || isCh6ForzarPuertaEpilogue || isCh6CasaGabrielMission || isEventoColiseoEpilogue || isColiseoSuenosMission) {
+    if (isMehetiaEntradaMission) {
+      const alreadyCleared = isMissionCompleted(MEHETIA_M1_ID);
+      completeQuestMission(MEHETIA_M1_ID, 3);
+      if (!alreadyCleared) {
+        addGold(14000);
+        addCrystals(450);
+      }
+      setActiveQuestChapter(4);
+      handleReturnToQuests();
+      return;
+    }
+    if (isBoletariaCombatIntro || isMehetiaBossIntroMission || isLatriaFloorIntro) {
+      handleStartCombatAfterStory();
+      return;
+    }
+    if (isBoletariaStoryOrEpilogue || isLatriaP5BossEpilogue || isMehetiaBossEpilogue || isTome2Ch1CidMission || isCh6VerdadGabrielMission || isCh6ForzarPuertaEpilogue || isCh6CasaGabrielMission || isEventoColiseoEpilogue || isColiseoSuenosMission) {
       handleCompleteStory();
       return;
     }
@@ -2106,6 +2408,30 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
       return;
     }
     if (isAireMazmorraMission) {
+      handleStartCombatAfterStory();
+      return;
+    }
+    if (isPerseoM3Epilogue) {
+      handleCompleteStory();
+      return;
+    }
+    if (isPerseoM3Intro) {
+      handleStartCombatAfterStory();
+      return;
+    }
+    if (isPerseoM2Epilogue) {
+      handleCompleteStory();
+      return;
+    }
+    if (isPerseoM2Intro) {
+      handleStartCombatAfterStory();
+      return;
+    }
+    if (isPerseoM1Epilogue) {
+      handleCompleteStory();
+      return;
+    }
+    if (isPerseoM1Intro) {
       handleStartCombatAfterStory();
       return;
     }
@@ -2240,6 +2566,12 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
       setSelectedCombatMissionId('m20_tercera_camara_bulezau');
     } else if (isAireMazmorraMission) {
       setSelectedCombatMissionId('m19_segunda_camara_aire');
+    } else if (isPerseoM3Intro) {
+      setSelectedCombatMissionId(PERSEO_M3_ID);
+    } else if (isPerseoM2Intro) {
+      setSelectedCombatMissionId(PERSEO_M2_ID);
+    } else if (isPerseoM1Intro) {
+      setSelectedCombatMissionId(PERSEO_M1_ID);
     } else if (isGorgonMazmorraMission) {
       setSelectedCombatMissionId('m18_primera_camara_gorgon');
     } else if (isPlantaIntermediaMansionMission) {
@@ -2274,6 +2606,30 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
       setSelectedCombatMissionId('midas_lvl_2_1');
     } else if (isMidasEasyMission) {
       setSelectedCombatMissionId(selectedCombatMissionId === 'midas_lvl_1_1' ? 'midas_lvl_1_1' : 'midas_dungeon_easy');
+    } else if (isMehetiaBossIntroMission) {
+      setSelectedCombatMissionId(MEHETIA_M4_ID);
+    } else if (isLatriaP1Intro) {
+      setSelectedCombatMissionId(LATRIA_P1_ID);
+    } else if (isLatriaP2Intro) {
+      setSelectedCombatMissionId(LATRIA_P2_ID);
+    } else if (isLatriaP3Intro) {
+      setSelectedCombatMissionId(LATRIA_P3_ID);
+    } else if (isLatriaP4Intro) {
+      setSelectedCombatMissionId(LATRIA_P4_ID);
+    } else if (isLatriaP5BossIntro) {
+      setSelectedCombatMissionId(LATRIA_P5_BOSS_ID);
+    } else if (isLatriaP5Phase2Cinematic) {
+      setSelectedCombatMissionId(LATRIA_P5_BOSS_P2_ID);
+    } else if (isBoletariaM1Intro) {
+      setSelectedCombatMissionId(BOLETARIA_M1_RECIBIDOR_ID);
+    } else if (isBoletariaM2Intro) {
+      setSelectedCombatMissionId(BOLETARIA_M2_BERBALANGS_ID);
+    } else if (isBoletariaM3Intro) {
+      setSelectedCombatMissionId(BOLETARIA_M3_DEMONIO_HUESO_ID);
+    } else if (isBoletariaM4Intro) {
+      setSelectedCombatMissionId(BOLETARIA_M4_ALLANT_ID);
+    } else if (isBoletariaM6Intro) {
+      setSelectedCombatMissionId(BOLETARIA_M6_FINAL_NEXO_ID);
     } else if (isTome2Ch1BarraconMission) {
       setSelectedCombatMissionId('t2_c1_m1_trincheras_nomuertos');
     } else {
@@ -2332,6 +2688,10 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
 
   const handleReturnToQuests = () => {
     stopRoboticMidasAlert();
+    if (isPerseoM1Intro || isPerseoM1Epilogue || isPerseoM2Intro || isPerseoM2Epilogue || isPerseoM3Intro || isPerseoM3Epilogue) {
+      setActiveQuestTome(PERSEO_QUEST_TOME_ID);
+      setActiveQuestChapter(1);
+    }
     if (isMidasCap6BossEpilogue || isMidasCap6Intro || isMidasCap5BossEpilogue || isMidasCap4BossEpilogue || isMidasCap3BossEpilogue || isMidasCap2BossEpilogue || isMidasCap1BossEpilogue || isMidasEasyEpilogue) {
       safeStorage.setItem('cdd_midas_open_chapter_menu_on_return', 'true');
       setActiveQuestTome('training_bastion');
@@ -2666,6 +3026,18 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
             alt="Fondo Historia"
             className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none z-0 transition-opacity duration-700 ease-in-out"
           />
+          {currentLine.background === '/assets/backgrounds/latria_heart_bossroom.webp' && (
+            <div className="absolute inset-0 z-[1] pointer-events-none">
+              <LatriaHeartAmbientOverlay
+                mode="story"
+                phaseTwoPuppet={
+                  (isLatriaP5Phase2Cinematic && currentLine.act >= 3) ||
+                  (isLatriaP5BossEpilogue && currentLine.act === 1)
+                }
+                heartDead={isLatriaP5BossEpilogue && currentLine.act >= 2}
+              />
+            </div>
+          )}
           {isMidasCap2Intro && (
             <div aria-hidden="true" className="stage-fx stage-fx--snow absolute inset-0 pointer-events-none overflow-hidden z-[2]">
               {Array.from({ length: 16 }).map((_, idx) => (
@@ -2781,6 +3153,61 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
       )}
       {currentLine.bgOverlay === 'void-purple' && (
         <div className="absolute inset-0 bg-gradient-to-t from-purple-950/90 via-[#180326]/50 to-black/60 pointer-events-none z-[1]" />
+      )}
+
+      {/* Show, Don't Tell Visual Staging for Perseo's Cutscenes */}
+      {(currentLine.id === 'perseo_m1_5' || currentLine.id.startsWith('perseo_m1_5_')) && (
+        <div aria-hidden="true" className="absolute inset-0 pointer-events-none z-[25] flex items-center justify-center overflow-hidden">
+          <div className="w-[260px] h-1.5 rotate-[-24deg] bg-gradient-to-r from-transparent via-cyan-200 to-transparent shadow-[0_0_26px_rgba(34,211,238,0.95)] animate-ping" />
+        </div>
+      )}
+      {(currentLine.id === 'perseo_m1_ep_1' || currentLine.id.startsWith('perseo_m1_ep_1_')) && (
+        <div aria-hidden="true" className="absolute right-[10%] bottom-[26%] w-44 h-44 pointer-events-none z-[25]">
+          <span className="absolute left-[18%] top-[18%] w-2 h-2 rounded-full bg-cyan-300/80 shadow-[0_0_12px_#67e8f9] animate-ping" />
+          <span className="absolute right-[22%] top-[34%] w-1.5 h-1.5 rounded-full bg-sky-200/75 shadow-[0_0_10px_#38bdf8] animate-bounce" />
+          <span className="absolute left-[46%] bottom-[24%] w-2 h-2 rounded-full bg-cyan-200/70 shadow-[0_0_12px_#22d3ee] animate-pulse" />
+        </div>
+      )}
+      {(currentLine.id === 'perseo_m2_6' ||
+        currentLine.id.startsWith('perseo_m2_6_') ||
+        currentLine.id === 'perseo_m2_7' ||
+        currentLine.id.startsWith('perseo_m2_7_')) && (
+        <div aria-hidden="true" className="absolute right-[10%] bottom-[28%] w-48 h-48 pointer-events-none z-[25] flex items-center justify-center">
+          <div className="w-36 h-36 rounded-full border-4 border-cyan-300/85 shadow-[0_0_32px_rgba(34,211,238,0.9)] animate-ping" />
+          <div className="absolute w-24 h-24 rounded-full bg-[radial-gradient(circle,rgba(165,243,252,0.55)_0%,rgba(6,182,212,0.22)_52%,transparent_75%)] blur-md animate-pulse" />
+        </div>
+      )}
+      {(currentLine.id === 'perseo_m3_2' ||
+        currentLine.id.startsWith('perseo_m3_2_') ||
+        currentLine.id === 'perseo_m3_3' ||
+        currentLine.id.startsWith('perseo_m3_3_') ||
+        currentLine.id === 'perseo_m3_4' ||
+        currentLine.id.startsWith('perseo_m3_4_') ||
+        currentLine.id === 'perseo_m3_5' ||
+        currentLine.id.startsWith('perseo_m3_5_') ||
+        currentLine.id === 'perseo_m3_6' ||
+        currentLine.id.startsWith('perseo_m3_6_') ||
+        currentLine.id === 'perseo_m3_7' ||
+        currentLine.id.startsWith('perseo_m3_7_') ||
+        currentLine.id === 'perseo_m3_8' ||
+        currentLine.id.startsWith('perseo_m3_8_')) && (
+        <div aria-hidden="true" className="absolute right-[6%] sm:right-[10%] top-[16%] w-52 h-52 sm:w-64 sm:h-64 pointer-events-none z-[4] flex items-center justify-center">
+          <div className="w-full h-full rounded-full border-2 border-dashed border-cyan-300/75 shadow-[0_0_45px_rgba(34,211,238,0.65)] animate-[spin_11s_linear_infinite]" />
+          <div className="absolute inset-4 rounded-full border-2 border-sky-200/70 shadow-[inset_0_0_36px_rgba(56,189,248,0.65)] animate-[spin_7s_linear_infinite_reverse]" />
+          <div className="absolute inset-8 rounded-full bg-[radial-gradient(circle,rgba(207,250,254,0.72)_0%,rgba(34,211,238,0.42)_45%,rgba(8,145,178,0.12)_72%,transparent_100%)] blur-sm animate-pulse" />
+        </div>
+      )}
+      {(currentLine.id === 'perseo_m3_ep_1' || currentLine.id.startsWith('perseo_m3_ep_1_')) && (
+        <div aria-hidden="true" className="absolute right-[8%] top-[18%] w-56 h-56 pointer-events-none z-[25] flex items-center justify-center">
+          <div className="w-48 h-48 rounded-full border-4 border-cyan-200/90 shadow-[0_0_48px_rgba(103,232,249,0.95)] animate-ping" />
+          <div className="absolute w-32 h-32 rounded-full bg-[radial-gradient(circle,rgba(236,254,255,0.85)_0%,rgba(34,211,238,0.35)_55%,transparent_80%)] blur-md animate-pulse" />
+        </div>
+      )}
+      {(currentLine.id === 'perseo_m3_ep_3' || currentLine.id.startsWith('perseo_m3_ep_3_')) && (
+        <div aria-hidden="true" className="absolute right-[10%] bottom-[24%] w-48 h-56 pointer-events-none z-[15] flex flex-col items-center justify-end">
+          <div className="w-40 h-44 rounded-full bg-[radial-gradient(circle,rgba(165,243,252,0.38)_0%,rgba(56,189,248,0.16)_52%,transparent_78%)] blur-xl animate-pulse" />
+          <span className="w-3 h-3 rounded-full bg-cyan-200 shadow-[0_0_18px_#67e8f9] animate-ping mb-4" />
+        </div>
       )}
 
       {/* Screen Flash on Critical Dramatic Beats */}
@@ -3017,24 +3444,12 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
             exitingSpeaker.pose,
             exitProf
           );
-          const exitAnim =
-            exitingSpeaker.side === 'left'
-              ? 'animate-fgo-exit-left'
-              : exitingSpeaker.side === 'right'
-              ? 'animate-fgo-exit-right'
-              : 'animate-fgo-exit-center';
-          const exitPos =
-            exitingSpeaker.side === 'left'
-              ? 'left-[3%] sm:left-[8%]'
-              : exitingSpeaker.side === 'right'
-              ? 'right-[3%] sm:right-[8%]'
-              : 'left-1/2';
-
           return (
             <div
               key={exitingSpeaker.id}
-              className={`absolute bottom-0 ${exitPos} ${exitAnim} z-10 flex flex-col items-center pointer-events-none select-none`}
+              className="absolute inset-x-0 bottom-0 z-10 flex justify-center items-end pointer-events-none select-none"
             >
+              <div className="relative animate-fgo-exit-center flex flex-col items-center pointer-events-none select-none">
               {exitingSpeaker.characterId === 'sistema_midas' ? (
                 <div className="w-40 h-40 mb-56 rounded-full border-2 border-cyan-400/50 bg-slate-950/60 backdrop-blur-xs opacity-60" />
               ) : exitingSpeaker.characterId === 'golems_pruebas' ? (
@@ -3124,11 +3539,12 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                   }`}
                 />
               )}
+              </div>
             </div>
           );
         })()}
 
-        {/* Active Speaker (Sliding In From Offscreen or Hopping in Focus) */}
+        {/* Active Speaker (Centered in Stage with Smooth Enter / Hop Transitions) */}
         {activeSpeaker && (() => {
           const activeProf = CHARACTER_PROFILES[activeSpeaker.characterId];
           const activePoseUrl = resolveStoryPoseUrl(
@@ -3138,37 +3554,22 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
           );
           const isTitanSleeping =
             activeSpeaker.characterId === 'titan' && activeSpeaker.pose === 'durmiendo';
-          // En las cinemáticas del Tomo II todos los personajes se colocan siempre en el centro.
-          const activeSide = isTome2Ch1Story ? 'center' : activeSpeaker.side;
           const enterAnim =
-            activeSide === 'left'
-              ? activeSpeaker.animType === 'enter'
-                ? 'animate-fgo-enter-left'
-                : 'animate-fgo-hop'
-              : activeSide === 'right'
-              ? activeSpeaker.animType === 'enter'
-                ? 'animate-fgo-enter-right'
-                : 'animate-fgo-hop'
-              : activeSpeaker.animType === 'enter'
+            activeSpeaker.animType === 'enter'
               ? 'animate-fgo-enter-center'
-              : '-translate-x-1/2 animate-fgo-hop';
-          const activePos =
-            activeSide === 'left'
-              ? 'left-[3%] sm:left-[8%]'
-              : activeSide === 'right'
-              ? 'right-[3%] sm:right-[8%]'
-              : 'left-1/2';
+              : 'animate-fgo-hop';
 
           return (
             <div
               key={activeSpeaker.id}
-              className={`absolute bottom-0 ${isTitanSleeping ? 'left-1/2 -translate-x-1/2' : activePos} ${enterAnim} z-20 flex flex-col items-center pointer-events-none select-none`}
+              className="absolute inset-x-0 bottom-0 z-20 flex justify-center items-end pointer-events-none select-none"
             >
+              <div className={`relative ${enterAnim} flex flex-col items-center pointer-events-none select-none`}>
               {isTitanSleeping && (
                 <div className="absolute top-[20%] left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 bg-slate-950/90 px-3.5 py-1.5 rounded-full border border-cyan-400 shadow-[0_0_24px_rgba(56,189,248,0.7)] animate-bounce">
                   <span className="text-xl">💤</span>
                   <span className="text-xs font-black uppercase tracking-wider text-cyan-200 font-mono">
-                    ROOOOOONC... ZZZ... (Tumbado en el suelo)
+                    ROOOOOONC... ZZZ...
                   </span>
                   <span className="text-sm animate-pulse text-yellow-300">⚡</span>
                 </div>
@@ -3369,7 +3770,20 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                     </div>
                   </div>
                 );
-              })() : activeSpeaker.characterId === 'golems_pruebas' ? (
+              })() : activeSpeaker.characterId === 'voz_mehetia' ? (
+                <div className="relative mb-[150px] sm:mb-[175px] flex items-end justify-center pointer-events-none select-none">
+                  <div
+                    aria-hidden="true"
+                    className="absolute -inset-12 rounded-full bg-[radial-gradient(circle,rgba(185,28,28,0.52)_0%,rgba(69,10,10,0.32)_52%,transparent_78%)] blur-2xl animate-pulse"
+                  />
+                  <img
+                    src={activePoseUrl}
+                    alt="Voz Grave en las Sombras"
+                    referrerPolicy="no-referrer"
+                    className="h-[360px] sm:h-[410px] w-auto max-w-none object-contain brightness-0 opacity-85 drop-shadow-[0_0_24px_rgba(220,38,38,0.85)] relative z-10"
+                  />
+                </div>
+              ) : activeSpeaker.characterId === 'golems_pruebas' ? (
                 <div className="relative mb-[235px] sm:mb-[260px] flex items-end justify-center w-[94vw] max-w-[420px] pointer-events-none select-none">
                   <div
                     aria-hidden="true"
@@ -3883,6 +4297,24 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                     className={`${activeProf.framing.height} w-auto max-w-none object-contain animate-[combatSpriteBreath_3.6s_ease-in-out_infinite]`}
                   />
                 </div>
+              ) : activeProf.id === 'ostrava_puppet' ? (
+                <div
+                  style={{
+                    scale: String(SPRITE_POSE_SCALE[activePoseUrl.split('?')[0]] ?? 1),
+                    transformOrigin: 'bottom center',
+                  }}
+                  className={`relative inline-flex items-end justify-center overflow-visible ${activeProf.framing.height} drop-shadow-[0_0_24px_rgba(220,38,38,0.45)] transition-all duration-500 brightness-110 ${activeProf.framing.translateY}`}
+                >
+                  <OstravaPuppetStringsExtension spriteUrl={activePoseUrl} />
+                  <img
+                    src={activePoseUrl}
+                    alt={activeProf.name}
+                    onError={(event) => {
+                      event.currentTarget.style.visibility = 'hidden';
+                    }}
+                    className="relative h-full w-auto max-w-none object-contain z-10"
+                  />
+                </div>
               ) : (
                 <img
                   src={activePoseUrl}
@@ -3898,13 +4330,25 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                   onError={(event) => {
                     event.currentTarget.style.visibility = 'hidden';
                   }}
-                  className={`${activeProf.framing.height} w-auto max-w-none object-contain brightness-110 drop-shadow-[0_0_24px_rgba(251,191,36,0.35)] transition-all ${
+                  className={`${activeProf.framing.height} w-auto max-w-none object-contain drop-shadow-[0_0_24px_rgba(251,191,36,0.35)] transition-all duration-500 ${
                     isTitanSleeping
-                      ? 'rotate-[-85deg] translate-y-[28%] scale-[0.80] filter saturate-80'
-                      : activeProf.framing.translateY
+                      ? 'brightness-110 rotate-[-85deg] translate-y-[28%] scale-[0.80] filter saturate-80'
+                      : currentLine.id === 'perseo_m3_1' ||
+                        currentLine.id.startsWith('perseo_m3_1_') ||
+                        currentLine.id === 'perseo_m3_2' ||
+                        currentLine.id.startsWith('perseo_m3_2_')
+                      ? `${activeProf.framing.translateY} -mb-6 brightness-[0.58] opacity-90 scale-95`
+                      : currentLine.id === 'perseo_m1_ep_1' || currentLine.id.startsWith('perseo_m1_ep_1_')
+                      ? `${activeProf.framing.translateY} -mb-8 brightness-90 saturate-75`
+                      : currentLine.id === 'perseo_m2_ep_1' || currentLine.id.startsWith('perseo_m2_ep_1_')
+                      ? `${activeProf.framing.translateY} -mb-3 opacity-75 saturate-90`
+                      : currentLine.id === 'perseo_m3_ep_1' || currentLine.id.startsWith('perseo_m3_ep_1_')
+                      ? `${activeProf.framing.translateY} translate-x-3 brightness-95 drop-shadow-[0_0_28px_rgba(34,211,238,0.8)]`
+                      : `brightness-110 ${activeProf.framing.translateY}`
                   }`}
                 />
               )}
+              </div>
             </div>
           );
         })()}
@@ -4046,7 +4490,19 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
             className="relative w-full max-w-xs p-4 mat-wood-oak border-2 border-[#E5A93B] rounded-xl text-center space-y-3 shadow-[0_6px_0_#160702]"
           >
             <h4 className="font-serif font-black text-sm uppercase text-amber-300">
-              {isCh6VerdadGabrielMission
+              {isPerseoM3Epilogue
+                ? '¿Saltar Colapso del Portal de Ávalon?'
+                : isPerseoM3Intro
+                ? '¿Saltar Infiltración e Iniciar Bossfight?'
+                : isPerseoM2Epilogue
+                ? '¿Saltar Liberación del Lobo Terrible?'
+                : isPerseoM2Intro
+                ? '¿Saltar Rastro e Iniciar Combate?'
+                : isPerseoM1Epilogue
+                ? '¿Saltar Hallazgo del Collar Arcano?'
+                : isPerseoM1Intro
+                ? '¿Saltar Cinemática e Iniciar Rescate?'
+                : isCh6VerdadGabrielMission
                 ? '¿Saltar la Revelación de Cryovain?'
                 : isCh6ForzarPuertaEpilogue
                 ? '¿Saltar Desenlace de la Casa de Gabriel?'
@@ -4123,7 +4579,19 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                 : '¿Saltar Prólogo de Historia?'}
             </h4>
             <p className="text-[11px] text-stone-300 leading-relaxed">
-              {isCh6VerdadGabrielMission
+              {isPerseoM3Epilogue
+                ? 'Saltarás el colapso del portal de Ávalon, la advertencia del chamán y el juramento final de Perseo, y pasarás al resumen de recompensas.'
+                : isPerseoM3Intro
+                ? 'Saltarás la llegada sigilosa de Perseo al Altar de la Escarcha y el discurso del Chamán de Ávalon para comenzar directamente su bossfight.'
+                : isPerseoM2Epilogue
+                ? 'Saltarás la liberación del Lobo Terrible, el hallazgo del segundo collar rúnico y el nuevo rastro hacia el glaciar, y pasarás al resumen de recompensas.'
+                : isPerseoM2Intro
+                ? 'Saltarás el rastreo de la estela de hielo arcano y la emboscada de los goblins en el claro para entrar directamente al combate contra los goblins y el Lobo Terrible.'
+                : isPerseoM1Epilogue
+                ? 'Saltarás la escena donde Perseo percibe los rastros de magia elemental sobre el oso lechuza polar y descubre el collar de hielo arcano, y pasarás al resumen de recompensas.'
+                : isPerseoM1Intro
+                ? 'Saltarás la escena de Lira recogiendo bayas silvestres y la intervención de Perseo para entrar directamente al combate contra el Oso Lechuza Polar.'
+                : isCh6VerdadGabrielMission
                 ? 'Saltarás el hallazgo del verdadero Capitán Gabriel congelado junto a sus hombres, la confesión de Cryovain sobre sus «Maestros» y su transformación en el Dragón Blanco.'
                 : isCh6ForzarPuertaEpilogue
                 ? 'Saltarás el hallazgo de la casa destrozada, el círculo arcano de sangre congelada y la aparición del Capitán Gabriel en la cueva de Cryovain.'
@@ -4216,7 +4684,7 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                 onClick={handleSkipStory}
                 className="flex-1 py-1.5 rounded-lg mat-crimson border-2 border-[#2A0B07] text-white text-[10px] font-black uppercase tracking-wider cursor-pointer shadow-[0_2px_0_#2A0B07] active:translate-y-0.5"
               >
-                {isMidasCap6BossEpilogue || isMidasCap5BossEpilogue || isMidasCap4BossEpilogue || isMidasCap3BossEpilogue || isMidasCap2BossEpilogue || isMidasCap1BossEpilogue || isMidasEasyEpilogue || isCh6VerdadGabrielMission || isCh6ForzarPuertaEpilogue || isCh6CasaGabrielMission || isAireMazmorraEpilogue || isGorgonMazmorraEpilogue || isDespertarSuenosMission || isAudienciaBaronMission || isDespachoFertonMission || isPlantaIntermediaMansionEpilogue || isDurnikEscalerasEpilogue || isRecibidorMansionEpilogue || isMansionFertonLlegadaMission || isTabernaDuergarEpilogue ? 'Finalizar' : isMidasCap6Intro || isMidasCap5Intro || isMidasCap4Intro || isMidasCap3Intro || isMidasCap2Intro ? '¡Al Combate!' : isMidasEasyMission ? '¡Al Semiplano!' : isAireMazmorraMission || isGorgonMazmorraMission || isPlantaIntermediaMansionMission || isDurnikEscalerasMission || isRecibidorMansionMission ? '¡Al Combate!' : isTabernaDuergarMission ? '¡Elegir Héroe!' : isKitchenMonstersIntro ? 'Ver Monstruos' : isKitchenIntro ? 'Al Tutorial' : isForgeIntro ? 'Al Yunque' : isBoticaIntro ? 'Al Alambique' : isRoboMission ? '¡A las Armas!' : 'Saltar'}
+                {isPerseoM3Epilogue || isPerseoM2Epilogue || isPerseoM1Epilogue || isMidasCap6BossEpilogue || isMidasCap5BossEpilogue || isMidasCap4BossEpilogue || isMidasCap3BossEpilogue || isMidasCap2BossEpilogue || isMidasCap1BossEpilogue || isMidasEasyEpilogue || isCh6VerdadGabrielMission || isCh6ForzarPuertaEpilogue || isCh6CasaGabrielMission || isAireMazmorraEpilogue || isGorgonMazmorraEpilogue || isDespertarSuenosMission || isAudienciaBaronMission || isDespachoFertonMission || isPlantaIntermediaMansionEpilogue || isDurnikEscalerasEpilogue || isRecibidorMansionEpilogue || isMansionFertonLlegadaMission || isTabernaDuergarEpilogue ? 'Finalizar' : isPerseoM3Intro || isPerseoM2Intro || isPerseoM1Intro || isMidasCap6Intro || isMidasCap5Intro || isMidasCap4Intro || isMidasCap3Intro || isMidasCap2Intro ? '¡Al Combate!' : isMidasEasyMission ? '¡Al Semiplano!' : isAireMazmorraMission || isGorgonMazmorraMission || isPlantaIntermediaMansionMission || isDurnikEscalerasMission || isRecibidorMansionMission ? '¡Al Combate!' : isTabernaDuergarMission ? '¡Elegir Héroe!' : isKitchenMonstersIntro ? 'Ver Monstruos' : isKitchenIntro ? 'Al Tutorial' : isForgeIntro ? 'Al Yunque' : isBoticaIntro ? 'Al Alambique' : isRoboMission ? '¡A las Armas!' : 'Saltar'}
               </button>
             </div>
           </div>
@@ -4231,7 +4699,13 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
               <Swords className="w-6 h-6 text-white" />
             </div>
             <span className="text-[10px] font-black uppercase tracking-widest text-red-400 block animate-pulse">
-              {isMidasCap6Intro
+              {isPerseoM3Intro
+                ? '¡EL ALTAR DE LA ESCARCHA • JEFE DE CAPÍTULO!'
+                : isPerseoM2Intro
+                ? '¡CLARO DEL BOSQUE • EMBOSCADA GOBLIN!'
+                : isPerseoM1Intro
+                ? '¡CRÓNICAS DE PERSEO • RESCATE EN LA TUNDRA!'
+                : isMidasCap6Intro
                 ? '¡CORAZÓN DEL SEMIPLANO • PRUEBA I!'
                 : isMidasCap5Intro
                 ? '¡BOSQUE FEÉRICO • NIVEL 1!'
@@ -4270,7 +4744,13 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                 : '¡ALARMA EN EL CALLEJÓN!'}
             </span>
             <h3 className="font-serif font-black text-base uppercase text-amber-200">
-              {isMidasCap6Intro
+              {isPerseoM3Intro
+                ? '¡El Chamán de Ávalon!'
+                : isPerseoM2Intro
+                ? '¡Goblins y el Lobo Terrible!'
+                : isPerseoM1Intro
+                ? '¡El Oso Lechuza Polar!'
+                : isMidasCap6Intro
                 ? '¡Los Cinco Gólems de las Pruebas!'
                 : isMidasCap5Intro
                 ? '¡Guardianes Encantados del Feywild!'
@@ -4309,7 +4789,13 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                 : '¡Rodeados por la Guardia!'}
             </h3>
             <p className="text-[11px] text-stone-200 leading-snug">
-              {isMidasCap6Intro
+              {isPerseoM3Intro
+                ? 'Perseo se planta ante el Altar de la Escarcha para detener el ritual de la isla viajera. ¡Derrota al Chamán de Ávalon antes de que abra el portal y conquiste el páramo!'
+                : isPerseoM2Intro
+                ? 'Perseo llegó un instante tarde: el collar de hielo arcano se cerró sobre el cuello del Lobo Terrible. ¡Derrota a los goblins y libera a la bestia de su frenesí!'
+                : isPerseoM1Intro
+                ? 'Perseo se interpone entre la bestia ártica y Lira, la niña genasi de hielo. ¡Detén al Oso Lechuza Polar y protege a tu tribu!'
+                : isMidasCap6Intro
                 ? 'La IA ha tomado el cuerpo de Midas y ha invocado a los gólems de las pruebas. ¡Supera la Prueba I ante el Caballero de los Pantanos del Núcleo!'
                 : isMidasCap5Intro
                 ? 'Tras desaparecer Midas en el haz de polvo dorado para la sorpresa final, Caldo de Dragón se lanza al Bosque Feérico para rescatarla antes de la Fase Final.'
@@ -4368,7 +4854,13 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
             {/* Mission Clear Banner */}
             <div>
               <span className="px-2.5 py-0.5 rounded-[4px] mat-brass border border-[#2A1407] text-[9px] font-black uppercase tracking-widest text-[#240F04] inline-block mb-1">
-                {isMidasCap6BossEpilogue
+                {isPerseoM3Epilogue
+                  ? 'CRÓNICAS DE PERSEO • JEFE DE CAPÍTULO I DERROTADO'
+                  : isPerseoM2Epilogue
+                  ? 'CRÓNICAS DE PERSEO • MISIÓN II COMPLETADA'
+                  : isPerseoM1Epilogue
+                  ? 'CRÓNICAS DE PERSEO • CAPÍTULO I COMPLETADO'
+                  : isMidasCap6BossEpilogue
                   ? 'CAPÍTULO VI • DESENLACE DEL SEMIPLANO'
                   : isMidasCap5BossEpilogue
                   ? 'PROTOCOLO V6 • FASE FINAL'
@@ -4446,12 +4938,40 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                   ? 'HISTORIA: ROBO NO TAN JUSTO'
                   : isBosqueMission
                   ? 'HISTORIA: PISADAS EN LA NIEVE'
+                  : isBoletariaM6Epilogue
+                  ? 'FINAL DE BOLETARIA · EL CORAZÓN DEL NEXO'
+                  : isBoletariaM5Dorian
+                  ? 'CAPILLA DE LOS LAMENTOS · QUEST ESPECIAL DESBLOQUEADA'
+                  : isBoletariaM4Epilogue
+                  ? 'EPÍLOGO · SALA DEL TRONO DE BOLETARIA'
+                  : isLatriaP5BossEpilogue
+                  ? 'EPÍLOGO · CAPÍTULO V: TORRE DE LATRIA'
+                  : isMehetiaBossEpilogueGarl
+                  ? 'EPÍLOGO · TRAGEDIA EN LA CIÉNAGA DE MEHETIA'
+                  : isMehetiaBossEpilogueAstraea
+                  ? 'EPÍLOGO · CIUDAD SUBTERRÁNEA DE MEHETIA'
+                  : isMehetiaBossIntroMission
+                  ? 'JEFE DUAL · CIÉNAGA DE MEHETIA'
                   : isTome2Ch1Story
                   ? 'HISTORIA: TOMO II • EL BARRACÓN ABANDONADO'
                   : 'PRÓLOGO DE HISTORIA SUPERADO'}
               </span>
               <h3 className="font-serif font-black text-lg sm:text-xl uppercase text-amber-200 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
-                {isMidasCap6BossEpilogue
+                {isBoletariaM6Epilogue
+                  ? '¡FIN DE BOLETARIA · LA MARCA DE LOS DEMONIOS OBTENIDA!'
+                  : isBoletariaM5Dorian
+                  ? '¡REY GUERRERO DORIAN · QUEST: LA BÚSQUEDA DEL BALROG!'
+                  : isBoletariaM4Epilogue
+                  ? '¡EL IMPOSTOR HA CAÍDO · TRAMPILLA ABIERTA EN EL NEXO!'
+                  : isLatriaP5BossEpilogue
+                  ? '¡CORAZÓN DE LATRIA SILENCIADO!'
+                  : isMehetiaBossEpilogueGarl
+                  ? 'GARL VINLAND SE ARROJÓ AL ABISMO · SIN BOTÍN'
+                  : isMehetiaBossEpilogueAstraea
+                  ? '¡DAMA ASTRAEA Y GARL VINLAND DESCANSAN EN PAZ!'
+                  : isMehetiaBossIntroMission
+                  ? '¡DAMA ASTRAEA Y GARL VINLAND!'
+                  : isMidasCap6BossEpilogue
                   ? '¡MIDAS LIBERADA Y MIDAS NEGA DESTERRADA!'
                   : isMidasCap5BossEpilogue
                   ? '¡APARICIÓN EN EL NÚCLEO!'
@@ -4467,6 +4987,12 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                   ? '¡EL DEVORADOR DE HIERRO DESPIERTA!'
                   : isCh6VerdadGabrielMission
                   ? '¡CRYOVAIN SE TRANSFORMA ANTE VOSOTROS!'
+                  : isPerseoM3Epilogue
+                  ? '¡PORTAL DE ÁVALON CERRADO • EL PÁRAMO A SALVO!'
+                  : isPerseoM2Epilogue
+                  ? '¡LOBO TERRIBLE LIBERADO • RASTRO AL GLACIAR!'
+                  : isPerseoM1Epilogue
+                  ? '¡LIRA A SALVO • COLLAR DE HIELO ARCANO HALLADO!'
                   : isCh6ForzarPuertaEpilogue
                   ? '¡TRAMPA EN LA CUEVA DE CRYOVAIN!'
                   : isCh6CasaGabrielMission
@@ -4534,7 +5060,13 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                   : '¡Contrato de Cryovain Aceptado!'}
               </h3>
               <p className="text-[11px] text-stone-300 leading-snug mt-1">
-                {isMidasCap6BossEpilogue
+                {isPerseoM3Epilogue
+                  ? 'Perseo venció al Chamán de Ávalon en el Altar de la Escarcha y colapsó el portal antes de que el pueblo de la isla viajera pudiera invadir estas costas. Aunque el chamán juró que Ávalon ya navega hacia el páramo, hoy la tribu de Perseo vuelve a estar a salvo.'
+                  : isPerseoM2Epilogue
+                  ? 'Perseo derrotó a los goblins en el claro del bosque y rompió el collar de hielo arcano que sometía al Lobo Terrible. La bestia recuperó la calma, inclinó la cabeza agradecida y se alejó, mientras las runas del segundo collar señalan hacia un altar oculto en el glaciar.'
+                  : isPerseoM1Epilogue
+                  ? 'Perseo detuvo al Oso Lechuza Polar y salvó a Lira, la niña genasi de hielo. Al examinar a la bestia calmada, detectó rastros de magia elemental antinatural y descubrió un collar fracturado de hielo arcano entre su pelaje. ¡Pasiva de Perseo despertada!'
+                  : isMidasCap6BossEpilogue
                   ? 'La Midas corrompida hincó la rodilla herida y el alma de Midas emergió para reencarnarse en una versión niña. El cascarón vacío se convirtió en Midas Nega —de oro rosa, piel pálida y pelo blanco— antes de que la pequeña Midas la desterrara con su círculo dorado y manos demoníacas la arrastraran a los infiernos.'
                   : isMidasCap5BossEpilogue
                   ? 'Tras derrotar al Caballero Feérico del Feywild, la inteligencia mágica anunció que la sorpresa estaba lista e inició la Fase Final. Una tormenta de oro en polvo envolvió a Caldo de Dragón y los transportó directamente al Núcleo... donde Midas aguarda suspendida en el aire, flotando en polvo de oro.'
@@ -4612,6 +5144,20 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                   ? '¡El atraco a la mansión ha salido a pedir de boca... hasta que sonaron los silbatos de alarma! Cuatro oleadas de la guardia os rodean en el callejón.'
                   : isBosqueMission
                   ? '¡El anciano vagabundo os reveló la entrada secreta a la colonia minera de plata de Glimmerstone! Pero una jauría de goblins salta de los pinos para cortar vuestro paso.'
+                  : isBoletariaM6Epilogue
+                  ? 'Al poner fin a la agonía del verdadero Rey Allant en el Corazón del Nexo, los últimos susurros del monarca por Alfred, Metas, Oolan y Ostrava se apagaron en silencio. Los héroes reclamaron La Marca de los Demonios y concluyeron la campaña de Boletaria.'
+                  : isBoletariaM5Dorian
+                  ? 'El Rey Guerrero Dorian reveló su pasado como antiguo rey inmortal y encomendó al grupo la misión especial «La Búsqueda del Balrog» en las montañas de Glacio, obsequiándoles el Vestigio de Tormenta del antiguo Reino de Cadiria.'
+                  : isBoletariaM4Epilogue
+                  ? 'El Viejo Rey Allant se reveló como un demonio impostor que usurpó el trono. Con Soulbrandt en vuestro poder, una trampilla se ha abierto en el centro del Nexo conduciendo hacia el verdadero Rey Allant.'
+                  : isLatriaP5BossEpilogue
+                  ? 'Ostrava, el Hijo del Rey, cayó cumpliendo el juramento impuesto por su padre. Las cadenas del Corazón de Latria se partieron y el sello demoníaco sobre las puertas de Boletaria quedó roto.'
+                  : isMehetiaBossEpilogueGarl
+                  ? 'Al derrotar a la Dama Astraea antes que a su guardián, Garl Vinland se arrojó con su armadura y reliquias a las aguas corrosivas de Mehetia, llevándose consigo todo el botín del combate.'
+                  : isMehetiaBossEpilogueAstraea
+                  ? 'Tras la caída de Garl Vinland, la Dama Astraea se quitó la vida en silencio sobre el puente. El zumbido de la ciénaga cesó y el grupo recuperó el Alma Purulenta y el fragmento de Bramd.'
+                  : isMehetiaBossIntroMission
+                  ? 'La Dama Astraea os ha rogado marcharos por última vez, pero Garl Vinland ya golpea el suelo con Bramd haciendo temblar los puentes y caer escombros del techo.'
                   : isTome2Ch1Story
                   ? tome2Ch1SkipText
                   : 'El Capitán Gabriel se ha tragado su odio hacia los aventureros ante la desesperación de la masacre de su guardia. ¡Caldo de Dragón marcha hacia el glaciar!'}
@@ -4630,6 +5176,12 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                   <span className="font-mono text-xs font-black text-amber-400">
                     {storyReplayNoCurrency
                       ? '+0'
+                      : isPerseoM3Epilogue
+                      ? '+35,000'
+                      : isPerseoM2Epilogue
+                      ? '+22,000'
+                      : isPerseoM1Epilogue
+                      ? '+15,000'
                       : isMidasCap6BossEpilogue
                       ? '+50,000'
                       : isMidasCap5BossEpilogue
@@ -4706,6 +5258,18 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                       ? '+2,000'
                       : isBosqueEpilogue
                       ? '+4,000'
+                      : isBoletariaM5Dorian
+                      ? '+20,000'
+                      : isBoletariaM4Epilogue || isBoletariaM6Epilogue
+                      ? 'GANADO'
+                      : isLatriaP5BossEpilogue
+                      ? 'GANADO'
+                      : isMehetiaBossEpilogueGarl
+                      ? '+0'
+                      : isMehetiaBossEpilogueAstraea
+                      ? 'GANADO'
+                      : isMehetiaBossIntroMission
+                      ? 'JEFE DUAL'
                       : isRoboMission
                       ? '+1,500'
                       : isBosqueMission
@@ -4719,6 +5283,12 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                   <span className="font-mono text-xs font-black text-sky-400">
                     {storyReplayNoCurrency
                       ? '+0'
+                      : isPerseoM3Epilogue
+                      ? '+1,200'
+                      : isPerseoM2Epilogue
+                      ? '+750'
+                      : isPerseoM1Epilogue
+                      ? '+500'
                       : isMidasCap6BossEpilogue
                       ? '+1,200'
                       : isMidasCap5BossEpilogue
@@ -4795,6 +5365,18 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                       ? '+100'
                       : isBosqueEpilogue
                       ? '+150'
+                      : isBoletariaM5Dorian
+                      ? '+600'
+                      : isBoletariaM4Epilogue || isBoletariaM6Epilogue
+                      ? 'GANADO'
+                      : isLatriaP5BossEpilogue
+                      ? 'GANADO'
+                      : isMehetiaBossEpilogueGarl
+                      ? '+0'
+                      : isMehetiaBossEpilogueAstraea
+                      ? 'GANADO'
+                      : isMehetiaBossIntroMission
+                      ? 'SALA 5'
                       : isRoboMission
                       ? '+50'
                       : isBosqueMission
@@ -4807,7 +5389,13 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                 <div className="flex flex-col items-center p-1.5 rounded-lg mat-wood-oak border border-[#2A1407]">
                   <img
                     src={
-                      isMidasCap6BossEpilogue
+                      isPerseoM3Epilogue
+                        ? '/assets/portraits/chaman_avalon_thumb.webp'
+                        : isPerseoM2Epilogue
+                        ? '/assets/portraits/lobo_terrible_thumb.webp'
+                        : isPerseoM1Epilogue
+                        ? '/assets/items/collar_hielo_arcano.webp'
+                        : isMidasCap6BossEpilogue
                         ? '/assets/portraits/midas_nina_thumb.webp'
                         : isMidasCap5BossEpilogue
                         ? '/assets/portraits/midas_poseida_boss_thumb.webp'
@@ -4881,6 +5469,20 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                         ? '/assets/combat/guardia_lanza_thumb.webp'
                         : isBosqueMission
                         ? '/assets/combat/goblin_garrote_thumb.webp'
+                        : isBoletariaM6Epilogue
+                        ? '/assets/items/marca_demonios_boletaria.svg'
+                        : isBoletariaM5Dorian
+                        ? '/assets/items/vestigio_tormenta.svg'
+                        : isBoletariaM4Epilogue
+                        ? '/assets/items/soulbrandt_allant.svg'
+                        : isLatriaP5BossEpilogue
+                        ? '/assets/items/corazon_latria_sello.svg'
+                        : isMehetiaBossEpilogueGarl
+                        ? '/assets/portraits/garl_vinland_thumb.webp'
+                        : isMehetiaBossEpilogueAstraea
+                        ? '/assets/items/alma_dama_astraea.svg'
+                        : isMehetiaBossIntroMission
+                        ? '/assets/portraits/garl_vinland_thumb.webp'
                         : isTome2Ch1Story
                         ? tome2Ch1SkipIcon
                         : '/assets/items/escamas_de_cryovain.webp'
@@ -4890,7 +5492,27 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                     className="w-5 h-5 object-contain"
                   />
                   <span className="text-[8px] font-bold uppercase text-amber-300 mt-0.5 truncate max-w-[80px]">
-                    {isMidasCap6BossEpilogue
+                    {isBoletariaM6Epilogue
+                      ? 'MARCA DEMONIOS'
+                      : isBoletariaM5Dorian
+                      ? 'VESTIGIO TORMENTA'
+                      : isBoletariaM4Epilogue
+                      ? 'SOULBRANDT UR'
+                      : isLatriaP5BossEpilogue
+                      ? 'CORAZÓN LATRIA'
+                      : isMehetiaBossEpilogueGarl
+                      ? 'BOTÍN PERDIDO'
+                      : isMehetiaBossEpilogueAstraea
+                      ? 'ALMA ASTRAEA'
+                      : isMehetiaBossIntroMission
+                      ? 'ASTRAEA + GARL'
+                      : isPerseoM3Epilogue
+                      ? 'RELIQUIA ÁVALON'
+                      : isPerseoM2Epilogue
+                      ? '2.º COLLAR UR'
+                      : isPerseoM1Epilogue
+                      ? 'COLLAR ARCANO'
+                      : isMidasCap6BossEpilogue
                       ? 'MIDAS RENACIDA'
                       : isMidasCap5BossEpilogue
                       ? 'CAPÍTULO VI'
@@ -4980,7 +5602,7 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
 
             {/* Action Buttons */}
             <div className="space-y-2 pt-1">
-              {!isMidasCap6BossEpilogue && !isMidasCap5BossEpilogue && !isMidasCap4BossEpilogue && !isMidasCap3BossEpilogue && !isMidasCap2BossEpilogue && !isMidasCap1BossEpilogue && !isMidasEasyEpilogue && !isCh6VerdadGabrielMission && !isCh6ForzarPuertaEpilogue && !isCh6CasaGabrielMission && !isEventoColiseoEpilogue && !isColiseoSuenosMission && !isBulezauMazmorraEpilogue && !isAireMazmorraEpilogue && !isGorgonMazmorraEpilogue && !isDespertarSuenosMission && !isAudienciaBaronMission && !isDespachoFertonMission && !isPlantaIntermediaMansionEpilogue && !isDurnikEscalerasEpilogue && !isRecibidorMansionEpilogue && !isMansionFertonLlegadaMission && !isTabernaDuergarEpilogue && !isBaronMansionMission && !isCallejonHoggoblinsEpilogue && !isChispoEncuentroMission && !isFertonEpilogue && !isCapitulo3IntroMission && !isAldeaEpilogue && !isLaberintoMission && !isRoboEpilogue && !isBosqueEpilogue && !isPuertasEpilogue && !isEmboscadaEpilogue && !isAsaltoOrcoEpilogue && !isFuriaCarmesiEpilogue && !isCavernaAzulEpilogue && !isZancudoEpilogue && (
+              {!isBoletariaStoryOrEpilogue && !isLatriaP5BossEpilogue && !isMehetiaBossEpilogue && !isMehetiaEntradaMission && !isPerseoM3Epilogue && !isPerseoM2Epilogue && !isPerseoM1Epilogue && !isMidasCap6BossEpilogue && !isMidasCap5BossEpilogue && !isMidasCap4BossEpilogue && !isMidasCap3BossEpilogue && !isMidasCap2BossEpilogue && !isMidasCap1BossEpilogue && !isMidasEasyEpilogue && !isCh6VerdadGabrielMission && !isCh6ForzarPuertaEpilogue && !isCh6CasaGabrielMission && !isEventoColiseoEpilogue && !isColiseoSuenosMission && !isBulezauMazmorraEpilogue && !isAireMazmorraEpilogue && !isGorgonMazmorraEpilogue && !isDespertarSuenosMission && !isAudienciaBaronMission && !isDespachoFertonMission && !isPlantaIntermediaMansionEpilogue && !isDurnikEscalerasEpilogue && !isRecibidorMansionEpilogue && !isMansionFertonLlegadaMission && !isTabernaDuergarEpilogue && !isBaronMansionMission && !isCallejonHoggoblinsEpilogue && !isChispoEncuentroMission && !isFertonEpilogue && !isCapitulo3IntroMission && !isAldeaEpilogue && !isLaberintoMission && !isRoboEpilogue && !isBosqueEpilogue && !isPuertasEpilogue && !isEmboscadaEpilogue && !isAsaltoOrcoEpilogue && !isFuriaCarmesiEpilogue && !isCavernaAzulEpilogue && !isZancudoEpilogue && (
                 <button
                   type="button"
                   onClick={handleStartCombatAfterStory}
@@ -4988,7 +5610,15 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                 >
                   <Swords className="w-4 h-4" />
                   <span>
-                    {isBulezauMazmorraMission
+                    {isMehetiaBossIntroMission
+                      ? '¡Enfrentar a Garl Vinland y Dama Astraea!'
+                      : isPerseoM3Intro
+                      ? '¡Enfrentar al Chamán de Ávalon!'
+                      : isPerseoM2Intro
+                      ? '¡Enfrentar a los Goblins y al Lobo Terrible!'
+                      : isPerseoM1Intro
+                      ? '¡Enfrentar al Oso Lechuza Polar!'
+                      : isBulezauMazmorraMission
                       ? '¡Enfrentar al Bulezau!'
                       : isAireMazmorraMission
                       ? '¡Enfrentar al Elemental de Aire!'
@@ -5158,13 +5788,34 @@ export const StoryDialogueView: React.FC<StoryDialogueViewProps> = ({
                   } else if (isPuertasEpilogue) {
                     setActiveQuestChapter(2);
                     handleReturnToQuests();
+                  } else if (isBoletariaStoryOrEpilogue) {
+                    setActiveQuestChapter(6);
+                    handleReturnToQuests();
+                  } else if (isLatriaP5BossEpilogue) {
+                    setActiveQuestChapter(5);
+                    handleReturnToQuests();
+                  } else if (isMehetiaBossEpilogue) {
+                    setActiveQuestChapter(4);
+                    handleReturnToQuests();
                   } else {
                     handleReturnToQuests();
                   }
                 }}
                 className="w-full py-2.5 mat-brass border-2 border-[#2A1407] text-[#240F04] font-black shadow-[0_3px_0_#2A1407] rounded-lg text-xs uppercase tracking-wider cursor-pointer transition-transform active:translate-y-0.5"
               >
-                {isMidasCap6BossEpilogue
+                {isBoletariaM6Epilogue
+                  ? '¡Boletaria Completada! Volver al Castillo de Boletaria'
+                  : isBoletariaM5Dorian
+                  ? 'Volver al Castillo de Boletaria (Quest Balrog anotada)'
+                  : isBoletariaM4Epilogue
+                  ? 'Volver al Castillo · Capilla de Dorian y Corazón del Nexo abiertos'
+                  : isLatriaP5BossEpilogue
+                  ? 'Volver a Misiones (Capítulo V: Torre de Latria)'
+                  : isMehetiaBossEpilogue
+                  ? 'Volver a Misiones (Capítulo IV: Mehetia)'
+                  : isPerseoM3Epilogue || isPerseoM2Epilogue || isPerseoM1Epilogue
+                  ? 'Volver a las Misiones de Perseo'
+                  : isMidasCap6BossEpilogue
                   ? '¡Mazmorra de Midas Completada! Volver al Hub'
                   : isMidasCap5BossEpilogue
                   ? '¡Avanzar al Capítulo VI: Corazón del Semiplano!'

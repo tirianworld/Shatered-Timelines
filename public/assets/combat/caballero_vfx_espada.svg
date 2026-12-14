@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560">
+  <defs>
+    <linearGradient id="slashArc" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="35%" stop-color="#bae6fd"/>
+      <stop offset="70%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="steelBlade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="48%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#334155"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#09090b" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M168,54 C422,42 522,226 424,394 C346,522 146,514 44,378 C164,442 308,412 356,312 C402,216 322,102 168,54 Z" fill="url(#slashArc)"/>
+    <path d="M236,92 C398,116 446,244 374,358 C312,452 178,452 94,396 C204,424 316,386 346,304 C378,218 332,134 236,92 Z" fill="#f0f9ff" stroke-width="6"/>
+    <g transform="translate(270,275) rotate(-38)">
+      <rect x="-255" y="-14" width="84" height="28" rx="8" fill="#475569"/>
+      <circle cx="-264" cy="0" r="19" fill="#94a3b8"/>
+      <path d="M-178,-62 L-144,-46 L-144,46 L-178,62 L-194,38 L-194,-38 Z" fill="#64748b"/>
+      <polygon points="-144,-34 176,-28 242,0 176,28 -144,34" fill="url(#steelBlade)"/>
+      <line x1="-138" y1="0" x2="215" y2="0" stroke="#09090b" stroke-width="6"/>
+      <polygon points="-136,-24 172,-20 222,-2 -136,-2" fill="#e2e8f0" stroke="none"/>
+    </g>
+    <polygon points="344,368 418,354 366,396 424,432 346,412 316,466 320,404 268,396 324,376" fill="#fde047" stroke-width="6"/>
+    <polygon points="445,274 510,262 464,296 498,324 442,306" fill="#facc15" stroke-width="5"/>
+  </g>
+</svg>

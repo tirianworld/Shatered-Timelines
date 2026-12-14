@@ -60,6 +60,7 @@ export interface EquipmentItem {
   level: number;
   icon: string;
   description: string;
+  attribute?: HeroAttribute;
   dndDamageType?: import('./dndCombatDamage').DndDamageType;
 }
 

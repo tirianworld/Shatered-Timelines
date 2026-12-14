@@ -24,6 +24,7 @@ import { INITIAL_HEROES } from '../data/heroesData';
 import { MONGRAAL_IDLE_SPRITE_URL, MONGRAAL_PORTRAIT_URL } from '../data/mongraalCardArt';
 import { ExclusivePassiveModal } from './ExclusivePassiveModal';
 import { getHeroPassive } from '../data/heroPassives';
+import { PERSEO_QUEST_TOME_ID } from '../data/perseoStoryData';
 import { getHeroSkillsForModal } from '../data/heroSkillInfo';
 import { HERO_EQUIP_ART } from '../data/heroEquipSprites';
 import { HERO_LEVEL_ART } from '../data/heroLevelSprites';
@@ -289,6 +290,9 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
     isHeroPassiveUnlocked,
     setSelectedCombatMissionId,
     setCurrentTab,
+    setActiveQuestTome,
+    setActiveQuestChapter,
+    navigateTo,
   } = useGame();
 
   const [tab, setTab] = useState<HeroTab>('descripcion');
@@ -964,7 +968,20 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
       <BookRibbon title="Habilidad pasiva" />
       {(() => {
         const isPassiveUnlocked = isHeroPassiveUnlocked(hero.id);
+        const isPerseoHero = hero.id === 'perseo';
+        const openPerseoCatalog = () => {
+          sound.playSFX('click');
+          setShowPassiveModal(false);
+          onClose();
+          navigateTo('quest');
+          setActiveQuestTome(PERSEO_QUEST_TOME_ID);
+          setActiveQuestChapter(1);
+        };
         const startPassiveTrial = () => {
+          if (isPerseoHero) {
+            openPerseoCatalog();
+            return;
+          }
           sound.playSFX('click');
           setShowPassiveModal(false);
           setSelectedCombatMissionId(`passive_trial:${hero.id}:${level}`);
@@ -976,10 +993,14 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
             <button
               type="button"
               onClick={() => {
+                if (isPerseoHero) {
+                  openPerseoCatalog();
+                  return;
+                }
                 sound.playSFX('click');
                 setShowPassiveModal(true);
               }}
-              aria-label={`Ver habilidad exclusiva de ${hero.name}`}
+              aria-label={isPerseoHero ? 'Abrir catálogo de misiones de Perseo' : `Ver habilidad exclusiva de ${hero.name}`}
               className="group w-full flex items-center gap-2.5 text-left cursor-pointer hover:brightness-[1.03] active:scale-[0.99] transition-all"
             >
               <div className="relative w-[46px] h-[46px] rounded-[7px] border-2 border-[#2A1407] mat-iron p-1 flex items-center justify-center shrink-0 overflow-hidden">
@@ -1019,7 +1040,16 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
                 </p>
               </div>
             </button>
-            {!isPassiveUnlocked && (
+            {isPerseoHero ? (
+              <button
+                type="button"
+                onClick={openPerseoCatalog}
+                className="w-full py-1.5 px-2.5 rounded-[6px] bg-gradient-to-b from-[#0284c7] via-[#0369a1] to-[#0c4a6e] border border-[#7dd3fc]/85 text-[#f0f9ff] text-[10px] font-black tracking-wide shadow-[0_2px_0_#061524] hover:brightness-110 active:translate-y-[1px] transition-all cursor-pointer flex items-center justify-center gap-1.5"
+              >
+                <Sword className="w-3.5 h-3.5 text-[#bae6fd]" />
+                <span>Catálogo de Misiones de Perseo</span>
+              </button>
+            ) : !isPassiveUnlocked ? (
               <button
                 type="button"
                 onClick={startPassiveTrial}
@@ -1028,7 +1058,7 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
                 <Sword className="w-3.5 h-3.5 text-[#fde68a]" />
                 <span>Desbloquear Pasiva · Misión Solo (Nv. {level})</span>
               </button>
-            )}
+            ) : null}
           </div>
         );
       })()}
@@ -2880,6 +2910,13 @@ export const HeroPageView: React.FC<HeroPageViewProps> = ({ heroId, onClose }) =
           onStartPassiveTrial={() => {
             sound.playSFX('click');
             setShowPassiveModal(false);
+            if (hero.id === 'perseo') {
+              onClose();
+              navigateTo('quest');
+              setActiveQuestTome(PERSEO_QUEST_TOME_ID);
+              setActiveQuestChapter(1);
+              return;
+            }
             setSelectedCombatMissionId(`passive_trial:${hero.id}:${level}`);
             onClose();
             setCurrentTab('combat');

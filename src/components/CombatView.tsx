@@ -20,6 +20,38 @@ import {
 import { StageAmbientFx, AMBIENT_BY_BACKGROUND } from './StageAmbientFx';
 import { FrostFreezeOverlay } from './FrostFreezeOverlay';
 import {
+  PERSEO_QUEST_TOME_ID,
+  PERSEO_M1_ID,
+  PERSEO_M1_EPILOGUE_ID,
+  PERSEO_M2_ID,
+  PERSEO_M2_EPILOGUE_ID,
+  PERSEO_M3_ID,
+  PERSEO_M3_EPILOGUE_ID,
+  PERSEO_COMBAT_ARENA_BG,
+  PERSEO_M2_CLARO_LOBO_BG,
+  PERSEO_M3_ARENA_BG,
+} from '../data/perseoStoryData';
+import {
+  LATRIA_P1_ID,
+  LATRIA_P2_ID,
+  LATRIA_P3_ID,
+  LATRIA_P4_ID,
+  LATRIA_P5_BOSS_ID,
+  LATRIA_P5_PHASE2_CINEMATIC_ID,
+  LATRIA_P5_BOSS_P2_ID,
+  LATRIA_P5_EPILOGUE_ID,
+} from '../data/latriaStoryData';
+import {
+  BOLETARIA_M1_RECIBIDOR_ID,
+  BOLETARIA_M2_BERBALANGS_ID,
+  BOLETARIA_M3_DEMONIO_HUESO_ID,
+  BOLETARIA_M4_ALLANT_ID,
+  BOLETARIA_M4_ALLANT_EPILOGUE_ID,
+  BOLETARIA_M6_FINAL_NEXO_ID,
+  BOLETARIA_M6_FINAL_NEXO_EPILOGUE_ID,
+} from '../data/boletariaCastleStoryData';
+import { LatriaHeartAmbientOverlay, OstravaPuppetStringsExtension } from './LatriaHeartAmbientOverlay';
+import {
   SevenDsDamageOverlay,
   SevenDsNextWaveText,
   SevenDsStatusCallout,
@@ -45,6 +77,10 @@ import {
 } from './NordicChargeRunes';
 import { EnemyDossierHold } from './EnemyDossierHold';
 import { buildEnemyDossier } from '../data/enemyDossier';
+import {
+  MEHETIA_M4_EPILOGUE_GARL_SUICIDE_ID,
+  MEHETIA_M4_EPILOGUE_ASTRAEA_SUICIDE_ID,
+} from '../data/mehetiaStoryData';
 import { launchConfetti } from '../utils/confetti';
 import { getCombatSlotSupportBonus } from '../utils/partySupport';
 import {
@@ -3152,6 +3188,9 @@ export type CombatEnemyId =
   | 'guarda_aurea_borracho_pesado'
   | 'hoggoblin_tunica_borracho_daga'
   | 'hoggoblin_tunica_borracho_ballesta'
+  | 'oso_lechuza_polar'
+  | 'lobo_terrible_arcano'
+  | 'chaman_avalon'
   | 'gorgon_metal'
   | 'elemental_aire'
   | 'bulezau'
@@ -3164,6 +3203,22 @@ export type CombatEnemyId =
   | 'armadura_reanimada'
   | 'arana_acorazada_boss'
   | 'ten_piedad'
+  | 'groff_latria'
+  | 'quasit_latria'
+  | 'howler_latria'
+  | 'caballero_torre_boss'
+  | 'core_spawn_crawler'
+  | 'core_spawn_emissary'
+  | 'garl_vinland_boss'
+  | 'dama_astraea_boss'
+  | 'ash_zombie'
+  | 'alhoon'
+  | 'ostrava_boss'
+  | 'ostrava_puppet_boss'
+  | 'berbalang_boletaria'
+  | 'demonio_hueso_boletaria'
+  | 'viejo_rey_allant_boss'
+  | 'allant_mugre_boss'
   | 'guinbang_espada'
   | 'guinbang_maza'
   | 'guinbang_saqueador'
@@ -5763,6 +5818,216 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
         },
       },
     },
+    oso_lechuza_polar: {
+      id: 'oso_lechuza_polar',
+      missionId: PERSEO_M1_ID,
+      name: 'Oso Lechuza Polar',
+      title: 'Bestia Ártica Alterada • Hielo Arcano',
+      chamberName: 'Claro de las Bayas Silvestres',
+      chamberNumber: 1,
+      spriteUrl: '/assets/combat/oso_lechuza_polar_idle.webp',
+      attackSpriteUrl: '/assets/combat/oso_lechuza_polar_attack.webp',
+      hurtSpriteUrl: '/assets/combat/oso_lechuza_polar_hurt.webp',
+      thumbUrl: '/assets/portraits/oso_lechuza_polar_thumb.webp',
+      maxHp: 320,
+      width: 260,
+      height: 230,
+      scaleClass: 'w-[260px] h-[230px]',
+      isBoss: true,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Zarpazo Polar',
+        desc: 'Descarga sus garras blancas cargadas de escarcha helada sobre Perseo.',
+        damage: [14, 21],
+        vfx: 'frost_blizzard',
+        sfx: 'slash',
+        dndDamageType: 'slashing',
+        condition: {
+          type: 'bleed',
+          duration: 2,
+          stacks: 1,
+          title: 'Desgarro Ártico',
+        },
+      },
+      specialSkill: {
+        name: 'Picotazo de Ventisca',
+        desc: 'Desciende con un ululato salvaje y asesta un picotazo cubierto de escarcha arcana.',
+        damage: [18, 25],
+        vfx: 'crimson_claw',
+        sfx: 'critical',
+        dndDamageType: 'piercing',
+        condition: {
+          type: 'def_break',
+          duration: 2,
+          stacks: 1,
+          title: 'Escarcha Quebradiza',
+        },
+      },
+      ultimateSkill: {
+        name: '¡Rugido del Collar Arcano!',
+        desc: 'El collar oculto en su pelaje estalla en runas cian, desatando una onda glacial descontrolada.',
+        damage: 34,
+        dndDamageType: 'cold',
+        condition: {
+          type: 'stun',
+          duration: 1,
+          stacks: 1,
+          title: 'Choque Elemental',
+        },
+      },
+      rewards: {
+        gold: 15000,
+        crystals: 500,
+        item: {
+          id: 'collar_hielo_arcano',
+          name: 'Collar de Hielo Arcano',
+          rarity: 'UR',
+          count: 1,
+          icon: '/assets/items/collar_hielo_arcano.webp',
+          description: 'Collar de hielo rúnico hallado entre el pelaje del Oso Lechuza Polar. Despide rastros de magia elemental.',
+        },
+      },
+    },
+    lobo_terrible_arcano: {
+      id: 'lobo_terrible_arcano',
+      missionId: PERSEO_M2_ID,
+      name: 'Lobo Terrible',
+      title: 'Bestia Sometida • Collar de Hielo Arcano',
+      chamberName: 'Claro del Rastro Arcano',
+      chamberNumber: 1,
+      spriteUrl: '/assets/combat/lobo_terrible_idle.webp',
+      attackSpriteUrl: '/assets/combat/lobo_terrible_attack.webp',
+      hurtSpriteUrl: '/assets/combat/lobo_terrible_idle.webp',
+      thumbUrl: '/assets/portraits/lobo_terrible_thumb.webp',
+      maxHp: 350,
+      width: 248,
+      height: 215,
+      scaleClass: 'w-[248px] h-[215px]',
+      isBoss: true,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Mordisco Helado',
+        desc: 'Se abalanza con sus fauces cubiertas de escarcha para desgarrar a Perseo.',
+        damage: [15, 22],
+        vfx: 'frost_blizzard',
+        sfx: 'slash',
+        dndDamageType: 'piercing',
+        condition: {
+          type: 'bleed',
+          duration: 2,
+          stacks: 1,
+          title: 'Fauces de Escarcha',
+        },
+      },
+      specialSkill: {
+        name: 'Zarpazo de Escarcha',
+        desc: 'Desgarra el aire con zarpazos imbuidos por el collar rúnico de los goblins.',
+        damage: [19, 27],
+        vfx: 'crimson_claw',
+        sfx: 'critical',
+        dndDamageType: 'slashing',
+        condition: {
+          type: 'def_break',
+          duration: 2,
+          stacks: 1,
+          title: 'Hielo Fracturado',
+        },
+      },
+      ultimateSkill: {
+        name: '¡Aullido del Collar Arcano!',
+        desc: 'El collar recién abrochado pulsa con violencia y desata una ráfaga glacial descontrolada.',
+        damage: 38,
+        dndDamageType: 'cold',
+        condition: {
+          type: 'stun',
+          duration: 1,
+          stacks: 1,
+          title: 'Frenesí Glacial',
+        },
+      },
+      rewards: {
+        gold: 22000,
+        crystals: 750,
+        item: {
+          id: 'collar_arcano_goblins',
+          name: 'Collar Arcano de los Goblins',
+          rarity: 'UR',
+          count: 1,
+          icon: '/assets/items/collar_hielo_arcano.webp',
+          description: 'Segundo collar de hielo arcano arrebatado del cuello del Lobo Terrible en el claro del bosque.',
+        },
+      },
+    },
+    chaman_avalon: {
+      id: 'chaman_avalon',
+      missionId: PERSEO_M3_ID,
+      name: 'Chamán de Ávalon',
+      title: 'Heraldo de la Isla Viajera • Guardián del Portal',
+      chamberName: 'El Altar de la Escarcha',
+      chamberNumber: 1,
+      spriteUrl: '/assets/combat/chaman_avalon_idle.webp',
+      attackSpriteUrl: '/assets/combat/chaman_avalon_attack.webp',
+      hurtSpriteUrl: '/assets/combat/chaman_avalon_hurt.webp',
+      thumbUrl: '/assets/portraits/chaman_avalon_thumb.webp',
+      maxHp: 460,
+      width: 306,
+      height: 369,
+      scaleClass: 'w-[306px] h-[369px]',
+      isBoss: true,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Runa de Ávalon',
+        desc: 'Desata un sello rúnico de hielo arcano que corta la nieve hacia Perseo.',
+        damage: [16, 24],
+        vfx: 'frost_blizzard',
+        sfx: 'slash',
+        dndDamageType: 'cold',
+        condition: {
+          type: 'bleed',
+          duration: 2,
+          stacks: 1,
+          title: 'Escarcha Rúnica',
+        },
+      },
+      specialSkill: {
+        name: 'Lanza de Escarcha Ritual',
+        desc: 'Canaliza el altar para disparar esquirlas glaciales cargadas con energía del portal.',
+        damage: [21, 29],
+        vfx: 'gorgon_lightning',
+        sfx: 'critical',
+        dndDamageType: 'cold',
+        condition: {
+          type: 'def_break',
+          duration: 2,
+          stacks: 1,
+          title: 'Sello Quebrado',
+        },
+      },
+      ultimateSkill: {
+        name: '¡Fisura de la Isla Viajera!',
+        desc: 'Abre de par en par el portal de Ávalon y desata una marejada abisal de hielo arcano sobre el altar.',
+        damage: 44,
+        dndDamageType: 'cold',
+        condition: {
+          type: 'stun',
+          duration: 1,
+          stacks: 1,
+          title: 'Marea de Ávalon',
+        },
+      },
+      rewards: {
+        gold: 35000,
+        crystals: 1200,
+        item: {
+          id: 'reliquia_runica_avalon',
+          name: 'Reliquia Rúnica de Ávalon',
+          rarity: 'UR',
+          count: 1,
+          icon: '/assets/portraits/chaman_avalon_thumb.webp',
+          description: 'Foco rúnico fracturado que dejó atrás el Chamán de la isla viajera de Ávalon al colapsar su portal.',
+        },
+      },
+    },
     gorgon_metal: {
       id: 'gorgon_metal',
       missionId: 'm18_primera_camara_gorgon',
@@ -6716,6 +6981,1048 @@ export const DUNGEON_ENEMIES: Record<CombatEnemyId, EnemyConfig> = {
           count: 1,
           icon: '/assets/portraits/ten_piedad_thumb.webp',
           description: 'Clavo colosal forjado por El Culto a la Piedad e incrustado en Ten Piedad.',
+        },
+      },
+    },
+    groff_latria: {
+      id: 'groff_latria',
+      missionId: 't2_c3_m1_pantano_groffs',
+      name: 'Groff de los Fosos',
+      title: 'Monstruosidad Pantanosa • D&D 5e',
+      chamberName: 'Fosos de la Gran Torre',
+      chamberNumber: 1,
+      spriteUrl: '/assets/combat/groff_latria_idle.webp',
+      attackSpriteUrl: '/assets/combat/groff_latria_attack.webp',
+      hurtSpriteUrl: '/assets/combat/groff_latria_hurt.webp',
+      thumbUrl: '/assets/portraits/groff_latria_thumb.webp',
+      maxHp: 265,
+      width: 188,
+      height: 188,
+      scaleClass: 'w-[184px] h-[184px]',
+      isBoss: false,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Zarpazo del Cieno',
+        desc: 'Desgarra con sus garras impregnadas de lodo pútrido de los fosos de Latria.',
+        damage: [24, 32],
+        vfx: 'earth_titan',
+        sfx: 'slash',
+        dndDamageType: 'slashing',
+      },
+      specialSkill: {
+        name: 'Fauces Corrosivas',
+        desc: 'Mordisco cenagoso que derrite la armadura con bilis ácida y reduce la defensa.',
+        damage: [28, 36],
+        vfx: 'void_miasma',
+        sfx: 'bite',
+        dndDamageType: 'acid',
+        condition: {
+          type: 'def_break',
+          duration: 2,
+          stacks: 1,
+          title: 'Bilis Corrosiva',
+        },
+      },
+      ultimateSkill: {
+        name: 'Engullir del Pantano',
+        desc: 'Atrapamiento brutal que aplasta al rival entre fango tóxico y toxinas de Latria.',
+        damage: 42,
+        dndDamageType: 'bludgeoning',
+        condition: {
+          type: 'poison',
+          duration: 3,
+          stacks: 2,
+          title: 'Cieno Venenoso',
+        },
+      },
+      rewards: {
+        gold: 1650,
+        crystals: 60,
+        item: {
+          id: 'musgo_corrosivo_groff',
+          name: 'Bilis de Groff de Latria',
+          rarity: 'SR',
+          count: 1,
+          icon: '/assets/portraits/groff_latria_thumb.webp',
+          description: 'Glándula ácida extraída de un Groff de los fosos inferiores de la Gran Torre.',
+        },
+      },
+    },
+    quasit_latria: {
+      id: 'quasit_latria',
+      missionId: 't2_c3_m2_celdas_quasits',
+      name: 'Quasit de las Celdas',
+      title: 'Demonio Diminuto Abisal • D&D 5e',
+      chamberName: 'Galería de Celdas de Latria',
+      chamberNumber: 1,
+      spriteUrl: '/assets/combat/quasit_latria_idle.webp',
+      attackSpriteUrl: '/assets/combat/quasit_latria_attack.webp',
+      hurtSpriteUrl: '/assets/combat/quasit_latria_hurt.webp',
+      thumbUrl: '/assets/portraits/quasit_latria_thumb.webp',
+      maxHp: 205,
+      width: 162,
+      height: 162,
+      scaleClass: 'w-[158px] h-[158px]',
+      isBoss: false,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Garras Venenosas',
+        desc: 'Rasguño ágil con uñas impregnadas de ponzoña abisal.',
+        damage: [21, 28],
+        vfx: 'medusa_sting',
+        sfx: 'slash',
+        dndDamageType: 'piercing',
+        condition: {
+          type: 'poison',
+          duration: 2,
+          stacks: 1,
+          title: 'Ponzoña de Quasit',
+        },
+      },
+      specialSkill: {
+        name: 'Aterrar Abisal',
+        desc: 'Desata un chillido demoníaco desde las sombras de las jaulas que hiela la sangre.',
+        damage: [24, 31],
+        vfx: 'shadow_needle',
+        sfx: 'growl',
+        dndDamageType: 'psychic',
+        condition: {
+          type: 'frightened',
+          duration: 2,
+          stacks: 1,
+          title: 'Terror de Latria',
+        },
+      },
+      ultimateSkill: {
+        name: 'Emboscada Invisible',
+        desc: 'Se desvanece en la penumbra y ataca por la espalda con veneno necrótico.',
+        damage: 38,
+        dndDamageType: 'necrotic',
+        condition: {
+          type: 'poison',
+          duration: 3,
+          stacks: 2,
+          title: 'Veneno Abisal',
+        },
+      },
+      rewards: {
+        gold: 1550,
+        crystals: 55,
+        item: {
+          id: 'garra_quasit_latria',
+          name: 'Garra Abisal de Quasit',
+          rarity: 'SR',
+          count: 1,
+          icon: '/assets/portraits/quasit_latria_thumb.webp',
+          description: 'Garra verdosa empapada en veneno infernal de las celdas colgantes de Latria.',
+        },
+      },
+    },
+    howler_latria: {
+      id: 'howler_latria',
+      missionId: 't2_c3_m3_jauria_howlers',
+      name: 'Howler del Puente',
+      title: 'Infernal Aullador • D&D 5e',
+      chamberName: 'Puente de los Aullidos',
+      chamberNumber: 1,
+      spriteUrl: '/assets/combat/howler_latria_idle.webp',
+      attackSpriteUrl: '/assets/combat/howler_latria_attack.webp',
+      hurtSpriteUrl: '/assets/combat/howler_latria_hurt.webp',
+      thumbUrl: '/assets/portraits/howler_latria_thumb.webp',
+      maxHp: 305,
+      width: 196,
+      height: 196,
+      scaleClass: 'w-[192px] h-[192px]',
+      isBoss: false,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Mordisco Desgarrador',
+        desc: 'Fauces abisales que desgarran carne y destrozan la mente con dolor psíquico.',
+        damage: [27, 35],
+        vfx: 'crimson_claw',
+        sfx: 'bite',
+        dndDamageType: 'piercing',
+      },
+      specialSkill: {
+        name: 'Aullido Quebrantamentes',
+        desc: 'Un aullido antinatural resuena entre las torres góticas, infundiendo pánico absoluto.',
+        damage: [30, 39],
+        vfx: 'shadow_needle',
+        sfx: 'roar',
+        dndDamageType: 'psychic',
+        condition: {
+          type: 'frightened',
+          duration: 2,
+          stacks: 2,
+          title: 'Aullido Mental',
+        },
+      },
+      ultimateSkill: {
+        name: 'Frenesí de la Jauría',
+        desc: 'Salta con furia infernal desatando un alarido que puede aturdir al héroe.',
+        damage: 46,
+        dndDamageType: 'psychic',
+        condition: {
+          type: 'stun',
+          duration: 1,
+          stacks: 1,
+          title: 'Mente Quebrada',
+        },
+      },
+      rewards: {
+        gold: 1900,
+        crystals: 70,
+        item: {
+          id: 'colmillo_howler_latria',
+          name: 'Colmillo Resonante de Howler',
+          rarity: 'SSR',
+          count: 1,
+          icon: '/assets/portraits/howler_latria_thumb.webp',
+          description: 'Colmillo infernal que todavía vibra con el eco psíquico de la Gran Torre.',
+        },
+      },
+    },
+    caballero_torre_boss: {
+      id: 'caballero_torre_boss',
+      missionId: 't2_c3_m5_caballero_torre',
+      name: 'Caballero de la Torre',
+      title: 'Construcción Enorme • Guardián de la Gran Torre (D&D 5e)',
+      chamberName: 'Patio Colosal de la Gran Torre',
+      chamberNumber: 1,
+      spriteUrl: '/assets/combat/caballero_torre_idle.webp',
+      attackSpriteUrl: '/assets/combat/caballero_torre_attack.webp',
+      hurtSpriteUrl: '/assets/combat/caballero_torre_hurt.webp',
+      thumbUrl: '/assets/portraits/caballero_torre_thumb.webp',
+      maxHp: 2250,
+      width: 504,
+      height: 570,
+      scaleClass: 'w-[504px] h-[570px]',
+      isBoss: true,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Espada Larga Colosal',
+        desc: 'Tajo descendente con su descomunal espada larga de acero oscuro (+10 al golpear).',
+        damage: [44, 58],
+        vfx: 'crimson_claw',
+        sfx: 'slash',
+        dndDamageType: 'slashing',
+        condition: {
+          type: 'def_break',
+          duration: 2,
+          stacks: 2,
+          title: 'Armadura Hendida',
+        },
+      },
+      specialSkill: {
+        name: 'Golpe de Escudo',
+        desc: 'Estampa su gigantesco escudo alado contra el suelo (Construcción de Asedio: 2× daño a escudos).',
+        damage: [40, 54],
+        vfx: 'earth_titan',
+        sfx: 'thud',
+        dndDamageType: 'bludgeoning',
+        condition: {
+          type: 'atk_down',
+          duration: 2,
+          stacks: 2,
+          title: 'Impacto de Muralla',
+        },
+      },
+      ultimateSkill: {
+        name: 'Multiataque y Salto Aplastante',
+        desc: 'Encadena dos tajos de espada larga, un golpe de escudo o un salto sísmico devastador.',
+        damage: 74,
+        dndDamageType: 'bludgeoning',
+        condition: {
+          type: 'stun',
+          duration: 1,
+          stacks: 1,
+          title: 'Aplastado por el Coloso',
+        },
+      },
+      rewards: {
+        gold: 28000,
+        crystals: 900,
+        item: {
+          id: 'nucleo_caballero_torre',
+          name: 'Núcleo de Acero de la Torre',
+          rarity: 'UR',
+          count: 1,
+          icon: '/assets/portraits/caballero_torre_thumb.webp',
+          description: 'Corazón mecánico y arcano arrancado de la armadura colosal del Caballero de la Gran Torre.',
+        },
+      },
+    },
+    core_spawn_crawler: {
+      id: 'core_spawn_crawler',
+      missionId: 't2_c4_m2_sala_crawlers',
+      name: 'Core Spawn Crawler',
+      title: 'Aberración Pequeña • Ciénaga de Mehetia (D&D 5e)',
+      chamberName: 'Sala II: Puentes de la Ciénaga de Sangre',
+      chamberNumber: 1,
+      spriteUrl: '/assets/enemies/core_spawn_crawler_idle.webp',
+      attackSpriteUrl: '/assets/enemies/core_spawn_crawler_attack.webp',
+      hurtSpriteUrl: '/assets/enemies/core_spawn_crawler_damaged.webp',
+      thumbUrl: '/assets/portraits/core_spawn_crawler_thumb.webp',
+      maxHp: 390,
+      width: 215,
+      height: 195,
+      scaleClass: 'w-[215px] h-[195px]',
+      isBoss: false,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Garras del Núcleo',
+        desc: 'Embestida rápida con garras pálidas imbuidas de energía psíquica subterránea (D&D 5e: Multiataque).',
+        damage: [26, 36],
+        vfx: 'crimson_claw',
+        sfx: 'slash',
+        dndDamageType: 'slashing',
+        condition: {
+          type: 'bleed',
+          duration: 2,
+          stacks: 1,
+          title: 'Herida Aberrante',
+        },
+      },
+      specialSkill: {
+        name: 'Desgarro Psíquico',
+        desc: 'Desgarra armadura y mente con tentáculos cristalinos cargados de energía del núcleo.',
+        damage: [32, 44],
+        vfx: 'crimson_claw',
+        sfx: 'necrotic',
+        dndDamageType: 'psychic',
+        condition: {
+          type: 'def_break',
+          duration: 2,
+          stacks: 1,
+          title: 'Mente Fracturada',
+        },
+      },
+      ultimateSkill: {
+        name: 'Frenesí de la Jauría del Núcleo',
+        desc: 'Salta por los puentes retorcidos descargando una ráfaga de garras y picaduras psíquicas.',
+        damage: 50,
+        dndDamageType: 'psychic',
+        condition: {
+          type: 'poison',
+          duration: 2,
+          stacks: 1,
+          title: 'Salpicadura Corrupta',
+        },
+      },
+      rewards: {
+        gold: 4200,
+        crystals: 130,
+        item: {
+          id: 'cristal_sangre_mehetia',
+          name: 'Cristal Rojizo de Mehetia',
+          rarity: 'SR',
+          count: 1,
+          icon: '/assets/items/cristal_sangre_mehetia.svg',
+          description: 'Cristal rojizo extraído de las paredes de la ciénaga de Mehetia. Puede venderse o imbuirse en armas en la Forja para otorgar un leve poder de sangre.',
+        },
+      },
+    },
+    core_spawn_emissary: {
+      id: 'core_spawn_emissary',
+      missionId: 't2_c4_m3_sala_emissary',
+      name: 'Core Spawn Emissary',
+      title: 'Aberración Mediana • Emisario del Vacío (D&D 5e)',
+      chamberName: 'Sala III: Sanctum del Emisario',
+      chamberNumber: 1,
+      spriteUrl: '/assets/enemies/core_spawn_emissary_idle.webp',
+      attackSpriteUrl: '/assets/enemies/core_spawn_emissary_attack.webp',
+      hurtSpriteUrl: '/assets/enemies/core_spawn_emissary_damaged.webp',
+      thumbUrl: '/assets/portraits/core_spawn_emissary_thumb.webp',
+      maxHp: 1780,
+      width: 310,
+      height: 350,
+      scaleClass: 'w-[310px] h-[350px]',
+      isBoss: true,
+      isSemiboss: true,
+      normalSkill: {
+        name: 'Garras Desgarradoras',
+        desc: 'Doble corte con sus extremidades óseas y tentáculos dorsales que hienden la guardia.',
+        damage: [38, 50],
+        vfx: 'crimson_claw',
+        sfx: 'slash',
+        dndDamageType: 'slashing',
+        condition: {
+          type: 'bleed',
+          duration: 2,
+          stacks: 2,
+          title: 'Sangrado del Núcleo',
+        },
+      },
+      specialSkill: {
+        name: 'Orbe Psíquico del Núcleo',
+        desc: 'Lanza una esfera de energía psíquica oscura que quebranta la voluntad y reduce el ataque.',
+        damage: [44, 58],
+        vfx: 'void_miasma',
+        sfx: 'necrotic',
+        dndDamageType: 'psychic',
+        condition: {
+          type: 'atk_down',
+          duration: 2,
+          stacks: 2,
+          title: 'Confusión Aberrante',
+        },
+      },
+      ultimateSkill: {
+        name: 'Explosión Telepática Abisal',
+        desc: 'Onda expansiva del plano aberrante que estremece toda la caverna inundada.',
+        damage: 70,
+        dndDamageType: 'psychic',
+        condition: {
+          type: 'def_break',
+          duration: 2,
+          stacks: 2,
+          title: 'Mente Quebrada',
+        },
+      },
+      rewards: {
+        gold: 16500,
+        crystals: 480,
+        item: {
+          id: 'nucleo_aberrante_mehetia',
+          name: 'Núcleo Psíquico del Emisario',
+          rarity: 'SSR',
+          count: 1,
+          icon: '/assets/portraits/core_spawn_emissary_thumb.webp',
+          description: 'Cristal palpitante arrancado al Core Spawn Emissary de las profundidades de Mehetia.',
+        },
+      },
+    },
+    garl_vinland_boss: {
+      id: 'garl_vinland_boss',
+      missionId: 't2_c4_m4_astraea_vinland',
+      name: 'Garl Vinland',
+      title: 'Humanoide Mediano • Caballero de Plata Oscura (ND 11)',
+      chamberName: 'Puente de la Cámara de Mehetia',
+      chamberNumber: 1,
+      spriteUrl: '/assets/enemies/garl_vinland_idle.webp',
+      attackSpriteUrl: '/assets/enemies/garl_vinland_attack_hammer.webp',
+      hurtSpriteUrl: '/assets/enemies/garl_vinland_damaged.webp',
+      thumbUrl: '/assets/portraits/garl_vinland_thumb.webp',
+      maxHp: 2200,
+      width: 220,
+      height: 270,
+      scaleClass: 'w-[220px] h-[270px]',
+      isBoss: true,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Bramd + Golpe Divino',
+        desc: 'Gran martillo Bramd (+9, 2d6+5 contundente) imbuido con +3d8 de daño radiante de Golpe Divino; derriba al objetivo y desprende escombros del techo.',
+        damage: [42, 56],
+        vfx: 'earth_titan',
+        sfx: 'thud',
+        dndDamageType: 'bludgeoning',
+        condition: {
+          type: 'stun',
+          duration: 1,
+          stacks: 1,
+          title: 'Derribado por Bramd',
+        },
+      },
+      specialSkill: {
+        name: 'Curar Heridas',
+        desc: 'Toca a sí mismo o a la Dama Astraea para restaurar 2d8+3 puntos de golpe mientras se protege con su Escudo de Plata Oscura.',
+        damage: [28, 38],
+        vfx: 'earth_titan',
+        sfx: 'magic',
+        dndDamageType: 'radiant',
+      },
+      ultimateSkill: {
+        name: 'Multiataque de Bramd (×3)',
+        desc: 'Realiza tres ataques consecutivos con su gran martillo Bramd potenciados por la Bendición de Astraea y Golpe Divino, sacudiendo el puente.',
+        damage: 74,
+        dndDamageType: 'bludgeoning',
+        condition: {
+          type: 'stun',
+          duration: 1,
+          stacks: 1,
+          title: 'Derribado',
+        },
+      },
+      rewards: {
+        gold: 34000,
+        crystals: 1100,
+        item: {
+          id: 'martillo_bramd_garl',
+          name: 'Fragmento del Martillo Bramd',
+          rarity: 'UR',
+          count: 1,
+          icon: '/assets/items/martillo_bramd_garl.svg',
+          description: 'Reliquia del gran martillo Bramd de Garl Vinland, protector eterno de la Dama Astraea.',
+        },
+      },
+    },
+    dama_astraea_boss: {
+      id: 'dama_astraea_boss',
+      missionId: 't2_c4_m4_astraea_vinland',
+      name: 'Dama Astraea',
+      title: 'Humanoide Mediano • Santa de Mehetia (ND 1)',
+      chamberName: 'Puente de la Cámara de Mehetia',
+      chamberNumber: 1,
+      spriteUrl: '/assets/enemies/dama_astraea_idle.webp',
+      attackSpriteUrl: '/assets/enemies/dama_astraea_attack.webp',
+      hurtSpriteUrl: '/assets/enemies/dama_astraea_damaged.webp',
+      thumbUrl: '/assets/portraits/dama_astraea_thumb.webp',
+      maxHp: 580,
+      width: 149,
+      height: 225,
+      scaleClass: 'w-[149px] h-[225px]',
+      isBoss: true,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Purificar',
+        desc: 'Purifica todas las toxinas, venenos y estados negativos (Restauración Superior) de Garl Vinland y de sí misma mientras Garl siga con vida.',
+        damage: [18, 26],
+        vfx: 'void_miasma',
+        sfx: 'magic',
+        dndDamageType: 'radiant',
+      },
+      specialSkill: {
+        name: 'Ira de Dios',
+        desc: 'Esfera de 30 pies de luz radiante (Salvación de Constitución CD 10): inflige daño radiante y derriba al objetivo si falla la salvación (mitad de daño sin derribo si tiene éxito).',
+        damage: [44, 58],
+        vfx: 'void_miasma',
+        sfx: 'critical',
+        dndDamageType: 'radiant',
+        condition: {
+          type: 'stun',
+          duration: 1,
+          stacks: 1,
+          title: 'Derribado por Ira de Dios',
+        },
+      },
+      ultimateSkill: {
+        name: 'Ira de Dios',
+        desc: 'Estallido radiante de la Sexta Santa que obliga a superar una salvación de Constitución CD 10 o quedar derribado.',
+        damage: 64,
+        dndDamageType: 'radiant',
+      },
+      rewards: {
+        gold: 0,
+        crystals: 0,
+        item: {
+          id: 'alma_dama_astraea',
+          name: 'Alma Purulenta de la Dama Astraea',
+          rarity: 'UR',
+          count: 1,
+          icon: '/assets/items/alma_dama_astraea.svg',
+          description: 'Alma demoníaca pura entregada por la Dama Astraea al quitarse la vida tras la caída de Garl Vinland.',
+        },
+      },
+    },
+    ash_zombie: {
+      id: 'ash_zombie',
+      missionId: 't2_c5_m1_latria_planta1',
+      name: 'Ash Zombie',
+      title: 'No Muerto Mediano • Celdas de Latria (D&D 5e)',
+      chamberName: 'Planta I: Celdas de la Torre de Latria',
+      chamberNumber: 1,
+      spriteUrl: '/assets/enemies/ash_zombie_idle.webp',
+      attackSpriteUrl: '/assets/enemies/ash_zombie_attack.webp',
+      hurtSpriteUrl: '/assets/enemies/ash_zombie_damaged.webp',
+      thumbUrl: '/assets/portraits/ash_zombie_thumb.webp',
+      maxHp: 460,
+      width: 155,
+      height: 225,
+      scaleClass: 'w-[155px] h-[225px]',
+      isBoss: false,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Golpe Calcinado',
+        desc: 'Descarga sus puños carbonizados envueltos en polvo grisáceo (+3 al golpear, daño contundente).',
+        damage: [26, 36],
+        vfx: 'earth_titan',
+        sfx: 'thud',
+        dndDamageType: 'bludgeoning',
+      },
+      specialSkill: {
+        name: 'Nube de Ceniza',
+        desc: 'Al recibir golpes o embestir libera cenizas sofocantes (Salvación de Constitución CD 10) que causan desventaja al atacar.',
+        damage: [30, 42],
+        vfx: 'void_miasma',
+        sfx: 'poison',
+        dndDamageType: 'necrotic',
+        condition: {
+          type: 'blinded',
+          duration: 2,
+          stacks: 1,
+          title: 'Asfixiado por Ceniza',
+        },
+      },
+      ultimateSkill: {
+        name: 'Estallido de Ceniza y Fortaleza',
+        desc: 'Se lanza sin temor a la muerte con una oleada de polvo abrasador y Fortaleza de No Muerto.',
+        damage: 48,
+        dndDamageType: 'necrotic',
+        condition: {
+          type: 'atk_down',
+          duration: 2,
+          stacks: 2,
+          title: 'Polvo Sofocante',
+        },
+      },
+      rewards: {
+        gold: 2400,
+        crystals: 80,
+        item: {
+          id: 'ceniza_maldita_latria',
+          name: 'Ceniza Maldita de Latria',
+          rarity: 'SR',
+          count: 1,
+          icon: '/assets/portraits/ash_zombie_thumb.webp',
+          description: 'Polvo grisáceo aún caliente recogido de los Ash Zombies encerrados en las celdas de Latria.',
+        },
+      },
+    },
+    alhoon: {
+      id: 'alhoon',
+      missionId: 't2_c5_m2_latria_planta2',
+      name: 'Alhoon',
+      title: 'No Muerto Mediano • Azotamentes Liche (ND 10 · D&D 5e)',
+      chamberName: 'Galería de Celdas de la Torre de Latria',
+      chamberNumber: 1,
+      spriteUrl: '/assets/enemies/alhoon_idle.webp',
+      attackSpriteUrl: '/assets/enemies/alhoon_attack.webp',
+      hurtSpriteUrl: '/assets/enemies/alhoon_damaged.webp',
+      thumbUrl: '/assets/portraits/alhoon_thumb.webp',
+      maxHp: 1180,
+      width: 172,
+      height: 245,
+      scaleClass: 'w-[172px] h-[245px]',
+      isBoss: false,
+      isSemiboss: true,
+      normalSkill: {
+        name: 'Toque Gélido Necrótico',
+        desc: 'Descarga arcana necrótica (+8 al golpear) que marchita la vitalidad e impide recuperar fuerzas.',
+        damage: [36, 48],
+        vfx: 'void_miasma',
+        sfx: 'necrotic',
+        dndDamageType: 'necrotic',
+        condition: {
+          type: 'bleed',
+          duration: 2,
+          stacks: 2,
+          title: 'Marchitamiento Necrótico',
+        },
+      },
+      specialSkill: {
+        name: 'Explosión Mental',
+        desc: 'Cono psíquico de 60 pies (Salvación de Inteligencia CD 16): inflige daño psíquico y aturde al objetivo.',
+        damage: [44, 58],
+        vfx: 'void_miasma',
+        sfx: 'magic',
+        dndDamageType: 'psychic',
+        condition: {
+          type: 'stun',
+          duration: 1,
+          stacks: 1,
+          title: 'Aturdido por Explosión Mental',
+        },
+      },
+      ultimateSkill: {
+        name: 'Rayo Desintegrador del Liche',
+        desc: 'Haz de fuerza y energía necrótica del Alhoon que pulveriza armaduras y defensas.',
+        damage: 70,
+        dndDamageType: 'force',
+        condition: {
+          type: 'def_break',
+          duration: 2,
+          stacks: 2,
+          title: 'Desintegración Arcana',
+        },
+      },
+      rewards: {
+        gold: 5200,
+        crystals: 170,
+        item: {
+          id: 'periapt_alhoon_latria',
+          name: 'Periapt de Trampa de Almas',
+          rarity: 'SSR',
+          count: 1,
+          icon: '/assets/portraits/alhoon_thumb.webp',
+          description: 'Amuleto arcano que mantenía atada la mente no muerta de un Alhoon en la Torre de Latria.',
+        },
+      },
+    },
+    ostrava_boss: {
+      id: 'ostrava_boss',
+      missionId: 't2_c5_m5_ostrava_corazon',
+      name: 'Ostrava, el Hijo del Rey',
+      title: 'Humanoide Mediano • Regidor de Latria (ND 10 · CA 18)',
+      chamberName: 'Planta V: Cámara del Corazón de Latria',
+      chamberNumber: 1,
+      spriteUrl: '/assets/enemies/ostrava_idle.webp',
+      attackSpriteUrl: '/assets/enemies/ostrava_attack.webp',
+      hurtSpriteUrl: '/assets/enemies/ostrava_damaged.webp',
+      thumbUrl: '/assets/portraits/ostrava_thumb.webp',
+      maxHp: 2450,
+      width: 185,
+      height: 250,
+      scaleClass: 'w-[185px] h-[250px]',
+      isBoss: true,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Gran Espada · Hoja Mágica',
+        desc: 'Ataque con su Espada Rúnica (+9 al golpear): 15 cortante + 2d6 adicionales de Hoja Mágica.',
+        damage: [38, 52],
+        vfx: 'crimson_claw',
+        sfx: 'slash',
+        dndDamageType: 'slashing',
+      },
+      specialSkill: {
+        name: 'Golpe Mata Inmortales',
+        desc: 'Estocada perforante (+9 al golpear): 37 (8d6+5) perforante que lanza al rival 20 pies y lo derriba boca abajo.',
+        damage: [54, 68],
+        vfx: 'crimson_claw',
+        sfx: 'critical',
+        dndDamageType: 'piercing',
+        condition: {
+          type: 'stun',
+          duration: 1,
+          stacks: 1,
+          title: 'Derribado (Golpe Mata Inmortales)',
+        },
+      },
+      ultimateSkill: {
+        name: 'Multiataque · Hijo del Rey',
+        desc: 'Dos tajos de Gran Espada, un Golpe Mata Inmortales y su Presencia Intimidante (Salvación de Sabiduría CD 15, con desventaja si estás derribado).',
+        damage: 86,
+        dndDamageType: 'piercing',
+        condition: {
+          type: 'frightened',
+          duration: 2,
+          stacks: 2,
+          title: 'Asustado por el Hijo del Rey',
+        },
+      },
+      rewards: {
+        gold: 42000,
+        crystals: 1350,
+        item: {
+          id: 'espada_runica_ostrava',
+          name: 'Hoja Rúnica de Ostrava',
+          rarity: 'UR',
+          count: 1,
+          icon: '/assets/items/espada_runica_ostrava.svg',
+          description: 'La gran espada rúnica mágica de Ostrava, el Hijo del Rey Allant, guardián caído del Corazón de Latria.',
+        },
+      },
+    },
+    ostrava_puppet_boss: {
+      id: 'ostrava_puppet_boss',
+      missionId: LATRIA_P5_BOSS_P2_ID,
+      name: 'Ostrava · Títere del Corazón',
+      title: 'Fase II · Cadáver Marioneta del Corazón de Latria (ND 12 · CA 18)',
+      chamberName: 'Planta V (Fase II): El Títere del Corazón',
+      chamberNumber: 1,
+      spriteUrl: '/assets/enemies/ostrava_puppet_idle.webp',
+      attackSpriteUrl: '/assets/enemies/ostrava_puppet_attack.webp',
+      hurtSpriteUrl: '/assets/enemies/ostrava_puppet_damaged.webp',
+      thumbUrl: '/assets/portraits/ostrava_puppet_thumb.webp',
+      maxHp: 2650,
+      width: 192,
+      height: 264,
+      scaleClass: 'w-[192px] h-[264px]',
+      isBoss: true,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Tajo de Marioneta · Hoja Mágica',
+        desc: 'El Corazón tira brutalmente de los brazos del cadáver: tajo cortante (+10 al golpear) imbuido en sangre carmesí que desgarra y provoca Sangrado.',
+        damage: [42, 56],
+        vfx: 'crimson_claw',
+        sfx: 'slash',
+        dndDamageType: 'slashing',
+        condition: {
+          type: 'bleed',
+          duration: 2,
+          stacks: 1,
+          title: 'Hilos de Sangre',
+        },
+      },
+      specialSkill: {
+        name: 'Estocada Mata Inmortales (Hilos de Sangre)',
+        desc: 'Impulsado por los alambres de púas del Corazón: estocada perforante implacable que derriba 20 pies y abre heridas sangrantes.',
+        damage: [58, 74],
+        vfx: 'crimson_claw',
+        sfx: 'critical',
+        dndDamageType: 'piercing',
+        condition: {
+          type: 'stun',
+          duration: 1,
+          stacks: 1,
+          title: 'Derribado por el Títere',
+        },
+      },
+      ultimateSkill: {
+        name: 'Latido del Corazón · Multiataque del Títere',
+        desc: 'El Corazón bombea frenéticamente: encadena dos tajos de marioneta, Estocada Mata Inmortales y un Pulso Macabro (Salvación SAB CD 15 o Asustado).',
+        damage: 94,
+        dndDamageType: 'piercing',
+        condition: {
+          type: 'frightened',
+          duration: 2,
+          stacks: 2,
+          title: 'Terror del Corazón de Latria',
+        },
+      },
+      rewards: {
+        gold: 42000,
+        crystals: 1350,
+        item: {
+          id: 'espada_runica_ostrava',
+          name: 'Hoja Rúnica de Ostrava',
+          rarity: 'UR',
+          count: 1,
+          icon: '/assets/items/espada_runica_ostrava.svg',
+          description: 'La gran espada rúnica mágica de Ostrava, el Hijo del Rey Allant, liberada al romper los hilos del Corazón de Latria.',
+        },
+      },
+    },
+    berbalang_boletaria: {
+      id: 'berbalang_boletaria',
+      missionId: BOLETARIA_M2_BERBALANGS_ID,
+      name: 'Berbalang',
+      title: 'Aberración Espectral del Ala Izquierda (D&D 5e · ND 2 · CA 14)',
+      chamberName: 'Primera Planta (Ala Izquierda): Sala de los Berbalangs',
+      chamberNumber: 1,
+      spriteUrl: '/assets/enemies/berbalang_idle.webp',
+      attackSpriteUrl: '/assets/enemies/berbalang_attack.webp',
+      hurtSpriteUrl: '/assets/enemies/berbalang_damaged.webp',
+      thumbUrl: '/assets/portraits/berbalang_thumb.webp',
+      maxHp: 1180,
+      width: 178,
+      height: 236,
+      scaleClass: 'w-[178px] h-[236px]',
+      isBoss: false,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Garras Espectrales',
+        desc: 'Tajo veloz de garras pálidas impregnadas de frío astral.',
+        damage: [30, 42],
+        vfx: 'crimson_claw',
+        sfx: 'slash',
+        dndDamageType: 'slashing',
+      },
+      specialSkill: {
+        name: 'Mordisco de Cadáver',
+        desc: 'Mordisco voraz que desgarra carne y provoca Sangrado persistente.',
+        damage: [38, 52],
+        vfx: 'crimson_claw',
+        sfx: 'hit',
+        dndDamageType: 'piercing',
+        condition: {
+          type: 'bleed',
+          duration: 2,
+          stacks: 1,
+          title: 'Herida Espectral',
+        },
+      },
+      ultimateSkill: {
+        name: 'Duplicado Espectral · Asalto Plano',
+        desc: 'Proyecta su doble astral para desgarrar al héroe desde dos ángulos con energía necrótica y psíquica.',
+        damage: 66,
+        dndDamageType: 'necrotic',
+        condition: {
+          type: 'frightened',
+          duration: 1,
+          stacks: 1,
+          title: 'Mirada del Plano Astral',
+        },
+      },
+      rewards: {
+        gold: 18000,
+        crystals: 520,
+        item: {
+          id: 'pluma_espectral_berbalang',
+          name: 'Pluma Espectral de Berbalang',
+          rarity: 'SSR',
+          count: 1,
+          icon: '/assets/portraits/berbalang_thumb.webp',
+          description: 'Esencia ectoplásmica recogida tras abatir a los Berbalangs del ala izquierda de Boletaria.',
+        },
+      },
+    },
+    demonio_hueso_boletaria: {
+      id: 'demonio_hueso_boletaria',
+      missionId: BOLETARIA_M3_DEMONIO_HUESO_ID,
+      name: 'Demonio de Hueso',
+      title: 'Osyluth Custodio del Ascensor (D&D 5e · ND 9 · CA 19)',
+      chamberName: 'Primera Planta (Ala Derecha): Umbral del Ascensor',
+      chamberNumber: 2,
+      spriteUrl: '/assets/enemies/demonio_hueso_idle.webp',
+      attackSpriteUrl: '/assets/enemies/demonio_hueso_attack.webp',
+      hurtSpriteUrl: '/assets/enemies/demonio_hueso_damaged.webp',
+      thumbUrl: '/assets/portraits/demonio_hueso_thumb.webp',
+      maxHp: 2150,
+      width: 222,
+      height: 280,
+      scaleClass: 'w-[222px] h-[280px]',
+      isBoss: false,
+      isSemiboss: true,
+      normalSkill: {
+        name: 'Asta Ganchuda Infernal',
+        desc: 'Golpe descendente con su alabarda dentada de hierro oscuro (+8 al golpear).',
+        damage: [40, 54],
+        vfx: 'crimson_claw',
+        sfx: 'slash',
+        dndDamageType: 'piercing',
+      },
+      specialSkill: {
+        name: 'Aguijón de Escorpión Venenoso',
+        desc: 'Embestida de cola ósea (Salvación CON CD 14): inyecta veneno infernal y debilita el ataque.',
+        damage: [48, 64],
+        vfx: 'crimson_claw',
+        sfx: 'critical',
+        dndDamageType: 'poison',
+        condition: {
+          type: 'poison',
+          duration: 2,
+          stacks: 2,
+          title: 'Veneno de Osyluth',
+        },
+      },
+      ultimateSkill: {
+        name: 'Multiataque del Osyluth',
+        desc: 'Encadena dos golpes de Asta Ganchuda y un Aguijón Venenoso brutal frente a la reja del ascensor.',
+        damage: 88,
+        dndDamageType: 'poison',
+        condition: {
+          type: 'atk_down',
+          duration: 2,
+          stacks: 2,
+          title: 'Toxina Paralizante',
+        },
+      },
+      rewards: {
+        gold: 38000,
+        crystals: 1120,
+        item: {
+          id: 'aguijon_demonio_hueso',
+          name: 'Aguijón Venenoso de Osyluth',
+          rarity: 'UR',
+          count: 1,
+          icon: '/assets/portraits/demonio_hueso_thumb.webp',
+          description: 'Cola ósea goteando veneno infernal del Demonio de Hueso que custodiaba el ascensor de Boletaria.',
+        },
+      },
+    },
+    viejo_rey_allant_boss: {
+      id: 'viejo_rey_allant_boss',
+      missionId: BOLETARIA_M4_ALLANT_ID,
+      name: 'Viejo Rey Allant',
+      title: 'Demonio Usurpador del Trono (D&D 5e · ND 17 · CA 15)',
+      chamberName: 'Tercera Planta: Sala del Trono en Ruinas',
+      chamberNumber: 1,
+      spriteUrl: '/assets/enemies/viejo_rey_allant_idle.webp?v=2',
+      attackSpriteUrl: '/assets/enemies/viejo_rey_allant_attack.webp?v=2',
+      hurtSpriteUrl: '/assets/enemies/viejo_rey_allant_damaged.webp?v=2',
+      thumbUrl: '/assets/portraits/viejo_rey_allant_thumb.webp?v=2',
+      maxHp: 3200,
+      width: 236,
+      height: 278,
+      scaleClass: 'w-[236px] h-[278px]',
+      isBoss: true,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Multiataque: 3× Soulbrandt + Corte de Viento',
+        desc: 'Tres ataques de Soulbrandt (+12, 11 cortante + 5d6 necrótico) seguidos de Corte de Viento a distancia (+12, 6d6 necrótico).',
+        damage: [48, 68],
+        vfx: 'crimson_claw',
+        sfx: 'slash',
+        dndDamageType: 'necrotic',
+      },
+      specialSkill: {
+        name: 'Multiataque: 3× Soulbrandt + Control de Agarre',
+        desc: 'Tres tajos con Soulbrandt seguidos de Control de Agarre, habilitando la Acción Legendaria Succionador de Almas (costo 2).',
+        damage: [56, 76],
+        vfx: 'crimson_claw',
+        sfx: 'critical',
+        dndDamageType: 'slashing',
+        condition: {
+          type: 'def_break',
+          duration: 2,
+          stacks: 1,
+          title: 'Agarrado por Allant',
+        },
+      },
+      ultimateSkill: {
+        name: 'Explosión de Alma (CON CD 20) · Acciones Legendarias',
+        desc: 'Explosión de Alma (Recarga 5-6, 40 pies, CON CD 20, 5d6 necrótico), Tajo Sprint (costo 1) y Succionador de Almas (costo 2, CAR CD 19, 40 necrótico + pierde 1d6×1000 EXP).',
+        damage: 108,
+        dndDamageType: 'necrotic',
+        condition: {
+          type: 'atk_down',
+          duration: 2,
+          stacks: 2,
+          title: 'Alma Succionada',
+        },
+      },
+      rewards: {
+        gold: 50000,
+        crystals: 1600,
+        item: {
+          id: 'soulbrandt_allant',
+          name: 'Soulbrandt · Espada del Falso Rey',
+          rarity: 'UR',
+          count: 1,
+          icon: '/assets/items/soulbrandt_allant.svg',
+          description: 'Espada demoníaca empuñada por el falso Viejo Rey Allant en la Sala del Trono en Ruinas.',
+        },
+      },
+    },
+    allant_mugre_boss: {
+      id: 'allant_mugre_boss',
+      missionId: BOLETARIA_M6_FINAL_NEXO_ID,
+      name: 'Rey Allant (Amasijo de Mugre)',
+      title: 'Verdadero Monarca de Boletaria · Corazón del Nexo',
+      chamberName: 'Corazón del Nexo · Pozo Demoníaco',
+      chamberNumber: 1,
+      spriteUrl: '/assets/enemies/allant_mugre_idle.webp',
+      attackSpriteUrl: '/assets/enemies/allant_mugre_attack.webp',
+      hurtSpriteUrl: '/assets/enemies/allant_mugre_damaged.webp',
+      thumbUrl: '/assets/portraits/allant_mugre_thumb.webp',
+      maxHp: 680,
+      width: 220,
+      height: 176,
+      scaleClass: 'w-[220px] h-[176px]',
+      isBoss: true,
+      isSemiboss: false,
+      normalSkill: {
+        name: 'Arrastre Agonizante',
+        desc: 'Se arrastra penosamente sobre la mugre negra lanzando un golpe débil y torpe.',
+        damage: [6, 11],
+        vfx: 'crimson_claw',
+        sfx: 'hit',
+        dndDamageType: 'bludgeoning',
+      },
+      specialSkill: {
+        name: 'Estocada Rota de Mugre',
+        desc: 'Intenta alzar su hoja quebrada con un gemido lastimero que apenas hiere.',
+        damage: [9, 14],
+        vfx: 'crimson_claw',
+        sfx: 'hit',
+        dndDamageType: 'slashing',
+      },
+      ultimateSkill: {
+        name: 'Lamento del Rey Caído',
+        desc: 'Un suspiro de podredumbre y arrepentimiento que resuena por el abismo del Nexo.',
+        damage: 16,
+        dndDamageType: 'necrotic',
+      },
+      rewards: {
+        gold: 65000,
+        crystals: 2200,
+        item: {
+          id: 'marca_demonios_boletaria',
+          name: 'La Marca de los Demonios',
+          rarity: 'UR',
+          count: 1,
+          icon: '/assets/items/marca_demonios_boletaria.svg',
+          description: 'Sello demoníaco definitivo obtenido tras poner fin al sufrimiento del verdadero Rey Allant en el Corazón del Nexo.',
         },
       },
     },
@@ -9664,6 +10971,111 @@ export const TOMO2_C2_M1_CHAMBERS: BaseChamber[] = [
   { floor: 1, name: 'Santuario: Iglesia Destrozada de Ten Piedad', isBoss: true, enemyConfigIds: ['ten_piedad'], missionId: 't2_c2_m1_ten_piedad' },
 ];
 
+export const TOMO2_C3_M1_CHAMBERS: BaseChamber[] = [
+  { floor: 1, name: 'Oleada 1: Foso de los Groffs', isBoss: false, enemyConfigIds: ['groff_latria', 'quasit_latria'], missionId: 't2_c3_m1_pantano_groffs' },
+  { floor: 2, name: 'Oleada 2: Acecho del Cieno', isBoss: true, enemyConfigIds: ['groff_latria', 'groff_latria', 'quasit_latria'], missionId: 't2_c3_m1_pantano_groffs' },
+];
+
+export const TOMO2_C3_M2_CHAMBERS: BaseChamber[] = [
+  { floor: 1, name: 'Oleada 1: Jaulas Colgantes', isBoss: false, enemyConfigIds: ['quasit_latria', 'quasit_latria', 'howler_latria'], missionId: 't2_c3_m2_celdas_quasits' },
+  { floor: 2, name: 'Oleada 2: Enjambre de la Galería', isBoss: true, enemyConfigIds: ['quasit_latria', 'howler_latria', 'howler_latria'], missionId: 't2_c3_m2_celdas_quasits' },
+];
+
+export const TOMO2_C3_M3_CHAMBERS: BaseChamber[] = [
+  { floor: 1, name: 'Oleada 1: Jauría del Puente', isBoss: false, enemyConfigIds: ['howler_latria', 'howler_latria'], missionId: 't2_c3_m3_jauria_howlers' },
+  { floor: 2, name: 'Oleada 2: Emboscada de los Aullidos', isBoss: false, enemyConfigIds: ['groff_latria', 'howler_latria', 'quasit_latria'], missionId: 't2_c3_m3_jauria_howlers' },
+  { floor: 3, name: 'Oleada 3: Manada Infernal de Latria', isBoss: true, enemyConfigIds: ['howler_latria', 'groff_latria', 'howler_latria'], missionId: 't2_c3_m3_jauria_howlers' },
+];
+
+export const TOMO2_C3_M4_CHAMBERS: BaseChamber[] = [
+  { floor: 1, name: 'Oleada 1: Vanguardia de los Fosos', isBoss: false, enemyConfigIds: ['groff_latria', 'quasit_latria', 'quasit_latria'], missionId: 't2_c3_m4_patio_asedio' },
+  { floor: 2, name: 'Oleada 2: Guardias de la Muralla', isBoss: false, enemyConfigIds: ['groff_latria', 'howler_latria', 'quasit_latria'], missionId: 't2_c3_m4_patio_asedio' },
+  { floor: 3, name: 'Oleada 3: Horda de la Antesala', isBoss: true, enemyConfigIds: ['groff_latria', 'groff_latria', 'howler_latria', 'quasit_latria'], missionId: 't2_c3_m4_patio_asedio' },
+];
+
+export const TOMO2_C3_M5_CHAMBERS: BaseChamber[] = [
+  { floor: 1, name: 'Jefe: Caballero de la Gran Torre', isBoss: true, enemyConfigIds: ['caballero_torre_boss'], missionId: 't2_c3_m5_caballero_torre' },
+];
+
+export const TOMO2_C4_M2_CHAMBERS: BaseChamber[] = [
+  {
+    floor: 1,
+    name: 'Sala II: Ciénaga de los Core Spawn Crawlers',
+    isBoss: true,
+    enemyConfigIds: ['core_spawn_crawler', 'core_spawn_crawler', 'core_spawn_crawler', 'core_spawn_crawler'],
+    missionId: 't2_c4_m2_sala_crawlers',
+  },
+];
+
+export const TOMO2_C4_M3_CHAMBERS: BaseChamber[] = [
+  {
+    floor: 1,
+    name: 'Sala III: Sanctum del Core Spawn Emissary',
+    isBoss: true,
+    enemyConfigIds: ['core_spawn_emissary'],
+    missionId: 't2_c4_m3_sala_emissary',
+  },
+];
+
+export const TOMO2_C4_M4_CHAMBERS: BaseChamber[] = [
+  {
+    floor: 1,
+    name: 'Cámara de los Puentes: Dama Astraea y Garl Vinland',
+    isBoss: true,
+    enemyConfigIds: ['garl_vinland_boss', 'dama_astraea_boss'],
+    missionId: 't2_c4_m4_astraea_vinland',
+  },
+];
+
+export const TOMO2_C5_M1_CHAMBERS: BaseChamber[] = [
+  { floor: 1, name: 'Planta I · Oleada 1: Celdas de los Ash Zombies', isBoss: false, enemyConfigIds: ['ash_zombie', 'ash_zombie'], missionId: LATRIA_P1_ID },
+  { floor: 2, name: 'Planta I · Oleada 2: Pabellón de Ceniza', isBoss: true, enemyConfigIds: ['ash_zombie', 'ash_zombie', 'ash_zombie'], missionId: LATRIA_P1_ID },
+];
+
+export const TOMO2_C5_M2_CHAMBERS: BaseChamber[] = [
+  { floor: 1, name: 'Planta II: Celda Despertada · Alhoon', isBoss: true, enemyConfigIds: ['alhoon', 'ash_zombie'], missionId: LATRIA_P2_ID },
+];
+
+export const TOMO2_C5_M3_CHAMBERS: BaseChamber[] = [
+  { floor: 1, name: 'Planta III · Oleada 1: Primer Alhoon', isBoss: false, enemyConfigIds: ['alhoon', 'ash_zombie'], missionId: LATRIA_P3_ID },
+  { floor: 2, name: 'Planta III · Oleada 2: Segundo Alhoon', isBoss: true, enemyConfigIds: ['alhoon', 'ash_zombie', 'ash_zombie'], missionId: LATRIA_P3_ID },
+];
+
+export const TOMO2_C5_M4_CHAMBERS: BaseChamber[] = [
+  { floor: 1, name: 'Planta IV · Oleada 1: Umbral del Latido', isBoss: false, enemyConfigIds: ['alhoon', 'ash_zombie'], missionId: LATRIA_P4_ID },
+  { floor: 2, name: 'Planta IV · Oleada 2: Concilio de Alhoons', isBoss: true, enemyConfigIds: ['alhoon', 'alhoon'], missionId: LATRIA_P4_ID },
+];
+
+export const TOMO2_C5_M5_CHAMBERS: BaseChamber[] = [
+  { floor: 1, name: 'Planta V: Ostrava, el Hijo del Rey', isBoss: true, enemyConfigIds: ['ostrava_boss'], missionId: LATRIA_P5_BOSS_ID },
+];
+
+export const TOMO2_C5_M5_P2_CHAMBERS: BaseChamber[] = [
+  { floor: 1, name: 'Planta V (Fase II): Ostrava · Títere del Corazón', isBoss: true, enemyConfigIds: ['ostrava_puppet_boss'], missionId: LATRIA_P5_BOSS_P2_ID },
+];
+
+export const TOMO2_C6_M1_CHAMBERS: BaseChamber[] = [
+  { floor: 1, name: 'Planta Baja · Oleada 1: Armaduras del Gran Recibidor', isBoss: false, enemyConfigIds: ['armadura_reanimada', 'armadura_reanimada'], missionId: BOLETARIA_M1_RECIBIDOR_ID },
+  { floor: 2, name: 'Planta Baja · Oleada 2: Guardia Real Reanimada', isBoss: true, enemyConfigIds: ['armadura_reanimada', 'armadura_reanimada', 'armadura_reanimada'], missionId: BOLETARIA_M1_RECIBIDOR_ID },
+];
+
+export const TOMO2_C6_M2_CHAMBERS: BaseChamber[] = [
+  { floor: 1, name: 'Primera Planta (Ala Izquierda): Dos Berbalangs', isBoss: true, enemyConfigIds: ['berbalang_boletaria', 'berbalang_boletaria'], missionId: BOLETARIA_M2_BERBALANGS_ID },
+];
+
+export const TOMO2_C6_M3_CHAMBERS: BaseChamber[] = [
+  { floor: 1, name: 'Primera Planta (Ala Derecha) · Oleada 1: 3 Zombies de Ceniza', isBoss: false, enemyConfigIds: ['ash_zombie', 'ash_zombie', 'ash_zombie'], missionId: BOLETARIA_M3_DEMONIO_HUESO_ID },
+  { floor: 2, name: 'Primera Planta (Ala Derecha) · Oleada 2: Demonio de Hueso', isBoss: true, enemyConfigIds: ['demonio_hueso_boletaria'], missionId: BOLETARIA_M3_DEMONIO_HUESO_ID },
+];
+
+export const TOMO2_C6_M4_CHAMBERS: BaseChamber[] = [
+  { floor: 1, name: 'Tercera Planta: Viejo Rey Allant (Sala del Trono)', isBoss: true, enemyConfigIds: ['viejo_rey_allant_boss'], missionId: BOLETARIA_M4_ALLANT_ID },
+];
+
+export const TOMO2_C6_M6_CHAMBERS: BaseChamber[] = [
+  { floor: 1, name: 'El Corazón del Nexo: Verdadero Rey Allant', isBoss: true, enemyConfigIds: ['allant_mugre_boss'], missionId: BOLETARIA_M6_FINAL_NEXO_ID },
+];
+
 export const TOMO2_C1_M2_CHAMBERS: BaseChamber[] = [
   { floor: 1, name: 'Oleada 1: Jauría del Barracón', isBoss: false, enemyConfigIds: ['perro_asalvajado', 'perro_asalvajado'], missionId: 't2_c1_m2_jauria_salas' },
   { floor: 2, name: 'Oleada 2: Salas en Ruinas', isBoss: true, enemyConfigIds: ['perro_asalvajado', 'soldado_no_muerto', 'soldado_no_muerto'], missionId: 't2_c1_m2_jauria_salas' },
@@ -10268,6 +11680,55 @@ export const createChamberEnemies = (floor: number, missionId?: string | null, d
     configIds = ['cryovain_boss'];
   } else if (missionId === 't2_c2_m1_ten_piedad') {
     configIds = ['ten_piedad'];
+  } else if (missionId === 't2_c3_m1_pantano_groffs') {
+    const chamber = TOMO2_C3_M1_CHAMBERS[floor - 1] || TOMO2_C3_M1_CHAMBERS[0];
+    configIds = chamber.enemyConfigIds;
+  } else if (missionId === 't2_c3_m2_celdas_quasits') {
+    const chamber = TOMO2_C3_M2_CHAMBERS[floor - 1] || TOMO2_C3_M2_CHAMBERS[0];
+    configIds = chamber.enemyConfigIds;
+  } else if (missionId === 't2_c3_m3_jauria_howlers') {
+    const chamber = TOMO2_C3_M3_CHAMBERS[floor - 1] || TOMO2_C3_M3_CHAMBERS[0];
+    configIds = chamber.enemyConfigIds;
+  } else if (missionId === 't2_c3_m4_patio_asedio') {
+    const chamber = TOMO2_C3_M4_CHAMBERS[floor - 1] || TOMO2_C3_M4_CHAMBERS[0];
+    configIds = chamber.enemyConfigIds;
+  } else if (missionId === 't2_c3_m5_caballero_torre') {
+    configIds = ['caballero_torre_boss'];
+  } else if (missionId === 't2_c4_m2_sala_crawlers') {
+    configIds = ['core_spawn_crawler', 'core_spawn_crawler', 'core_spawn_crawler', 'core_spawn_crawler'];
+  } else if (missionId === 't2_c4_m3_sala_emissary') {
+    configIds = ['core_spawn_emissary'];
+  } else if (missionId === 't2_c4_m4_astraea_vinland') {
+    configIds = ['garl_vinland_boss', 'dama_astraea_boss'];
+  } else if (missionId === LATRIA_P1_ID) {
+    const chamber = TOMO2_C5_M1_CHAMBERS[floor - 1] || TOMO2_C5_M1_CHAMBERS[0];
+    configIds = chamber.enemyConfigIds;
+  } else if (missionId === LATRIA_P2_ID) {
+    const chamber = TOMO2_C5_M2_CHAMBERS[floor - 1] || TOMO2_C5_M2_CHAMBERS[0];
+    configIds = chamber.enemyConfigIds;
+  } else if (missionId === LATRIA_P3_ID) {
+    const chamber = TOMO2_C5_M3_CHAMBERS[floor - 1] || TOMO2_C5_M3_CHAMBERS[0];
+    configIds = chamber.enemyConfigIds;
+  } else if (missionId === LATRIA_P4_ID) {
+    const chamber = TOMO2_C5_M4_CHAMBERS[floor - 1] || TOMO2_C5_M4_CHAMBERS[0];
+    configIds = chamber.enemyConfigIds;
+  } else if (missionId === LATRIA_P5_BOSS_ID) {
+    configIds = ['ostrava_boss'];
+  } else if (missionId === LATRIA_P5_BOSS_P2_ID) {
+    configIds = ['ostrava_puppet_boss'];
+  } else if (missionId === BOLETARIA_M1_RECIBIDOR_ID) {
+    const chamber = TOMO2_C6_M1_CHAMBERS[floor - 1] || TOMO2_C6_M1_CHAMBERS[0];
+    configIds = chamber.enemyConfigIds;
+  } else if (missionId === BOLETARIA_M2_BERBALANGS_ID) {
+    const chamber = TOMO2_C6_M2_CHAMBERS[floor - 1] || TOMO2_C6_M2_CHAMBERS[0];
+    configIds = chamber.enemyConfigIds;
+  } else if (missionId === BOLETARIA_M3_DEMONIO_HUESO_ID) {
+    const chamber = TOMO2_C6_M3_CHAMBERS[floor - 1] || TOMO2_C6_M3_CHAMBERS[0];
+    configIds = chamber.enemyConfigIds;
+  } else if (missionId === BOLETARIA_M4_ALLANT_ID) {
+    configIds = ['viejo_rey_allant_boss'];
+  } else if (missionId === BOLETARIA_M6_FINAL_NEXO_ID) {
+    configIds = ['allant_mugre_boss'];
   } else if (missionId === 't2_c1_m4_arana_acorazada') {
     configIds = ['arana_acorazada_boss'];
   } else if (missionId === 't2_c1_m3_custodios_anillo') {
@@ -10283,6 +11744,12 @@ export const createChamberEnemies = (floor: number, missionId?: string | null, d
     configIds = ['bulezau'];
   } else if (missionId === 'm19_segunda_camara_aire') {
     configIds = ['elemental_aire'];
+  } else if (missionId === PERSEO_M1_ID) {
+    configIds = ['oso_lechuza_polar'];
+  } else if (missionId === PERSEO_M2_ID) {
+    configIds = ['goblin_daga', 'goblin_chaman', 'lobo_terrible_arcano'];
+  } else if (missionId === PERSEO_M3_ID) {
+    configIds = ['chaman_avalon'];
   } else if (missionId === 'm18_primera_camara_gorgon') {
     configIds = ['gorgon_metal'];
   } else if (missionId === 'm14_planta_intermedia_ferton') {
@@ -10519,6 +11986,9 @@ const ENEMY_CHAPTER_BY_MISSION: Record<string, number> = {
   m15_despacho_ferton: 4,
   m16_audiencia_baron: 4,
   m17_despertar_suenos: 5,
+  perseo_c1_m1_oso_lechuza: 1,
+  perseo_c1_m2_rastro_collar: 1.25,
+  perseo_c1_m3_altar_escarcha: 1.45,
   m18_primera_camara_gorgon: 5,
   m19_segunda_camara_aire: 5,
   m20_tercera_camara_bulezau: 5,
@@ -10530,6 +12000,25 @@ const ENEMY_CHAPTER_BY_MISSION: Record<string, number> = {
   t2_c1_m3_custodios_anillo: 6,
   t2_c1_m4_arana_acorazada: 6,
   t2_c2_m1_ten_piedad: 6,
+  t2_c3_m1_pantano_groffs: 6.5,
+  t2_c3_m2_celdas_quasits: 6.6,
+  t2_c3_m3_jauria_howlers: 6.8,
+  t2_c3_m4_patio_asedio: 7,
+  t2_c3_m5_caballero_torre: 7.2,
+  t2_c4_m2_sala_crawlers: 7.4,
+  t2_c4_m3_sala_emissary: 7.6,
+  t2_c4_m4_astraea_vinland: 7.9,
+  [LATRIA_P1_ID]: 8.1,
+  [LATRIA_P2_ID]: 8.3,
+  [LATRIA_P3_ID]: 8.5,
+  [LATRIA_P4_ID]: 8.7,
+  [LATRIA_P5_BOSS_ID]: 9.0,
+  [LATRIA_P5_BOSS_P2_ID]: 9.3,
+  [BOLETARIA_M1_RECIBIDOR_ID]: 9.4,
+  [BOLETARIA_M2_BERBALANGS_ID]: 9.6,
+  [BOLETARIA_M3_DEMONIO_HUESO_ID]: 9.8,
+  [BOLETARIA_M4_ALLANT_ID]: 10.2,
+  [BOLETARIA_M6_FINAL_NEXO_ID]: 9.2,
   midas_dungeon_easy: 1,
   midas_dungeon_boss_devorador: 1,
   midas_dungeon_boss_mimico: 1,
@@ -10712,8 +12201,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     isMissionCompleted,
     completeQuestMission,
     grantHeroXp,
+    drainHeroXp,
     restoreQuestChapterCheckpoint,
     setActiveQuestChapter,
+    setActiveQuestTome,
     activeQuestChapter,
     team,
     teamSupports,
@@ -10727,6 +12218,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     const rawId = selectedCombatMissionId.split(':')[1] || null;
     return rawId;
   }, [selectedCombatMissionId]);
+  const isPerseoSoloMission =
+    selectedCombatMissionId === PERSEO_M1_ID ||
+    selectedCombatMissionId === PERSEO_M2_ID ||
+    selectedCombatMissionId === PERSEO_M3_ID;
   const arlemSkinId = equippedSkins.arlem_diaz ?? 'clasico';
   const edacornSkinId = equippedSkins.edacorn ?? 'clasico';
   const perseoSkinId = equippedSkins.perseo ?? 'clasico';
@@ -10758,6 +12253,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   // Escalado de PV basado en el ATQ medio del equipo seleccionado.
   // Así los enemigos mantienen una duración parecida aunque los héroes suban de nivel.
   const getPartyAttackHpScale = (): number => {
+    if (isPerseoSoloMission) {
+      const perseoHero = heroes.find((h) => h.id === 'perseo') ?? getHeroById('perseo');
+      const perseoAtk = perseoHero?.stats?.attack ?? 300;
+      return Math.max(0.45, (perseoAtk / 300) * 0.78);
+    }
     const rawIds = Array.from(new Set(team.filter((id): id is string => Boolean(id))));
     const isTome2 = Boolean(selectedCombatMissionId?.startsWith('t2_'));
     const assignedIds = isTome2
@@ -10791,9 +12291,31 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       selectedCombatMissionId === 't2_c1_m3_custodios_anillo' ||
       selectedCombatMissionId === 't2_c1_m4_arana_acorazada' ||
       selectedCombatMissionId === 't2_c2_m1_ten_piedad' ||
+      selectedCombatMissionId === 't2_c3_m1_pantano_groffs' ||
+      selectedCombatMissionId === 't2_c3_m2_celdas_quasits' ||
+      selectedCombatMissionId === 't2_c3_m3_jauria_howlers' ||
+      selectedCombatMissionId === 't2_c3_m4_patio_asedio' ||
+      selectedCombatMissionId === 't2_c3_m5_caballero_torre' ||
+      selectedCombatMissionId === 't2_c4_m2_sala_crawlers' ||
+      selectedCombatMissionId === 't2_c4_m3_sala_emissary' ||
+      selectedCombatMissionId === 't2_c4_m4_astraea_vinland' ||
+      selectedCombatMissionId === LATRIA_P1_ID ||
+      selectedCombatMissionId === LATRIA_P2_ID ||
+      selectedCombatMissionId === LATRIA_P3_ID ||
+      selectedCombatMissionId === LATRIA_P4_ID ||
+      selectedCombatMissionId === LATRIA_P5_BOSS_ID ||
+      selectedCombatMissionId === LATRIA_P5_BOSS_P2_ID ||
+      selectedCombatMissionId === BOLETARIA_M1_RECIBIDOR_ID ||
+      selectedCombatMissionId === BOLETARIA_M2_BERBALANGS_ID ||
+      selectedCombatMissionId === BOLETARIA_M3_DEMONIO_HUESO_ID ||
+      selectedCombatMissionId === BOLETARIA_M4_ALLANT_ID ||
+      selectedCombatMissionId === BOLETARIA_M6_FINAL_NEXO_ID ||
       selectedCombatMissionId === 'm22_cryovain_final' ||
       selectedCombatMissionId === 'm20_tercera_camara_bulezau' ||
       selectedCombatMissionId === 'm19_segunda_camara_aire' ||
+      selectedCombatMissionId === PERSEO_M1_ID ||
+      selectedCombatMissionId === PERSEO_M2_ID ||
+      selectedCombatMissionId === PERSEO_M3_ID ||
       selectedCombatMissionId === 'm18_primera_camara_gorgon' ||
       selectedCombatMissionId === 'm14_planta_intermedia_ferton' ||
       selectedCombatMissionId === 'm13_escaleras_durnik' ||
@@ -11112,7 +12634,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const [gorgonAttackPose, setGorgonAttackPose] = useState<'cornada' | 'aliento'>('cornada');
   const [elementalAireAttackPose, setElementalAireAttackPose] = useState<'tajo' | 'vortice'>('tajo');
   const [bulezauAttackPose, setBulezauAttackPose] = useState<'toque' | 'orbe'>('toque');
+  const [chamanAvalonAttackPose, setChamanAvalonAttackPose] = useState<
+    'portal' | 'totem_hielo' | 'craneos' | 'tormenta_bruma'
+  >('portal');
   const [barraconAttackPose, setBarraconAttackPose] = useState<'normal' | 'skill'>('normal');
+  const [latriaMobAttackPose, setLatriaMobAttackPose] = useState<'normal' | 'special' | 'ultimate'>('normal');
   const [savanaCaballeroAttackPose, setSavanaCaballeroAttackPose] = useState<
     'idle' | 'fireballs' | 'visor_beam' | 'green_sword'
   >('idle');
@@ -11236,6 +12762,28 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     setTenPiedadAttackPose('idle');
     setTenPiedadCameraMode('idle');
     setTenPiedadFloorCrackKey(0);
+  }, []);
+
+  // === BOSS CABALLERO DE LA TORRE (TOMO II · CAPÍTULO III: TORRE DE LATRIA) ===
+  const [caballeroTorreAttackPose, setCaballeroTorreAttackPose] = useState<'idle' | 'espada' | 'escudo' | 'multiataque' | 'salto'>('idle');
+  const [caballeroTorreLeapPhase, setCaballeroTorreLeapPhase] = useState<'grounded' | 'leaping' | 'crashing'>('grounded');
+  const [caballeroTorreCameraMode, setCaballeroTorreCameraMode] = useState<'idle' | 'boss_focus'>('idle');
+  const [caballeroTorreFloorCrackKey, setCaballeroTorreFloorCrackKey] = useState<number>(0);
+  const caballeroTorreTurnCountRef = useRef<number>(0);
+  const caballeroTorreIntroUidRef = useRef<string | null>(null);
+  const caballeroTorreTimersRef = useRef<number[]>([]);
+
+  const resetCaballeroTorreCombatState = useCallback((clearIntro = false) => {
+    caballeroTorreTimersRef.current.forEach((id) => window.clearTimeout(id));
+    caballeroTorreTimersRef.current = [];
+    caballeroTorreTurnCountRef.current = 0;
+    if (clearIntro) {
+      caballeroTorreIntroUidRef.current = null;
+    }
+    setCaballeroTorreAttackPose('idle');
+    setCaballeroTorreLeapPhase('grounded');
+    setCaballeroTorreCameraMode('idle');
+    setCaballeroTorreFloorCrackKey(0);
   }, []);
   const [devoradorHierroAttackPose, setDevoradorHierroAttackPose] = useState<'idle' | 'mordisco' | 'antenas' | 'banquete' | 'corrosion_profunda'>('idle');
   const [mimicoAttackPose, setMimicoAttackPose] = useState<'idle' | 'zarpazo' | 'mordisco' | 'rugido'>('idle');
@@ -11381,6 +12929,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
   const assignedCombatHeroIds = useMemo(() => {
     if (passiveTrialHeroId) return [passiveTrialHeroId];
+    if (isPerseoSoloMission) return ['perseo'];
     const rawIds = Array.from(new Set(team.filter((id): id is string => Boolean(id))));
     return isTome2Combat
       ? (() => {
@@ -11390,11 +12939,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           return (t2Ids.length > 0 ? t2Ids : DEFAULT_ALBA_DORADA_PARTY).slice(0, 4);
         })()
       : rawIds.slice(0, 4);
-  }, [team, isTome2Combat, passiveTrialHeroId]);
+  }, [team, isTome2Combat, passiveTrialHeroId, isPerseoSoloMission]);
 
   // Selección del héroe activo y lista de integrantes del equipo en combate
   const defaultHeroId = useMemo(() => {
     if (passiveTrialHeroId) return passiveTrialHeroId;
+    if (isPerseoSoloMission) return 'perseo';
     if (selectedCombatMissionId === 'm3_cuevas_rojo') return 'edacorn';
     if (isTome2Combat) {
       const firstT2Assigned = team.find(
@@ -11404,11 +12954,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     }
     const firstAssigned = team.find((h) => h !== null && h !== undefined);
     return firstAssigned || 'pepe_loux';
-  }, [selectedCombatMissionId, team, isTome2Combat, passiveTrialHeroId]);
+  }, [selectedCombatMissionId, team, isTome2Combat, passiveTrialHeroId, isPerseoSoloMission]);
 
   const partyHeroesList = useMemo(() => {
     if (passiveTrialHeroId) {
       return [passiveTrialHeroId];
+    }
+    if (isPerseoSoloMission) {
+      return ['perseo'];
     }
     if (pvp?.myHeroIds && pvp.myHeroIds.length > 0) {
       return pvp.myHeroIds;
@@ -11427,7 +12980,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       return unique;
     }
     return ['smurph_draco', 'roxanne', 'magordito', 'kairon', 'ragnavaldr', 'chispo_deez', 'giovani', 'prometeo', 'perseo', 'edacorn', 'pepe_loux', 'arlem_diaz'];
-  }, [team, isTome2Combat, pvp?.myHeroIds, passiveTrialHeroId]);
+  }, [team, isTome2Combat, pvp?.myHeroIds, passiveTrialHeroId, isPerseoSoloMission]);
   const partyHeroesListRef = useRef<string[]>(partyHeroesList);
   partyHeroesListRef.current = partyHeroesList;
 
@@ -12116,7 +13669,87 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     targetEnemy?.configId === 'ten_piedad' ||
     selectedCombatMissionId === 't2_c2_m1_ten_piedad';
 
+  const isCaballeroTorreBossCombat =
+    targetEnemy?.configId === 'caballero_torre_boss' ||
+    selectedCombatMissionId === 't2_c3_m5_caballero_torre';
+
+  const isMehetiaMission =
+    selectedCombatMissionId === 't2_c4_m2_sala_crawlers' ||
+    selectedCombatMissionId === 't2_c4_m3_sala_emissary' ||
+    selectedCombatMissionId === 't2_c4_m4_astraea_vinland';
+  const isMehetiaBossCombat =
+    selectedCombatMissionId === 't2_c4_m4_astraea_vinland' ||
+    targetEnemy?.configId === 'garl_vinland_boss' ||
+    targetEnemy?.configId === 'dama_astraea_boss';
+
+  const [garlVinlandAttackPose, setGarlVinlandAttackPose] = useState<'idle' | 'hammer' | 'shield'>('idle');
+  const garlVinlandTurnCountRef = useRef<number>(0);
+  const astraeaTurnCountRef = useRef<number>(0);
+  const astraeaLegendaryResistRef = useRef<number>(3);
+  const garlVinlandTimersRef = useRef<number[]>([]);
+  const [mehetiaCeilingDebrisKey, setMehetiaCeilingDebrisKey] = useState<number>(0);
+  const [mehetiaBossEnding, setMehetiaBossEnding] = useState<'none' | 'vinland_first' | 'astraea_first'>('none');
+  const mehetiaBossEndingRef = useRef<'none' | 'vinland_first' | 'astraea_first'>('none');
+  const mehetiaDualBossEndingTriggeredRef = useRef<boolean>(false);
+
+  const resetMehetiaCombatState = () => {
+    garlVinlandTimersRef.current.forEach((t) => window.clearTimeout(t));
+    garlVinlandTimersRef.current = [];
+    garlVinlandTurnCountRef.current = 0;
+    astraeaTurnCountRef.current = 0;
+    astraeaLegendaryResistRef.current = 3;
+    setGarlVinlandAttackPose('idle');
+    setMehetiaCeilingDebrisKey(0);
+    mehetiaBossEndingRef.current = 'none';
+    setMehetiaBossEnding('none');
+    mehetiaDualBossEndingTriggeredRef.current = false;
+  };
+
+  // Estado del Capítulo V: Torre de Latria (Ash Zombie, Alhoon y Ostrava)
+  const ashZombieUndeadFortitudeUsedRef = useRef<Set<string>>(new Set());
+  const ostravaTurnCountRef = useRef<number>(0);
+  const ostravaFearImmuneRef = useRef<boolean>(false);
+  const ostravaHeroProneRef = useRef<boolean>(false);
+  const latriaTimersRef = useRef<number[]>([]);
+
+  const resetLatriaCombatState = () => {
+    latriaTimersRef.current.forEach((t) => window.clearTimeout(t));
+    latriaTimersRef.current = [];
+    ashZombieUndeadFortitudeUsedRef.current = new Set();
+    ostravaTurnCountRef.current = 0;
+    ostravaFearImmuneRef.current = false;
+    ostravaHeroProneRef.current = false;
+  };
+
+  // Estado del Capítulo VI: Castillo de Boletaria (Berbalangs, Demonio de Hueso, Viejo Rey Allant y Corazón del Nexo)
+  const [allantAttackPose, setAllantAttackPose] = useState<
+    'idle' | 'soulbrandt' | 'corte_viento' | 'explosion_alma' | 'tajo_sprint' | 'succionador'
+  >('idle');
+  const allantLegendaryResistRef = useRef<number>(3);
+  const allantLegendaryActionsRef = useRef<number>(3);
+  const allantExplosionChargedRef = useRef<boolean>(true);
+  const allantTurnCountRef = useRef<number>(0);
+  const allantHeroGrabbedRef = useRef<boolean>(false);
+  const boletariaTurnCountRef = useRef<number>(0);
+  const boletariaTimersRef = useRef<number[]>([]);
+
+  const resetBoletariaCombatState = () => {
+    boletariaTimersRef.current.forEach((t) => window.clearTimeout(t));
+    boletariaTimersRef.current = [];
+    setAllantAttackPose('idle');
+    allantLegendaryResistRef.current = 3;
+    allantLegendaryActionsRef.current = 3;
+    allantExplosionChargedRef.current = true;
+    allantTurnCountRef.current = 0;
+    allantHeroGrabbedRef.current = false;
+    boletariaTurnCountRef.current = 0;
+  };
+
   const isMimicoBossCombat = targetEnemy?.configId === 'mimico_boss';
+
+  const isChamanAvalonBossCombat =
+    targetEnemy?.configId === 'chaman_avalon' ||
+    selectedCombatMissionId === PERSEO_M3_ID;
 
   const isCryovainBossCombat =
     targetEnemy?.configId === 'cryovain_boss' ||
@@ -12128,9 +13761,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const isMidasP3BossCombat = targetEnemy?.configId === 'midas_poseida_boss_p3';
   const heroBossScaleMul = isMidasP2BossCombat
     ? 0.30
+    : isCaballeroTorreBossCombat
+    ? 0.45
     : isAranaBossCombat || isIgnivraxBossCombat
     ? 0.5
-    : isTenPiedadBossCombat || isMimicoBossCombat
+    : isTenPiedadBossCombat || isMimicoBossCombat || isChamanAvalonBossCombat
     ? 0.75
     : 1;
 
@@ -13210,6 +14845,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             mouthX: toX(rect.left + 0.34 * rect.width),
             mouthY: toY(rect.top + 0.28 * rect.height),
           }
+        : imgSrc.includes('caballero_torre')
+        ? {
+            mouthX: toX(rect.left + 0.44 * rect.width),
+            mouthY: toY(rect.top + 0.22 * rect.height),
+          }
         : imgSrc.includes('ignivrax')
         ? imgSrc.includes('fire_breath')
           ? {
@@ -13323,6 +14963,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     if (imgSrc.includes('ten_piedad')) {
       return { ...base, tipFx: 0.14, tipFy: 0.72 };
     }
+    if (imgSrc.includes('caballero_torre')) {
+      return { ...base, tipFx: 0.14, tipFy: 0.48 };
+    }
     if (imgSrc.includes('arana_acorazada')) {
       if (imgSrc.includes('colgada_telarana')) {
         return { ...base, tipFx: 0.04, tipFy: 0.96 };
@@ -13409,7 +15052,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       ? 0.30
       : isAranaBossCombat || isIgnivraxBossCombat
       ? 0.5
-      : isTenPiedadBossCombat || isMimicoBossCombat
+      : isTenPiedadBossCombat || isMimicoBossCombat || isChamanAvalonBossCombat
       ? 0.75
       : 1;
     if (isPepeCombat) return 0.60375 * bossScaleMul; // enano: ~40% más pequeño que el resto (0.575 + un 5%)
@@ -13660,6 +15303,160 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       }
       return '/assets/combat/ten_piedad_idle.webp';
     }
+    if (enemy.configId === 'caballero_torre_boss') {
+      if (isEnemyHitShaking || enemy.animation === 'hit' || enemyAnimation === 'hit') {
+        return '/assets/combat/caballero_torre_hurt.webp';
+      }
+      if (caballeroTorreAttackPose === 'escudo') {
+        return '/assets/combat/caballero_torre_escudo.webp';
+      }
+      if (caballeroTorreAttackPose === 'salto') {
+        return '/assets/combat/caballero_torre_salto.webp';
+      }
+      if (
+        caballeroTorreAttackPose === 'espada' ||
+        caballeroTorreAttackPose === 'multiataque' ||
+        enemy.animation === 'strike' ||
+        enemyAnimation === 'strike'
+      ) {
+        return '/assets/combat/caballero_torre_espada.webp';
+      }
+      return '/assets/combat/caballero_torre_idle.webp';
+    }
+    if (enemy.configId === 'garl_vinland_boss') {
+      if (isEnemyHitShaking || enemy.animation === 'hit' || enemyAnimation === 'hit') {
+        return '/assets/enemies/garl_vinland_damaged.webp';
+      }
+      if (garlVinlandAttackPose === 'shield') {
+        return '/assets/enemies/garl_vinland_attack_shield.webp';
+      }
+      if (
+        garlVinlandAttackPose === 'hammer' ||
+        enemy.animation === 'strike' ||
+        enemyAnimation === 'strike'
+      ) {
+        return '/assets/enemies/garl_vinland_attack_hammer.webp';
+      }
+      return '/assets/enemies/garl_vinland_idle.webp';
+    }
+    if (enemy.configId === 'dama_astraea_boss') {
+      if (mehetiaBossEnding === 'vinland_first') {
+        return '/assets/enemies/dama_astraea_surrender.webp';
+      }
+      if (isEnemyHitShaking || enemy.animation === 'hit' || enemyAnimation === 'hit') {
+        return '/assets/enemies/dama_astraea_damaged.webp';
+      }
+      if (enemy.animation === 'strike' || enemyAnimation === 'strike') {
+        return '/assets/enemies/dama_astraea_attack.webp';
+      }
+      return '/assets/enemies/dama_astraea_idle.webp';
+    }
+    if (enemy.configId === 'core_spawn_crawler') {
+      if (isEnemyHitShaking || enemy.animation === 'hit' || enemyAnimation === 'hit') {
+        return '/assets/enemies/core_spawn_crawler_damaged.webp';
+      }
+      if (enemy.animation === 'strike' || enemyAnimation === 'strike') {
+        return enemy.ultimateOrbs >= 4
+          ? '/assets/enemies/core_spawn_crawler_special.webp'
+          : '/assets/enemies/core_spawn_crawler_attack.webp';
+      }
+      return '/assets/enemies/core_spawn_crawler_idle.webp';
+    }
+    if (enemy.configId === 'core_spawn_emissary') {
+      if (isEnemyHitShaking || enemy.animation === 'hit' || enemyAnimation === 'hit') {
+        return '/assets/enemies/core_spawn_emissary_damaged.webp';
+      }
+      if (enemy.animation === 'strike' || enemyAnimation === 'strike') {
+        return turnCounter % 2 === 0
+          ? '/assets/enemies/core_spawn_emissary_attack.webp'
+          : '/assets/enemies/core_spawn_emissary_claw.webp';
+      }
+      return '/assets/enemies/core_spawn_emissary_idle.webp';
+    }
+    if (enemy.configId === 'ash_zombie') {
+      if (isEnemyHitShaking || enemy.animation === 'hit' || enemyAnimation === 'hit') {
+        return '/assets/enemies/ash_zombie_damaged.webp';
+      }
+      if (enemy.animation === 'strike' || enemyAnimation === 'strike') {
+        return '/assets/enemies/ash_zombie_attack.webp';
+      }
+      return '/assets/enemies/ash_zombie_idle.webp';
+    }
+    if (enemy.configId === 'alhoon') {
+      if (isEnemyHitShaking || enemy.animation === 'hit' || enemyAnimation === 'hit') {
+        return '/assets/enemies/alhoon_damaged.webp';
+      }
+      if (enemy.animation === 'strike' || enemyAnimation === 'strike') {
+        return '/assets/enemies/alhoon_attack.webp';
+      }
+      return '/assets/enemies/alhoon_idle.webp';
+    }
+    if (enemy.configId === 'ostrava_boss') {
+      if (isEnemyHitShaking || enemy.animation === 'hit' || enemyAnimation === 'hit') {
+        return '/assets/enemies/ostrava_damaged.webp';
+      }
+      if (enemy.animation === 'strike' || enemyAnimation === 'strike') {
+        return '/assets/enemies/ostrava_attack.webp';
+      }
+      return '/assets/enemies/ostrava_idle.webp';
+    }
+    if (enemy.configId === 'ostrava_puppet_boss') {
+      if (isEnemyHitShaking || enemy.animation === 'hit' || enemyAnimation === 'hit') {
+        return '/assets/enemies/ostrava_puppet_damaged.webp';
+      }
+      if (enemy.animation === 'strike' || enemyAnimation === 'strike') {
+        return '/assets/enemies/ostrava_puppet_attack.webp';
+      }
+      return '/assets/enemies/ostrava_puppet_idle.webp';
+    }
+    if (enemy.configId === 'berbalang_boletaria') {
+      if (isEnemyHitShaking || enemy.animation === 'hit' || enemyAnimation === 'hit') {
+        return '/assets/enemies/berbalang_damaged.webp';
+      }
+      if (enemy.animation === 'strike' || enemyAnimation === 'strike') {
+        return '/assets/enemies/berbalang_attack.webp';
+      }
+      return '/assets/enemies/berbalang_idle.webp';
+    }
+    if (enemy.configId === 'demonio_hueso_boletaria') {
+      if (isEnemyHitShaking || enemy.animation === 'hit' || enemyAnimation === 'hit') {
+        return '/assets/enemies/demonio_hueso_damaged.webp';
+      }
+      if (enemy.animation === 'strike' || enemyAnimation === 'strike') {
+        return '/assets/enemies/demonio_hueso_attack.webp';
+      }
+      return '/assets/enemies/demonio_hueso_idle.webp';
+    }
+    if (enemy.configId === 'viejo_rey_allant_boss') {
+      if (isEnemyHitShaking || enemy.animation === 'hit' || enemyAnimation === 'hit') {
+        return '/assets/enemies/viejo_rey_allant_damaged.webp?v=2';
+      }
+      if (allantAttackPose === 'corte_viento') {
+        return '/assets/enemies/viejo_rey_allant_corte_viento.webp';
+      }
+      if (allantAttackPose === 'explosion_alma') {
+        return '/assets/enemies/viejo_rey_allant_explosion_alma.webp';
+      }
+      if (allantAttackPose === 'tajo_sprint') {
+        return '/assets/enemies/viejo_rey_allant_tajo_sprint.webp';
+      }
+      if (allantAttackPose === 'succionador') {
+        return '/assets/enemies/viejo_rey_allant_succionador.webp';
+      }
+      if (allantAttackPose === 'soulbrandt' || enemy.animation === 'strike' || enemyAnimation === 'strike') {
+        return '/assets/enemies/viejo_rey_allant_attack.webp?v=2';
+      }
+      return '/assets/enemies/viejo_rey_allant_idle.webp?v=2';
+    }
+    if (enemy.configId === 'allant_mugre_boss') {
+      if (isEnemyHitShaking || enemy.animation === 'hit' || enemyAnimation === 'hit') {
+        return '/assets/enemies/allant_mugre_damaged.webp';
+      }
+      if (enemy.animation === 'strike' || enemyAnimation === 'strike') {
+        return '/assets/enemies/allant_mugre_attack.webp';
+      }
+      return '/assets/enemies/allant_mugre_idle.webp';
+    }
     if (enemy.configId === 'devorador_hierro') {
       if (isEnemyHitShaking || enemy.animation === 'hit' || enemyAnimation === 'hit') {
         return '/assets/combat/devorador_hierro_hurt.webp';
@@ -13738,6 +15535,33 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         return bulezauAttackPose === 'orbe'
           ? '/assets/combat/bulezau_attack_orbe.webp'
           : '/assets/combat/bulezau_attack_toque.webp';
+      }
+      if (enemy.configId === 'chaman_avalon') {
+        if (chamanAvalonAttackPose === 'totem_hielo') {
+          return '/assets/combat/chaman_avalon_atk_totem.webp';
+        }
+        if (chamanAvalonAttackPose === 'craneos') {
+          return '/assets/combat/chaman_avalon_atk_craneos.webp';
+        }
+        if (chamanAvalonAttackPose === 'tormenta_bruma') {
+          return '/assets/combat/chaman_avalon_atk_tormenta.webp';
+        }
+        return '/assets/combat/chaman_avalon_attack.webp';
+      }
+      if (enemy.configId === 'groff_latria') {
+        if (latriaMobAttackPose === 'ultimate') return '/assets/combat/groff_latria_engullir.webp';
+        if (latriaMobAttackPose === 'special') return '/assets/combat/groff_latria_fauces.webp';
+        return '/assets/combat/groff_latria_zarpazo.webp';
+      }
+      if (enemy.configId === 'quasit_latria') {
+        if (latriaMobAttackPose === 'ultimate') return '/assets/combat/quasit_latria_emboscada.webp';
+        if (latriaMobAttackPose === 'special') return '/assets/combat/quasit_latria_aterrar.webp';
+        return '/assets/combat/quasit_latria_garras.webp';
+      }
+      if (enemy.configId === 'howler_latria') {
+        if (latriaMobAttackPose === 'ultimate') return '/assets/combat/howler_latria_frenesi.webp';
+        if (latriaMobAttackPose === 'special') return '/assets/combat/howler_latria_aullido.webp';
+        return '/assets/combat/howler_latria_mordisco.webp';
       }
       if (
         barraconAttackPose === 'skill' &&
@@ -13821,11 +15645,16 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     setElementalAireAttackPose('tajo');
     setBulezauAttackPose('toque');
     setBarraconAttackPose('normal');
+    setLatriaMobAttackPose('normal');
     setSavanaCaballeroAttackPose('idle');
     resetCryovainCombatState(true);
     resetIgnivraxCombatState(true);
     resetAranaCombatState(true);
     resetTenPiedadCombatState(true);
+    resetCaballeroTorreCombatState(true);
+    resetMehetiaCombatState();
+    resetLatriaCombatState();
+    resetBoletariaCombatState();
     resetDevoradorHierroState();
     resetCaballeroChannelState();
     resetSavanaCaballeroState();
@@ -13946,9 +15775,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       aranaTimersRef.current = [];
       tenPiedadTimersRef.current.forEach((id) => window.clearTimeout(id));
       tenPiedadTimersRef.current = [];
+      caballeroTorreTimersRef.current.forEach((id) => window.clearTimeout(id));
+      caballeroTorreTimersRef.current = [];
       resetMidasP3CombatState();
     };
-  }, [selectedCombatMissionId, selectedCombatDifficulty, createInitialHandForHero, getOrCreateHeroHand, resetCryovainCombatState, resetIgnivraxCombatState, resetAranaCombatState, resetTenPiedadCombatState, resetMidasP3CombatState]);
+  }, [selectedCombatMissionId, selectedCombatDifficulty, createInitialHandForHero, getOrCreateHeroHand, resetCryovainCombatState, resetIgnivraxCombatState, resetAranaCombatState, resetTenPiedadCombatState, resetCaballeroTorreCombatState, resetMidasP3CombatState]);
 
   // Intro cinematográfica del jefe Cryovain: zoom centrado sobre el dragón y retorno a la arena
   useEffect(() => {
@@ -14051,6 +15882,32 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         setTenPiedadAttackPose('idle');
       }, 1480);
       tenPiedadTimersRef.current.push(tZoomIn, tStopShake, tZoomOut);
+    }
+  }, [targetEnemy?.uid, targetEnemy?.configId, targetEnemy?.hp, targetEnemy?.isAshDissolving]);
+
+  // Intro cinematográfica del jefe Caballero de la Torre: zoom al coloso blindado y golpe de escudo inicial
+  useEffect(() => {
+    if (
+      targetEnemy?.configId === 'caballero_torre_boss' &&
+      targetEnemy.hp > 0 &&
+      !targetEnemy.isAshDissolving &&
+      caballeroTorreIntroUidRef.current !== targetEnemy.uid
+    ) {
+      caballeroTorreIntroUidRef.current = targetEnemy.uid;
+      const tZoomIn = window.setTimeout(() => {
+        setCaballeroTorreCameraMode('boss_focus');
+        setCaballeroTorreAttackPose('escudo');
+        setCaballeroTorreFloorCrackKey((prev) => prev + 1);
+        setScreenShake('heavy');
+        sound.playSFX('thud');
+        sound.playSFX('block', { rate: 0.65 });
+      }, 180);
+      const tStopShake = window.setTimeout(() => setScreenShake('none'), 540);
+      const tZoomOut = window.setTimeout(() => {
+        setCaballeroTorreCameraMode('idle');
+        setCaballeroTorreAttackPose('idle');
+      }, 1480);
+      caballeroTorreTimersRef.current.push(tZoomIn, tStopShake, tZoomOut);
     }
   }, [targetEnemy?.uid, targetEnemy?.configId, targetEnemy?.hp, targetEnemy?.isAshDissolving]);
 
@@ -14466,6 +16323,152 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       '/assets/combat/ten_piedad_vfx_escupir.webp',
       '/assets/portraits/ten_piedad_thumb.webp',
       '/assets/backgrounds/iglesia_destrozada_combate.webp',
+      // Tomo II Capítulo III: Gran Torre (Groff, Quasit, Howler y Caballero de la Torre)
+      '/assets/backgrounds/torre_latria_combate.webp',
+      '/assets/backgrounds/latria_bosque_combate.webp',
+      '/assets/backgrounds/latria_torre_exterior_boss.webp',
+      '/assets/combat/groff_latria_idle.webp',
+      '/assets/combat/groff_latria_zarpazo.webp',
+      '/assets/combat/groff_latria_fauces.webp',
+      '/assets/combat/groff_latria_engullir.webp',
+      '/assets/combat/groff_latria_hurt.webp',
+      '/assets/combat/quasit_latria_idle.webp',
+      '/assets/combat/quasit_latria_garras.webp',
+      '/assets/combat/quasit_latria_aterrar.webp',
+      '/assets/combat/quasit_latria_emboscada.webp',
+      '/assets/combat/quasit_latria_hurt.webp',
+      '/assets/combat/howler_latria_idle.webp',
+      '/assets/combat/howler_latria_mordisco.webp',
+      '/assets/combat/howler_latria_aullido.webp',
+      '/assets/combat/howler_latria_frenesi.webp',
+      '/assets/combat/howler_latria_hurt.webp',
+      '/assets/combat/caballero_torre_idle.webp',
+      '/assets/combat/caballero_torre_espada.webp',
+      '/assets/combat/caballero_torre_escudo.webp',
+      '/assets/combat/caballero_torre_salto.webp',
+      '/assets/combat/caballero_torre_hurt.webp',
+      '/assets/combat/groff_vfx_zarpazo.webp',
+      '/assets/combat/groff_vfx_fauces.svg',
+      '/assets/combat/groff_vfx_engullir.webp',
+      '/assets/combat/groff_ono_splat.svg',
+      '/assets/combat/groff_ono_chomp.svg',
+      '/assets/combat/quasit_vfx_garras.webp',
+      '/assets/combat/quasit_vfx_aterrar.webp',
+      '/assets/combat/quasit_vfx_emboscada.webp',
+      '/assets/combat/quasit_vfx_impacto.webp',
+      '/assets/combat/quasit_ono_screech.svg',
+      '/assets/combat/quasit_ono_shrik.svg',
+      '/assets/combat/howler_vfx_mordisco.svg',
+      '/assets/combat/howler_vfx_aullido.webp',
+      '/assets/combat/howler_vfx_frenesi.webp',
+      '/assets/combat/howler_ono_auuu.svg',
+      '/assets/combat/howler_ono_kranch.svg',
+      '/assets/combat/caballero_vfx_espada.svg',
+      '/assets/combat/caballero_vfx_escudo.svg',
+      '/assets/combat/caballero_vfx_salto.svg',
+      '/assets/combat/caballero_vfx_multiataque.svg',
+      '/assets/combat/caballero_vfx_impacto.webp',
+      '/assets/combat/caballero_ono_zash.svg',
+      '/assets/combat/caballero_ono_kboom.svg',
+      '/assets/combat/caballero_ono_doom.svg',
+      '/assets/portraits/groff_latria_thumb.webp',
+      '/assets/portraits/quasit_latria_thumb.webp',
+      '/assets/portraits/howler_latria_thumb.webp',
+      '/assets/portraits/caballero_torre_thumb.webp',
+      // Tomo II Capítulo IV: Ciudad Subterránea de Mehetia
+      '/assets/backgrounds/mehetia_swamp_bridges.webp',
+      '/assets/backgrounds/mehetia_bossroom.webp',
+      '/assets/enemies/core_spawn_crawler_idle.webp',
+      '/assets/enemies/core_spawn_crawler_attack.webp',
+      '/assets/enemies/core_spawn_crawler_special.webp',
+      '/assets/enemies/core_spawn_crawler_damaged.webp',
+      '/assets/enemies/core_spawn_emissary_idle.webp',
+      '/assets/enemies/core_spawn_emissary_attack.webp',
+      '/assets/enemies/core_spawn_emissary_claw.webp',
+      '/assets/enemies/core_spawn_emissary_damaged.webp',
+      '/assets/enemies/garl_vinland_idle.webp',
+      '/assets/enemies/garl_vinland_attack_hammer.webp',
+      '/assets/enemies/garl_vinland_attack_shield.webp',
+      '/assets/enemies/garl_vinland_damaged.webp',
+      '/assets/enemies/dama_astraea_idle.webp',
+      '/assets/enemies/dama_astraea_attack.webp',
+      '/assets/enemies/dama_astraea_damaged.webp',
+      '/assets/enemies/dama_astraea_surrender.webp',
+      '/assets/portraits/core_spawn_crawler_thumb.webp',
+      '/assets/portraits/core_spawn_emissary_thumb.webp',
+      '/assets/portraits/garl_vinland_thumb.webp',
+      '/assets/portraits/dama_astraea_thumb.webp',
+      '/assets/items/cristal_sangre_mehetia.svg',
+      '/assets/items/alma_dama_astraea.svg',
+      '/assets/items/martillo_bramd_garl.svg',
+      '/assets/combat/mehetia_vfx_martillo.svg',
+      '/assets/combat/mehetia_vfx_escombros.svg',
+      '/assets/combat/mehetia_vfx_escudo_oscuro.svg',
+      '/assets/combat/mehetia_vfx_plegaria.svg',
+      '/assets/combat/mehetia_vfx_garras_nucleo.svg',
+      '/assets/combat/mehetia_vfx_orbe_psiquico.svg',
+      '/assets/combat/mehetia_ono_bramd.svg',
+      '/assets/combat/mehetia_ono_desgarro.svg',
+      '/assets/combat/mehetia_ono_psico.svg',
+      '/assets/combat/mehetia_ono_plegaria.svg',
+      // Tomo II Capítulo V: Torre de Latria (Ash Zombie, Alhoon y Ostrava)
+      '/assets/backgrounds/latria_prison_corridor.webp',
+      '/assets/backgrounds/latria_heart_bossroom.webp',
+      '/assets/enemies/ash_zombie_idle.webp',
+      '/assets/enemies/ash_zombie_attack.webp',
+      '/assets/enemies/ash_zombie_damaged.webp',
+      '/assets/enemies/alhoon_idle.webp',
+      '/assets/enemies/alhoon_attack.webp',
+      '/assets/enemies/alhoon_damaged.webp',
+      '/assets/enemies/ostrava_idle.webp',
+      '/assets/enemies/ostrava_attack.webp',
+      '/assets/enemies/ostrava_damaged.webp',
+      '/assets/enemies/ostrava_puppet_idle.webp',
+      '/assets/enemies/ostrava_puppet_attack.webp',
+      '/assets/enemies/ostrava_puppet_damaged.webp',
+      '/assets/portraits/ash_zombie_thumb.webp',
+      '/assets/portraits/alhoon_thumb.webp',
+      '/assets/portraits/ostrava_puppet_thumb.webp',
+      '/assets/portraits/ostrava_thumb.webp',
+      '/assets/items/corazon_latria_sello.svg',
+      '/assets/items/espada_runica_ostrava.svg',
+      // Tomo II Capítulo VI: Castillo de Boletaria y Corazón del Nexo
+      '/assets/backgrounds/boletaria_gran_recibidor.webp',
+      '/assets/backgrounds/boletaria_primera_planta.webp',
+      '/assets/backgrounds/boletaria_trono_ruinas.webp',
+      '/assets/backgrounds/boletaria_capilla_lamentos.webp',
+      '/assets/backgrounds/boletaria_corazon_nexo.webp',
+      '/assets/enemies/berbalang_idle.webp',
+      '/assets/enemies/berbalang_attack.webp',
+      '/assets/enemies/berbalang_damaged.webp',
+      '/assets/enemies/demonio_hueso_idle.webp',
+      '/assets/enemies/demonio_hueso_attack.webp',
+      '/assets/enemies/demonio_hueso_damaged.webp',
+      '/assets/enemies/viejo_rey_allant_idle.webp?v=2',
+      '/assets/enemies/viejo_rey_allant_attack.webp?v=2',
+      '/assets/enemies/viejo_rey_allant_damaged.webp?v=2',
+      '/assets/enemies/viejo_rey_allant_corte_viento.webp',
+      '/assets/enemies/viejo_rey_allant_explosion_alma.webp',
+      '/assets/enemies/viejo_rey_allant_tajo_sprint.webp',
+      '/assets/enemies/viejo_rey_allant_succionador.webp',
+      '/assets/combat/allant_vfx_corte_viento.svg',
+      '/assets/combat/allant_vfx_explosion_alma.svg',
+      '/assets/combat/allant_vfx_tajo_sprint.svg',
+      '/assets/combat/allant_vfx_succionador.svg',
+      '/assets/combat/allant_ono_viento.svg',
+      '/assets/combat/allant_ono_alma.svg',
+      '/assets/combat/allant_ono_sprint.svg',
+      '/assets/combat/allant_ono_succion.svg',
+      '/assets/enemies/allant_mugre_idle.webp',
+      '/assets/enemies/allant_mugre_attack.webp',
+      '/assets/enemies/allant_mugre_damaged.webp',
+      '/assets/portraits/berbalang_thumb.webp',
+      '/assets/portraits/demonio_hueso_thumb.webp',
+      '/assets/portraits/viejo_rey_allant_thumb.webp?v=2',
+      '/assets/portraits/allant_mugre_thumb.webp',
+      '/assets/items/soulbrandt_allant.svg',
+      '/assets/items/vestigio_tormenta.svg',
+      '/assets/items/marca_demonios_boletaria.svg',
       // Campo de Entrenamiento (Patio y Maniquí 7DS)
       '/assets/backgrounds/campo_entrenamiento_bg.webp',
       '/assets/combat/maniqui_entrenamiento_clean_v2.webp',
@@ -14664,6 +16667,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
   const absorbHeroShieldDamage = (rawDamage: number): number => {
     let remaining = Math.max(0, Math.round(rawDamage));
     if (remaining <= 0) return 0;
+
+    // Reliquia Gacha UR: Escudo Colosal de la Torre (-18% daño recibido)
+    if (hasEquippedRelic(getEquippedHeroObj(), 'latente_escudo_torre')) {
+      remaining = Math.max(1, Math.round(remaining * 0.82));
+    }
 
     if (goldenShieldHpRef.current > 0) {
       const currentGold = goldenShieldHpRef.current;
@@ -14885,12 +16893,158 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     dndType?: DndDamageType,
     enemySlotIdx?: number
   ): { finalDamage: number; drPct: number; cooledTurn: number | null } => {
+    // Reliquia Gacha SSR: Espada Larga del Caballero de la Torre (+15% daño cortante)
+    const hasTowerSword = hasEquippedRelic(getEquippedHeroObj(), 'latente_espada_torre');
+    const adjustedRaw =
+      hasTowerSword && dndType === 'slashing' && rawDamage > 0
+        ? Math.max(1, Math.round(rawDamage * 1.15))
+        : rawDamage;
+
+    // Mecánica del Caballero de la Torre: Armadura Inamovible (inmune a derribo y veneno, -50% daño permanente)
+    if (enemy.configId === 'caballero_torre_boss' && adjustedRaw > 0) {
+      if (dndType === 'poison') {
+        sound.playSFX('block', { rate: 0.9 });
+        spawnFloating('🛡️ INMUNE', true, false, 1, false, enemySlotIdx, 'poison', 'INMUNE A VENENO', '#94a3b8');
+        return { finalDamage: 0, drPct: 100, cooledTurn: null };
+      }
+      const drPct = 50;
+      const mitigated = Math.max(1, Math.round(adjustedRaw * (1 - drPct / 100)));
+      return { finalDamage: mitigated, drPct, cooledTurn: null };
+    }
+
+    // Dama Astraea (Statblock D&D 5e): Inmunidad al daño de veneno
+    if (enemy.configId === 'dama_astraea_boss' && adjustedRaw > 0 && dndType === 'poison') {
+      sound.playSFX('block', { rate: 1.05 });
+      spawnFloating('🛡️ INMUNE', true, false, 1, false, enemySlotIdx, 'poison', 'INMUNE A VENENO', '#f59e0b');
+      return { finalDamage: 0, drPct: 100, cooledTurn: null };
+    }
+
+    // Garl Vinland (Statblock D&D 5e): Encantamiento de Plata Oscura — resistencia (-50%) a todo daño mágico/de hechizos
+    if (enemy.configId === 'garl_vinland_boss' && adjustedRaw > 0) {
+      const isSpellDamage =
+        dndType === 'fire' ||
+        dndType === 'cold' ||
+        dndType === 'lightning' ||
+        dndType === 'radiant' ||
+        dndType === 'necrotic' ||
+        dndType === 'psychic' ||
+        dndType === 'force' ||
+        dndType === 'acid' ||
+        dndType === 'thunder';
+      if (isSpellDamage) {
+        const drPct = 50;
+        const mitigated = Math.max(1, Math.round(adjustedRaw * 0.5));
+        spawnFloating(
+          `🛡️ -50% HECHIZO`,
+          true,
+          false,
+          1,
+          false,
+          enemySlotIdx,
+          dndType,
+          'PLATA OSCURA',
+          '#94a3b8'
+        );
+        return { finalDamage: mitigated, drPct, cooledTurn: null };
+      }
+    }
+
+    // Capítulo V · Torre de Latria: Resistencias e Inmunidades D&D 5e
+    if (enemy.configId === 'ash_zombie' && adjustedRaw > 0) {
+      if (dndType === 'poison') {
+        spawnFloating('🛡️ INMUNE', true, false, 1, false, enemySlotIdx, 'poison', 'NO MUERTO', '#94a3b8');
+        return { finalDamage: 0, drPct: 100, cooledTurn: null };
+      }
+      if (dndType === 'fire') {
+        const mitigated = Math.max(1, Math.round(adjustedRaw * 0.75));
+        spawnFloating('🔥 -25% CENIZA', true, false, 1, false, enemySlotIdx, 'fire', 'CUERPO CALCINADO', '#fb923c');
+        return { finalDamage: mitigated, drPct: 25, cooledTurn: null };
+      }
+    }
+    if (enemy.configId === 'alhoon' && adjustedRaw > 0) {
+      if (dndType === 'poison') {
+        spawnFloating('🛡️ INMUNE', true, false, 1, false, enemySlotIdx, 'poison', 'LICHE NO MUERTO', '#a855f7');
+        return { finalDamage: 0, drPct: 100, cooledTurn: null };
+      }
+      if (dndType === 'cold' || dndType === 'lightning' || dndType === 'necrotic') {
+        const mitigated = Math.max(1, Math.round(adjustedRaw * 0.5));
+        spawnFloating('🛡️ -50% RESIST.', true, false, 1, false, enemySlotIdx, dndType, 'RESISTENCIA DE ALHOON', '#c084fc');
+        return { finalDamage: mitigated, drPct: 50, cooledTurn: null };
+      }
+    }
+    if (enemy.configId === 'ostrava_boss' && adjustedRaw > 0) {
+      if (dndType === 'poison') {
+        const mitigated = Math.max(1, Math.round(adjustedRaw * 0.5));
+        spawnFloating('🛡️ -50% VENENO', true, false, 1, false, enemySlotIdx, 'poison', 'RESISTENCIA DE OSTRAVA', '#fbbf24');
+        return { finalDamage: mitigated, drPct: 50, cooledTurn: null };
+      }
+      if (dndType === 'bludgeoning' || dndType === 'piercing' || dndType === 'slashing') {
+        const mitigated = Math.max(1, Math.round(adjustedRaw * 0.75));
+        spawnFloating('🛡️ -25% ARMADURA', true, false, 1, false, enemySlotIdx, dndType, 'COTA DE MALLA CA 18', '#fbbf24');
+        return { finalDamage: mitigated, drPct: 25, cooledTurn: null };
+      }
+    }
+    if (enemy.configId === 'ostrava_puppet_boss' && adjustedRaw > 0) {
+      if (dndType === 'poison') {
+        spawnFloating('🛡️ INMUNE VENENO', true, false, 1, false, enemySlotIdx, 'poison', 'CADÁVER MARIONETA', '#ef4444');
+        return { finalDamage: 0, drPct: 100, cooledTurn: null };
+      }
+      if (dndType === 'bludgeoning' || dndType === 'piercing' || dndType === 'slashing') {
+        const mitigated = Math.max(1, Math.round(adjustedRaw * 0.75));
+        spawnFloating('🛡️ -25% ARMADURA', true, false, 1, false, enemySlotIdx, dndType, 'TÍTERE ACORAZADO', '#ef4444');
+        return { finalDamage: mitigated, drPct: 25, cooledTurn: null };
+      }
+    }
+    if (enemy.configId === 'berbalang_boletaria' && adjustedRaw > 0) {
+      if (dndType === 'necrotic' || dndType === 'poison') {
+        const mitigated = Math.max(1, Math.round(adjustedRaw * 0.65));
+        spawnFloating('🛡️ -35% ASTRAL', true, false, 1, false, enemySlotIdx, dndType, 'CUERPO ESPECTRAL', '#38bdf8');
+        return { finalDamage: mitigated, drPct: 35, cooledTurn: null };
+      }
+    }
+    if (enemy.configId === 'demonio_hueso_boletaria' && adjustedRaw > 0) {
+      if (dndType === 'fire' || dndType === 'poison') {
+        spawnFloating('🛡️ INMUNE', true, false, 1, false, enemySlotIdx, dndType, 'OSYLUTH INFERNAL', '#84cc16');
+        return { finalDamage: 0, drPct: 100, cooledTurn: null };
+      }
+      if (dndType === 'cold') {
+        const mitigated = Math.max(1, Math.round(adjustedRaw * 0.5));
+        spawnFloating('🛡️ -50% FRÍO', true, false, 1, false, enemySlotIdx, 'cold', 'RESISTENCIA DE HUESO', '#a3e635');
+        return { finalDamage: mitigated, drPct: 50, cooledTurn: null };
+      }
+      if (dndType === 'bludgeoning' || dndType === 'piercing' || dndType === 'slashing') {
+        const mitigated = Math.max(1, Math.round(adjustedRaw * 0.7));
+        spawnFloating('🛡️ -30% CA 19', true, false, 1, false, enemySlotIdx, dndType, 'CORAZA ÓSEA', '#a3e635');
+        return { finalDamage: mitigated, drPct: 30, cooledTurn: null };
+      }
+    }
+    if (enemy.configId === 'viejo_rey_allant_boss' && adjustedRaw > 0) {
+      if (dndType === 'necrotic' || dndType === 'poison') {
+        spawnFloating('🛡️ INMUNE', true, false, 1, false, enemySlotIdx, dndType, 'DEMONIO · INMUNIDAD', '#38bdf8');
+        return { finalDamage: 0, drPct: 100, cooledTurn: null };
+      }
+      if (
+        dndType === 'bludgeoning' ||
+        dndType === 'piercing' ||
+        dndType === 'slashing' ||
+        dndType === 'acid' ||
+        dndType === 'cold' ||
+        dndType === 'thunder' ||
+        dndType === 'lightning' ||
+        dndType === 'fire'
+      ) {
+        const mitigated = Math.max(1, Math.round(adjustedRaw * 0.65));
+        spawnFloating('🛡️ -35% RESIST.', true, false, 1, false, enemySlotIdx, dndType, 'RESISTENCIA REAL', '#7dd3fc');
+        return { finalDamage: mitigated, drPct: 35, cooledTurn: null };
+      }
+    }
+
     if (
       enemy.configId !== 'caballero_savana_boss' ||
       !isSavanaCaballeroImpaledRef.current ||
-      rawDamage <= 0
+      adjustedRaw <= 0
     ) {
-      return { finalDamage: rawDamage, drPct: 0, cooledTurn: null };
+      return { finalDamage: adjustedRaw, drPct: 0, cooledTurn: null };
     }
     let cooledTurn: number | null = null;
     if (dndType === 'cold') {
@@ -16879,7 +19033,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     );
     return () => timers.forEach((id) => window.clearTimeout(id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeEnemyAttackVisual?.vfxKey, targetEnemy?.uid, barraconAttackPose, savanaCaballeroAttackPose, cryovainAttackPose, ignivraxAttackPose, ignivraxVerticalPhase, ignivraxMouthClosed, aranaAttackPose, aranaVerticalPhase]);
+  }, [activeEnemyAttackVisual?.vfxKey, targetEnemy?.uid, barraconAttackPose, latriaMobAttackPose, caballeroTorreAttackPose, savanaCaballeroAttackPose, cryovainAttackPose, ignivraxAttackPose, ignivraxVerticalPhase, ignivraxMouthClosed, aranaAttackPose, aranaVerticalPhase]);
 
   const switchActiveEnemy = useCallback(
     (newIdx: number, isAiSwitch = false) => {
@@ -17611,6 +19765,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     resetIgnivraxCombatState(false);
     resetAranaCombatState(false);
     resetTenPiedadCombatState(false);
+    resetCaballeroTorreCombatState(false);
     if (!presetEnemies) {
       resetDevoradorHierroState();
       resetCaballeroChannelState();
@@ -17694,6 +19849,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     resetIgnivraxCombatState(true);
     resetAranaCombatState(true);
     resetTenPiedadCombatState(true);
+    resetCaballeroTorreCombatState(true);
     resetDevoradorHierroState();
     resetCaballeroChannelState();
     resetMimicoCombatState();
@@ -17767,6 +19923,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     setHand([]);
     setUltimateOrbs(0);
     resetIgnivraxCombatState(true);
+    resetTenPiedadCombatState(true);
+    resetCaballeroTorreCombatState(true);
     resetDevoradorHierroState();
     resetCaballeroChannelState();
     resetMimicoCombatState();
@@ -17811,12 +19969,17 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         description: item.description,
       });
     });
+    const wasPerseoMission = isPerseoSoloMission;
     const wasMapEvent =
       selectedCombatMissionId === 'evento_emboscada_bandidos' ||
       selectedCombatMissionId === 'evento_asalto_orco' ||
       selectedCombatMissionId === 'evento_coliseo_suenos';
     setSelectedCombatMissionId(null);
     navigateTo(wasMapEvent ? 'world' : 'quest');
+    if (wasPerseoMission) {
+      setActiveQuestTome(PERSEO_QUEST_TOME_ID);
+      setActiveQuestChapter(1);
+    }
   };
 
   // Finalize enemy phase: tick conditions on enemies & hero, resolve start-of-turn DoT/HoT, refill hand
@@ -18300,6 +20463,64 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         sound.playSFX('hurt');
 
         if (afterVenomHp <= 0 && !tryTriggerBeastRingRevive()) {
+          triggerHeroAshDeath(2000);
+          return;
+        }
+      }
+
+      // Aguas Demoníacas de Mehetia (Veneno + Sangre + Barro + Corrosión Demoníaca)
+      // La resistencia al veneno reduce el daño (~55%), pero NUNCA lo anula por completo debido al poder demoníaco.
+      if (isMehetiaMission && heroHpRef.current > 0 && !mehetiaDualBossEndingTriggeredRef.current) {
+        const hasPoisonResistance =
+          activeCombatHeroId === 'barled' ||
+          activeCombatHeroId === 'raxxar' ||
+          heroConditions.some((c) => c.type === 'def_buff' || c.type === 'blessed') ||
+          inventory.some((it) => {
+            const hay = `${it.id} ${it.name} ${it.description || ''}`.toLowerCase();
+            return (
+              hay.includes('veneno') ||
+              hay.includes('antidoto') ||
+              hay.includes('antídoto') ||
+              hay.includes('escudo_caballero_torre') ||
+              hay.includes('escudo de la torre')
+            );
+          });
+        const baseSwampRaw = Math.max(6, Math.round((isMehetiaBossCombat ? 15 : 12) * ENEMY_DAMAGE_SCALE));
+        const mitigatedSwampRaw = hasPoisonResistance
+          ? Math.max(4, Math.round(baseSwampRaw * 0.45))
+          : baseSwampRaw;
+        const swampDmg = absorbHeroShieldDamage(mitigatedSwampRaw);
+        heroHpRef.current = Math.max(0, heroHpRef.current - swampDmg);
+        const afterSwampHp = heroHpRef.current;
+        setHeroHp(afterSwampHp);
+        spawnFloating(
+          swampDmg > 0 ? `🩸 -${swampDmg}` : `🛡️ -${mitigatedSwampRaw}`,
+          false,
+          false,
+          1,
+          false,
+          undefined,
+          'poison',
+          hasPoisonResistance
+            ? '🛡️ RESIST. VENENO · AGUA DEMONÍACA'
+            : '🩸 AGUAS CORROSIVAS DE MEHETIA',
+          hasPoisonResistance ? '#f59e0b' : '#dc2626'
+        );
+        queueStatusNotification({
+          icon: hasPoisonResistance ? '🛡️' : '🩸',
+          title: hasPoisonResistance
+            ? 'Resistencia al Veneno (Mitigado)'
+            : 'Aguas Demoníacas de Mehetia',
+          detail: hasPoisonResistance
+            ? `Tu resistencia al veneno amortigua las aguas rojas, pero su poder demoníaco aún corroe -${swampDmg} PV.`
+            : `Las aguas rojizas de sangre, veneno y barro demoníaco corroen al grupo (-${swampDmg} PV).`,
+          target: 'hero',
+          isBuff: false,
+        });
+        triggerHeroHitReaction('poison');
+        sound.playSFX('hurt');
+
+        if (afterSwampHp <= 0 && !tryTriggerBeastRingRevive()) {
           triggerHeroAshDeath(2000);
           return;
         }
@@ -19344,6 +21565,73 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
       // Launch epilogue dialogue seamlessly
       setSelectedCombatMissionId('m10_hobgoblin_boss_epilogo');
+      setTimeout(() => {
+        navigateTo('story');
+      }, 1500);
+      return;
+    }
+
+    // Specialized Victory Handling for Perseo Mission 1: El Oso Lechuza Polar
+    if (selectedCombatMissionId === PERSEO_M1_ID) {
+      sound.playSFX('victory');
+      launchConfetti();
+
+      const alreadyCleared = isMissionCompleted(PERSEO_M1_ID);
+      unlockHeroPassive('perseo');
+      setAccumulatedLoot({ gold: 0, crystals: 0, items: [] });
+
+      setWaveClearBanner({
+        floor: 1,
+        gold: alreadyCleared ? 0 : 15000,
+        crystals: alreadyCleared ? 0 : 500,
+        nextFloor: 1,
+      });
+
+      setSelectedCombatMissionId(PERSEO_M1_EPILOGUE_ID);
+      setTimeout(() => {
+        navigateTo('story');
+      }, 1500);
+      return;
+    }
+
+    // Specialized Victory Handling for Perseo Mission 2: Rastro de Hielo Arcano
+    if (selectedCombatMissionId === PERSEO_M2_ID) {
+      sound.playSFX('victory');
+      launchConfetti();
+
+      const alreadyCleared = isMissionCompleted(PERSEO_M2_ID);
+      setAccumulatedLoot({ gold: 0, crystals: 0, items: [] });
+
+      setWaveClearBanner({
+        floor: 1,
+        gold: alreadyCleared ? 0 : 22000,
+        crystals: alreadyCleared ? 0 : 750,
+        nextFloor: 1,
+      });
+
+      setSelectedCombatMissionId(PERSEO_M2_EPILOGUE_ID);
+      setTimeout(() => {
+        navigateTo('story');
+      }, 1500);
+      return;
+    }
+
+    // Specialized Victory Handling for Perseo Mission 3: El Altar de la Escarcha (Boss: Chamán de Ávalon)
+    if (selectedCombatMissionId === PERSEO_M3_ID) {
+      sound.playSFX('victory');
+      launchConfetti();
+
+      const alreadyCleared = isMissionCompleted(PERSEO_M3_ID);
+      setAccumulatedLoot({ gold: 0, crystals: 0, items: [] });
+
+      setWaveClearBanner({
+        floor: 1,
+        gold: alreadyCleared ? 0 : 35000,
+        crystals: alreadyCleared ? 0 : 1200,
+        nextFloor: 1,
+      });
+
+      setSelectedCombatMissionId(PERSEO_M3_EPILOGUE_ID);
       setTimeout(() => {
         navigateTo('story');
       }, 1500);
@@ -20563,6 +22851,753 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       return;
     }
 
+    // Tomo II - Capítulo III: Gran Torre — 4 misiones multi-oleada (Groffs, Quasits y Howlers)
+    if (
+      selectedCombatMissionId === 't2_c3_m1_pantano_groffs' ||
+      selectedCombatMissionId === 't2_c3_m2_celdas_quasits' ||
+      selectedCombatMissionId === 't2_c3_m3_jauria_howlers' ||
+      selectedCombatMissionId === 't2_c3_m4_patio_asedio'
+    ) {
+      sound.playSFX('victory');
+      launchConfetti();
+
+      const latriaMissionCfg: Record<
+        string,
+        {
+          totalWaves: number;
+          clearGold: number;
+          clearCrystals: number;
+          trophyId: string;
+          trophyName: string;
+          trophyIcon: string;
+          trophyRarity: 'SR' | 'SSR' | 'UR';
+          trophyDesc: string;
+        }
+      > = {
+        t2_c3_m1_pantano_groffs: {
+          totalWaves: 2,
+          clearGold: 8500,
+          clearCrystals: 320,
+          trophyId: 'bilis_fosos_latria',
+          trophyName: 'Esencia Corrosiva de los Fosos',
+          trophyIcon: '/assets/portraits/groff_latria_thumb.webp',
+          trophyRarity: 'SR',
+          trophyDesc: 'Residuo pantanoso recogido tras derrotar a los Groffs y Quasits en los fosos de Latria.',
+        },
+        t2_c3_m2_celdas_quasits: {
+          totalWaves: 2,
+          clearGold: 9500,
+          clearCrystals: 360,
+          trophyId: 'llave_jaulas_latria',
+          trophyName: 'Llave Oxidada de las Celdas Colgantes',
+          trophyIcon: '/assets/portraits/quasit_latria_thumb.webp',
+          trophyRarity: 'SSR',
+          trophyDesc: 'Llave carcelaria arrebatada al enjambre de Quasits en las galerías superiores.',
+        },
+        t2_c3_m3_jauria_howlers: {
+          totalWaves: 3,
+          clearGold: 11500,
+          clearCrystals: 420,
+          trophyId: 'ecototem_howler_latria',
+          trophyName: 'Reliquia del Aullido Quebrantamentes',
+          trophyIcon: '/assets/portraits/howler_latria_thumb.webp',
+          trophyRarity: 'SSR',
+          trophyDesc: 'Colmillo resonante obtenido tras despejar el Puente de los Aullidos.',
+        },
+        t2_c3_m4_patio_asedio: {
+          totalWaves: 3,
+          clearGold: 13500,
+          clearCrystals: 480,
+          trophyId: 'sello_muralla_latria',
+          trophyName: 'Sello de Hierro de la Muralla de Latria',
+          trophyIcon: '/assets/portraits/howler_latria_thumb.webp',
+          trophyRarity: 'SSR',
+          trophyDesc: 'Emblema de hierro oscuro recuperado en la antesala que custodia el Caballero de la Torre.',
+        },
+      };
+
+      const cfg = latriaMissionCfg[selectedCombatMissionId];
+      const alreadyCleared = isMissionCompleted(selectedCombatMissionId);
+      const waveGold = alreadyCleared ? 0 : 2100 + currentFloor * 750;
+      const waveCrystals = alreadyCleared ? 0 : 75 + currentFloor * 35;
+
+      const firstEnemyCfg =
+        DUNGEON_ENEMIES[activeEnemiesRef.current[0]?.configId] || DUNGEON_ENEMIES['groff_latria'];
+      const itemDrop = {
+        id: `${firstEnemyCfg.rewards.item.id}_w${currentFloor}`,
+        name: firstEnemyCfg.rewards.item.name,
+        count: 1,
+        icon: firstEnemyCfg.rewards.item.icon,
+        rarity: firstEnemyCfg.rewards.item.rarity,
+        description: firstEnemyCfg.rewards.item.description,
+      };
+
+      setAccumulatedLoot((prev) => ({
+        gold: prev.gold + waveGold,
+        crystals: prev.crystals + waveCrystals,
+        items: [...prev.items, itemDrop],
+      }));
+
+      if (currentFloor >= cfg.totalWaves) {
+        completeQuestMission(selectedCombatMissionId, computeMissionStars());
+        const clearGold = alreadyCleared ? 0 : cfg.clearGold;
+        const clearCrystals = alreadyCleared ? 0 : cfg.clearCrystals;
+        if (clearGold > 0) addGold(clearGold);
+        if (clearCrystals > 0) addCrystals(clearCrystals);
+        addShelfItem({
+          id: `${cfg.trophyId}_${Date.now()}`,
+          name: cfg.trophyName,
+          category: 'materials',
+          count: 1,
+          icon: cfg.trophyIcon,
+          rarity: cfg.trophyRarity,
+          priceGold: 16000,
+          description: cfg.trophyDesc,
+        });
+
+        if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+        if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+        accumulatedLoot.items.forEach((it) =>
+          addShelfItem({
+            id: `${it.id}_${Date.now()}`,
+            name: it.name,
+            category: 'materials',
+            rarity: it.rarity as any,
+            count: it.count,
+            icon: it.icon,
+            description: it.description,
+          })
+        );
+        setAccumulatedLoot({ gold: 0, crystals: 0, items: [] });
+
+        setWaveClearBanner({
+          floor: cfg.totalWaves,
+          gold: clearGold,
+          crystals: clearCrystals,
+          nextFloor: cfg.totalWaves,
+        });
+
+        setActiveQuestChapter(3);
+        setSelectedCombatMissionId(null);
+        return;
+      }
+
+      setWaveClearBanner({
+        floor: currentFloor,
+        gold: waveGold,
+        crystals: waveCrystals,
+        nextFloor: currentFloor + 1,
+      });
+
+      scheduleNextWaveChamber(currentFloor + 1);
+      return;
+    }
+
+    // Bossfight Tomo II - Capítulo III: Caballero de la Torre (t2_c3_m5_caballero_torre)
+    if (selectedCombatMissionId === 't2_c3_m5_caballero_torre') {
+      resetCaballeroTorreCombatState(false);
+      sound.playSFX('victory');
+      launchConfetti();
+
+      const alreadyCleared = isMissionCompleted('t2_c3_m5_caballero_torre');
+      const bossGold = alreadyCleared ? 0 : 28000;
+      const bossCrystals = alreadyCleared ? 0 : 900;
+
+      completeQuestMission('t2_c3_m5_caballero_torre', computeMissionStars());
+      if (bossGold > 0) addGold(bossGold);
+      if (bossCrystals > 0) addCrystals(bossCrystals);
+      addShelfItem({
+        id: `nucleo_caballero_torre_${Date.now()}`,
+        name: 'Núcleo de Acero de la Torre',
+        category: 'materials',
+        count: 1,
+        icon: '/assets/portraits/caballero_torre_thumb.webp',
+        rarity: 'UR',
+        priceGold: 52000,
+        description: 'Corazón arcano recuperado tras derribar al gigantesco Caballero de la Torre en Latria.',
+      });
+      addShelfItem({
+        id: `esquirla_escudo_alado_${Date.now()}`,
+        name: 'Esquirla del Escudo Alado',
+        category: 'materials',
+        count: 2,
+        icon: '/assets/items/escudo_caballero_torre.webp',
+        rarity: 'SSR',
+        priceGold: 24000,
+        description: 'Fragmento grabado en acero oscuro del colosal escudo alado de Latria.',
+      });
+
+      if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+      if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+      accumulatedLoot.items.forEach((it) =>
+        addShelfItem({
+          id: `${it.id}_${Date.now()}`,
+          name: it.name,
+          category: 'materials',
+          rarity: it.rarity as any,
+          count: it.count,
+          icon: it.icon,
+          description: it.description,
+        })
+      );
+      setAccumulatedLoot({ gold: 0, crystals: 0, items: [] });
+
+      setWaveClearBanner({
+        floor: 1,
+        gold: bossGold,
+        crystals: bossCrystals,
+        nextFloor: 1,
+      });
+
+      setActiveQuestChapter(3);
+      setSelectedCombatMissionId(null);
+      return;
+    }
+
+    // Tomo II - Capítulo IV: Ciudad Subterránea de Mehetia (Sala II: 4 Core Spawn Crawlers)
+    if (selectedCombatMissionId === 't2_c4_m2_sala_crawlers') {
+      resetMehetiaCombatState();
+      sound.playSFX('victory');
+      launchConfetti();
+
+      const alreadyCleared = isMissionCompleted('t2_c4_m2_sala_crawlers');
+      const clearGold = alreadyCleared ? 0 : 14500;
+      const clearCrystals = alreadyCleared ? 0 : 420;
+
+      completeQuestMission('t2_c4_m2_sala_crawlers', computeMissionStars());
+      if (clearGold > 0) addGold(clearGold);
+      if (clearCrystals > 0) addCrystals(clearCrystals);
+      addShelfItem({
+        id: `cristal_sangre_mehetia_${Date.now()}`,
+        name: 'Cristal Rojizo de Mehetia',
+        category: 'materials',
+        count: 2,
+        icon: '/assets/items/cristal_sangre_mehetia.svg',
+        rarity: 'SR',
+        priceGold: 1800,
+        description:
+          'Cristales rojizos extraídos en la Sala II de Mehetia. Véndelos o imbúyelos en armas en la Forja para obtener un leve poder de sangre.',
+      });
+      addShelfItem({
+        id: `garra_crawler_mehetia_${Date.now()}`,
+        name: 'Garra de Core Spawn Crawler',
+        category: 'materials',
+        count: 2,
+        icon: '/assets/portraits/core_spawn_crawler_thumb.webp',
+        rarity: 'SR',
+        priceGold: 6200,
+        description: 'Garra pálida con vestigios psíquicos arrancada a la jauría de Core Spawn Crawlers de Mehetia.',
+      });
+
+      setAccumulatedLoot({ gold: 0, crystals: 0, items: [] });
+      setWaveClearBanner({
+        floor: 1,
+        gold: clearGold,
+        crystals: clearCrystals,
+        nextFloor: 1,
+      });
+      setActiveQuestChapter(4);
+      setSelectedCombatMissionId(null);
+      return;
+    }
+
+    // Tomo II - Capítulo IV: Ciudad Subterránea de Mehetia (Sala III: Core Spawn Emissary)
+    if (selectedCombatMissionId === 't2_c4_m3_sala_emissary') {
+      resetMehetiaCombatState();
+      sound.playSFX('victory');
+      launchConfetti();
+
+      const alreadyCleared = isMissionCompleted('t2_c4_m3_sala_emissary');
+      const clearGold = alreadyCleared ? 0 : 16500;
+      const clearCrystals = alreadyCleared ? 0 : 480;
+
+      completeQuestMission('t2_c4_m3_sala_emissary', computeMissionStars());
+      if (clearGold > 0) addGold(clearGold);
+      if (clearCrystals > 0) addCrystals(clearCrystals);
+      addShelfItem({
+        id: `cristal_sangre_mehetia_${Date.now()}`,
+        name: 'Cristal Rojizo de Mehetia',
+        category: 'materials',
+        count: 2,
+        icon: '/assets/items/cristal_sangre_mehetia.svg',
+        rarity: 'SR',
+        priceGold: 1800,
+        description:
+          'Cristales rojizos extraídos en la Sala III de Mehetia. Véndelos o imbúyelos en armas en la Forja para obtener un leve poder de sangre.',
+      });
+      addShelfItem({
+        id: `nucleo_emissary_mehetia_${Date.now()}`,
+        name: 'Núcleo Psíquico del Emisario',
+        category: 'materials',
+        count: 1,
+        icon: '/assets/portraits/core_spawn_emissary_thumb.webp',
+        rarity: 'SSR',
+        priceGold: 18500,
+        description: 'Fragmento palpitante del Core Spawn Emissary abatido sobre los puentes inundados de Mehetia.',
+      });
+
+      setAccumulatedLoot({ gold: 0, crystals: 0, items: [] });
+      setWaveClearBanner({
+        floor: 1,
+        gold: clearGold,
+        crystals: clearCrystals,
+        nextFloor: 1,
+      });
+      setActiveQuestChapter(4);
+      setSelectedCombatMissionId(null);
+      return;
+    }
+
+    // Bossfight Tomo II - Capítulo IV: Dama Astraea y Garl Vinland (t2_c4_m4_astraea_vinland)
+    if (selectedCombatMissionId === 't2_c4_m4_astraea_vinland') {
+      const lostAllLoot = mehetiaBossEndingRef.current === 'astraea_first';
+      sound.playSFX(lostAllLoot ? 'necrotic' : 'victory');
+      if (!lostAllLoot) {
+        launchConfetti();
+      }
+
+      const alreadyCleared = isMissionCompleted('t2_c4_m4_astraea_vinland');
+      const bossGold = lostAllLoot || alreadyCleared ? 0 : 34000;
+      const bossCrystals = lostAllLoot || alreadyCleared ? 0 : 1100;
+
+      completeQuestMission('t2_c4_m4_astraea_vinland', computeMissionStars());
+
+      if (!lostAllLoot) {
+        if (bossGold > 0) addGold(bossGold);
+        if (bossCrystals > 0) addCrystals(bossCrystals);
+        addShelfItem({
+          id: `alma_dama_astraea_${Date.now()}`,
+          name: 'Alma Purulenta de la Dama Astraea',
+          category: 'materials',
+          count: 1,
+          icon: '/assets/items/alma_dama_astraea.svg',
+          rarity: 'UR',
+          priceGold: 64000,
+          description:
+            'Alma demoníaca pura entregada por la Dama Astraea al quitarse la vida tras la derrota de Garl Vinland.',
+        });
+        addShelfItem({
+          id: `martillo_bramd_garl_${Date.now()}`,
+          name: 'Fragmento del Martillo Bramd',
+          category: 'materials',
+          count: 1,
+          icon: '/assets/items/martillo_bramd_garl.svg',
+          rarity: 'UR',
+          priceGold: 48000,
+          description:
+            'Reliquia del colosal martillo Bramd con el que Garl Vinland sacudía los puentes de Mehetia.',
+        });
+      }
+
+      setAccumulatedLoot({ gold: 0, crystals: 0, items: [] });
+      setActiveQuestChapter(4);
+      sound.stopBGM();
+      setSelectedCombatMissionId(
+        lostAllLoot
+          ? MEHETIA_M4_EPILOGUE_GARL_SUICIDE_ID
+          : MEHETIA_M4_EPILOGUE_ASTRAEA_SUICIDE_ID
+      );
+      navigateTo('story');
+      return;
+    }
+
+    // Tomo II - Capítulo V: Torre de Latria (Plantas I - IV: Ash Zombies y Alhoons)
+    if (
+      selectedCombatMissionId === LATRIA_P1_ID ||
+      selectedCombatMissionId === LATRIA_P2_ID ||
+      selectedCombatMissionId === LATRIA_P3_ID ||
+      selectedCombatMissionId === LATRIA_P4_ID
+    ) {
+      sound.playSFX('victory');
+      launchConfetti();
+
+      const latriaC5Cfg: Record<
+        string,
+        {
+          totalWaves: number;
+          clearGold: number;
+          clearCrystals: number;
+          trophyId: string;
+          trophyName: string;
+          trophyIcon: string;
+          trophyRarity: 'SR' | 'SSR' | 'UR';
+          trophyDesc: string;
+        }
+      > = {
+        [LATRIA_P1_ID]: {
+          totalWaves: 2,
+          clearGold: 16000,
+          clearCrystals: 480,
+          trophyId: 'ceniza_planta1_latria',
+          trophyName: 'Ceniza Maldita de la Primera Planta',
+          trophyIcon: '/assets/portraits/ash_zombie_thumb.webp',
+          trophyRarity: 'SR',
+          trophyDesc: 'Polvo tibio recogido de los Ash Zombies caídos en la primera planta de la Torre de Latria.',
+        },
+        [LATRIA_P2_ID]: {
+          totalWaves: 1,
+          clearGold: 18500,
+          clearCrystals: 540,
+          trophyId: 'periapt_planta2_latria',
+          trophyName: 'Periapt del Primer Alhoon',
+          trophyIcon: '/assets/portraits/alhoon_thumb.webp',
+          trophyRarity: 'SSR',
+          trophyDesc: 'Amuleto arcano arrebatado al Alhoon que despertó al pasar ante una celda de la segunda planta.',
+        },
+        [LATRIA_P3_ID]: {
+          totalWaves: 2,
+          clearGold: 22000,
+          clearCrystals: 620,
+          trophyId: 'periapt_planta3_latria',
+          trophyName: 'Núcleo Psíquico de la Tercera Planta',
+          trophyIcon: '/assets/portraits/alhoon_thumb.webp',
+          trophyRarity: 'SSR',
+          trophyDesc: 'Fragmento psíquico arrancado a los dos Alhoons de la tercera altura de la Torre de Latria.',
+        },
+        [LATRIA_P4_ID]: {
+          totalWaves: 2,
+          clearGold: 26000,
+          clearCrystals: 720,
+          trophyId: 'periapt_planta4_latria',
+          trophyName: 'Tríada de Periapts de la Cuarta Planta',
+          trophyIcon: '/assets/portraits/alhoon_thumb.webp',
+          trophyRarity: 'SSR',
+          trophyDesc: 'Reliquias de los tres Alhoons que custodiaban el acceso al Corazón de Latria.',
+        },
+      };
+
+      const cfg = latriaC5Cfg[selectedCombatMissionId];
+      const alreadyCleared = isMissionCompleted(selectedCombatMissionId);
+      const waveGold = alreadyCleared ? 0 : 2800 + currentFloor * 900;
+      const waveCrystals = alreadyCleared ? 0 : 95 + currentFloor * 40;
+
+      const firstEnemyCfg =
+        DUNGEON_ENEMIES[activeEnemiesRef.current[0]?.configId] || DUNGEON_ENEMIES['ash_zombie'];
+      const itemDrop = {
+        id: `${firstEnemyCfg.rewards.item.id}_w${currentFloor}`,
+        name: firstEnemyCfg.rewards.item.name,
+        count: 1,
+        icon: firstEnemyCfg.rewards.item.icon,
+        rarity: firstEnemyCfg.rewards.item.rarity,
+        description: firstEnemyCfg.rewards.item.description,
+      };
+
+      setAccumulatedLoot((prev) => ({
+        gold: prev.gold + waveGold,
+        crystals: prev.crystals + waveCrystals,
+        items: [...prev.items, itemDrop],
+      }));
+
+      if (currentFloor >= cfg.totalWaves) {
+        resetLatriaCombatState();
+        completeQuestMission(selectedCombatMissionId, computeMissionStars());
+        const clearGold = alreadyCleared ? 0 : cfg.clearGold;
+        const clearCrystals = alreadyCleared ? 0 : cfg.clearCrystals;
+        if (clearGold > 0) addGold(clearGold);
+        if (clearCrystals > 0) addCrystals(clearCrystals);
+        addShelfItem({
+          id: `${cfg.trophyId}_${Date.now()}`,
+          name: cfg.trophyName,
+          category: 'materials',
+          count: 1,
+          icon: cfg.trophyIcon,
+          rarity: cfg.trophyRarity,
+          priceGold: 22000,
+          description: cfg.trophyDesc,
+        });
+
+        if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+        if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+        accumulatedLoot.items.forEach((it) =>
+          addShelfItem({
+            id: `${it.id}_${Date.now()}`,
+            name: it.name,
+            category: 'materials',
+            rarity: it.rarity as any,
+            count: it.count,
+            icon: it.icon,
+            description: it.description,
+          })
+        );
+        setAccumulatedLoot({ gold: 0, crystals: 0, items: [] });
+
+        setWaveClearBanner({
+          floor: cfg.totalWaves,
+          gold: clearGold,
+          crystals: clearCrystals,
+          nextFloor: cfg.totalWaves,
+        });
+
+        setActiveQuestChapter(5);
+        setSelectedCombatMissionId(null);
+        return;
+      }
+
+      setWaveClearBanner({
+        floor: currentFloor,
+        gold: waveGold,
+        crystals: waveCrystals,
+        nextFloor: currentFloor + 1,
+      });
+
+      scheduleNextWaveChamber(currentFloor + 1);
+      return;
+    }
+
+    // Bossfight Tomo II - Capítulo V (FASE I): al agotar la vida de Ostrava -> cinemática de Raxxar (Ira de Represión Infernal) y transformación en Títere del Corazón
+    if (selectedCombatMissionId === LATRIA_P5_BOSS_ID) {
+      resetLatriaCombatState();
+      sound.playSFX('critical');
+      setScreenFlash('red');
+      sound.stopBGM();
+      setSelectedCombatMissionId(LATRIA_P5_PHASE2_CINEMATIC_ID);
+      navigateTo('story');
+      return;
+    }
+
+    // Bossfight Tomo II - Capítulo V (FASE II): derrotar al Títere del Corazón completa la Planta V y lanza el epílogo final
+    if (selectedCombatMissionId === LATRIA_P5_BOSS_P2_ID) {
+      resetLatriaCombatState();
+      sound.playSFX('victory');
+      launchConfetti();
+
+      const alreadyCleared = isMissionCompleted(LATRIA_P5_BOSS_ID);
+      const bossGold = alreadyCleared ? 0 : 42000;
+      const bossCrystals = alreadyCleared ? 0 : 1350;
+
+      completeQuestMission(LATRIA_P5_BOSS_ID, computeMissionStars());
+
+      if (bossGold > 0) addGold(bossGold);
+      if (bossCrystals > 0) addCrystals(bossCrystals);
+      addShelfItem({
+        id: `corazon_latria_sello_${Date.now()}`,
+        name: 'Sello del Corazón de Latria',
+        category: 'materials',
+        count: 1,
+        icon: '/assets/items/corazon_latria_sello.svg',
+        rarity: 'UR',
+        priceGold: 72000,
+        description:
+          'Sello demoníaco que mantenía cerradas las puertas de Boletaria desde la cámara más alta de la Torre de Latria.',
+      });
+      addShelfItem({
+        id: `espada_runica_ostrava_${Date.now()}`,
+        name: 'Hoja Rúnica de Ostrava',
+        category: 'materials',
+        count: 1,
+        icon: '/assets/items/espada_runica_ostrava.svg',
+        rarity: 'UR',
+        priceGold: 68000,
+        description:
+          'Espada rúnica mágica de Ostrava, el Hijo del Rey Allant, liberada al quebrar los hilos sangrientos del Corazón de Latria.',
+      });
+
+      setAccumulatedLoot({ gold: 0, crystals: 0, items: [] });
+      setActiveQuestChapter(5);
+      sound.stopBGM();
+      setSelectedCombatMissionId(LATRIA_P5_EPILOGUE_ID);
+      navigateTo('story');
+      return;
+    }
+
+    // Misiones de Oleadas Tomo II - Capítulo VI: Castillo de Boletaria (M1 Recibidor, M2 Berbalangs, M3 Demonio de Hueso)
+    if (
+      selectedCombatMissionId === BOLETARIA_M1_RECIBIDOR_ID ||
+      selectedCombatMissionId === BOLETARIA_M2_BERBALANGS_ID ||
+      selectedCombatMissionId === BOLETARIA_M3_DEMONIO_HUESO_ID
+    ) {
+      sound.playSFX('victory');
+      launchConfetti();
+
+      const boletariaC6Cfg: Record<
+        string,
+        {
+          totalWaves: number;
+          clearGold: number;
+          clearCrystals: number;
+          trophyId: string;
+          trophyName: string;
+          trophyIcon: string;
+          trophyRarity: 'SR' | 'SSR' | 'UR';
+          trophyDesc: string;
+        }
+      > = {
+        [BOLETARIA_M1_RECIBIDOR_ID]: {
+          totalWaves: 2,
+          clearGold: 30000,
+          clearCrystals: 880,
+          trophyId: 'acero_heraldico_boletaria',
+          trophyName: 'Acero Heráldico del Recibidor',
+          trophyIcon: '/assets/quest_icons/t2_c6_m1_recibidor.webp',
+          trophyRarity: 'SSR',
+          trophyDesc: 'Placas relucientes recuperadas de las armaduras reanimadas del Gran Recibidor de Boletaria.',
+        },
+        [BOLETARIA_M2_BERBALANGS_ID]: {
+          totalWaves: 1,
+          clearGold: 34000,
+          clearCrystals: 980,
+          trophyId: 'pluma_espectral_berbalang',
+          trophyName: 'Pluma Espectral de Berbalang',
+          trophyIcon: '/assets/portraits/berbalang_thumb.webp',
+          trophyRarity: 'SSR',
+          trophyDesc: 'Esencia astral recogida tras vencer a los dos Berbalangs del ala izquierda del Castillo de Boletaria.',
+        },
+        [BOLETARIA_M3_DEMONIO_HUESO_ID]: {
+          totalWaves: 2,
+          clearGold: 38000,
+          clearCrystals: 1120,
+          trophyId: 'aguijon_demonio_hueso',
+          trophyName: 'Aguijón Venenoso de Osyluth',
+          trophyIcon: '/assets/portraits/demonio_hueso_thumb.webp',
+          trophyRarity: 'UR',
+          trophyDesc: 'Aguijón óseo goteando veneno infernal del Demonio de Hueso abatido ante el ascensor de Boletaria.',
+        },
+      };
+
+      const cfg = boletariaC6Cfg[selectedCombatMissionId];
+      const alreadyCleared = isMissionCompleted(selectedCombatMissionId);
+      const waveGold = alreadyCleared ? 0 : 3500 + currentFloor * 1100;
+      const waveCrystals = alreadyCleared ? 0 : 120 + currentFloor * 45;
+
+      const firstEnemyCfg =
+        DUNGEON_ENEMIES[activeEnemiesRef.current[0]?.configId] || DUNGEON_ENEMIES['armadura_reanimada'];
+      const itemDrop = {
+        id: `${firstEnemyCfg.rewards.item.id}_w${currentFloor}`,
+        name: firstEnemyCfg.rewards.item.name,
+        count: 1,
+        icon: firstEnemyCfg.rewards.item.icon,
+        rarity: firstEnemyCfg.rewards.item.rarity,
+        description: firstEnemyCfg.rewards.item.description,
+      };
+
+      setAccumulatedLoot((prev) => ({
+        gold: prev.gold + waveGold,
+        crystals: prev.crystals + waveCrystals,
+        items: [...prev.items, itemDrop],
+      }));
+
+      if (currentFloor >= cfg.totalWaves) {
+        resetBoletariaCombatState();
+        completeQuestMission(selectedCombatMissionId, computeMissionStars());
+        const clearGold = alreadyCleared ? 0 : cfg.clearGold;
+        const clearCrystals = alreadyCleared ? 0 : cfg.clearCrystals;
+        if (clearGold > 0) addGold(clearGold);
+        if (clearCrystals > 0) addCrystals(clearCrystals);
+        addShelfItem({
+          id: `${cfg.trophyId}_${Date.now()}`,
+          name: cfg.trophyName,
+          category: 'materials',
+          count: 1,
+          icon: cfg.trophyIcon,
+          rarity: cfg.trophyRarity,
+          priceGold: 28000,
+          description: cfg.trophyDesc,
+        });
+
+        if (!alreadyCleared && accumulatedLoot.gold > 0) addGold(accumulatedLoot.gold);
+        if (!alreadyCleared && accumulatedLoot.crystals > 0) addCrystals(accumulatedLoot.crystals);
+        accumulatedLoot.items.forEach((it) =>
+          addShelfItem({
+            id: `${it.id}_${Date.now()}`,
+            name: it.name,
+            category: 'materials',
+            rarity: it.rarity as any,
+            count: it.count,
+            icon: it.icon,
+            description: it.description,
+          })
+        );
+        setAccumulatedLoot({ gold: 0, crystals: 0, items: [] });
+
+        setWaveClearBanner({
+          floor: cfg.totalWaves,
+          gold: clearGold,
+          crystals: clearCrystals,
+          nextFloor: cfg.totalWaves,
+        });
+
+        setActiveQuestChapter(6);
+        setSelectedCombatMissionId(null);
+        return;
+      }
+
+      setWaveClearBanner({
+        floor: currentFloor,
+        gold: waveGold,
+        crystals: waveCrystals,
+        nextFloor: currentFloor + 1,
+      });
+
+      scheduleNextWaveChamber(currentFloor + 1);
+      return;
+    }
+
+    // Bossfight Tomo II - Capítulo VI (Misión 4): Viejo Rey Allant -> Soulbrandt + Epílogo (Trampilla en el Nexo)
+    if (selectedCombatMissionId === BOLETARIA_M4_ALLANT_ID) {
+      resetBoletariaCombatState();
+      sound.playSFX('victory');
+      launchConfetti();
+
+      const alreadyCleared = isMissionCompleted(BOLETARIA_M4_ALLANT_ID);
+      const bossGold = alreadyCleared ? 0 : 50000;
+      const bossCrystals = alreadyCleared ? 0 : 1600;
+
+      completeQuestMission(BOLETARIA_M4_ALLANT_ID, computeMissionStars());
+      if (bossGold > 0) addGold(bossGold);
+      if (bossCrystals > 0) addCrystals(bossCrystals);
+      addShelfItem({
+        id: `soulbrandt_allant_${Date.now()}`,
+        name: 'Soulbrandt · Espada del Falso Rey',
+        category: 'materials',
+        count: 1,
+        icon: '/assets/items/soulbrandt_allant.svg',
+        rarity: 'UR',
+        priceGold: 85000,
+        description:
+          'Gran espada demoníaca empuñada por el falso Viejo Rey Allant en la Sala del Trono en Ruinas del Castillo de Boletaria.',
+      });
+
+      setAccumulatedLoot({ gold: 0, crystals: 0, items: [] });
+      setActiveQuestChapter(6);
+      sound.stopBGM();
+      setSelectedCombatMissionId(BOLETARIA_M4_ALLANT_EPILOGUE_ID);
+      navigateTo('story');
+      return;
+    }
+
+    // Final de Boletaria (Misión 6): Verdadero Rey Allant en el Corazón del Nexo -> La Marca de los Demonios + Epílogo Final
+    if (selectedCombatMissionId === BOLETARIA_M6_FINAL_NEXO_ID) {
+      resetBoletariaCombatState();
+      sound.playSFX('victory');
+      launchConfetti();
+
+      const alreadyCleared = isMissionCompleted(BOLETARIA_M6_FINAL_NEXO_ID);
+      const bossGold = alreadyCleared ? 0 : 65000;
+      const bossCrystals = alreadyCleared ? 0 : 2200;
+
+      completeQuestMission(BOLETARIA_M6_FINAL_NEXO_ID, computeMissionStars());
+      if (bossGold > 0) addGold(bossGold);
+      if (bossCrystals > 0) addCrystals(bossCrystals);
+      addShelfItem({
+        id: `marca_demonios_boletaria_${Date.now()}`,
+        name: 'La Marca de los Demonios',
+        category: 'materials',
+        count: 1,
+        icon: '/assets/items/marca_demonios_boletaria.svg',
+        rarity: 'UR',
+        priceGold: 120000,
+        description:
+          'Reliquia suprema obtenida tras poner fin al sufrimiento del verdadero Rey Allant en el Corazón del Nexo. Sella el final de la campaña de Boletaria.',
+      });
+
+      setAccumulatedLoot({ gold: 0, crystals: 0, items: [] });
+      setActiveQuestChapter(6);
+      sound.stopBGM();
+      setSelectedCombatMissionId(BOLETARIA_M6_FINAL_NEXO_EPILOGUE_ID);
+      navigateTo('story');
+      return;
+    }
+
     // Final Bossfight Capítulo VI: Sangre y Hielo (m22_cryovain_final)
     if (selectedCombatMissionId === 'm22_cryovain_final') {
       sound.playSFX('victory');
@@ -21407,7 +24442,72 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     // DIRECT AUTOMATIC TRANSITION TO NEXT CHAMBER (Endless wave rush flow only for free expedition)
     scheduleNextWaveChamber(currentFloor + 1);
   };
- 
+
+  // Dual-Boss Mehetia (Dama Astraea y Garl Vinland): vigila quién cae primero para activar el desenlace
+  useEffect(() => {
+    if (selectedCombatMissionId !== 't2_c4_m4_astraea_vinland') return;
+    if (mehetiaDualBossEndingTriggeredRef.current) return;
+    const garl = activeEnemies.find((e) => e.configId === 'garl_vinland_boss');
+    const astraea = activeEnemies.find((e) => e.configId === 'dama_astraea_boss');
+    if (!garl || !astraea) return;
+
+    const garlDead = garl.hp <= 0;
+    const astraeaDead = astraea.hp <= 0;
+    if (!garlDead && !astraeaDead) return;
+
+    // Si Dama Astraea muere ANTES que Garl Vinland: transición directa a la cinemática de historia del suicidio de Garl Vinland (sin botín)
+    if (astraeaDead && !garlDead) {
+      mehetiaDualBossEndingTriggeredRef.current = true;
+      mehetiaBossEndingRef.current = 'astraea_first';
+      setMehetiaBossEnding('astraea_first');
+      garlVinlandTimersRef.current.forEach((t) => window.clearTimeout(t));
+      garlVinlandTimersRef.current = [];
+      setBattleState('victory');
+      setScreenShake('heavy');
+      setScreenFlash('red');
+      sound.playSFX('necrotic');
+      sound.playSFX('thud');
+
+      const killedBoth = activeEnemiesRef.current.map((e) => ({
+        ...e,
+        hp: 0,
+        isAshDissolving: true,
+      }));
+      activeEnemiesRef.current = killedBoth;
+      setActiveEnemies(killedBoth);
+
+      const tEnd = window.setTimeout(() => {
+        handleAllEnemiesDefeated();
+      }, 950);
+      garlVinlandTimersRef.current.push(tEnd);
+      return;
+    }
+
+    // Si Garl Vinland muere ANTES que Dama Astraea (o ambos a la vez): transición directa a la cinemática de historia de Astraea (botín completo)
+    if (garlDead) {
+      mehetiaDualBossEndingTriggeredRef.current = true;
+      mehetiaBossEndingRef.current = 'vinland_first';
+      setMehetiaBossEnding('vinland_first');
+      garlVinlandTimersRef.current.forEach((t) => window.clearTimeout(t));
+      garlVinlandTimersRef.current = [];
+      setBattleState('victory');
+      sound.playSFX('magic');
+
+      const killedBoth = activeEnemiesRef.current.map((e) => ({
+        ...e,
+        hp: 0,
+        isAshDissolving: true,
+      }));
+      activeEnemiesRef.current = killedBoth;
+      setActiveEnemies(killedBoth);
+
+      const tEnd = window.setTimeout(() => {
+        handleAllEnemiesDefeated();
+      }, 950);
+      garlVinlandTimersRef.current.push(tEnd);
+    }
+  }, [activeEnemies, selectedCombatMissionId]);
+
   // Safety recovery timeout: Prevents battle from ever getting permanently stuck
   useEffect(() => {
     if (battleState === 'player_acting' || battleState === 'enemy_acting') {
@@ -21417,7 +24517,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           isMidasP2TransitioningRef.current ||
           isMidasP3TransitioningRef.current ||
           isWaveTransitioningRef.current ||
-          isUltimateCinematicActiveRef.current
+          isUltimateCinematicActiveRef.current ||
+          mehetiaDualBossEndingTriggeredRef.current
         ) {
           return;
         }
@@ -21438,7 +24539,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
   // Execute Enemy Turn Phase (1 vs 1 Pokemon Style with Tactical AI Switching and Unique Attacks)
   const executeEnemyTurn = () => {
-    if (battleState === 'defeat' || battleState === 'victory' || isHeroFallResolvingRef.current) return;
+    if (
+      battleState === 'defeat' ||
+      battleState === 'victory' ||
+      isHeroFallResolvingRef.current ||
+      mehetiaDualBossEndingTriggeredRef.current
+    ) {
+      return;
+    }
 
     const alive = activeEnemiesRef.current.filter((e) => e.hp > 0 && !e.isAshDissolving);
     if (alive.length === 0) {
@@ -21490,8 +24598,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
 
       const isChannelingCaballeroActive =
         actingEnemy.configId === 'caballero_escarcha_boss' && isCaballeroChannelingRef.current;
+      const isMehetiaDualBossActive =
+        actingEnemy.configId === 'garl_vinland_boss' || actingEnemy.configId === 'dama_astraea_boss';
 
-      if (aliveBench.length > 0 && !isChannelingCaballeroActive) {
+      if (aliveBench.length > 0 && !isChannelingCaballeroActive && !isMehetiaDualBossActive) {
         const activeHpRatio = actingEnemy.hp / actingEnemy.maxHp;
         const sortedByHp = [...aliveBench].sort((a, b) => (b.e.hp / b.e.maxHp) - (a.e.hp / a.e.maxHp));
         const healthiestBench = sortedByHp[0];
@@ -21770,9 +24880,27 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     }
 
     // Check Crowd Control (Parálisis / Aturdimiento / Contundente)
-    const isCC = actingEnemy.conditions.some(
-      (c) => c.type === 'paralyze' || c.type === 'paralyzed' || c.type === 'stun' || c.type === 'stunned'
-    );
+    // El Caballero de la Torre es inamovible: inmune a derribo y aturdimiento
+    const isTowerKnightStunned =
+      workingEnemy.configId === 'caballero_torre_boss' &&
+      actingEnemy.conditions.some((c) => c.type === 'stun' || c.type === 'stunned');
+    if (isTowerKnightStunned) {
+      sound.playSFX('block', { rate: 0.7 });
+      spawnFloating('🛡️ INAMOVIBLE', true, false, 2, false, 0, 'bludgeoning', 'INMUNE A ATURDIMIENTO', '#94a3b8');
+      setActiveEnemies((prev) =>
+        prev.map((e) =>
+          e.uid === actingEnemy.uid
+            ? { ...e, conditions: e.conditions.filter((c) => c.type !== 'stun' && c.type !== 'stunned') }
+            : e
+        )
+      );
+    }
+    const isCC = actingEnemy.conditions.some((c) => {
+      if (workingEnemy.configId === 'caballero_torre_boss' && (c.type === 'stun' || c.type === 'stunned')) {
+        return false;
+      }
+      return c.type === 'paralyze' || c.type === 'paralyzed' || c.type === 'stun' || c.type === 'stunned';
+    });
 
     if (isCC) {
       sound.playSFX('necrotic');
@@ -22216,6 +25344,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
     const isMimico = workingEnemy.configId === 'mimico_boss';
     const isCaballero = workingEnemy.configId === 'caballero_escarcha_boss';
     const isSavanaCaballero = workingEnemy.configId === 'caballero_savana_boss';
+    const isChamanAvalon = workingEnemy.configId === 'chaman_avalon';
 
     // Caballero Solar de Savana: mientras tenga el khopesh clavado en el pecho permanece 4 turnos sin hacer nada ni cambiar de sprite; si completa los 4 turnos sin ser noqueado, detona causando daño ingente.
     if (isSavanaCaballero && isSavanaCaballeroImpaledRef.current) {
@@ -24265,6 +27394,1858 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       return;
     }
 
+    // === CABALLERO DE LA TORRE (TOMO II · CAPÍTULO III: TORRE DE LATRIA — D&D 5e BOSS) ===
+    if (workingEnemy.configId === 'caballero_torre_boss') {
+      const finishCaballeroTorreTurn = () => {
+        setCaballeroTorreAttackPose('idle');
+        setCaballeroTorreLeapPhase('grounded');
+        setCaballeroTorreCameraMode('idle');
+        setActiveEnemyAttackVisual(null);
+        setActiveEnemies((prev) =>
+          prev.map((e) =>
+            e.uid === actingEnemy.uid
+              ? { ...e, animation: 'idle', ultimateOrbs: Math.min(Math.max(0, 5 - (e.frozenUltOrbs ?? 0)), e.ultimateOrbs + 1) }
+              : e
+          )
+        );
+        activeEnemiesRef.current = activeEnemiesRef.current.map((e) =>
+          e.uid === actingEnemy.uid
+            ? { ...e, animation: 'idle', ultimateOrbs: Math.min(Math.max(0, 5 - (e.frozenUltOrbs ?? 0)), e.ultimateOrbs + 1) }
+            : e
+        );
+
+        if (heroHpRef.current <= 0 && !tryTriggerBeastRingRevive()) {
+          triggerHeroAshDeath(2000);
+          return;
+        }
+        const tFinalize = window.setTimeout(finalizeEnemyPhase, 520);
+        caballeroTorreTimersRef.current.push(tFinalize);
+      };
+
+      const turnIdx = caballeroTorreTurnCountRef.current;
+      caballeroTorreTurnCountRef.current += 1;
+      const moveSeq: Array<'espada' | 'escudo' | 'multiataque' | 'salto'> = [
+        'espada',
+        'escudo',
+        'multiataque',
+        'salto',
+      ];
+      const towerAction = moveSeq[turnIdx % moveSeq.length];
+
+      const computeTowerKnightDamage = (minBase: number, maxBase: number): number => {
+        const rolled = minBase + Math.floor(Math.random() * (maxBase - minBase + 1));
+        let dmg = Math.round(rolled * ENEMY_DAMAGE_SCALE);
+
+        const enemyAtkDown = workingEnemy.conditions.find((c) => c.type === 'atk_down' || c.type === 'frightened');
+        if (enemyAtkDown) {
+          const f = enemyAtkDown.stacks >= 3 ? 0.65 : enemyAtkDown.stacks === 2 ? 0.72 : 0.8;
+          dmg = Math.max(1, Math.round(dmg * f));
+        }
+        const enemyAtkBuff = workingEnemy.conditions.find((c) => c.type === 'atk_buff');
+        if (enemyAtkBuff) {
+          const f = enemyAtkBuff.stacks >= 3 ? 1.5 : enemyAtkBuff.stacks === 2 ? 1.35 : 1.2;
+          dmg = Math.max(1, Math.round(dmg * f));
+        }
+        const heroDefBuff = heroConditions.find((c) => c.type === 'def_buff');
+        if (heroDefBuff) {
+          const red = heroDefBuff.stacks >= 3 ? 0.9 : heroDefBuff.stacks === 2 ? 0.8 : 0.75;
+          dmg = Math.max(1, Math.round(dmg * (1 - red)));
+        }
+        if (isMongraalCombat && mongraalKillStacksRef.current > 0) {
+          const mongraalDr = Math.min(0.6, mongraalKillStacksRef.current * 0.12);
+          dmg = Math.max(1, Math.round(dmg * (1 - mongraalDr)));
+        }
+        const heroDefBreak = heroConditions.find((c) => c.type === 'def_break');
+        if (heroDefBreak) dmg = Math.round(dmg * 1.4);
+        if (activeFoodBuff?.defMultiplier) {
+          dmg = Math.max(1, Math.round(dmg * activeFoodBuff.defMultiplier));
+        }
+        return dmg;
+      };
+
+      const checkHeroTowerEvasion = (): boolean => {
+        if (isPerseoCombat && isPerseoSelfFrozenRef.current) {
+          queueStatusNotification({
+            icon: '🧊',
+            title: '¡Bloqueo Glacial (0 Daño)!',
+            detail: 'Perseo está congelado en hielo sólido y recibe 0 daño.',
+            target: 'hero',
+            isBuff: true,
+          });
+          spawnFloating('🧊 0 DAÑO', false, false, 2, false, undefined, 'cold', 'AUTO-CONGELADO', '#38bdf8');
+          sound.playSFX('block');
+          return true;
+        }
+        if (isSmurphCombat && isSmurphAirborne) {
+          queueStatusNotification({
+            icon: '🦅',
+            title: '¡Esquivado en Pleno Vuelo!',
+            detail: '¡Smurph Draco vuela fuera del alcance del Caballero de la Torre!',
+            target: 'hero',
+            isBuff: true,
+          });
+          return true;
+        }
+        if (isEdacornCombat && isEdacornStealthed) {
+          queueStatusNotification({
+            icon: '👻',
+            title: '¡Esquivado en Sigilo!',
+            detail: 'Edacorn es intangible y esquiva el golpe.',
+            target: 'hero',
+            isBuff: true,
+          });
+          setIsEdacornStealthed(false);
+          return true;
+        }
+        if (activeFoodBuff?.evadeNextHit) {
+          queueStatusNotification({
+            icon: '🍳',
+            title: '¡Evasión Absoluta!',
+            detail: 'Tortilla de Patatas: Ataque esquivado.',
+            target: 'hero',
+            isBuff: true,
+          });
+          sound.playSFX('miss');
+          setActiveFoodBuff((prev) => (prev ? { ...prev, evadeNextHit: false } : null));
+          return true;
+        }
+        if (
+          hasEquippedRelic(getEquippedHeroObj(), 'latente_casco_penetrador') &&
+          !heroConditionsRef.current.some((c) => c.type === 'frozen') &&
+          Math.random() < 0.12
+        ) {
+          queueStatusNotification({
+            icon: '🪖',
+            title: 'Reflejos del Penetrador',
+            detail: `${getHeroName()} esquivó el golpe gracias al Casco del Penetrador`,
+            target: 'hero',
+            isBuff: true,
+          });
+          sound.playSFX('miss');
+          return true;
+        }
+        return false;
+      };
+
+      // Construcción de Asedio (D&D 5e): inflige el doble de daño a escudos/barreras activas
+      const applyTowerKnightHit = (
+        rawDmg: number,
+        hitType: DndDamageType,
+        floatingLabel?: string,
+        floatingColor?: string,
+        siegeShieldBreaker = true
+      ): boolean => {
+        if ((isSmurphCombat && isSmurphAirborne) || (isEdacornCombat && isEdacornStealthed) || (isPerseoCombat && isPerseoSelfFrozenRef.current)) {
+          return false;
+        }
+        let effectiveRaw = rawDmg;
+        const hadShield = goldenShieldHpRef.current > 0 || foodShieldHpRef.current > 0;
+        if (siegeShieldBreaker && hadShield) {
+          const shieldTotal = goldenShieldHpRef.current + foodShieldHpRef.current;
+          const doubledShieldBurn = rawDmg * 2;
+          if (doubledShieldBurn <= shieldTotal) {
+            effectiveRaw = doubledShieldBurn;
+          } else {
+            const overflowBase = Math.max(0, Math.round(rawDmg - shieldTotal / 2));
+            effectiveRaw = shieldTotal + overflowBase;
+          }
+        }
+        const dmg = absorbHeroShieldDamage(effectiveRaw);
+        heroHpRef.current = Math.max(0, heroHpRef.current - dmg);
+        setHeroHp(heroHpRef.current);
+        if (heroHpRef.current > 0) {
+          queueRaxxarCounterOnEnemyAttack(actingEnemy.uid);
+        }
+        triggerHeroHitReaction(hitType);
+        sound.playSFX('hurt');
+        setScreenShake(hitType === 'bludgeoning' ? 'heavy' : 'medium');
+        const tStop = window.setTimeout(() => setScreenShake('none'), 220);
+        caballeroTorreTimersRef.current.push(tStop);
+        const label = siegeShieldBreaker && hadShield ? `${floatingLabel || 'ASEDIO'} (2× ESCUDO)` : floatingLabel;
+        spawnFloating(`-${dmg}`, false, false, 1, false, undefined, hitType, label, floatingColor);
+        return heroHpRef.current <= 0;
+      };
+
+      // 1) ESPADA LARGA COLOSAL: +8 al golpear, daño cortante + def_break
+      if (towerAction === 'espada') {
+        setCaballeroTorreCameraMode('boss_focus');
+        setCaballeroTorreAttackPose('espada');
+        sound.playSFX('slash', { rate: 0.72 });
+
+        const tStrike = window.setTimeout(() => {
+          setCaballeroTorreCameraMode('idle');
+          setActiveEnemyAttackVisual({
+            enemyConfigId: 'caballero_torre_boss',
+            skillName: 'Espada Larga Colosal',
+            dndDamageType: 'slashing',
+            vfxType: 'crimson_claw',
+            themeColor: '#60a5fa',
+            isUlt: false,
+            isSpecial: true,
+            vfxKey: Date.now(),
+          });
+          sound.playSFX('slash', { rate: 0.68 });
+
+          const tImpact = window.setTimeout(() => {
+            if (!checkHeroTowerEvasion()) {
+              const dmg = computeTowerKnightDamage(46, 60);
+              const died = applyTowerKnightHit(dmg, 'slashing', '⚔️ ESPADA LARGA', '#60a5fa', false);
+              if (!died) {
+                setHeroConditions((prev) =>
+                  stackGachaEffect(prev, 'def_break', 2, 2, 2, 'Armadura Hendida').updatedEffects
+                );
+                setHeroStatusTrigger((prev) => prev + 1);
+              }
+            }
+            const tFinish = window.setTimeout(finishCaballeroTorreTurn, 480);
+            caballeroTorreTimersRef.current.push(tFinish);
+          }, 340);
+          caballeroTorreTimersRef.current.push(tImpact);
+        }, 320);
+
+        caballeroTorreTimersRef.current.push(tStrike);
+        return;
+      }
+
+      // 2) GOLPE DE ESCUDO: Estampida de escudo colosal con 2x daño a barreras + atk_down
+      if (towerAction === 'escudo') {
+        setCaballeroTorreCameraMode('boss_focus');
+        setCaballeroTorreAttackPose('escudo');
+        sound.playSFX('block', { rate: 0.62 });
+
+        const tSlam = window.setTimeout(() => {
+          setCaballeroTorreCameraMode('idle');
+          setCaballeroTorreFloorCrackKey((prev) => prev + 1);
+          setActiveEnemyAttackVisual({
+            enemyConfigId: 'caballero_torre_boss',
+            skillName: 'Golpe de Escudo',
+            dndDamageType: 'bludgeoning',
+            vfxType: 'earth_titan',
+            themeColor: '#94a3b8',
+            isUlt: false,
+            isSpecial: true,
+            vfxKey: Date.now(),
+          });
+          sound.playSFX('thud');
+
+          const tImpact = window.setTimeout(() => {
+            if (!checkHeroTowerEvasion()) {
+              const dmg = computeTowerKnightDamage(42, 56);
+              const died = applyTowerKnightHit(dmg, 'bludgeoning', '🛡️ GOLPE DE ESCUDO', '#cbd5e1', true);
+              if (!died && !hasEquippedRelic(getEquippedHeroObj(), 'latente_anillo_agarre')) {
+                setHeroConditions((prev) =>
+                  stackGachaEffect(prev, 'atk_down', 2, 2, 2, 'Impacto de Muralla').updatedEffects
+                );
+                setHeroStatusTrigger((prev) => prev + 1);
+              }
+            }
+            const tFinish = window.setTimeout(finishCaballeroTorreTurn, 500);
+            caballeroTorreTimersRef.current.push(tFinish);
+          }, 360);
+          caballeroTorreTimersRef.current.push(tImpact);
+        }, 340);
+
+        caballeroTorreTimersRef.current.push(tSlam);
+        return;
+      }
+
+      // 3) MULTIATAQUE (D&D 5e): Dos tajos de Espada Larga + un Golpe de Escudo encadenados
+      if (towerAction === 'multiataque') {
+        setCaballeroTorreCameraMode('boss_focus');
+        setCaballeroTorreAttackPose('multiataque');
+        sound.playSFX('block', { rate: 0.72 });
+
+        const tHit1 = window.setTimeout(() => {
+          setCaballeroTorreCameraMode('idle');
+          setActiveEnemyAttackVisual({
+            enemyConfigId: 'caballero_torre_boss',
+            skillName: 'Multiataque (1/3 · Espada)',
+            dndDamageType: 'slashing',
+            vfxType: 'crimson_claw',
+            themeColor: '#60a5fa',
+            isUlt: true,
+            isSpecial: false,
+            vfxKey: Date.now(),
+          });
+          sound.playSFX('slash', { rate: 0.8 });
+          if (!checkHeroTowerEvasion()) {
+            const d1 = computeTowerKnightDamage(22, 29);
+            const died1 = applyTowerKnightHit(d1, 'slashing', '⚔️ MULTIATAQUE I', '#60a5fa', false);
+            if (died1) {
+              const tEarly = window.setTimeout(finishCaballeroTorreTurn, 420);
+              caballeroTorreTimersRef.current.push(tEarly);
+              return;
+            }
+          }
+
+          const tHit2 = window.setTimeout(() => {
+            setActiveEnemyAttackVisual({
+              enemyConfigId: 'caballero_torre_boss',
+              skillName: 'Multiataque (2/3 · Espada)',
+              dndDamageType: 'slashing',
+              vfxType: 'crimson_claw',
+              themeColor: '#38bdf8',
+              isUlt: true,
+              isSpecial: false,
+              vfxKey: Date.now(),
+            });
+            sound.playSFX('slash', { rate: 0.72 });
+            if (!checkHeroTowerEvasion()) {
+              const d2 = computeTowerKnightDamage(22, 29);
+              const died2 = applyTowerKnightHit(d2, 'slashing', '⚔️ MULTIATAQUE II', '#38bdf8', false);
+              if (died2) {
+                const tEarly2 = window.setTimeout(finishCaballeroTorreTurn, 420);
+                caballeroTorreTimersRef.current.push(tEarly2);
+                return;
+              }
+            }
+
+            const tHit3 = window.setTimeout(() => {
+              setCaballeroTorreAttackPose('escudo');
+              setCaballeroTorreFloorCrackKey((prev) => prev + 1);
+              setActiveEnemyAttackVisual({
+                enemyConfigId: 'caballero_torre_boss',
+                skillName: 'Multiataque (3/3 · Escudo)',
+                dndDamageType: 'bludgeoning',
+                vfxType: 'earth_titan',
+                themeColor: '#e2e8f0',
+                isUlt: true,
+                isSpecial: false,
+                vfxKey: Date.now(),
+              });
+              sound.playSFX('thud');
+              if (!checkHeroTowerEvasion()) {
+                const d3 = computeTowerKnightDamage(26, 35);
+                applyTowerKnightHit(d3, 'bludgeoning', '🛡️ REMATE DE ESCUDO', '#e2e8f0', true);
+              }
+              const tFinish = window.setTimeout(finishCaballeroTorreTurn, 520);
+              caballeroTorreTimersRef.current.push(tFinish);
+            }, 390);
+            caballeroTorreTimersRef.current.push(tHit3);
+          }, 360);
+          caballeroTorreTimersRef.current.push(tHit2);
+        }, 340);
+
+        caballeroTorreTimersRef.current.push(tHit1);
+        return;
+      }
+
+      // 4) SALTO APLASTANTE (D&D 5e): Salta 15 pies y aterriza aplastando con probabilidad de aturdir
+      setCaballeroTorreCameraMode('boss_focus');
+      setCaballeroTorreAttackPose('salto');
+      setCaballeroTorreLeapPhase('leaping');
+      sound.playSFX('whoosh', { rate: 0.65 });
+
+      const tCrash = window.setTimeout(() => {
+        setCaballeroTorreCameraMode('idle');
+        setCaballeroTorreLeapPhase('crashing');
+        setCaballeroTorreFloorCrackKey((prev) => prev + 1);
+        setScreenShake('heavy');
+        sound.playSFX('thud');
+        sound.playSFX('shatter', { rate: 0.72 });
+        setActiveEnemyAttackVisual({
+          enemyConfigId: 'caballero_torre_boss',
+          skillName: 'Salto Aplastante',
+          dndDamageType: 'bludgeoning',
+          vfxType: 'earth_titan',
+          themeColor: '#f59e0b',
+          isUlt: true,
+          isSpecial: true,
+          vfxKey: Date.now(),
+        });
+
+        const tImpact = window.setTimeout(() => {
+          setCaballeroTorreLeapPhase('grounded');
+          if (!checkHeroTowerEvasion()) {
+            const dmg = computeTowerKnightDamage(54, 70);
+            const died = applyTowerKnightHit(dmg, 'bludgeoning', '💥 SALTO APLASTANTE', '#f59e0b', true);
+            if (!died && Math.random() < 0.5) {
+              setHeroConditions((prev) =>
+                stackGachaEffect(prev, 'stun', 1, 1, 1, 'Aplastado por el Coloso').updatedEffects
+              );
+              setHeroStatusTrigger((prev) => prev + 1);
+            }
+          }
+          const tFinish = window.setTimeout(finishCaballeroTorreTurn, 520);
+          caballeroTorreTimersRef.current.push(tFinish);
+        }, 300);
+        caballeroTorreTimersRef.current.push(tImpact);
+      }, 480);
+
+      caballeroTorreTimersRef.current.push(tCrash);
+      return;
+    }
+
+    // === GARL VINLAND Y DAMA ASTRAEA (TOMO II · CAPÍTULO IV: STATBLOCK D&D 5e CON ALTERNANCIA EN EL PUENTE) ===
+    if (workingEnemy.configId === 'garl_vinland_boss' || workingEnemy.configId === 'dama_astraea_boss') {
+      if (mehetiaDualBossEndingTriggeredRef.current) {
+        return;
+      }
+      const finishMehetiaBossTurn = () => {
+        setGarlVinlandAttackPose('idle');
+        setActiveEnemyAttackVisual(null);
+        setActiveEnemies((prev) =>
+          prev.map((e) =>
+            e.uid === actingEnemy.uid
+              ? { ...e, animation: 'idle', ultimateOrbs: Math.min(Math.max(0, 5 - (e.frozenUltOrbs ?? 0)), e.ultimateOrbs + 1) }
+              : e
+          )
+        );
+        activeEnemiesRef.current = activeEnemiesRef.current.map((e) =>
+          e.uid === actingEnemy.uid
+            ? { ...e, animation: 'idle', ultimateOrbs: Math.min(Math.max(0, 5 - (e.frozenUltOrbs ?? 0)), e.ultimateOrbs + 1) }
+            : e
+        );
+        if (heroHpRef.current <= 0 && !tryTriggerBeastRingRevive()) {
+          triggerHeroAshDeath(2000);
+          return;
+        }
+        // Alternar automáticamente entre Garl Vinland y Dama Astraea sobre el puente si ambos siguen vivos
+        const partnerIdx = activeEnemiesRef.current.findIndex(
+          (e) => e.uid !== actingEnemy.uid && e.hp > 0 && !e.isAshDissolving
+        );
+        if (partnerIdx >= 0 && !mehetiaDualBossEndingTriggeredRef.current) {
+          const tSwap = window.setTimeout(() => {
+            if (!mehetiaDualBossEndingTriggeredRef.current) {
+              switchActiveEnemy(partnerIdx, true);
+            }
+            const tFinalize = window.setTimeout(finalizeEnemyPhase, 620);
+            garlVinlandTimersRef.current.push(tFinalize);
+          }, 360);
+          garlVinlandTimersRef.current.push(tSwap);
+          return;
+        }
+        const tFinalize = window.setTimeout(finalizeEnemyPhase, 520);
+        garlVinlandTimersRef.current.push(tFinalize);
+      };
+
+      const computeMehetiaBossDmg = (minBase: number, maxBase: number, hasAstraeaBlessing = false): number => {
+        const rolled = minBase + Math.floor(Math.random() * (maxBase - minBase + 1));
+        const roll2 = hasAstraeaBlessing
+          ? minBase + Math.floor(Math.random() * (maxBase - minBase + 1))
+          : rolled;
+        const bestRoll = hasAstraeaBlessing ? Math.max(rolled, roll2) : rolled;
+        let dmg = Math.round(bestRoll * (hasAstraeaBlessing ? 1.18 : 1) * ENEMY_DAMAGE_SCALE);
+        const enemyAtkDown = workingEnemy.conditions.find((c) => c.type === 'atk_down' || c.type === 'frightened');
+        if (enemyAtkDown) {
+          dmg = Math.max(1, Math.round(dmg * 0.78));
+        }
+        const heroDefBuff = heroConditions.find((c) => c.type === 'def_buff');
+        if (heroDefBuff) {
+          const red = heroDefBuff.stacks >= 3 ? 0.85 : heroDefBuff.stacks === 2 ? 0.75 : 0.65;
+          dmg = Math.max(1, Math.round(dmg * (1 - red)));
+        }
+        const heroDefBreak = heroConditions.find((c) => c.type === 'def_break');
+        if (heroDefBreak) dmg = Math.round(dmg * 1.35);
+        if (activeFoodBuff?.defMultiplier) {
+          dmg = Math.max(1, Math.round(dmg * activeFoodBuff.defMultiplier));
+        }
+        return dmg;
+      };
+
+      const applyMehetiaBossHit = (
+        rawDmg: number,
+        dmgType: 'bludgeoning' | 'radiant',
+        callout: string,
+        color: string,
+        heavyShake = false
+      ): boolean => {
+        if (isPerseoCombat && isPerseoSelfFrozenRef.current) {
+          spawnFloating('🧊 0 DAÑO', false, false, 2, false, undefined, 'cold', 'AUTO-CONGELADO', '#38bdf8');
+          sound.playSFX('block');
+          return false;
+        }
+        if ((isSmurphCombat && isSmurphAirborne) || (isEdacornCombat && isEdacornStealthed)) {
+          spawnFloating('ESQUIVADO', false, false, 2, false, undefined, dmgType, 'ESQUIVADO', '#38bdf8');
+          sound.playSFX('whoosh');
+          return false;
+        }
+        const finalDmg = absorbHeroShieldDamage(rawDmg);
+        heroHpRef.current = Math.max(0, heroHpRef.current - finalDmg);
+        setHeroHp(heroHpRef.current);
+        triggerHeroHitReaction(dmgType);
+        setScreenShake(heavyShake ? 'heavy' : 'light');
+        spawnFloating(
+          finalDmg > 0 ? `-${finalDmg}` : `🛡️ -${rawDmg}`,
+          false,
+          false,
+          heavyShake ? 3 : 2,
+          heavyShake,
+          undefined,
+          dmgType,
+          callout,
+          color
+        );
+        sound.playSFX(heavyShake ? 'critical' : 'thud');
+        if (heroHpRef.current <= 0 && !tryTriggerBeastRingRevive()) {
+          triggerHeroAshDeath(2000);
+          return true;
+        }
+        return false;
+      };
+
+      // === TURNO DE DAMA ASTRAEA (STATBLOCK D&D 5e: PURIFICAR + IRA DE DIOS) ===
+      if (workingEnemy.configId === 'dama_astraea_boss') {
+        const astraeaTurnIdx = astraeaTurnCountRef.current;
+        astraeaTurnCountRef.current += 1;
+        const garlRef = activeEnemiesRef.current.find(
+          (e) => e.configId === 'garl_vinland_boss' && e.hp > 0 && !e.isAshDissolving
+        );
+        const garlNeedsPurify = Boolean(
+          garlRef && (garlRef.conditions.some((c) => !c.isBuff) || garlRef.hp < garlRef.maxHp * 0.85)
+        );
+        const shouldUsePurificar =
+          Boolean(garlRef) && (garlNeedsPurify || astraeaTurnIdx % 2 === 0);
+
+        setActiveEnemyAttackVisual({
+          enemyConfigId: 'dama_astraea_boss',
+          skillName: shouldUsePurificar ? 'Purificar' : 'Ira de Dios',
+          dndDamageType: 'radiant',
+          vfxType: 'void_miasma',
+          themeColor: '#f59e0b',
+          isUlt: !shouldUsePurificar,
+          isSpecial: true,
+          vfxKey: Date.now(),
+        });
+        sound.playSFX('magic');
+
+        const tAstraea = window.setTimeout(() => {
+          if (shouldUsePurificar && garlRef) {
+            // PURIFICAR (Restauración Superior): elimina toxinas/debuffs de Garl y Astraea + restaura PV
+            const purifyHealGarl = Math.round(garlRef.maxHp * 0.08);
+            const purifyHealSelf = Math.round(workingEnemy.maxHp * 0.12);
+            const cleansed = activeEnemiesRef.current.map((e) => {
+              if (e.configId === 'garl_vinland_boss' && e.hp > 0) {
+                return {
+                  ...e,
+                  hp: Math.min(e.maxHp, e.hp + purifyHealGarl),
+                  conditions: e.conditions.filter((c) => c.isBuff),
+                };
+              }
+              if (e.configId === 'dama_astraea_boss' && e.hp > 0) {
+                return {
+                  ...e,
+                  hp: Math.min(e.maxHp, e.hp + purifyHealSelf),
+                  conditions: e.conditions.filter((c) => c.isBuff),
+                };
+              }
+              return e;
+            });
+            activeEnemiesRef.current = cleansed;
+            setActiveEnemies(cleansed);
+            spawnFloating(
+              `✨ +${purifyHealSelf}`,
+              true,
+              true,
+              2,
+              false,
+              undefined,
+              'radiant',
+              'PURIFICAR (RESTAURACIÓN SUPERIOR)',
+              '#fbbf24'
+            );
+            queueStatusNotification({
+              icon: '✨',
+              title: 'Dama Astraea: Purificar',
+              detail: `Purifica todas las toxinas y debuffs de Garl Vinland (+${purifyHealGarl} PV) y de sí misma.`,
+              target: 'enemy',
+              isBuff: true,
+            });
+            const tEnd = window.setTimeout(finishMehetiaBossTurn, 540);
+            garlVinlandTimersRef.current.push(tEnd);
+            return;
+          }
+
+          // IRA DE DIOS (Salvación de Constitución CD 10: fallo = daño completo + Derribado; éxito = mitad de daño)
+          const savedCon = Math.random() < 0.45;
+          const baseWrath = computeMehetiaBossDmg(44, 58, false);
+          const finalWrath = savedCon ? Math.max(1, Math.round(baseWrath * 0.5)) : baseWrath;
+          const died = applyMehetiaBossHit(
+            finalWrath,
+            'radiant',
+            savedCon ? '✨ IRA DE DIOS (SALVACIÓN CON: ½ DAÑO)' : '✨ IRA DE DIOS · ¡DERRIBADO!',
+            '#f59e0b',
+            !savedCon
+          );
+          if (!died) {
+            if (!savedCon) {
+              setHeroConditions((prev) =>
+                stackGachaEffect(prev, 'stun', 1, 1, 1, 'Derribado por Ira de Dios').updatedEffects
+              );
+              setHeroStatusTrigger((prev) => prev + 1);
+            }
+            queueStatusNotification({
+              icon: '🕊️',
+              title: savedCon ? 'Ira de Dios (Salvación CD 10 Superada)' : 'Ira de Dios (Derribado)',
+              detail: savedCon
+                ? 'Superas la salvación de Constitución CD 10: recibes la mitad del daño radiante y mantienes el equilibrio.'
+                : 'Fallas la salvación de Constitución CD 10: la onda radiante de Astraea te derriba sobre el puente.',
+              target: 'hero',
+              isBuff: false,
+            });
+            const tEnd = window.setTimeout(finishMehetiaBossTurn, 520);
+            garlVinlandTimersRef.current.push(tEnd);
+          }
+        }, 380);
+        garlVinlandTimersRef.current.push(tAstraea);
+        return;
+      }
+
+      // === TURNO DE GARL VINLAND (STATBLOCK D&D 5e: MULTIATAQUE ×3 BRAMD, GOLPE DIVINO +3d8, BENDICIÓN DE ASTRAEA, CURAR HERIDAS) ===
+      const garlTurnIdx = garlVinlandTurnCountRef.current;
+      garlVinlandTurnCountRef.current += 1;
+      const astraeaAlive = activeEnemiesRef.current.some(
+        (e) => e.configId === 'dama_astraea_boss' && e.hp > 0 && !e.isAshDissolving
+      );
+      const garlMove: 'bramd_divino' | 'curar_heridas' | 'multiataque' =
+        garlTurnIdx % 3 === 2 ? 'multiataque' : garlTurnIdx % 3 === 1 ? 'curar_heridas' : 'bramd_divino';
+
+      // 2) CURAR HERIDAS (2d8+3) + Escudo de Plata Oscura
+      if (garlMove === 'curar_heridas') {
+        setGarlVinlandAttackPose('shield');
+        sound.playSFX('magic');
+        setActiveEnemyAttackVisual({
+          enemyConfigId: 'garl_vinland_boss',
+          skillName: 'Curar Heridas y Plata Oscura',
+          dndDamageType: 'radiant',
+          vfxType: 'earth_titan',
+          themeColor: '#94a3b8',
+          isUlt: false,
+          isSpecial: true,
+          vfxKey: Date.now(),
+        });
+        const tHeal = window.setTimeout(() => {
+          const healSelf = Math.round(workingEnemy.maxHp * 0.1);
+          const astraeaObj = activeEnemiesRef.current.find(
+            (e) => e.configId === 'dama_astraea_boss' && e.hp > 0 && !e.isAshDissolving
+          );
+          const healAstraea = astraeaObj && astraeaObj.hp < astraeaObj.maxHp * 0.75;
+          const astraeaHealAmt = astraeaObj ? Math.round(astraeaObj.maxHp * 0.18) : 0;
+
+          const updated = activeEnemiesRef.current.map((e) => {
+            if (healAstraea && e.configId === 'dama_astraea_boss') {
+              return { ...e, hp: Math.min(e.maxHp, e.hp + astraeaHealAmt) };
+            }
+            if (!healAstraea && e.uid === actingEnemy.uid) {
+              return {
+                ...e,
+                hp: Math.min(e.maxHp, e.hp + healSelf),
+                conditions: stackGachaEffect(e.conditions, 'def_buff', 2, 1, 2, 'Plata Oscura').updatedEffects,
+              };
+            }
+            return e;
+          });
+          activeEnemiesRef.current = updated;
+          setActiveEnemies(updated);
+
+          spawnFloating(
+            `+${healAstraea ? astraeaHealAmt : healSelf}`,
+            true,
+            true,
+            2,
+            false,
+            undefined,
+            'radiant',
+            healAstraea ? '✨ CURAR HERIDAS → ASTRAEA' : '✨ CURAR HERIDAS (2d8+3)',
+            '#fbbf24'
+          );
+          queueStatusNotification({
+            icon: '🛡️',
+            title: 'Garl Vinland: Curar Heridas',
+            detail: healAstraea
+              ? `Garl toca a la Dama Astraea restaurándole +${astraeaHealAmt} PV y alza su Escudo de Plata Oscura.`
+              : `Garl invoca Curar Heridas (+${healSelf} PV) y refuerza su Encantamiento de Plata Oscura.`,
+            target: 'enemy',
+            isBuff: true,
+          });
+          // Embiste levemente con Bramd tras protegerse
+          const chipDmg = computeMehetiaBossDmg(24, 34, astraeaAlive);
+          const died = applyMehetiaBossHit(
+            chipDmg,
+            'bludgeoning',
+            astraeaAlive ? '🛡️ PLATA OSCURA · BENDICIÓN DE ASTRAEA' : '🛡️ ESCUDO DE PLATA OSCURA',
+            '#94a3b8',
+            false
+          );
+          if (!died) {
+            const tEnd = window.setTimeout(finishMehetiaBossTurn, 520);
+            garlVinlandTimersRef.current.push(tEnd);
+          }
+        }, 360);
+        garlVinlandTimersRef.current.push(tHeal);
+        return;
+      }
+
+      // 3) MULTIATAQUE (3 golpes con Bramd + Bendición de Astraea + Golpe Divino en el remate + escombros)
+      if (garlMove === 'multiataque') {
+        setGarlVinlandAttackPose('hammer');
+        setScreenShake('heavy');
+        setMehetiaCeilingDebrisKey((prev) => prev + 1);
+        sound.playSFX('thud');
+        setActiveEnemyAttackVisual({
+          enemyConfigId: 'garl_vinland_boss',
+          skillName: 'Multiataque de Bramd',
+          dndDamageType: 'bludgeoning',
+          vfxType: 'earth_titan',
+          themeColor: '#ef4444',
+          isUlt: true,
+          isSpecial: true,
+          vfxKey: Date.now(),
+        });
+
+        const tHit1 = window.setTimeout(() => {
+          const dmg1 = computeMehetiaBossDmg(18, 25, astraeaAlive);
+          if (
+            applyMehetiaBossHit(
+              dmg1,
+              'bludgeoning',
+              astraeaAlive ? '🔨 BRAMD 1/3 · BENDICIÓN DE ASTRAEA' : '🔨 BRAMD 1/3',
+              '#dc2626',
+              false
+            )
+          ) {
+            return;
+          }
+          const tHit2 = window.setTimeout(() => {
+            const dmg2 = computeMehetiaBossDmg(18, 25, false);
+            if (applyMehetiaBossHit(dmg2, 'bludgeoning', '🔨 BRAMD 2/3', '#dc2626', false)) return;
+            const tHit3 = window.setTimeout(() => {
+              const dmg3 = computeMehetiaBossDmg(24, 34, false);
+              const died3 = applyMehetiaBossHit(
+                dmg3,
+                'radiant',
+                '⚡ BRAMD 3/3 + GOLPE DIVINO (+3d8)',
+                '#f59e0b',
+                true
+              );
+              if (!died3) {
+                if (Math.random() < 0.5) {
+                  setHeroConditions((prev) =>
+                    stackGachaEffect(prev, 'stun', 1, 1, 1, 'Derribado por Bramd').updatedEffects
+                  );
+                  setHeroStatusTrigger((prev) => prev + 1);
+                }
+                queueStatusNotification({
+                  icon: '🔨',
+                  title: 'Multiataque de Bramd (×3)',
+                  detail: 'Garl descarga tres impactos con Bramd, Golpe Divino radiante y caída de escombros.',
+                  target: 'hero',
+                  isBuff: false,
+                });
+                const tEnd = window.setTimeout(finishMehetiaBossTurn, 500);
+                garlVinlandTimersRef.current.push(tEnd);
+              }
+            }, 340);
+            garlVinlandTimersRef.current.push(tHit3);
+          }, 340);
+          garlVinlandTimersRef.current.push(tHit2);
+        }, 320);
+        garlVinlandTimersRef.current.push(tHit1);
+        return;
+      }
+
+      // 1) BRAMD + GOLPE DIVINO (+3d8 radiante + Derribo + escombros del techo)
+      setGarlVinlandAttackPose('hammer');
+      setScreenShake('heavy');
+      setMehetiaCeilingDebrisKey((prev) => prev + 1);
+      sound.playSFX('thud');
+      sound.playSFX('shatter', { rate: 0.72 });
+      setActiveEnemyAttackVisual({
+        enemyConfigId: 'garl_vinland_boss',
+        skillName: 'Bramd y Golpe Divino',
+        dndDamageType: 'bludgeoning',
+        vfxType: 'earth_titan',
+        themeColor: '#dc2626',
+        isUlt: false,
+        isSpecial: true,
+        vfxKey: Date.now(),
+      });
+
+      const tBramd = window.setTimeout(() => {
+        const bramdDmg = computeMehetiaBossDmg(30, 42, astraeaAlive);
+        const diedFirst = applyMehetiaBossHit(
+          bramdDmg,
+          'bludgeoning',
+          astraeaAlive ? '🔨 BRAMD · BENDICIÓN DE ASTRAEA' : '🔨 BRAMD (2d6+5)',
+          '#dc2626',
+          true
+        );
+        if (diedFirst) return;
+
+        // Daño radiante adicional de Golpe Divino (+3d8) + escombros del techo
+        const tSmite = window.setTimeout(() => {
+          const divineSmiteDmg = computeMehetiaBossDmg(14, 22, false);
+          const diedSecond = applyMehetiaBossHit(
+            divineSmiteDmg,
+            'radiant',
+            '⚡ GOLPE DIVINO (+3d8 RADIANTE)',
+            '#fbbf24',
+            false
+          );
+          if (!diedSecond) {
+            if (bramdDmg >= Math.round(34 * ENEMY_DAMAGE_SCALE) && Math.random() < 0.45) {
+              setHeroConditions((prev) =>
+                stackGachaEffect(prev, 'stun', 1, 1, 1, 'Derribado por Bramd').updatedEffects
+              );
+              setHeroStatusTrigger((prev) => prev + 1);
+            }
+            queueStatusNotification({
+              icon: '⚡',
+              title: 'Bramd + Golpe Divino',
+              detail:
+                'El martillo Bramd sacude el puente desprendiendo escombros y descarga +3d8 de daño radiante.',
+              target: 'hero',
+              isBuff: false,
+            });
+            const tEnd = window.setTimeout(finishMehetiaBossTurn, 480);
+            garlVinlandTimersRef.current.push(tEnd);
+          }
+        }, 360);
+        garlVinlandTimersRef.current.push(tSmite);
+      }, 340);
+      garlVinlandTimersRef.current.push(tBramd);
+      return;
+    }
+
+    // === CAPÍTULO V · TORRE DE LATRIA: ASH ZOMBIE, ALHOON, OSTRAVA Y TÍTERE DEL CORAZÓN ===
+    if (
+      workingEnemy.configId === 'ash_zombie' ||
+      workingEnemy.configId === 'alhoon' ||
+      workingEnemy.configId === 'ostrava_boss' ||
+      workingEnemy.configId === 'ostrava_puppet_boss'
+    ) {
+      const finishLatriaTurn = () => {
+        setActiveEnemyAttackVisual(null);
+        setActiveEnemies((prev) =>
+          prev.map((e) =>
+            e.uid === actingEnemy.uid
+              ? { ...e, animation: 'idle', ultimateOrbs: Math.min(Math.max(0, 5 - (e.frozenUltOrbs ?? 0)), e.ultimateOrbs + 1) }
+              : e
+          )
+        );
+        activeEnemiesRef.current = activeEnemiesRef.current.map((e) =>
+          e.uid === actingEnemy.uid
+            ? { ...e, animation: 'idle', ultimateOrbs: Math.min(Math.max(0, 5 - (e.frozenUltOrbs ?? 0)), e.ultimateOrbs + 1) }
+            : e
+        );
+        if (heroHpRef.current <= 0 && !tryTriggerBeastRingRevive()) {
+          triggerHeroAshDeath(2000);
+          return;
+        }
+        const tFinalize = window.setTimeout(finalizeEnemyPhase, 520);
+        latriaTimersRef.current.push(tFinalize);
+      };
+
+      const computeLatriaDmg = (minBase: number, maxBase: number): number => {
+        const rolled = minBase + Math.floor(Math.random() * (maxBase - minBase + 1));
+        let dmg = Math.round(rolled * ENEMY_DAMAGE_SCALE);
+        const enemyAtkDown = workingEnemy.conditions.find((c) => c.type === 'atk_down' || c.type === 'frightened');
+        if (enemyAtkDown) {
+          dmg = Math.max(1, Math.round(dmg * 0.78));
+        }
+        const heroDefBuff = heroConditions.find((c) => c.type === 'def_buff');
+        if (heroDefBuff) {
+          const red = heroDefBuff.stacks >= 3 ? 0.85 : heroDefBuff.stacks === 2 ? 0.75 : 0.65;
+          dmg = Math.max(1, Math.round(dmg * (1 - red)));
+        }
+        return Math.max(1, dmg);
+      };
+
+      const applyLatriaHit = (
+        dmg: number,
+        dndType: DndDamageType,
+        badge: string,
+        color: string,
+        heavyShake = false
+      ): boolean => {
+        setScreenShake(heavyShake ? 'heavy' : 'light');
+        setHeroAnimation('hit');
+        setIsHeroHitShaking(true);
+        window.setTimeout(() => setIsHeroHitShaking(false), 380);
+        window.setTimeout(() => setHeroAnimation('idle'), 460);
+        window.setTimeout(() => setScreenShake('none'), heavyShake ? 440 : 280);
+
+        const nextHp = Math.max(0, heroHpRef.current - dmg);
+        heroHpRef.current = nextHp;
+        setHeroHp(nextHp);
+        spawnFloating(`-${dmg}`, false, heavyShake, heavyShake ? 2 : 1, false, undefined, dndType, badge, color);
+        if (nextHp <= 0) {
+          if (!tryTriggerBeastRingRevive()) {
+            triggerHeroAshDeath(2000);
+            return true;
+          }
+        }
+        return false;
+      };
+
+      setActiveEnemies((prev) => prev.map((e) => (e.uid === actingEnemy.uid ? { ...e, animation: 'strike' } : e)));
+
+      // 1) ASH ZOMBIE (Golpe Calcinado + Nube de Ceniza CD 10 CON)
+      if (workingEnemy.configId === 'ash_zombie') {
+        const useAshCloud = isUlt || turnCounter % 2 === 0;
+        const skillName = useAshCloud ? 'Nube de Ceniza' : 'Golpe Calcinado';
+        sound.playSFX(useAshCloud ? 'poison' : 'thud');
+        setActiveEnemyAttackVisual({
+          enemyConfigId: 'ash_zombie',
+          skillName,
+          dndDamageType: useAshCloud ? 'necrotic' : 'bludgeoning',
+          vfxType: useAshCloud ? 'void_miasma' : 'earth_titan',
+          themeColor: useAshCloud ? '#94a3b8' : '#f97316',
+          isUlt,
+          isSpecial: useAshCloud,
+          vfxKey: Date.now(),
+        });
+
+        const tHit = window.setTimeout(() => {
+          const dmg = computeLatriaDmg(useAshCloud ? 28 : 24, useAshCloud ? 40 : 34);
+          const died = applyLatriaHit(
+            dmg,
+            useAshCloud ? 'necrotic' : 'bludgeoning',
+            useAshCloud ? '🌫️ NUBE DE CENIZA' : '💀 GOLPE CALCINADO',
+            useAshCloud ? '#94a3b8' : '#fb923c',
+            useAshCloud
+          );
+          if (!died && useAshCloud) {
+            const conSave = Math.floor(Math.random() * 20) + 3;
+            if (conSave < 10) {
+              setHeroConditions((prev) =>
+                stackGachaEffect(prev, 'blinded', 2, 1, 1, 'Asfixiado por Ceniza').updatedEffects
+              );
+              setHeroStatusTrigger((prev) => prev + 1);
+              queueStatusNotification({
+                icon: '🌫️',
+                title: 'Nube de Ceniza (Fallo CON CD 10)',
+                detail: 'El polvo volcánico del Ash Zombie nubla tu vista e impone desventaja al atacar.',
+                target: 'hero',
+                isBuff: false,
+              });
+            }
+          }
+          if (!died) {
+            const tEnd = window.setTimeout(finishLatriaTurn, 460);
+            latriaTimersRef.current.push(tEnd);
+          }
+        }, 320);
+        latriaTimersRef.current.push(tHit);
+        return;
+      }
+
+      // 2) ALHOON (Explosión Mental INT CD 16 + Rayo Desintegrador + Toque Gélido)
+      if (workingEnemy.configId === 'alhoon') {
+        const moveRoll = isUlt ? 2 : turnCounter % 3;
+        const skillName =
+          moveRoll === 2
+            ? 'Rayo Desintegrador del Liche'
+            : moveRoll === 1
+            ? 'Explosión Mental'
+            : 'Toque Gélido Necrótico';
+        sound.playSFX(moveRoll === 1 ? 'magic' : 'necrotic');
+        setActiveEnemyAttackVisual({
+          enemyConfigId: 'alhoon',
+          skillName,
+          dndDamageType: moveRoll === 2 ? 'force' : moveRoll === 1 ? 'psychic' : 'necrotic',
+          vfxType: 'void_miasma',
+          themeColor: '#a855f7',
+          isUlt: moveRoll === 2,
+          isSpecial: moveRoll === 1,
+          vfxKey: Date.now(),
+        });
+
+        const tHit = window.setTimeout(() => {
+          const dmg =
+            moveRoll === 2
+              ? computeLatriaDmg(52, 68)
+              : moveRoll === 1
+              ? computeLatriaDmg(40, 54)
+              : computeLatriaDmg(34, 46);
+          const died = applyLatriaHit(
+            dmg,
+            moveRoll === 2 ? 'force' : moveRoll === 1 ? 'psychic' : 'necrotic',
+            moveRoll === 2
+              ? '⚡ RAYO DESINTEGRADOR'
+              : moveRoll === 1
+              ? '🧠 EXPLOSIÓN MENTAL'
+              : '💀 TOQUE GÉLIDO',
+            '#c084fc',
+            moveRoll >= 1
+          );
+          if (!died) {
+            if (moveRoll === 1) {
+              const intSave = Math.floor(Math.random() * 20) + 4;
+              if (intSave < 16) {
+                setHeroConditions((prev) =>
+                  stackGachaEffect(prev, 'stun', 1, 1, 1, 'Aturdido por Explosión Mental').updatedEffects
+                );
+                setHeroStatusTrigger((prev) => prev + 1);
+                queueStatusNotification({
+                  icon: '🧠',
+                  title: 'Explosión Mental (Fallo INT CD 16)',
+                  detail: 'La onda psíquica del Alhoon fractura tu concentración y te deja aturdido.',
+                  target: 'hero',
+                  isBuff: false,
+                });
+              }
+            } else if (moveRoll === 2) {
+              setHeroConditions((prev) =>
+                stackGachaEffect(prev, 'def_break', 2, 2, 2, 'Desintegración Arcana').updatedEffects
+              );
+              setHeroStatusTrigger((prev) => prev + 1);
+            } else {
+              setHeroConditions((prev) =>
+                stackGachaEffect(prev, 'bleed', 2, 2, 1, 'Marchitamiento Necrótico').updatedEffects
+              );
+              setHeroStatusTrigger((prev) => prev + 1);
+            }
+            const tEnd = window.setTimeout(finishLatriaTurn, 480);
+            latriaTimersRef.current.push(tEnd);
+          }
+        }, 340);
+        latriaTimersRef.current.push(tHit);
+        return;
+      }
+
+      // 3) OSTRAVA, EL HIJO DEL REY (Fase I) y OSTRAVA · TÍTERE DEL CORAZÓN (Fase II)
+      const isPuppetPhase = workingEnemy.configId === 'ostrava_puppet_boss';
+      ostravaTurnCountRef.current += 1;
+      const oTurn = ostravaTurnCountRef.current;
+
+      const triggerHijoDelRey = () => {
+        if (!isPuppetPhase && ostravaFearImmuneRef.current) {
+          spawnFloating('🛡️ INMUNE (24h)', false, false, 1, false, undefined, 'psychic', 'HIJO DEL REY', '#fbbf24');
+          return;
+        }
+        const hadProne = ostravaHeroProneRef.current;
+        const r1 = Math.floor(Math.random() * 20) + 4;
+        const r2 = Math.floor(Math.random() * 20) + 4;
+        const wisSave = hadProne ? Math.min(r1, r2) : r1;
+        ostravaHeroProneRef.current = false;
+
+        if (wisSave < 15) {
+          setHeroConditions((prev) => {
+            const c1 = stackGachaEffect(
+              prev,
+              'frightened',
+              2,
+              2,
+              2,
+              isPuppetPhase ? 'Terror del Corazón' : 'Asustado (Hijo del Rey)'
+            ).updatedEffects;
+            return stackGachaEffect(
+              c1,
+              'atk_down',
+              2,
+              1,
+              2,
+              isPuppetPhase ? 'Pulso del Corazón' : 'Presencia Intimidante'
+            ).updatedEffects;
+          });
+          setHeroStatusTrigger((prev) => prev + 1);
+          setDndProcBanner({
+            text: isPuppetPhase
+              ? '🫀 ¡PULSO MACABRO DEL CORAZÓN! (FALLO SAB CD 15) · ASUSTADO'
+              : hadProne
+              ? '👑 ¡HIJO DEL REY! (DESVENTAJA POR DERRIBO · FALLO SAB CD 15) · ASUSTADO'
+              : '👑 ¡HIJO DEL REY! (FALLO SAB CD 15) · ASUSTADO',
+            color: isPuppetPhase ? '#ef4444' : '#fbbf24',
+            icon: isPuppetPhase ? '🫀' : '👑',
+          });
+          window.setTimeout(() => setDndProcBanner(null), 2600);
+          queueStatusNotification({
+            icon: isPuppetPhase ? '🫀' : '👑',
+            title: isPuppetPhase ? 'Pulso Macabro del Corazón' : 'Hijo del Rey (Asustado)',
+            detail: isPuppetPhase
+              ? 'El latido frenético del Corazón sacude la cámara y te hiela la sangre (fallo Sabiduría CD 15): quedas Asustado.'
+              : hadProne
+              ? 'Derribado tras Golpe Mata Inmortales, fallaste la salvación de Sabiduría CD 15 con desventaja y quedas Asustado.'
+              : 'La presencia real de Ostrava te doblega (fallo Sabiduría CD 15): quedas Asustado.',
+            target: 'hero',
+            isBuff: false,
+          });
+        } else {
+          if (!isPuppetPhase) {
+            ostravaFearImmuneRef.current = true;
+          }
+          spawnFloating('✨ SALVACIÓN SAB OK', false, false, 1, false, undefined, 'radiant', isPuppetPhase ? 'RESISTIDO' : 'INMUNE 24H', '#38bdf8');
+          queueStatusNotification({
+            icon: '✨',
+            title: isPuppetPhase ? 'Pulso del Corazón Resistido' : 'Hijo del Rey Resistido',
+            detail: isPuppetPhase
+              ? 'Resististe la oleada macabra del Corazón de Latria (Salvación de Sabiduría CD 15).'
+              : 'Superaste la salvación de Sabiduría CD 15: eres inmune a la Presencia Intimidante de Ostrava el resto del combate.',
+            target: 'hero',
+            isBuff: true,
+          });
+        }
+      };
+
+      const activeOstravaId = isPuppetPhase ? 'ostrava_puppet_boss' : 'ostrava_boss';
+      const accentHex = isPuppetPhase ? '#ef4444' : '#fbbf24';
+
+      // Turno Multiataque (cada 3 turnos o definitiva): 2× Espada + Golpe Mata Inmortales + Presencia/Pulso
+      if (isUlt || oTurn % 3 === 0) {
+        sound.playSFX('slash');
+        if (isPuppetPhase) setScreenFlash('red');
+        setActiveEnemyAttackVisual({
+          enemyConfigId: activeOstravaId,
+          skillName: isPuppetPhase ? 'Latido del Corazón · Multiataque del Títere' : 'Multiataque · Hijo del Rey',
+          dndDamageType: 'piercing',
+          vfxType: 'crimson_claw',
+          themeColor: accentHex,
+          isUlt: true,
+          isSpecial: true,
+          vfxKey: Date.now(),
+        });
+
+        const t1 = window.setTimeout(() => {
+          const d1 = computeLatriaDmg(isPuppetPhase ? 26 : 22, isPuppetPhase ? 34 : 30);
+          if (applyLatriaHit(d1, 'slashing', isPuppetPhase ? '🩸 TAJO DE MARIONETA 1/2' : '⚔️ GRAN ESPADA 1/2 (+2d6 MÁG.)', accentHex, false)) return;
+          const t2 = window.setTimeout(() => {
+            sound.playSFX('slash', { rate: 1.08 });
+            const d2 = computeLatriaDmg(isPuppetPhase ? 26 : 22, isPuppetPhase ? 34 : 30);
+            if (applyLatriaHit(d2, 'slashing', isPuppetPhase ? '🩸 TAJO DE MARIONETA 2/2' : '⚔️ GRAN ESPADA 2/2 (+2d6 MÁG.)', accentHex, false)) return;
+            const t3 = window.setTimeout(() => {
+              sound.playSFX('critical');
+              const d3 = computeLatriaDmg(isPuppetPhase ? 40 : 36, isPuppetPhase ? 52 : 48);
+              const died3 = applyLatriaHit(d3, 'piercing', isPuppetPhase ? '🩸 ESTOCADA MATA INMORTALES' : '💥 GOLPE MATA INMORTALES', isPuppetPhase ? '#dc2626' : '#f59e0b', true);
+              if (!died3) {
+                ostravaHeroProneRef.current = true;
+                setHeroConditions((prev) => {
+                  const s1 = stackGachaEffect(prev, 'stun', 1, 1, 1, 'Derribado 20 pies').updatedEffects;
+                  return isPuppetPhase
+                    ? stackGachaEffect(s1, 'bleed', 2, 1, 2, 'Hilos de Sangre').updatedEffects
+                    : s1;
+                });
+                setHeroStatusTrigger((prev) => prev + 1);
+                const t4 = window.setTimeout(() => {
+                  sound.playSFX('magic', { rate: isPuppetPhase ? 0.72 : 0.85 });
+                  if (isPuppetPhase) setScreenFlash('red');
+                  triggerHijoDelRey();
+                  const tEnd = window.setTimeout(finishLatriaTurn, 520);
+                  latriaTimersRef.current.push(tEnd);
+                }, 360);
+                latriaTimersRef.current.push(t4);
+              }
+            }, 340);
+            latriaTimersRef.current.push(t3);
+          }, 320);
+          latriaTimersRef.current.push(t2);
+        }, 320);
+        latriaTimersRef.current.push(t1);
+        return;
+      }
+
+      // Turno 2, 5, 8...: Golpe Mata Inmortales / Estocada Mata Inmortales (Hilos de Sangre)
+      if (oTurn % 3 === 2) {
+        sound.playSFX('critical');
+        setActiveEnemyAttackVisual({
+          enemyConfigId: activeOstravaId,
+          skillName: isPuppetPhase ? 'Estocada Mata Inmortales (Hilos de Sangre)' : 'Golpe Mata Inmortales',
+          dndDamageType: 'piercing',
+          vfxType: 'crimson_claw',
+          themeColor: isPuppetPhase ? '#dc2626' : '#f59e0b',
+          isUlt: false,
+          isSpecial: true,
+          vfxKey: Date.now(),
+        });
+
+        const tImp = window.setTimeout(() => {
+          const dmg = computeLatriaDmg(isPuppetPhase ? 52 : 48, isPuppetPhase ? 68 : 62);
+          const died = applyLatriaHit(
+            dmg,
+            'piercing',
+            isPuppetPhase ? '🩸 ESTOCADA MATA INMORTALES' : '💥 GOLPE MATA INMORTALES (8d6+5)',
+            isPuppetPhase ? '#dc2626' : '#f59e0b',
+            true
+          );
+          if (!died) {
+            ostravaHeroProneRef.current = true;
+            setHeroConditions((prev) => {
+              const s1 = stackGachaEffect(prev, 'stun', 1, 1, 1, 'Derribado 20 pies').updatedEffects;
+              return isPuppetPhase
+                ? stackGachaEffect(s1, 'bleed', 2, 1, 2, 'Hilos de Sangre').updatedEffects
+                : s1;
+            });
+            setHeroStatusTrigger((prev) => prev + 1);
+            queueStatusNotification({
+              icon: isPuppetPhase ? '🩸' : '💥',
+              title: isPuppetPhase ? 'Estocada de Marioneta' : 'Golpe Mata Inmortales',
+              detail: isPuppetPhase
+                ? 'El Corazón tensa los alambres y lanza el cadáver en una estocada brutal que te derriba y desgarra.'
+                : 'Ostrava te lanza 20 pies hacia atrás y te derriba boca abajo: tendrás desventaja ante Hijo del Rey.',
+              target: 'hero',
+              isBuff: false,
+            });
+            const tEnd = window.setTimeout(finishLatriaTurn, 480);
+            latriaTimersRef.current.push(tEnd);
+          }
+        }, 340);
+        latriaTimersRef.current.push(tImp);
+        return;
+      }
+
+      // Turno 1, 4, 7...: Gran Espada + Hoja Mágica / Tajo de Marioneta
+      sound.playSFX('slash');
+      setActiveEnemyAttackVisual({
+        enemyConfigId: activeOstravaId,
+        skillName: isPuppetPhase ? 'Tajo de Marioneta · Hoja Mágica' : 'Gran Espada · Hoja Mágica',
+        dndDamageType: 'slashing',
+        vfxType: 'crimson_claw',
+        themeColor: accentHex,
+        isUlt: false,
+        isSpecial: false,
+        vfxKey: Date.now(),
+      });
+
+      const tSlash = window.setTimeout(() => {
+        const dmg = computeLatriaDmg(isPuppetPhase ? 38 : 34, isPuppetPhase ? 54 : 48);
+        const died = applyLatriaHit(
+          dmg,
+          'slashing',
+          isPuppetPhase ? '🩸 TAJO DE MARIONETA · HOJA MÁGICA' : '⚔️ GRAN ESPADA + HOJA MÁGICA',
+          accentHex,
+          false
+        );
+        if (!died) {
+          if (isPuppetPhase) {
+            setHeroConditions((prev) =>
+              stackGachaEffect(prev, 'bleed', 2, 1, 2, 'Hilos de Sangre').updatedEffects
+            );
+            setHeroStatusTrigger((prev) => prev + 1);
+          }
+          const tEnd = window.setTimeout(finishLatriaTurn, 460);
+          latriaTimersRef.current.push(tEnd);
+        }
+      }, 320);
+      latriaTimersRef.current.push(tSlash);
+      return;
+    }
+
+    // === CAPÍTULO VI · CASTILLO DE BOLETARIA: BERBALANG, DEMONIO DE HUESO, VIEJO REY ALLANT Y CORAZÓN DEL NEXO ===
+    if (
+      workingEnemy.configId === 'berbalang_boletaria' ||
+      workingEnemy.configId === 'demonio_hueso_boletaria' ||
+      workingEnemy.configId === 'viejo_rey_allant_boss' ||
+      workingEnemy.configId === 'allant_mugre_boss'
+    ) {
+      const finishBoletariaTurn = () => {
+        setAllantAttackPose('idle');
+        setActiveEnemyAttackVisual(null);
+        setActiveEnemies((prev) =>
+          prev.map((e) =>
+            e.uid === actingEnemy.uid
+              ? { ...e, animation: 'idle', ultimateOrbs: Math.min(Math.max(0, 5 - (e.frozenUltOrbs ?? 0)), e.ultimateOrbs + 1) }
+              : e
+          )
+        );
+        activeEnemiesRef.current = activeEnemiesRef.current.map((e) =>
+          e.uid === actingEnemy.uid
+            ? { ...e, animation: 'idle', ultimateOrbs: Math.min(Math.max(0, 5 - (e.frozenUltOrbs ?? 0)), e.ultimateOrbs + 1) }
+            : e
+        );
+        if (heroHpRef.current <= 0 && !tryTriggerBeastRingRevive()) {
+          triggerHeroAshDeath(2000);
+          return;
+        }
+        const tFinalize = window.setTimeout(finalizeEnemyPhase, 520);
+        boletariaTimersRef.current.push(tFinalize);
+      };
+
+      const computeBoletariaDmg = (minBase: number, maxBase: number): number => {
+        const rolled = minBase + Math.floor(Math.random() * (maxBase - minBase + 1));
+        let dmg = Math.round(rolled * ENEMY_DAMAGE_SCALE);
+        const enemyAtkDown = workingEnemy.conditions.find((c) => c.type === 'atk_down' || c.type === 'frightened');
+        if (enemyAtkDown) {
+          dmg = Math.max(1, Math.round(dmg * 0.78));
+        }
+        const heroDefBuff = heroConditions.find((c) => c.type === 'def_buff');
+        if (heroDefBuff) {
+          const red = heroDefBuff.stacks >= 3 ? 0.85 : heroDefBuff.stacks === 2 ? 0.75 : 0.65;
+          dmg = Math.max(1, Math.round(dmg * (1 - red)));
+        }
+        return Math.max(1, dmg);
+      };
+
+      const applyBoletariaHit = (
+        dmg: number,
+        dndType: DndDamageType,
+        badge: string,
+        color: string,
+        heavyShake = false
+      ): boolean => {
+        setScreenShake(heavyShake ? 'heavy' : 'light');
+        setHeroAnimation('hit');
+        setIsHeroHitShaking(true);
+        window.setTimeout(() => setIsHeroHitShaking(false), 380);
+        window.setTimeout(() => setHeroAnimation('idle'), 460);
+        window.setTimeout(() => setScreenShake('none'), heavyShake ? 440 : 280);
+        setHeroImpactDamageType(dndType);
+        window.setTimeout(() => setHeroImpactDamageType(null), 460);
+
+        const nextHp = Math.max(0, heroHpRef.current - dmg);
+        heroHpRef.current = nextHp;
+        setHeroHp(nextHp);
+        spawnFloating(`-${dmg}`, false, heavyShake, heavyShake ? 2 : 1, false, undefined, dndType, badge, color);
+        if (nextHp <= 0) {
+          if (!tryTriggerBeastRingRevive()) {
+            setAllantAttackPose('idle');
+            setActiveEnemyAttackVisual(null);
+            triggerHeroAshDeath(2000);
+            return true;
+          }
+        }
+        return false;
+      };
+
+      // 1) BERBALANG (Ala Izquierda)
+      if (workingEnemy.configId === 'berbalang_boletaria') {
+        boletariaTurnCountRef.current += 1;
+        const bTurn = boletariaTurnCountRef.current;
+        const isDuplicado = isUlt || bTurn % 3 === 0;
+        const isMordisco = !isDuplicado && bTurn % 3 === 2;
+        sound.playSFX(isDuplicado ? 'magic' : 'slash');
+        setActiveEnemyAttackVisual({
+          enemyConfigId: 'berbalang_boletaria',
+          skillName: isDuplicado ? 'Duplicado Espectral · Asalto Plano' : isMordisco ? 'Mordisco de Cadáver' : 'Garras Espectrales',
+          dndDamageType: isDuplicado ? 'necrotic' : isMordisco ? 'piercing' : 'slashing',
+          vfxType: 'crimson_claw',
+          themeColor: '#38bdf8',
+          isUlt: isDuplicado,
+          isSpecial: isMordisco,
+          vfxKey: Date.now(),
+        });
+
+        const tHit = window.setTimeout(() => {
+          if (isDuplicado) {
+            const d1 = computeBoletariaDmg(26, 36);
+            if (applyBoletariaHit(d1, 'necrotic', '👻 DUPLICADO ESPECTRAL 1/2', '#67e8f9', false)) return;
+            const t2 = window.setTimeout(() => {
+              sound.playSFX('slash', { rate: 1.15 });
+              const d2 = computeBoletariaDmg(28, 40);
+              const died2 = applyBoletariaHit(d2, 'psychic', '👻 ASALTO PLANO 2/2', '#38bdf8', true);
+              if (!died2) {
+                setHeroConditions((prev) =>
+                  stackGachaEffect(prev, 'frightened', 1, 1, 1, 'Mirada del Plano Astral').updatedEffects
+                );
+                setHeroStatusTrigger((prev) => prev + 1);
+                const tEnd = window.setTimeout(finishBoletariaTurn, 480);
+                boletariaTimersRef.current.push(tEnd);
+              }
+            }, 340);
+            boletariaTimersRef.current.push(t2);
+          } else {
+            const dmg = isMordisco ? computeBoletariaDmg(36, 50) : computeBoletariaDmg(28, 40);
+            const died = applyBoletariaHit(
+              dmg,
+              isMordisco ? 'piercing' : 'slashing',
+              isMordisco ? '🩸 MORDISCO DE CADÁVER' : '⚔️ GARRAS ESPECTRALES',
+              '#38bdf8',
+              isMordisco
+            );
+            if (!died) {
+              if (isMordisco) {
+                setHeroConditions((prev) =>
+                  stackGachaEffect(prev, 'bleed', 2, 1, 2, 'Herida Espectral').updatedEffects
+                );
+                setHeroStatusTrigger((prev) => prev + 1);
+              }
+              const tEnd = window.setTimeout(finishBoletariaTurn, 460);
+              boletariaTimersRef.current.push(tEnd);
+            }
+          }
+        }, 320);
+        boletariaTimersRef.current.push(tHit);
+        return;
+      }
+
+      // 2) DEMONIO DE HUESO / OSYLUTH (Ala Derecha · ND 9)
+      if (workingEnemy.configId === 'demonio_hueso_boletaria') {
+        boletariaTurnCountRef.current += 1;
+        const dTurn = boletariaTurnCountRef.current;
+        const isMulti = isUlt || dTurn % 3 === 0;
+        const isAguijon = !isMulti && dTurn % 3 === 2;
+        sound.playSFX(isMulti || isAguijon ? 'critical' : 'slash');
+        setActiveEnemyAttackVisual({
+          enemyConfigId: 'demonio_hueso_boletaria',
+          skillName: isMulti
+            ? 'Multiataque del Osyluth'
+            : isAguijon
+            ? 'Aguijón de Escorpión Venenoso'
+            : 'Asta Ganchuda Infernal',
+          dndDamageType: isMulti || isAguijon ? 'poison' : 'piercing',
+          vfxType: 'crimson_claw',
+          themeColor: '#84cc16',
+          isUlt: isMulti,
+          isSpecial: isAguijon,
+          vfxKey: Date.now(),
+        });
+
+        const tHit = window.setTimeout(() => {
+          if (isMulti) {
+            const d1 = computeBoletariaDmg(28, 38);
+            if (applyBoletariaHit(d1, 'piercing', '🦴 ASTA GANCHUDA 1/2', '#d9f99d', false)) return;
+            const t2 = window.setTimeout(() => {
+              sound.playSFX('slash', { rate: 1.05 });
+              const d2 = computeBoletariaDmg(28, 38);
+              if (applyBoletariaHit(d2, 'piercing', '🦴 ASTA GANCHUDA 2/2', '#d9f99d', false)) return;
+              const t3 = window.setTimeout(() => {
+                sound.playSFX('critical');
+                const conSave = Math.floor(Math.random() * 20) + 1 + 4;
+                const failed = conSave < 14;
+                const d3 = computeBoletariaDmg(failed ? 40 : 22, failed ? 54 : 30);
+                const died3 = applyBoletariaHit(
+                  d3,
+                  'poison',
+                  failed ? `☠️ AGUIJÓN VENENOSO (CON ${conSave}<14)` : `🛡️ AGUIJÓN MITIGADO (CON ${conSave})`,
+                  '#84cc16',
+                  true
+                );
+                if (!died3) {
+                  if (failed) {
+                    setHeroConditions((prev) => {
+                      const s1 = stackGachaEffect(prev, 'poison', 2, 2, 3, 'Veneno de Osyluth').updatedEffects;
+                      return stackGachaEffect(s1, 'atk_down', 2, 1, 2, 'Toxina Paralizante').updatedEffects;
+                    });
+                    setHeroStatusTrigger((prev) => prev + 1);
+                  }
+                  const tEnd = window.setTimeout(finishBoletariaTurn, 500);
+                  boletariaTimersRef.current.push(tEnd);
+                }
+              }, 340);
+              boletariaTimersRef.current.push(t3);
+            }, 320);
+            boletariaTimersRef.current.push(t2);
+          } else if (isAguijon) {
+            const conSave = Math.floor(Math.random() * 20) + 1 + 4;
+            const failed = conSave < 14;
+            const dmg = computeBoletariaDmg(failed ? 46 : 26, failed ? 62 : 34);
+            const died = applyBoletariaHit(
+              dmg,
+              'poison',
+              failed ? `☠️ AGUIJÓN VENENOSO (CON ${conSave}<14)` : `🛡️ VENENO RESISTIDO (CON ${conSave})`,
+              '#84cc16',
+              true
+            );
+            if (!died) {
+              if (failed) {
+                setHeroConditions((prev) => {
+                  const s1 = stackGachaEffect(prev, 'poison', 2, 2, 3, 'Veneno de Osyluth').updatedEffects;
+                  return stackGachaEffect(s1, 'atk_down', 2, 1, 2, 'Toxina Paralizante').updatedEffects;
+                });
+                setHeroStatusTrigger((prev) => prev + 1);
+              }
+              const tEnd = window.setTimeout(finishBoletariaTurn, 480);
+              boletariaTimersRef.current.push(tEnd);
+            }
+          } else {
+            const dmg = computeBoletariaDmg(38, 52);
+            const died = applyBoletariaHit(dmg, 'piercing', '🦴 ASTA GANCHUDA INFERNAL', '#d9f99d', false);
+            if (!died) {
+              const tEnd = window.setTimeout(finishBoletariaTurn, 460);
+              boletariaTimersRef.current.push(tEnd);
+            }
+          }
+        }, 320);
+        boletariaTimersRef.current.push(tHit);
+        return;
+      }
+
+      // 3) VERDADERO REY ALLANT · AMASIJO DE MUGRE (Final de Boletaria en el Corazón del Nexo)
+      if (workingEnemy.configId === 'allant_mugre_boss') {
+        boletariaTurnCountRef.current += 1;
+        const mTurn = boletariaTurnCountRef.current;
+        const skillName =
+          mTurn % 3 === 0
+            ? 'Lamento del Rey Caído'
+            : mTurn % 3 === 2
+            ? 'Estocada Rota de Mugre'
+            : 'Arrastre Agonizante';
+        sound.playSFX('hit', { rate: 0.72 });
+        setActiveEnemyAttackVisual({
+          enemyConfigId: 'allant_mugre_boss',
+          skillName,
+          dndDamageType: mTurn % 3 === 0 ? 'necrotic' : 'bludgeoning',
+          vfxType: 'crimson_claw',
+          themeColor: '#6b7280',
+          isUlt: false,
+          isSpecial: false,
+          vfxKey: Date.now(),
+        });
+
+        const tHit = window.setTimeout(() => {
+          const dmg = Math.max(4, Math.min(16, Math.round((6 + Math.floor(Math.random() * 6)) * (mTurn % 3 === 0 ? 1.2 : 1))));
+          const died = applyBoletariaHit(
+            dmg,
+            mTurn % 3 === 0 ? 'necrotic' : 'bludgeoning',
+            mTurn % 3 === 0 ? '🥀 LAMENTO DEL REY CAÍDO' : '🥀 GOLPE AGONIZANTE',
+            '#9ca3af',
+            false
+          );
+          if (!died) {
+            if (mTurn === 1 || mTurn % 3 === 0) {
+              queueStatusNotification({
+                icon: '🥀',
+                title: 'Verdadero Rey Allant',
+                detail: 'El rey reducido a mugre apenas logra arrastrarse... pon fin a su tormento en el Corazón del Nexo.',
+                target: 'hero',
+                isBuff: true,
+              });
+            }
+            const tEnd = window.setTimeout(finishBoletariaTurn, 460);
+            boletariaTimersRef.current.push(tEnd);
+          }
+        }, 320);
+        boletariaTimersRef.current.push(tHit);
+        return;
+      }
+
+      // 4) VIEJO REY ALLANT (Jefe ND 17 · Statblock D&D 5e exacto)
+      // - Multiataque: 3 ataques con Soulbrandt (+12, 11 cortante + 5d6 necrótico) + Corte de Viento (24 [6d6] necrótico) o Control de Agarre
+      // - Explosión de Alma (Recarga 5-6 · radio 40 pies · CON CD 20 · 5d6 necrótico o mitad)
+      // - Acciones Legendarias (3 usos · recupera todos cada 10 turnos):
+      //   · Tajo Sprint (costo 1): doble velocidad sin ataques de oportunidad + Soulbrandt
+      //   · Succionador de Almas (costo 2): solo contra objetivo agarrado · CAR CD 19 · 40 daño necrótico + pierde (1d6 × 1000) EXP (mitad daño si supera)
+      allantTurnCountRef.current += 1;
+      const aTurn = allantTurnCountRef.current;
+
+      // Recuperación de Acciones Legendarias cada 10 turnos
+      if (aTurn > 1 && (aTurn - 1) % 10 === 0) {
+        allantLegendaryActionsRef.current = 3;
+        queueStatusNotification({
+          icon: '👑',
+          title: 'Acciones Legendarias Recargadas (3/3)',
+          detail: 'Han pasado 10 turnos: el Viejo Rey Allant recupera los 3 usos de sus Acciones Legendarias (Tajo Sprint y Succionador de Almas).',
+          target: 'enemy',
+          isBuff: true,
+        });
+      }
+
+      // Tirada de Recarga 5-6 para Explosión de Alma (cuando esté descargada)
+      if (!allantExplosionChargedRef.current) {
+        const rechargeRoll = Math.floor(Math.random() * 6) + 1;
+        if (rechargeRoll >= 5 || isUlt) {
+          allantExplosionChargedRef.current = true;
+          queueStatusNotification({
+            icon: '⚡',
+            title: `Explosión de Alma Recargada (1d6 = ${rechargeRoll})`,
+            detail: 'Soulbrandt concentra un vórtice de energía del alma listo para detonar (CON CD 20).',
+            target: 'enemy',
+            isBuff: true,
+          });
+        }
+      }
+
+      const rollDice = (count: number, sides: number) => {
+        let total = 0;
+        for (let i = 0; i < count; i++) total += Math.floor(Math.random() * sides) + 1;
+        return total;
+      };
+
+      // Helper para ejecutar Acción Legendaria: TAJO SPRINT (costo: 1 · doble velocidad sin provocación + Soulbrandt)
+      const chainTajoSprint = (onDone: () => void) => {
+        if (allantLegendaryActionsRef.current < 1) {
+          onDone();
+          return;
+        }
+        allantLegendaryActionsRef.current -= 1;
+        const remLA = allantLegendaryActionsRef.current;
+        setAllantAttackPose('tajo_sprint');
+        sound.playSFX('slash', { rate: 1.25 });
+        setActiveEnemyAttackVisual({
+          enemyConfigId: 'viejo_rey_allant_boss',
+          skillName: `Acción Legendaria · Tajo Sprint (${remLA}/3)`,
+          dndDamageType: 'slashing',
+          vfxType: 'crimson_claw',
+          themeColor: '#bae6fd',
+          isUlt: false,
+          isSpecial: true,
+          vfxKey: Date.now(),
+        });
+
+        const tSprintHit = window.setTimeout(() => {
+          const necro5d6 = rollDice(5, 6);
+          const rawSprint = 11 + necro5d6;
+          const sprintDmg = computeBoletariaDmg(rawSprint, rawSprint + 6);
+          const died = applyBoletariaHit(
+            sprintDmg,
+            'slashing',
+            `⚡ TAJO SPRINT · 11+${necro5d6} (5d6 NECR.)`,
+            '#bae6fd',
+            true
+          );
+          if (!died) {
+            queueStatusNotification({
+              icon: '⚡',
+              title: `Tajo Sprint · Acción Legendaria (${remLA}/3 restantes)`,
+              detail: `Allant recorre el doble de su velocidad sin provocar ataques de oportunidad y asesta Soulbrandt (11 cortante + ${necro5d6} necrótico).`,
+              target: 'enemy',
+              isBuff: true,
+            });
+            const tDone = window.setTimeout(onDone, 480);
+            boletariaTimersRef.current.push(tDone);
+          }
+        }, 360);
+        boletariaTimersRef.current.push(tSprintHit);
+      };
+
+      // 4A) ACCIÓN LEGENDARIA: SUCCIONADOR DE ALMAS (costo: 2 · SOLO si el objetivo está agarrado · CAR CD 19 · 40 daño necrótico + 1d6 × 1000 EXP)
+      if (allantHeroGrabbedRef.current && allantLegendaryActionsRef.current >= 2) {
+        allantHeroGrabbedRef.current = false;
+        allantLegendaryActionsRef.current -= 2;
+        const remLA = allantLegendaryActionsRef.current;
+
+        setAllantAttackPose('succionador');
+        sound.playSFX('magic', { rate: 0.72 });
+        setScreenFlash('cyan');
+        window.setTimeout(() => setScreenFlash(null), 360);
+        setActiveEnemyAttackVisual({
+          enemyConfigId: 'viejo_rey_allant_boss',
+          skillName: `Succionador de Almas · Acción Legendaria (${remLA}/3)`,
+          dndDamageType: 'necrotic',
+          vfxType: 'crimson_claw',
+          themeColor: '#38bdf8',
+          isUlt: true,
+          isSpecial: true,
+          vfxKey: Date.now(),
+        });
+
+        const tDrain = window.setTimeout(() => {
+          const chaSave = Math.floor(Math.random() * 20) + 1 + 4;
+          const failed = chaSave < 19;
+          const baseNecro = failed ? 40 : 20;
+          const dmg = computeBoletariaDmg(Math.round(baseNecro * 1.45), Math.round(baseNecro * 1.65));
+          const xpD6 = failed ? Math.floor(Math.random() * 6) + 1 : 0;
+          const xpLoss = xpD6 * 1000;
+
+          const died = applyBoletariaHit(
+            dmg,
+            'necrotic',
+            failed
+              ? `💀 SUCCIONADOR (CAR ${chaSave}<19 · -${xpLoss.toLocaleString()} EXP)`
+              : `✨ CAR ${chaSave}≥19 · MITAD DAÑO (20 NECR.)`,
+            '#38bdf8',
+            true
+          );
+
+          if (!died) {
+            if (failed) {
+              if (activeCombatHeroId) {
+                drainHeroXp(activeCombatHeroId, xpLoss);
+              }
+              setUltimateOrbs((prev) => Math.max(0, prev - 2));
+              setHeroConditions((prev) => {
+                const s1 = stackGachaEffect(prev, 'atk_down', 2, 2, 3, 'Alma Succionada (-EXP)').updatedEffects;
+                return stackGachaEffect(s1, 'def_break', 2, 1, 2, 'Esencia Drenada').updatedEffects;
+              });
+              setHeroStatusTrigger((prev) => prev + 1);
+              queueStatusNotification({
+                icon: '💀',
+                title: `Succionador de Almas · Costo 2 (${remLA}/3 restantes)`,
+                detail: `Fallaste Carisma CD 19 (${chaSave}): 40 daño necrótico + tirada extra 1d6 = ${xpD6} → pierdes ${xpLoss.toLocaleString()} puntos de experiencia y 2 Orbes de Definitiva.`,
+                target: 'hero',
+                isBuff: false,
+              });
+            } else {
+              queueStatusNotification({
+                icon: '✨',
+                title: `Salvación de Carisma Superada (${chaSave} ≥ 19)`,
+                detail: 'Resististe el Succionador de Almas: solo recibes la mitad del daño necrótico y conservas tu experiencia.',
+                target: 'hero',
+                isBuff: true,
+              });
+            }
+            const tEnd = window.setTimeout(finishBoletariaTurn, 540);
+            boletariaTimersRef.current.push(tEnd);
+          }
+        }, 420);
+        boletariaTimersRef.current.push(tDrain);
+        return;
+      }
+
+      // 4B) EXPLOSIÓN DE ALMA (Recarga 5-6 · radio 40 pies · CON CD 20 · 5d6 necrótico o mitad) + TAJO SPRINT (costo 1 si quedan Acciones Legendarias)
+      if ((aTurn === 3 || (aTurn > 3 && allantExplosionChargedRef.current)) && allantExplosionChargedRef.current) {
+        allantExplosionChargedRef.current = false;
+        setAllantAttackPose('explosion_alma');
+        sound.playSFX('critical');
+        setScreenFlash('cyan');
+        window.setTimeout(() => setScreenFlash(null), 380);
+        setActiveEnemyAttackVisual({
+          enemyConfigId: 'viejo_rey_allant_boss',
+          skillName: 'Explosión de Alma (Recarga 5-6 · CON CD 20)',
+          dndDamageType: 'necrotic',
+          vfxType: 'crimson_claw',
+          themeColor: '#38bdf8',
+          isUlt: true,
+          isSpecial: true,
+          vfxKey: Date.now(),
+        });
+
+        const tBlast = window.setTimeout(() => {
+          const conSave = Math.floor(Math.random() * 20) + 1 + 5;
+          const failed = conSave < 20;
+          const roll5d6 = rollDice(5, 6);
+          const scaledBase = failed ? Math.round(roll5d6 * 2.4) : Math.round(roll5d6 * 1.2);
+          const blastDmg = computeBoletariaDmg(scaledBase, scaledBase + 8);
+          if (
+            applyBoletariaHit(
+              blastDmg,
+              'necrotic',
+              failed
+                ? `💥 EXPLOSIÓN DE ALMA (CON ${conSave}<20 · 5d6=${roll5d6})`
+                : `🛡️ CON ${conSave}≥20 · MITAD DAÑO`,
+              '#38bdf8',
+              true
+            )
+          ) {
+            return;
+          }
+          if (failed) {
+            setHeroConditions((prev) =>
+              stackGachaEffect(prev, 'def_break', 2, 1, 2, 'Onda de Soulbrandt').updatedEffects
+            );
+            setHeroStatusTrigger((prev) => prev + 1);
+            queueStatusNotification({
+              icon: '💥',
+              title: 'Explosión de Alma · Radio 40 pies (CON CD 20)',
+              detail: `Fallaste Constitución (${conSave} < 20): Soulbrandt detona energía del alma (5d6 = ${roll5d6} necrótico).`,
+              target: 'hero',
+              isBuff: false,
+            });
+          } else {
+            queueStatusNotification({
+              icon: '🛡️',
+              title: `Explosión de Alma Mitigada (CON ${conSave} ≥ 20)`,
+              detail: 'Soportaste la onda de 40 pies y recibiste únicamente la mitad del daño necrótico.',
+              target: 'hero',
+              isBuff: true,
+            });
+          }
+
+          const tChain = window.setTimeout(() => {
+            chainTajoSprint(finishBoletariaTurn);
+          }, 460);
+          boletariaTimersRef.current.push(tChain);
+        }, 420);
+        boletariaTimersRef.current.push(tBlast);
+        return;
+      }
+
+      // 4C) MULTIATAQUE EXACTO D&D 5e: 3 ATAQUES CON SOULBRANDT (+12, 11 cortante + 5d6 necrótico)
+      // SEGUIDO DE: CONTROL DE AGARRE (si tiene ≥2 Acciones Legendarias para preparar Succionador de Almas) O CORTE DE VIENTO (+12, 24 [6d6] necrótico a 30 pies)
+      const useGrabFinisher =
+        !allantHeroGrabbedRef.current &&
+        allantLegendaryActionsRef.current >= 2 &&
+        (aTurn === 1 || aTurn % 2 === 1);
+
+      setAllantAttackPose('soulbrandt');
+      sound.playSFX('slash');
+      setActiveEnemyAttackVisual({
+        enemyConfigId: 'viejo_rey_allant_boss',
+        skillName: useGrabFinisher
+          ? 'Multiataque: 3× Soulbrandt + Control de Agarre'
+          : 'Multiataque: 3× Soulbrandt + Corte de Viento',
+        dndDamageType: 'slashing',
+        vfxType: 'crimson_claw',
+        themeColor: '#7dd3fc',
+        isUlt: false,
+        isSpecial: true,
+        vfxKey: Date.now(),
+      });
+
+      const t1 = window.setTimeout(() => {
+        const n1 = rollDice(5, 6);
+        const d1 = computeBoletariaDmg(Math.round((11 + n1) * 0.62), Math.round((11 + n1) * 0.72));
+        if (applyBoletariaHit(d1, 'slashing', `⚔️ SOULBRANDT 1/3 (11+${n1} NECR.)`, '#7dd3fc', false)) return;
+
+        const t2 = window.setTimeout(() => {
+          sound.playSFX('slash', { rate: 1.12 });
+          const n2 = rollDice(5, 6);
+          const d2 = computeBoletariaDmg(Math.round((11 + n2) * 0.62), Math.round((11 + n2) * 0.72));
+          if (applyBoletariaHit(d2, 'necrotic', `⚔️ SOULBRANDT 2/3 (+5d6=${n2})`, '#38bdf8', false)) return;
+
+          const t3 = window.setTimeout(() => {
+            sound.playSFX('slash', { rate: 1.24 });
+            const n3 = rollDice(5, 6);
+            const d3 = computeBoletariaDmg(Math.round((11 + n3) * 0.66), Math.round((11 + n3) * 0.76));
+            if (applyBoletariaHit(d3, 'slashing', `⚔️ SOULBRANDT 3/3 (+5d6=${n3})`, '#7dd3fc', false)) return;
+
+            const tFinisher = window.setTimeout(() => {
+              if (useGrabFinisher) {
+                setAllantAttackPose('succionador');
+                sound.playSFX('critical', { rate: 0.9 });
+                setActiveEnemyAttackVisual({
+                  enemyConfigId: 'viejo_rey_allant_boss',
+                  skillName: 'Control de Agarre · Succionador Preparado',
+                  dndDamageType: 'necrotic',
+                  vfxType: 'crimson_claw',
+                  themeColor: '#7dd3fc',
+                  isUlt: false,
+                  isSpecial: true,
+                  vfxKey: Date.now(),
+                });
+                allantHeroGrabbedRef.current = true;
+                setHeroConditions((prev) =>
+                  stackGachaEffect(prev, 'def_break', 2, 1, 2, 'Agarrado por Allant').updatedEffects
+                );
+                setHeroStatusTrigger((prev) => prev + 1);
+                spawnFloating('✊ AGARRADO', false, true, 2, false, undefined, 'necrotic', 'CONTROL DE AGARRE', '#7dd3fc');
+                queueStatusNotification({
+                  icon: '✊',
+                  title: 'Control de Agarre · Viejo Rey Allant',
+                  detail: 'Tras los 3 tajos de Soulbrandt, Allant te sujeta con su guantelete brillante: ¡en su siguiente turno desatará Succionador de Almas (CAR CD 19 · costo 2)!',
+                  target: 'hero',
+                  isBuff: false,
+                });
+                const tEnd = window.setTimeout(finishBoletariaTurn, 520);
+                boletariaTimersRef.current.push(tEnd);
+              } else {
+                setAllantAttackPose('corte_viento');
+                sound.playSFX('magic', { rate: 1.18 });
+                setActiveEnemyAttackVisual({
+                  enemyConfigId: 'viejo_rey_allant_boss',
+                  skillName: 'Corte de Viento (+12 · 6d6 Necrótico)',
+                  dndDamageType: 'necrotic',
+                  vfxType: 'crimson_claw',
+                  themeColor: '#38bdf8',
+                  isUlt: false,
+                  isSpecial: true,
+                  vfxKey: Date.now(),
+                });
+
+                const tWindImpact = window.setTimeout(() => {
+                  const wind6d6 = rollDice(6, 6);
+                  const windDmg = computeBoletariaDmg(Math.round(wind6d6 * 1.45), Math.round(wind6d6 * 1.65));
+                  const diedWind = applyBoletariaHit(
+                    windDmg,
+                    'necrotic',
+                    `🌪️ CORTE DE VIENTO (6d6 = ${wind6d6} NECR.)`,
+                    '#38bdf8',
+                    true
+                  );
+                  if (!diedWind) {
+                    if (allantLegendaryActionsRef.current >= 1 && aTurn >= 5) {
+                      const tSprintFollow = window.setTimeout(() => {
+                        chainTajoSprint(finishBoletariaTurn);
+                      }, 440);
+                      boletariaTimersRef.current.push(tSprintFollow);
+                    } else {
+                      const tEnd = window.setTimeout(finishBoletariaTurn, 500);
+                      boletariaTimersRef.current.push(tEnd);
+                    }
+                  }
+                }, 320);
+                boletariaTimersRef.current.push(tWindImpact);
+              }
+            }, 340);
+            boletariaTimersRef.current.push(tFinisher);
+          }, 270);
+          boletariaTimersRef.current.push(t3);
+        }, 270);
+        boletariaTimersRef.current.push(t2);
+      }, 280);
+      boletariaTimersRef.current.push(t1);
+      return;
+    }
+
     const aireAttackKind: 'tajo' | 'cuchillas' | 'prision' = isElementalAire
       ? isUlt || turnCounter % 3 === 0
         ? 'prision'
@@ -24330,6 +29311,62 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         title: 'Bilis y Seda Corrosiva',
       },
     };
+    const chamanAttackKind: 'runa' | 'lanza' | 'totem_hielo' | 'craneos' | 'tormenta_bruma' | 'fisura' =
+      isChamanAvalon
+        ? isUlt
+          ? 'fisura'
+          : turnCounter % 5 === 1
+          ? 'totem_hielo'
+          : turnCounter % 5 === 2
+          ? 'craneos'
+          : turnCounter % 5 === 3
+          ? 'tormenta_bruma'
+          : turnCounter % 5 === 4
+          ? 'lanza'
+          : 'runa'
+        : 'runa';
+    const chamanTotemSkill = {
+      name: 'Pilar Glacial de Ávalon',
+      desc: 'Golpea el altar con su brazalete de astas haciendo brotar un monolito rúnico de hielo y cráneos hacia Perseo.',
+      damage: [23, 31] as [number, number],
+      vfx: 'earth_titan' as const,
+      sfx: 'critical',
+      dndDamageType: 'cold' as DndDamageType,
+      condition: {
+        type: 'atk_down' as const,
+        duration: 2,
+        stacks: 1,
+        title: 'Escarcha de Ávalon',
+      },
+    };
+    const chamanCraneosSkill = {
+      name: 'Maldición de Cráneos',
+      desc: 'Lanza tres cráneos espectrales envueltos en escarcha arcana que persiguen a Perseo drenando su calor.',
+      damage: [20, 28] as [number, number],
+      vfx: 'void_miasma' as const,
+      sfx: 'necrotic',
+      dndDamageType: 'necrotic' as DndDamageType,
+      condition: {
+        type: 'bleed' as const,
+        duration: 2,
+        stacks: 1,
+        title: 'Maldición de Ávalon',
+      },
+    };
+    const chamanTormentaSkill = {
+      name: 'Tormenta de Astas y Bruma',
+      desc: 'Desata un torbellino de esquirlas de portal y bruma gélida de la isla viajera que quiebra la defensa.',
+      damage: [26, 35] as [number, number],
+      vfx: 'frost_blizzard' as const,
+      sfx: 'laser',
+      dndDamageType: 'cold' as DndDamageType,
+      condition: {
+        type: 'def_break' as const,
+        duration: 2,
+        stacks: 1,
+        title: 'Bruma de Ávalon',
+      },
+    };
     const skill = actingEnemy.configId === 'hobgoblin_capataz'
       ? (isUlt ? hobPhaseData.ultimate : hobPhaseData.normal)
       : isSwampCaballero
@@ -24374,6 +29411,18 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       ? bulezauAttackKind === 'andanada'
         ? enemyCfg.ultimateSkill
         : bulezauAttackKind === 'bola'
+        ? enemyCfg.specialSkill
+        : enemyCfg.normalSkill
+      : isChamanAvalon
+      ? chamanAttackKind === 'fisura'
+        ? enemyCfg.ultimateSkill
+        : chamanAttackKind === 'totem_hielo'
+        ? chamanTotemSkill
+        : chamanAttackKind === 'craneos'
+        ? chamanCraneosSkill
+        : chamanAttackKind === 'tormenta_bruma'
+        ? chamanTormentaSkill
+        : chamanAttackKind === 'lanza'
         ? enemyCfg.specialSkill
         : enemyCfg.normalSkill
       : isMimico
@@ -24554,6 +29603,40 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         attackSfx = bulezauAttackKind === 'toque' ? 'necrotic' : 'magic';
         break;
       }
+      case 'chaman_avalon': {
+        if (chamanAttackKind === 'totem_hielo') {
+          setChamanAvalonAttackPose('totem_hielo');
+          vfxType = 'earth_titan';
+          themeColor = '#38bdf8';
+          attackSfx = 'critical';
+        } else if (chamanAttackKind === 'craneos') {
+          setChamanAvalonAttackPose('craneos');
+          vfxType = 'void_miasma';
+          themeColor = '#22d3ee';
+          attackSfx = 'necrotic';
+        } else if (chamanAttackKind === 'tormenta_bruma') {
+          setChamanAvalonAttackPose('tormenta_bruma');
+          vfxType = 'frost_blizzard';
+          themeColor = '#67e8f9';
+          attackSfx = 'laser';
+        } else if (chamanAttackKind === 'fisura') {
+          setChamanAvalonAttackPose('portal');
+          vfxType = 'frost_blizzard';
+          themeColor = '#06b6d4';
+          attackSfx = 'dark_god';
+        } else if (chamanAttackKind === 'lanza') {
+          setChamanAvalonAttackPose('portal');
+          vfxType = 'gorgon_lightning';
+          themeColor = '#38bdf8';
+          attackSfx = 'critical';
+        } else {
+          setChamanAvalonAttackPose('portal');
+          vfxType = 'frost_blizzard';
+          themeColor = '#38bdf8';
+          attackSfx = 'slash';
+        }
+        break;
+      }
       case 'cryovain_boss': {
         setCryovainCameraMode('boss_focus');
         setCryovainAttackPose(cryoAttackKind);
@@ -24608,6 +29691,30 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         themeColor = isUlt || turnCounter % 2 === 0 ? '#22d3ee' : '#cbd5e1';
         attackSfx = isUlt ? 'critical' : 'punch';
         break;
+      case 'groff_latria': {
+        const pose = isUlt ? 'ultimate' : turnCounter % 2 === 0 ? 'special' : 'normal';
+        setLatriaMobAttackPose(pose);
+        vfxType = pose === 'special' ? 'void_miasma' : 'earth_titan';
+        themeColor = pose === 'special' ? '#84cc16' : pose === 'ultimate' ? '#4d7c0f' : '#a3e635';
+        attackSfx = pose === 'ultimate' ? 'thud' : pose === 'special' ? 'bite' : 'slash';
+        break;
+      }
+      case 'quasit_latria': {
+        const pose = isUlt ? 'ultimate' : turnCounter % 2 === 0 ? 'special' : 'normal';
+        setLatriaMobAttackPose(pose);
+        vfxType = pose === 'normal' ? 'void_miasma' : 'shadow_needle';
+        themeColor = pose === 'special' ? '#c084fc' : pose === 'ultimate' ? '#22c55e' : '#4ade80';
+        attackSfx = pose === 'special' ? 'growl' : pose === 'ultimate' ? 'critical' : 'slash';
+        break;
+      }
+      case 'howler_latria': {
+        const pose = isUlt ? 'ultimate' : turnCounter % 2 === 0 ? 'special' : 'normal';
+        setLatriaMobAttackPose(pose);
+        vfxType = pose === 'normal' ? 'crimson_claw' : 'shadow_needle';
+        themeColor = pose === 'normal' ? '#ef4444' : '#a855f7';
+        attackSfx = pose === 'special' ? 'roar' : pose === 'ultimate' ? 'critical' : 'bite';
+        break;
+      }
       case 'gladiador_onirico':
         vfxType = isUlt || turnCounter % 2 === 1 ? 'crimson_claw' : 'earth_titan';
         themeColor = isUlt ? '#d8b4fe' : turnCounter % 2 === 1 ? '#c084fc' : '#fbbf24';
@@ -25048,6 +30155,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         ? aireAttackKind === 'prision'
         : isBulezau
         ? bulezauAttackKind === 'andanada'
+        : isChamanAvalon
+        ? chamanAttackKind === 'fisura'
         : isMimico
         ? mimicoAction === 'rugido'
         : isMidasPoseida
@@ -25061,6 +30170,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         ? aireAttackKind === 'cuchillas'
         : isBulezau
         ? bulezauAttackKind === 'bola'
+        : isChamanAvalon
+        ? chamanAttackKind === 'totem_hielo' ||
+          chamanAttackKind === 'craneos' ||
+          chamanAttackKind === 'tormenta_bruma' ||
+          chamanAttackKind === 'lanza'
         : isMimico
         ? mimicoAction === 'mordisco'
         : isMidasPoseida
@@ -25087,8 +30201,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
       if (isMimico) {
         setMimicoAttackPose('idle');
       }
+      if (isChamanAvalon) {
+        setChamanAvalonAttackPose('portal');
+      }
       setSavanaCaballeroAttackPose('idle');
       setBarraconAttackPose('normal');
+      setLatriaMobAttackPose('normal');
       setActiveEnemies((prev) =>
         prev.map((e) => (e.uid === actingEnemy.uid ? { ...e, animation: 'idle' } : e))
       );
@@ -28816,6 +33934,36 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
         nextPerseoIceCharges = 0;
       }
 
+      // Ash Zombie (D&D 5e): Fortaleza de No Muerto (una vez por zombi, si no es daño radiante ni crítico, sobrevive con 1 PV)
+      if (
+        target.configId === 'ash_zombie' &&
+        targetNextHp <= 0 &&
+        effectiveDndDamageType !== 'radiant' &&
+        !isCrit &&
+        !ashZombieUndeadFortitudeUsedRef.current.has(target.uid)
+      ) {
+        ashZombieUndeadFortitudeUsedRef.current.add(target.uid);
+        targetNextHp = 1;
+        spawnFloating(
+          '💀 FORTALEZA (1 PV)',
+          true,
+          false,
+          2,
+          false,
+          targetSlot >= 0 ? targetSlot : undefined,
+          'necrotic',
+          'FORTALEZA NO MUERTO',
+          '#94a3b8'
+        );
+        queueStatusNotification({
+          icon: '💀',
+          title: 'Fortaleza de No Muerto',
+          detail: `${target.name} resiste el golpe letal envuelto en ceniza y permanece en pie con 1 PV.`,
+          target: 'enemy',
+          isBuff: true,
+        });
+      }
+
       const isTargetDying = targetNextHp <= 0;
 
       // Si Ignivrax sufre aturdimiento/parálisis/congelación mientras vuela, cae desplomado creando un cráter en el suelo
@@ -28987,11 +34135,108 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             let updatedConds = e.conditions;
             allEffectsToApply.forEach((app) => {
               if (app.target === 'enemy') {
+                const effLower = app.type.toLowerCase();
                 if (
                   isSavanaArenaBurningRef.current &&
-                  ['stun', 'stunned', 'paralyze', 'paralyzed'].includes(app.type.toLowerCase())
+                  ['stun', 'stunned', 'paralyze', 'paralyzed'].includes(effLower)
                 ) {
                   return;
+                }
+                // Garl Vinland (Statblock D&D 5e): Inmunidad a estado encantado
+                if (e.configId === 'garl_vinland_boss' && effLower === 'charmed') {
+                  spawnFloating('🛡️ INMUNE', true, false, 1, false, enemyIdxForImmune >= 0 ? enemyIdxForImmune : undefined, 'psychic', 'INMUNE A ENCANTADO', '#94a3b8');
+                  return;
+                }
+                // Capítulo V · Torre de Latria: Inmunidades de estado D&D 5e
+                if (e.configId === 'ash_zombie' && (effLower === 'poison' || effLower === 'poisoned')) {
+                  spawnFloating('🛡️ INMUNE', true, false, 1, false, enemyIdxForImmune >= 0 ? enemyIdxForImmune : undefined, 'poison', 'NO MUERTO', '#94a3b8');
+                  return;
+                }
+                if (
+                  e.configId === 'alhoon' &&
+                  ['poison', 'poisoned', 'charmed', 'fear', 'frightened', 'stun', 'stunned', 'paralyze', 'paralyzed'].includes(effLower)
+                ) {
+                  spawnFloating('🛡️ INMUNE', true, false, 1, false, enemyIdxForImmune >= 0 ? enemyIdxForImmune : undefined, 'psychic', 'MENTE DE ALHOON', '#c084fc');
+                  return;
+                }
+                if (e.configId === 'ostrava_boss' && (effLower === 'fear' || effLower === 'frightened')) {
+                  spawnFloating('🛡️ INMUNE', true, false, 1, false, enemyIdxForImmune >= 0 ? enemyIdxForImmune : undefined, 'psychic', 'INMUNE A ASUSTADO', '#fbbf24');
+                  return;
+                }
+                if (
+                  e.configId === 'ostrava_puppet_boss' &&
+                  ['poison', 'poisoned', 'charmed', 'fear', 'frightened', 'stun', 'stunned'].includes(effLower)
+                ) {
+                  spawnFloating('🛡️ INMUNE', true, false, 1, false, enemyIdxForImmune >= 0 ? enemyIdxForImmune : undefined, 'necrotic', 'CADÁVER MARIONETA', '#ef4444');
+                  return;
+                }
+                // Dama Astraea (Statblock D&D 5e): Inmune a envenenado/encantado + Resistencia Legendaria (3 usos)
+                if (e.configId === 'dama_astraea_boss') {
+                  if (effLower === 'poison' || effLower === 'poisoned' || effLower === 'charmed') {
+                    spawnFloating('🛡️ INMUNE', true, false, 1, false, enemyIdxForImmune >= 0 ? enemyIdxForImmune : undefined, 'poison', 'INMUNE', '#fbbf24');
+                    return;
+                  }
+                  if (astraeaLegendaryResistRef.current > 0) {
+                    astraeaLegendaryResistRef.current -= 1;
+                    const rem = astraeaLegendaryResistRef.current;
+                    spawnFloating(
+                      `✨ RESISTENCIA (${rem}/3)`,
+                      true,
+                      false,
+                      2,
+                      false,
+                      enemyIdxForImmune >= 0 ? enemyIdxForImmune : undefined,
+                      'radiant',
+                      'RESISTENCIA LEGENDARIA',
+                      '#fbbf24'
+                    );
+                    queueStatusNotification({
+                      icon: '✨',
+                      title: `Resistencia Legendaria (${rem}/3)`,
+                      detail: `Dama Astraea niega el efecto negativo mediante su Resistencia Legendaria (quedan ${rem} usos).`,
+                      target: 'enemy',
+                      isBuff: true,
+                    });
+                    return;
+                  }
+                }
+                // Capítulo VI: Castillo de Boletaria — Inmunidades de condición D&D 5e y Resistencia Legendaria de Allant
+                if (e.configId === 'berbalang_boletaria' && (effLower === 'fear' || effLower === 'frightened')) {
+                  spawnFloating('🛡️ INMUNE', true, false, 1, false, enemyIdxForImmune >= 0 ? enemyIdxForImmune : undefined, 'psychic', 'INMUNE A ASUSTADO', '#a78bfa');
+                  return;
+                }
+                if (e.configId === 'demonio_hueso_boletaria' && (effLower === 'poison' || effLower === 'poisoned')) {
+                  spawnFloating('🛡️ INMUNE', true, false, 1, false, enemyIdxForImmune >= 0 ? enemyIdxForImmune : undefined, 'poison', 'INMUNE A VENENO', '#84cc16');
+                  return;
+                }
+                if (e.configId === 'viejo_rey_allant_boss') {
+                  if (['poison', 'poisoned', 'charmed', 'fear', 'frightened'].includes(effLower)) {
+                    spawnFloating('🛡️ INMUNE', true, false, 1, false, enemyIdxForImmune >= 0 ? enemyIdxForImmune : undefined, 'necrotic', 'INMUNE', '#93c5fd');
+                    return;
+                  }
+                  if (allantLegendaryResistRef.current > 0) {
+                    allantLegendaryResistRef.current -= 1;
+                    const rem = allantLegendaryResistRef.current;
+                    spawnFloating(
+                      `👑 RESISTENCIA (${rem}/3)`,
+                      true,
+                      false,
+                      2,
+                      false,
+                      enemyIdxForImmune >= 0 ? enemyIdxForImmune : undefined,
+                      'necrotic',
+                      'RESISTENCIA LEGENDARIA',
+                      '#60a5fa'
+                    );
+                    queueStatusNotification({
+                      icon: '👑',
+                      title: `Resistencia Legendaria (${rem}/3)`,
+                      detail: `El Viejo Rey Allant niega el efecto negativo mediante su Resistencia Legendaria (quedan ${rem} usos).`,
+                      target: 'enemy',
+                      isBuff: true,
+                    });
+                    return;
+                  }
                 }
                 const res = stackGachaEffect(
                   updatedConds,
@@ -29944,6 +35189,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           targetEnemy?.configId === 'ignivrax_boss' ||
           isAranaBossConfigId(targetEnemy?.configId) ||
           targetEnemy?.configId === 'ten_piedad' ||
+          targetEnemy?.configId === 'caballero_torre_boss' ||
           targetEnemy?.configId === 'mimico_boss' ||
           targetEnemy?.configId === 'midas_poseida_boss_p2'
             ? 'overflow-hidden'
@@ -29993,6 +35239,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   : 'scale(1.26) translate3d(-10px, -6px, 0px)'
                 : targetEnemy?.configId === 'ten_piedad' && tenPiedadCameraMode === 'boss_focus'
                 ? 'scale(1.22) translate3d(-14px, 4px, 0px)'
+                : targetEnemy?.configId === 'caballero_torre_boss' && caballeroTorreCameraMode === 'boss_focus'
+                ? 'scale(1.22) translate3d(-14px, 4px, 0px)'
                 : 'scale(1) translate3d(0px, 0px, 0px)',
             transition: 'transform 480ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
@@ -30009,6 +35257,63 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           const isTenPiedadSantuarioCombat =
             selectedCombatMissionId === 't2_c2_m1_ten_piedad' ||
             targetEnemy?.configId === 'ten_piedad';
+          const isCaballeroTorreExteriorCombat =
+            selectedCombatMissionId === 't2_c3_m5_caballero_torre' ||
+            targetEnemy?.configId === 'caballero_torre_boss';
+          const isBoletariaNexoFinalBg =
+            selectedCombatMissionId === BOLETARIA_M6_FINAL_NEXO_ID ||
+            targetEnemy?.configId === 'allant_mugre_boss';
+          const isBoletariaTronoAllantBg =
+            !isBoletariaNexoFinalBg &&
+            (selectedCombatMissionId === BOLETARIA_M4_ALLANT_ID ||
+              targetEnemy?.configId === 'viejo_rey_allant_boss');
+          const isBoletariaFirstFloorBg =
+            !isBoletariaNexoFinalBg &&
+            !isBoletariaTronoAllantBg &&
+            (selectedCombatMissionId === BOLETARIA_M2_BERBALANGS_ID ||
+              selectedCombatMissionId === BOLETARIA_M3_DEMONIO_HUESO_ID ||
+              targetEnemy?.configId === 'berbalang_boletaria' ||
+              targetEnemy?.configId === 'demonio_hueso_boletaria');
+          const isBoletariaRecibidorBg =
+            !isBoletariaNexoFinalBg &&
+            !isBoletariaTronoAllantBg &&
+            !isBoletariaFirstFloorBg &&
+            selectedCombatMissionId === BOLETARIA_M1_RECIBIDOR_ID;
+          const isBoletariaCastleBg =
+            isBoletariaNexoFinalBg ||
+            isBoletariaTronoAllantBg ||
+            isBoletariaFirstFloorBg ||
+            isBoletariaRecibidorBg;
+          const isLatriaHeartBossBg =
+            selectedCombatMissionId === LATRIA_P5_BOSS_ID ||
+            selectedCombatMissionId === LATRIA_P5_BOSS_P2_ID ||
+            targetEnemy?.configId === 'ostrava_boss' ||
+            targetEnemy?.configId === 'ostrava_puppet_boss';
+          const isLatriaPrisonBg =
+            !isBoletariaCastleBg &&
+            !isLatriaHeartBossBg &&
+            (selectedCombatMissionId === LATRIA_P1_ID ||
+              selectedCombatMissionId === LATRIA_P2_ID ||
+              selectedCombatMissionId === LATRIA_P3_ID ||
+              selectedCombatMissionId === LATRIA_P4_ID ||
+              targetEnemy?.configId === 'ash_zombie' ||
+              targetEnemy?.configId === 'alhoon');
+          const isMehetiaBossBg =
+            selectedCombatMissionId === 't2_c4_m4_astraea_vinland' ||
+            targetEnemy?.configId === 'garl_vinland_boss' ||
+            targetEnemy?.configId === 'dama_astraea_boss';
+          const isMehetiaSwampBg =
+            !isMehetiaBossBg &&
+            (selectedCombatMissionId === 't2_c4_m2_sala_crawlers' ||
+              selectedCombatMissionId === 't2_c4_m3_sala_emissary' ||
+              targetEnemy?.configId === 'core_spawn_crawler' ||
+              targetEnemy?.configId === 'core_spawn_emissary');
+          const isTorreLatriaForestCombat =
+            !isCaballeroTorreExteriorCombat &&
+            (Boolean(selectedCombatMissionId?.startsWith('t2_c3_')) ||
+              targetEnemy?.configId === 'groff_latria' ||
+              targetEnemy?.configId === 'quasit_latria' ||
+              targetEnemy?.configId === 'howler_latria');
           const isAranaChamberCombat =
             selectedCombatMissionId === 't2_c1_m4_arana_acorazada' ||
             isAranaBossConfigId(targetEnemy?.configId);
@@ -30152,6 +35457,26 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                     ? cryovainCavernaEspaciosaBg
                     : isTenPiedadSantuarioCombat
                     ? '/assets/backgrounds/iglesia_destrozada_combate.webp'
+                    : isCaballeroTorreExteriorCombat
+                    ? '/assets/backgrounds/latria_torre_exterior_boss.webp'
+                    : isBoletariaNexoFinalBg
+                    ? '/assets/backgrounds/boletaria_corazon_nexo.webp'
+                    : isBoletariaTronoAllantBg
+                    ? '/assets/backgrounds/boletaria_trono_ruinas.webp'
+                    : isBoletariaFirstFloorBg
+                    ? '/assets/backgrounds/boletaria_primera_planta.webp'
+                    : isBoletariaRecibidorBg
+                    ? '/assets/backgrounds/boletaria_gran_recibidor.webp'
+                    : isLatriaHeartBossBg
+                    ? '/assets/backgrounds/latria_heart_bossroom.webp'
+                    : isLatriaPrisonBg
+                    ? '/assets/backgrounds/latria_prison_corridor.webp'
+                    : isMehetiaBossBg
+                    ? '/assets/backgrounds/mehetia_bossroom.webp'
+                    : isMehetiaSwampBg
+                    ? '/assets/backgrounds/mehetia_swamp_bridges.webp'
+                    : isTorreLatriaForestCombat
+                    ? '/assets/backgrounds/latria_bosque_combate.webp'
                     : isAranaChamberCombat
                     ? '/assets/backgrounds/sala_arana_acorazada.webp'
                     : isBarraconCombat
@@ -30162,6 +35487,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                     ? '/assets/backgrounds/tercera_camara_bulezau.webp'
                     : isAirChamberCombat
                     ? '/assets/backgrounds/segunda_camara_aire.webp'
+                    : selectedCombatMissionId === PERSEO_M3_ID || selectedCombatMissionId === PERSEO_M3_EPILOGUE_ID
+                    ? PERSEO_M3_ARENA_BG
+                    : selectedCombatMissionId === PERSEO_M2_ID || selectedCombatMissionId === PERSEO_M2_EPILOGUE_ID
+                    ? PERSEO_M2_CLARO_LOBO_BG
+                    : selectedCombatMissionId === PERSEO_M1_ID || selectedCombatMissionId === PERSEO_M1_EPILOGUE_ID
+                    ? PERSEO_COMBAT_ARENA_BG
                     : selectedCombatMissionId === 'm18_primera_camara_gorgon' || selectedCombatMissionId === 'm18_primera_camara_gorgon_epilogo'
                     ? '/assets/backgrounds/primera_camara_gorgon.webp'
                     : selectedCombatMissionId === 'm14_planta_intermedia_ferton' || selectedCombatMissionId === 'm14_planta_intermedia_ferton_epilogo'
@@ -30287,6 +35618,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                         ? 'Tercera Cámara de la Mazmorra con el Bulezau'
                         : isAirChamberCombat
                         ? 'Segunda Cámara de la Mazmorra con el Elemental de Aire'
+                        : selectedCombatMissionId === PERSEO_M3_ID || selectedCombatMissionId === PERSEO_M3_EPILOGUE_ID
+                        ? 'El Altar de la Escarcha con el Portal de Ávalon y el Chamán'
+                        : selectedCombatMissionId === PERSEO_M2_ID || selectedCombatMissionId === PERSEO_M2_EPILOGUE_ID
+                        ? 'Claro del Bosque Nevado de Perseo frente a los Goblins y el Lobo Terrible'
+                        : selectedCombatMissionId === PERSEO_M1_ID || selectedCombatMissionId === PERSEO_M1_EPILOGUE_ID
+                        ? 'Claro Nevado de la Tundra de Perseo frente al Oso Lechuza Polar'
                         : selectedCombatMissionId === 'm18_primera_camara_gorgon' || selectedCombatMissionId === 'm18_primera_camara_gorgon_epilogo'
                         ? 'Primera Cámara de la Mazmorra con el Gorgon de Hierro'
                         : selectedCombatMissionId === 'm14_planta_intermedia_ferton' || selectedCombatMissionId === 'm14_planta_intermedia_ferton_epilogo'
@@ -30322,9 +35659,19 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                       isAirChamberCombat ? 'animate-[airChamberBreath_9s_ease-in-out_infinite]' : ''
                     }`}
                   />
+                  {isLatriaHeartBossBg && (
+                    <LatriaHeartAmbientOverlay
+                      mode="combat"
+                      phaseTwoPuppet={
+                        selectedCombatMissionId === LATRIA_P5_BOSS_P2_ID ||
+                        targetEnemy?.configId === 'ostrava_puppet_boss'
+                      }
+                    />
+                  )}
                   {!isCryovainCaveCombat &&
                     !isAranaChamberCombat &&
                     !isIgnivraxCombat &&
+                    !isLatriaHeartBossBg &&
                     !(
                       selectedCombatMissionId === 'm14_planta_intermedia_ferton' ||
                       selectedCombatMissionId === 'm14_planta_intermedia_ferton_epilogo'
@@ -30817,6 +36164,24 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                     />
                   </div>
                 )}
+              {targetEnemy?.configId === 'caballero_torre_boss' &&
+                targetEnemy.hp > 0 &&
+                !targetEnemy.isAshDissolving && (
+                  <div
+                    aria-hidden="true"
+                    className="absolute top-2.5 left-1/2 -translate-x-1/2 pointer-events-none z-[7]"
+                  >
+                    <SevenDsStatusCallout
+                      id="torre-armadura-inamovible"
+                      text="ARMADURA INAMOVIBLE DE LA TORRE"
+                      subText="−50% DAÑO · INMUNE A DERRIBO Y VENENO · 2× A ESCUDOS"
+                      statusKey="gold"
+                      effect="gold"
+                      fontSize={14}
+                      tiltDeg={-1}
+                    />
+                  </div>
+                )}
             </div>
           );
         })()}
@@ -30832,10 +36197,14 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
             bottom:
               targetEnemy?.configId === 'midas_poseida_boss_p2'
                 ? '20.5%'
+                : targetEnemy?.configId === 'garl_vinland_boss' ||
+                  targetEnemy?.configId === 'dama_astraea_boss'
+                ? '7%'
                 : targetEnemy?.configId === 'cryovain_boss' ||
                   targetEnemy?.configId === 'ignivrax_boss' ||
                   isAranaBossConfigId(targetEnemy?.configId) ||
                   targetEnemy?.configId === 'ten_piedad' ||
+                  targetEnemy?.configId === 'caballero_torre_boss' ||
                   targetEnemy?.configId === 'mimico_boss'
                 ? '3.5%'
                 : 'calc(5% + 4px)',
@@ -30855,6 +36224,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 targetEnemy?.configId === 'ignivrax_boss' ||
                 isAranaBossConfigId(targetEnemy?.configId) ||
                 targetEnemy?.configId === 'ten_piedad' ||
+                targetEnemy?.configId === 'caballero_torre_boss' ||
                 targetEnemy?.configId === 'mimico_boss'
               ? 'left-[4%]'
               : 'left-[6.5%]'
@@ -31396,7 +36766,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           activeAttack={activeEnemyAttackVisual}
           enemyFrame={enemyVfxFrame}
           heroFrame={heroVfxFrame}
-          isSmallHeroScale={isAranaBossCombat || isIgnivraxBossCombat || isMidasP2BossCombat}
+          isSmallHeroScale={isAranaBossCombat || isIgnivraxBossCombat || isMidasP2BossCombat || isCaballeroTorreBossCombat}
           heroScaleMul={heroBossScaleMul}
         />
         {/* SINGLE ACTIVE ENEMY IN ARENA (1 vs 1 Pokemon Style, Stably Mounted) */}
@@ -31407,6 +36777,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               targetEnemy.configId === 'ignivrax_boss' ||
               isAranaBossConfigId(targetEnemy.configId) ||
               targetEnemy.configId === 'ten_piedad' ||
+              targetEnemy.configId === 'caballero_torre_boss' ||
               targetEnemy.configId === 'mimico_boss' ||
               targetEnemy.configId === 'midas_poseida_boss_p2'
                 ? 'absolute inset-0 overflow-hidden pointer-events-none z-[14]'
@@ -31420,6 +36791,15 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
               key={`ten-piedad-stomp-wave-${tenPiedadFloorCrackKey}`}
               aria-hidden="true"
               className="absolute left-[58%] bottom-[2.5%] w-[290px] h-[46px] rounded-full border-4 border-lime-400/85 bg-lime-600/20 shadow-[0_0_24px_rgba(132,204,22,0.75)] pointer-events-none z-[13] animate-[tenPiedadStompRing_0.7s_ease-out_forwards]"
+            />
+          )}
+
+          {/* Onda sísmica metálica bajo el Caballero de la Torre al ejecutar Golpe de Escudo o Salto */}
+          {targetEnemy.configId === 'caballero_torre_boss' && caballeroTorreFloorCrackKey > 0 && !targetEnemy.isAshDissolving && (
+            <div
+              key={`caballero-torre-slam-wave-${caballeroTorreFloorCrackKey}`}
+              aria-hidden="true"
+              className="absolute left-[50%] bottom-[1.5%] w-[360px] h-[56px] rounded-full border-4 border-sky-300/85 bg-slate-400/20 shadow-[0_0_26px_rgba(56,189,248,0.75)] pointer-events-none z-[13] animate-[tenPiedadStompRing_0.7s_ease-out_forwards]"
             />
           )}
 
@@ -31613,7 +36993,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   }
                 : {
                     transform:
-                      targetEnemy.animation === 'strike'
+                      targetEnemy.configId === 'caballero_torre_boss' && caballeroTorreLeapPhase === 'leaping'
+                        ? 'translateY(-135px) scale(1.06)'
+                        : targetEnemy.configId === 'caballero_torre_boss' && caballeroTorreLeapPhase === 'crashing'
+                        ? 'translateY(8px) scale(1.04)'
+                        : targetEnemy.animation === 'strike'
                         ? targetEnemy.configId === 'bulezau' && bulezauAttackPose === 'toque'
                           ? 'translateX(-118px)'
                           : targetEnemy.configId === 'cryovain_boss'
@@ -31622,6 +37006,10 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                           ? tenPiedadAttackPose === 'barrido'
                             ? 'translateX(-24px)'
                             : 'translateX(-6px)'
+                          : targetEnemy.configId === 'caballero_torre_boss'
+                          ? caballeroTorreAttackPose === 'espada' || caballeroTorreAttackPose === 'multiataque'
+                            ? 'translateX(-26px)'
+                            : 'translateX(-10px)'
                           : targetEnemy.configId === 'mimico_boss' || targetEnemy.configId === 'midas_poseida_boss_p2'
                           ? 'translateX(-14px)'
                           : targetEnemy.configId === 'midas_poseida_boss_p3'
@@ -31639,13 +37027,51 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 ? 'left-[calc(57%-172px)] z-[14]'
                 : targetEnemy.configId === 'ten_piedad'
                 ? 'left-[calc(60%-143px)] bottom-[2%] z-[14] transition-all duration-300'
+                : targetEnemy.configId === 'caballero_torre_boss'
+                ? 'left-[calc(66%-252px)] bottom-[0%] z-[14] transition-all duration-300'
+                : targetEnemy.configId === 'garl_vinland_boss'
+                ? 'right-[6%] bottom-[14%] z-[14] transition-all duration-300'
+                : targetEnemy.configId === 'dama_astraea_boss'
+                ? 'right-[8%] bottom-[15%] z-[14] transition-all duration-300'
+                : targetEnemy.configId === 'core_spawn_emissary'
+                ? 'right-[5%] bottom-[8%] z-[14] transition-all duration-300'
+                : targetEnemy.configId === 'core_spawn_crawler'
+                ? 'right-[6%] bottom-[8%] z-[14] transition-all duration-300'
+                : targetEnemy.configId === 'ostrava_boss' || targetEnemy.configId === 'ostrava_puppet_boss'
+                ? 'right-[5%] bottom-[4.5%] z-[14] transition-all duration-300'
+                : targetEnemy.configId === 'viejo_rey_allant_boss'
+                ? 'right-[4.5%] bottom-[4.5%] z-[14] transition-all duration-300'
+                : targetEnemy.configId === 'allant_mugre_boss'
+                ? 'right-[6%] bottom-[3.5%] z-[14] transition-all duration-300'
+                : targetEnemy.configId === 'demonio_hueso_boletaria'
+                ? 'right-[4%] bottom-[4.5%] z-[14] transition-all duration-300'
+                : targetEnemy.configId === 'berbalang_boletaria'
+                ? 'right-[5.5%] bottom-[5%] z-[14] transition-all duration-300'
+                : targetEnemy.configId === 'alhoon'
+                ? 'right-[6%] bottom-[5%] z-[14] transition-all duration-300'
+                : targetEnemy.configId === 'ash_zombie'
+                ? 'right-[6%] bottom-[5%] z-[14] transition-all duration-300'
                 : targetEnemy.configId === 'mimico_boss'
                 ? 'left-[calc(64%-120px)] bottom-[4%] z-[14] transition-all duration-300'
                 : targetEnemy.configId === 'midas_poseida_boss_p2'
                 ? 'right-[-6%] sm:right-[-2%] bottom-[2%] z-[14] transition-all duration-300'
+                : targetEnemy.configId === 'oso_lechuza_polar'
+                ? 'right-[2%] bottom-[5%] z-[14] transition-all duration-300'
+                : targetEnemy.configId === 'lobo_terrible_arcano'
+                ? 'right-[2.5%] bottom-[5%] z-[14] transition-all duration-300'
+                : targetEnemy.configId === 'chaman_avalon'
+                ? 'right-[0.5%] bottom-[3.5%] z-[14] transition-all duration-300'
                 : isAranaBossConfigId(targetEnemy.configId)
                 ? 'left-[calc(58%-164px)] z-[14]'
-                : 'right-[5%] bottom-[21%] z-20 transition-all duration-300'
+                : targetEnemy.configId === 'murcielago_carmesi' ||
+                  targetEnemy.configId === 'kobold_alado' ||
+                  targetEnemy.configId === 'elemental_aire' ||
+                  targetEnemy.configId === 'grifo_feerico' ||
+                  targetEnemy.configId === 'dragon_feerico' ||
+                  targetEnemy.configId === 'semiboss_zancudo' ||
+                  targetEnemy.configId === 'midas_poseida_boss_p3'
+                ? 'right-[5%] bottom-[16%] z-20 transition-all duration-300'
+                : 'right-[5%] bottom-[5.5%] z-20 transition-all duration-300'
             } ${targetEnemy.scaleClass} flex items-end justify-center ${
               targetEnemy.hp <= 0 &&
               !targetEnemy.isAshDissolving &&
@@ -31753,6 +37179,40 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                       ? 320
                       : targetEnemy.configId === 'ten_piedad'
                       ? 250
+                      : targetEnemy.configId === 'caballero_torre_boss'
+                      ? 395
+                      : targetEnemy.configId === 'garl_vinland_boss'
+                      ? 168
+                      : targetEnemy.configId === 'dama_astraea_boss'
+                      ? 128
+                      : targetEnemy.configId === 'core_spawn_emissary'
+                      ? 200
+                      : targetEnemy.configId === 'core_spawn_crawler'
+                      ? 160
+                      : targetEnemy.configId === 'ostrava_boss' || targetEnemy.configId === 'ostrava_puppet_boss'
+                      ? 168
+                      : targetEnemy.configId === 'viejo_rey_allant_boss'
+                      ? 188
+                      : targetEnemy.configId === 'allant_mugre_boss'
+                      ? 230
+                      : targetEnemy.configId === 'demonio_hueso_boletaria'
+                      ? 204
+                      : targetEnemy.configId === 'berbalang_boletaria'
+                      ? 162
+                      : targetEnemy.configId === 'alhoon'
+                      ? 156
+                      : targetEnemy.configId === 'ash_zombie'
+                      ? 142
+                      : targetEnemy.configId === 'groff_latria' || targetEnemy.configId === 'howler_latria'
+                      ? 176
+                      : targetEnemy.configId === 'quasit_latria'
+                      ? 124
+                      : targetEnemy.configId === 'oso_lechuza_polar'
+                      ? 245
+                      : targetEnemy.configId === 'lobo_terrible_arcano'
+                      ? 230
+                      : targetEnemy.configId === 'chaman_avalon'
+                      ? 280
                       : targetEnemy.configId === 'mimico_boss'
                       ? isMimicKnockedOut(targetEnemy)
                         ? 145
@@ -31785,8 +37245,37 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                       : pvp
                       ? Math.round(142 * getHeroBodyBaseScaleForId(pvp.foe.heroId))
                       : 140,
-                  height: targetEnemy.configId === 'cryovain_boss' ? 38 : targetEnemy.configId === 'ten_piedad' ? 34 : targetEnemy.configId === 'mimico_boss' ? 28 : pvp ? Math.round(20 * getHeroBodyBaseScaleForId(pvp.foe.heroId)) : 18,
-                  bottom: targetEnemy.configId === 'cryovain_boss' ? '6%' : targetEnemy.configId === 'ten_piedad' || targetEnemy.configId === 'mimico_boss' ? '2%' : pvp ? -Math.round(10 * getHeroBodyBaseScaleForId(pvp.foe.heroId)) : -9,
+                  height:
+                    targetEnemy.configId === 'cryovain_boss'
+                      ? 38
+                      : targetEnemy.configId === 'chaman_avalon'
+                      ? 42
+                      : targetEnemy.configId === 'caballero_torre_boss'
+                      ? 52
+                      : targetEnemy.configId === 'oso_lechuza_polar'
+                      ? 36
+                      : targetEnemy.configId === 'ten_piedad' ||
+                        targetEnemy.configId === 'lobo_terrible_arcano'
+                      ? 34
+                      : targetEnemy.configId === 'mimico_boss'
+                      ? 28
+                      : pvp
+                      ? Math.round(20 * getHeroBodyBaseScaleForId(pvp.foe.heroId))
+                      : 18,
+                  bottom:
+                    targetEnemy.configId === 'cryovain_boss'
+                      ? '6%'
+                      : targetEnemy.configId === 'ten_piedad' ||
+                        targetEnemy.configId === 'caballero_torre_boss' ||
+                        targetEnemy.configId === 'mimico_boss'
+                      ? '2%'
+                      : targetEnemy.configId === 'oso_lechuza_polar' || targetEnemy.configId === 'chaman_avalon'
+                      ? -10
+                      : targetEnemy.configId === 'lobo_terrible_arcano'
+                      ? -9
+                      : pvp
+                      ? -Math.round(10 * getHeroBodyBaseScaleForId(pvp.foe.heroId))
+                      : -9,
                 }}
                 className={`absolute left-1/2 transform -translate-x-1/2 object-fill pointer-events-none z-0 transition-opacity duration-1000 ${
                   targetEnemy.isAshDissolving ||
@@ -31804,6 +37293,11 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                     ? 'opacity-0'
                     : targetEnemy.configId === 'elemental_aire'
                     ? 'opacity-50 animate-[airElementalShadowPulse_3.4s_ease-in-out_infinite]'
+                    : targetEnemy.configId === 'chaman_avalon'
+                    ? 'opacity-65'
+                    : targetEnemy.configId === 'oso_lechuza_polar' ||
+                      targetEnemy.configId === 'lobo_terrible_arcano'
+                    ? 'opacity-60'
                     : 'opacity-50'
                 }`}
               />
@@ -32778,6 +38272,24 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                           );
                         }
 
+                        if (targetEnemy.configId === 'ostrava_puppet_boss') {
+                          return (
+                            <span
+                              style={spriteMotionStyle}
+                              className={`relative inline-flex h-full shrink-0 items-end justify-center overflow-visible ${spriteMotionClasses}`}
+                            >
+                              <OstravaPuppetStringsExtension spriteUrl={enemySpriteUrl} />
+                              <img
+                                ref={enemySpriteImgRef}
+                                key={`enemy-sprite-img-${targetEnemy.uid}`}
+                                src={enemySpriteUrl}
+                                alt={targetEnemy.name}
+                                className="relative h-full w-auto shrink-0 max-w-none object-contain pointer-events-none z-10"
+                              />
+                            </span>
+                          );
+                        }
+
                         return (
                           <img
                             ref={enemySpriteImgRef}
@@ -32980,6 +38492,35 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
           );
         })()}
 
+        {/* CIUDAD SUBTERRÁNEA DE MEHETIA: AMBIENTE DE AGUAS DEMONÍACAS Y ESCOMBROS DEL TECHO */}
+        {isMehetiaMission && (
+          <>
+            {/* Resplandor palpitante de las aguas rojizas demoníacas bajo los puentes */}
+            <div
+              className="absolute inset-x-0 bottom-0 h-14 pointer-events-none z-[12] animate-pulse"
+              style={{
+                background:
+                  'linear-gradient(to top, rgba(153,27,27,0.58) 0%, rgba(185,28,28,0.22) 55%, transparent 100%)',
+              }}
+            />
+
+            {/* Escombros cayendo del techo al martillar Garl Vinland */}
+            {mehetiaCeilingDebrisKey > 0 && (
+              <div
+                key={`mehetia-debris-${mehetiaCeilingDebrisKey}`}
+                className="absolute inset-x-[12%] top-0 h-[55%] pointer-events-none z-[26] flex items-start justify-center overflow-hidden"
+              >
+                <img
+                  src="/assets/combat/mehetia_vfx_escombros.svg"
+                  alt="Escombros cayendo del techo"
+                  className="w-[260px] h-[220px] object-contain animate-[enemySlamBurstPop_0.7s_ease-out_forwards]"
+                  style={{ filter: 'drop-shadow(0 6px 18px rgba(153,27,27,0.85))' }}
+                />
+              </div>
+            )}
+          </>
+        )}
+
         </div>
         {/* Fin de arenaCameraLayer */}
 
@@ -33086,7 +38627,8 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 ? targetEnemy?.configId === 'cryovain_boss' ||
                   targetEnemy?.configId === 'ignivrax_boss' ||
                   isAranaBossConfigId(targetEnemy?.configId) ||
-                  targetEnemy?.configId === 'ten_piedad'
+                  targetEnemy?.configId === 'ten_piedad' ||
+                  targetEnemy?.configId === 'caballero_torre_boss'
                   ? '56%'
                   : targetEnemy?.configId === 'mimico_boss'
                   ? '64%'
@@ -33100,7 +38642,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 : '72%'
               : isMidasP2BossCombat
               ? '12%'
-              : isAranaBossCombat || isIgnivraxBossCombat
+              : isAranaBossCombat || isIgnivraxBossCombat || isCaballeroTorreBossCombat
               ? '15%'
               : isTenPiedadBossCombat || isMimicoBossCombat
               ? '20%'
@@ -33149,6 +38691,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   ? '¡BULEZAU DE PUTREFACCIÓN ABATIDO!'
                   : selectedCombatMissionId === 'm19_segunda_camara_aire' || selectedCombatMissionId === 'm19_segunda_camara_aire_epilogo'
                   ? '¡ELEMENTAL DE AIRE DISIPADO!'
+                  : selectedCombatMissionId === PERSEO_M3_ID || selectedCombatMissionId === PERSEO_M3_EPILOGUE_ID
+                  ? '¡CHAMÁN DE ÁVALON DERROTADO!'
+                  : selectedCombatMissionId === PERSEO_M2_ID || selectedCombatMissionId === PERSEO_M2_EPILOGUE_ID
+                  ? '¡GOBLINS DERROTADOS Y LOBO LIBERADO!'
+                  : selectedCombatMissionId === PERSEO_M1_ID || selectedCombatMissionId === PERSEO_M1_EPILOGUE_ID
+                  ? '¡OSO LECHUZA POLAR DETENIDO!'
                   : selectedCombatMissionId === 'm18_primera_camara_gorgon' || selectedCombatMissionId === 'm18_primera_camara_gorgon_epilogo'
                   ? '¡GORGON DE HIERRO ABATIDO!'
                   : selectedCombatMissionId === 'm14_planta_intermedia_ferton'
@@ -33171,6 +38719,21 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                     : `¡OLEADA ${waveClearBanner.floor} DE 3 SUPERADA!`
                   : selectedCombatMissionId === 't2_c2_m1_ten_piedad'
                   ? '¡TEN PIEDAD ABATIDO EN EL SANTUARIO!'
+                  : selectedCombatMissionId === 't2_c3_m5_caballero_torre'
+                  ? '¡CABALLERO DE LA TORRE DERRIBADO!'
+                  : selectedCombatMissionId === 't2_c4_m2_sala_crawlers'
+                  ? '¡SALA II: CORE SPAWN CRAWLERS ABATIDOS!'
+                  : selectedCombatMissionId === 't2_c4_m3_sala_emissary'
+                  ? '¡SALA III: CORE SPAWN EMISSARY DERROTADO!'
+                  : selectedCombatMissionId === 't2_c4_m4_astraea_vinland'
+                  ? mehetiaBossEnding === 'astraea_first'
+                    ? 'TRAGEDIA EN MEHETIA · SIN BOTÍN DE JEFE'
+                    : '¡DAMA ASTRAEA Y GARL VINLAND SUPERADOS!'
+                  : selectedCombatMissionId === 't2_c3_m3_jauria_howlers' ||
+                    selectedCombatMissionId === 't2_c3_m4_patio_asedio'
+                  ? waveClearBanner.floor >= 3
+                    ? '¡SECTOR DE LATRIA DESPEJADO!'
+                    : `¡OLEADA ${waveClearBanner.floor} DE 3 SUPERADA!`
                   : selectedCombatMissionId === 'm2_robo'
                   ? waveClearBanner.floor >= 4
                     ? '¡ASALTO A LA MANSIÓN COMPLETADO!'
@@ -33196,7 +38759,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   : selectedCombatMissionId === 'm3_bosque' ||
                     selectedCombatMissionId === 't2_c1_m1_trincheras_nomuertos' ||
                     selectedCombatMissionId === 't2_c1_m2_jauria_salas' ||
-                    selectedCombatMissionId === 't2_c1_m3_custodios_anillo'
+                    selectedCombatMissionId === 't2_c1_m3_custodios_anillo' ||
+                    selectedCombatMissionId === 't2_c3_m1_pantano_groffs' ||
+                    selectedCombatMissionId === 't2_c3_m2_celdas_quasits'
                   ? waveClearBanner.floor >= 2
                     ? '¡OLEADAS SUPERADAS!'
                     : `¡OLEADA ${waveClearBanner.floor} DE 2 SUPERADA!`
@@ -33215,6 +38780,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   ? '¡TERCERA CÁMARA DESPEJADA!'
                   : selectedCombatMissionId === 'm19_segunda_camara_aire' || selectedCombatMissionId === 'm19_segunda_camara_aire_epilogo'
                   ? '¡SEGUNDA CÁMARA DESPEJADA!'
+                  : selectedCombatMissionId === PERSEO_M3_ID || selectedCombatMissionId === PERSEO_M3_EPILOGUE_ID
+                  ? '¡EL PORTAL DE ÁVALON COLAPSA!'
+                  : selectedCombatMissionId === PERSEO_M2_ID || selectedCombatMissionId === PERSEO_M2_EPILOGUE_ID
+                  ? '¡COLLAR ARCANO QUEBRADO!'
+                  : selectedCombatMissionId === PERSEO_M1_ID || selectedCombatMissionId === PERSEO_M1_EPILOGUE_ID
+                  ? '¡LIRA ESTÁ A SALVO!'
                   : selectedCombatMissionId === 'm18_primera_camara_gorgon' || selectedCombatMissionId === 'm18_primera_camara_gorgon_epilogo'
                   ? '¡PRIMERA CÁMARA DESPEJADA!'
                   : selectedCombatMissionId === 'm14_planta_intermedia_ferton'
@@ -33237,6 +38808,46 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                     : '¡LÍNEA ENEMIGA ROTURA!'
                   : selectedCombatMissionId === 't2_c2_m1_ten_piedad'
                   ? '¡COLOSO DEL CULTO DERROTADO!'
+                  : selectedCombatMissionId === 't2_c3_m5_caballero_torre'
+                  ? '¡GRAN TORRE CONQUISTADA!'
+                  : selectedCombatMissionId === 't2_c4_m2_sala_crawlers'
+                  ? '¡PUENTES DE LA SALA II DESPEJADOS!'
+                  : selectedCombatMissionId === 't2_c4_m3_sala_emissary'
+                  ? '¡SANCTUM DE LA SALA III DESPEJADO!'
+                  : selectedCombatMissionId === 't2_c4_m4_astraea_vinland'
+                  ? mehetiaBossEnding === 'astraea_first'
+                    ? 'GARL VINLAND SE ARROJÓ A LAS AGUAS CORRUPTAS'
+                    : '¡CIUDAD SUBTERRÁNEA DE MEHETIA COMPLETADA!'
+                  : selectedCombatMissionId === LATRIA_P1_ID
+                  ? waveClearBanner.floor >= 2
+                    ? '¡PRIMERA PLANTA DE LATRIA DESPEJADA!'
+                    : '¡ASH ZOMBIES REDUCIDOS A CENIZA!'
+                  : selectedCombatMissionId === LATRIA_P2_ID
+                  ? '¡SEGUNDA PLANTA DE LATRIA SUPERADA!'
+                  : selectedCombatMissionId === LATRIA_P3_ID
+                  ? waveClearBanner.floor >= 2
+                    ? '¡TERCERA PLANTA DE LATRIA SUPERADA!'
+                    : '¡PRIMER ALHOON ABATIDO!'
+                  : selectedCombatMissionId === LATRIA_P4_ID
+                  ? waveClearBanner.floor >= 2
+                    ? '¡CUARTA PLANTA SUPERADA · HACIA EL CORAZÓN!'
+                    : '¡CONCILIO DE ALHOONS QUEBRADO!'
+                  : selectedCombatMissionId === LATRIA_P5_BOSS_ID || selectedCombatMissionId === LATRIA_P5_BOSS_P2_ID
+                  ? '¡TORRE DE LATRIA CONQUISTADA!'
+                  : selectedCombatMissionId === BOLETARIA_M1_RECIBIDOR_ID
+                  ? waveClearBanner.floor >= 2
+                    ? '¡GRAN RECIBIDOR DE BOLETARIA DESPEJADO!'
+                    : '¡ARMADURAS REANIMADAS DERROTADAS!'
+                  : selectedCombatMissionId === BOLETARIA_M2_BERBALANGS_ID
+                  ? '¡ALA IZQUIERDA DESPEJADA · BERBALANGS ABATIDOS!'
+                  : selectedCombatMissionId === BOLETARIA_M3_DEMONIO_HUESO_ID
+                  ? waveClearBanner.floor >= 2
+                    ? '¡ASCENSOR A LA TERCERA PLANTA LIBERADO!'
+                    : '¡ZOMBIES DE CENIZA REDUCIDOS A POLVO!'
+                  : selectedCombatMissionId === BOLETARIA_M4_ALLANT_ID
+                  ? '¡VIEJO REY ALLANT DERROTADO · SOULBRANDT OBTENIDA!'
+                  : selectedCombatMissionId === BOLETARIA_M6_FINAL_NEXO_ID
+                  ? '¡FIN DE BOLETARIA · LA MARCA DE LOS DEMONIOS!'
                   : selectedCombatMissionId === 'm2_robo'
                   ? waveClearBanner.floor >= 4
                     ? '¡VICTORIA TOTAL!'
@@ -33270,6 +38881,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   ? 'El enjambre de moscas y el humo pútrido se disipan hacia el portal rosado...'
                   : selectedCombatMissionId === 'm19_segunda_camara_aire' || selectedCombatMissionId === 'm19_segunda_camara_aire_epilogo'
                   ? 'El torbellino se disipa entre corrientes celestes hacia el núcleo etéreo...'
+                  : selectedCombatMissionId === PERSEO_M3_ID || selectedCombatMissionId === PERSEO_M3_EPILOGUE_ID
+                  ? 'El foco rúnico estalla y la fisura hacia la isla viajera se cierra sobre el Altar de la Escarcha...'
+                  : selectedCombatMissionId === PERSEO_M2_ID || selectedCombatMissionId === PERSEO_M2_EPILOGUE_ID
+                  ? 'El collar de hielo se parte en dos y el Lobo Terrible recupera la calma entre la nieve...'
+                  : selectedCombatMissionId === PERSEO_M1_ID || selectedCombatMissionId === PERSEO_M1_EPILOGUE_ID
+                  ? 'Perseo detecta rastros de magia elemental y un destello arcano bajo el pelaje de la bestia...'
                   : selectedCombatMissionId === 'm18_primera_camara_gorgon' || selectedCombatMissionId === 'm18_primera_camara_gorgon_epilogo'
                   ? 'El toro de metal se desploma entre chispas y niebla disipada...'
                   : selectedCombatMissionId === 'm14_planta_intermedia_ferton'
@@ -33292,6 +38909,21 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                     : `Siguiente: Oleada ${waveClearBanner.nextFloor} de 3 (${FERTON_GUARD_CHAMBERS[waveClearBanner.nextFloor - 1]?.name?.split(': ')[1] || 'Guardia de Élite'})...`
                   : selectedCombatMissionId === 't2_c2_m1_ten_piedad'
                   ? 'Las zarzas de la iglesia destrozada se marchitan tras derrotar al coloso del Culto a la Piedad...'
+                  : selectedCombatMissionId === 't2_c3_m5_caballero_torre'
+                  ? 'La gigantesca armadura del Caballero de la Torre se desploma con estrépito sobre las losas de Latria...'
+                  : selectedCombatMissionId === 't2_c4_m2_sala_crawlers'
+                  ? 'Los cuatro Core Spawn Crawlers caen al agua rojiza; el camino hacia la cámara de Astraea queda abierto...'
+                  : selectedCombatMissionId === 't2_c4_m3_sala_emissary'
+                  ? 'El Core Spawn Emissary se desvanece sobre los puentes corroídos; ya puedes avanzar hacia la cámara final...'
+                  : selectedCombatMissionId === 't2_c4_m4_astraea_vinland'
+                  ? mehetiaBossEnding === 'astraea_first'
+                    ? 'Al derrotar a Astraea antes que a Garl, el caballero se hundió en la ciénaga ácida llevándose TODO el botín. Rejuega y derrota primero a Garl Vinland.'
+                    : 'Tras caer Garl Vinland, la Dama Astraea se quitó la vida en silencio dejando atrás su alma purulenta y el botín de Mehetia...'
+                  : selectedCombatMissionId === 't2_c3_m3_jauria_howlers' ||
+                    selectedCombatMissionId === 't2_c3_m4_patio_asedio'
+                  ? waveClearBanner.floor >= 3
+                    ? 'Las bestias de Latria retroceden y despejan el camino hacia el patio central...'
+                    : `Siguiente: Oleada ${waveClearBanner.nextFloor} de 3...`
                   : selectedCombatMissionId === 'm2_robo'
                   ? waveClearBanner.floor >= 4
                     ? 'Cargando diálogo final automáticamente...'
@@ -33321,7 +38953,9 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   : selectedCombatMissionId === 'm3_bosque' ||
                     selectedCombatMissionId === 't2_c1_m1_trincheras_nomuertos' ||
                     selectedCombatMissionId === 't2_c1_m2_jauria_salas' ||
-                    selectedCombatMissionId === 't2_c1_m3_custodios_anillo'
+                    selectedCombatMissionId === 't2_c1_m3_custodios_anillo' ||
+                    selectedCombatMissionId === 't2_c3_m1_pantano_groffs' ||
+                    selectedCombatMissionId === 't2_c3_m2_celdas_quasits'
                   ? waveClearBanner.floor >= 2
                     ? 'Recogiendo el botín del combate...'
                     : `Siguiente: Oleada ${waveClearBanner.nextFloor} de 2...`
@@ -34616,6 +40250,44 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 ? 'COMBATE CONTRA IGNIVRAX FALLIDO'
                 : selectedCombatMissionId === 't2_c2_m1_ten_piedad'
                 ? 'COMBATE CONTRA TEN PIEDAD FALLIDO'
+                : selectedCombatMissionId === 't2_c3_m5_caballero_torre'
+                ? 'COMBATE CONTRA EL CABALLERO DE LA TORRE FALLIDO'
+                : selectedCombatMissionId === 't2_c4_m4_astraea_vinland'
+                ? 'COMBATE EN LA CÁMARA DE ASTRAEA FALLIDO'
+                : selectedCombatMissionId === BOLETARIA_M6_FINAL_NEXO_ID
+                ? 'COMBATE EN EL CORAZÓN DEL NEXO FALLIDO'
+                : selectedCombatMissionId === BOLETARIA_M4_ALLANT_ID
+                ? 'DUELO CONTRA EL VIEJO REY ALLANT FALLIDO'
+                : selectedCombatMissionId === BOLETARIA_M3_DEMONIO_HUESO_ID
+                ? 'ALA DERECHA: DEMONIO DE HUESO FALLIDO'
+                : selectedCombatMissionId === BOLETARIA_M2_BERBALANGS_ID
+                ? 'ALA IZQUIERDA: BERBALANGS FALLIDO'
+                : selectedCombatMissionId === BOLETARIA_M1_RECIBIDOR_ID
+                ? 'GRAN RECIBIDOR DE BOLETARIA FALLIDO'
+                : selectedCombatMissionId === LATRIA_P5_BOSS_P2_ID
+                ? 'DUELO CONTRA EL TÍTERE DEL CORAZÓN FALLIDO'
+                : selectedCombatMissionId === LATRIA_P5_BOSS_ID
+                ? 'DUELO CONTRA OSTRAVA FALLIDO'
+                : selectedCombatMissionId === LATRIA_P4_ID
+                ? 'PLANTA IV DE LATRIA FALLIDA'
+                : selectedCombatMissionId === LATRIA_P3_ID
+                ? 'PLANTA III DE LATRIA FALLIDA'
+                : selectedCombatMissionId === LATRIA_P2_ID
+                ? 'PLANTA II DE LATRIA FALLIDA'
+                : selectedCombatMissionId === LATRIA_P1_ID
+                ? 'PLANTA I DE LATRIA FALLIDA'
+                : selectedCombatMissionId === 't2_c4_m3_sala_emissary'
+                ? 'SALA III: EMISSARY FALLIDA'
+                : selectedCombatMissionId === 't2_c4_m2_sala_crawlers'
+                ? 'SALA II: CRAWLERS FALLIDA'
+                : selectedCombatMissionId === 't2_c3_m4_patio_asedio'
+                ? 'ANTESALA DE LA MURALLA FALLIDA'
+                : selectedCombatMissionId === 't2_c3_m3_jauria_howlers'
+                ? 'PUENTE DE LOS AULLIDOS FALLIDO'
+                : selectedCombatMissionId === 't2_c3_m2_celdas_quasits'
+                ? 'GALERÍA DE QUASITS FALLIDA'
+                : selectedCombatMissionId === 't2_c3_m1_pantano_groffs'
+                ? 'FOSOS DE LA TORRE FALLIDOS'
                 : selectedCombatMissionId === 't2_c1_m4_arana_acorazada'
                 ? 'COMBATE CONTRA LA ARAÑA ACORAZADA FALLIDO'
                 : selectedCombatMissionId === 't2_c1_m3_custodios_anillo'
@@ -34630,6 +40302,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 ? 'COMBATE CONTRA EL BULEZAU FALLIDO'
                 : selectedCombatMissionId === 'm19_segunda_camara_aire'
                 ? 'COMBATE CONTRA EL ELEMENTAL DE AIRE FALLIDO'
+                : selectedCombatMissionId === PERSEO_M3_ID
+                ? 'DUELO EN EL ALTAR FALLIDO'
+                : selectedCombatMissionId === PERSEO_M2_ID
+                ? 'EMBOSCADA EN EL CLARO FALLIDA'
+                : selectedCombatMissionId === PERSEO_M1_ID
+                ? 'RESCATE EN LA TUNDRA FALLIDO'
                 : selectedCombatMissionId === 'm18_primera_camara_gorgon'
                 ? 'COMBATE CONTRA EL GORGON FALLIDO'
                 : selectedCombatMissionId === 'm14_planta_intermedia_ferton'
@@ -34655,6 +40333,36 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 <>Has caído ante el fuego infernal y las garras de <b className="text-orange-400">Ignivrax</b> en el altar de la Cámara Áurea.</>
               ) : selectedCombatMissionId === 't2_c2_m1_ten_piedad' ? (
                 <>Has caído ante el barrido y las zarzas de <b className="text-lime-400">Ten Piedad</b> en la iglesia destrozada del Santuario.</>
+              ) : selectedCombatMissionId === 't2_c3_m5_caballero_torre' ? (
+                <>Has caído ante el escudo colosal y la espada larga del <b className="text-sky-300">Caballero de la Torre</b> en el patio de Latria.</>
+              ) : selectedCombatMissionId === BOLETARIA_M6_FINAL_NEXO_ID ? (
+                <>Has caído en el pozo demoníaco del Corazón del Nexo ante el <b className="text-purple-300">verdadero Rey Allant</b>.</>
+              ) : selectedCombatMissionId === BOLETARIA_M4_ALLANT_ID ? (
+                <>Has caído en la Sala del Trono en Ruinas ante Soulbrandt y el <b className="text-sky-300">Viejo Rey Allant</b>.</>
+              ) : selectedCombatMissionId === BOLETARIA_M3_DEMONIO_HUESO_ID ? (
+                <>Has caído en el ala derecha del Castillo de Boletaria ante los Zombies de Ceniza y el <b className="text-lime-400">Demonio de Hueso</b>.</>
+              ) : selectedCombatMissionId === BOLETARIA_M2_BERBALANGS_ID ? (
+                <>Has caído en el ala izquierda del Castillo de Boletaria ante los dos <b className="text-cyan-300">Berbalangs</b>.</>
+              ) : selectedCombatMissionId === BOLETARIA_M1_RECIBIDOR_ID ? (
+                <>Has caído en el Gran Recibidor del Castillo de Boletaria ante las <b className="text-amber-300">Armaduras Reanimadas</b>.</>
+              ) : selectedCombatMissionId === LATRIA_P5_BOSS_P2_ID ? (
+                <>Has caído ante el cadáver marioneta de <b className="text-red-400">Ostrava · Títere del Corazón</b> manejado por el Corazón de Latria.</>
+              ) : selectedCombatMissionId === LATRIA_P5_BOSS_ID ? (
+                <>Has caído ante la espada rúnica de <b className="text-amber-300">Ostrava, el Hijo del Rey</b> bajo el Corazón de Latria.</>
+              ) : selectedCombatMissionId === 't2_c4_m4_astraea_vinland' ? (
+                <>Has caído sobre los puentes temblorosos de Mehetia ante el martillo de <b className="text-red-400">Garl Vinland</b> y las aguas corrosivas de <b className="text-amber-300">Dama Astraea</b>.</>
+              ) : selectedCombatMissionId === 't2_c4_m3_sala_emissary' ? (
+                <>Has caído ante el poder psíquico del <b className="text-fuchsia-300">Core Spawn Emissary</b> y las aguas demoníacas de la Sala III.</>
+              ) : selectedCombatMissionId === 't2_c4_m2_sala_crawlers' ? (
+                <>Has caído ante los cuatro <b className="text-fuchsia-300">Core Spawn Crawlers</b> y la corrosión de la ciénaga de sangre en la Sala II.</>
+              ) : selectedCombatMissionId === 't2_c3_m4_patio_asedio' ? (
+                <>Has caído ante la horda de Groffs, Quasits y Howlers durante la <b className="text-amber-300">Oleada {currentFloor} de 3</b>.</>
+              ) : selectedCombatMissionId === 't2_c3_m3_jauria_howlers' ? (
+                <>Has caído ante los aullidos infernales de los Howlers en la <b className="text-amber-300">Oleada {currentFloor} de 3</b>.</>
+              ) : selectedCombatMissionId === 't2_c3_m2_celdas_quasits' ? (
+                <>Has caído ante la emboscada de Quasits y Howlers en la <b className="text-amber-300">Oleada {currentFloor} de 2</b>.</>
+              ) : selectedCombatMissionId === 't2_c3_m1_pantano_groffs' ? (
+                <>Has caído en los fosos ante los Groffs y Quasits durante la <b className="text-amber-300">Oleada {currentFloor} de 2</b>.</>
               ) : selectedCombatMissionId === 't2_c1_m4_arana_acorazada' ? (
                 <>Has caído ante las patas acorazadas y el fuego de la <b className="text-orange-400">Araña Acorazada</b> en la sala hexagonal.</>
               ) : selectedCombatMissionId === 't2_c1_m3_custodios_anillo' ? (
@@ -34669,6 +40377,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 <>Has caído ante el Bulezau en la Tercera Cámara de la mazmorra.</>
               ) : selectedCombatMissionId === 'm19_segunda_camara_aire' ? (
                 <>Has caído ante el Elemental de Aire en la Segunda Cámara de la mazmorra.</>
+              ) : selectedCombatMissionId === PERSEO_M3_ID ? (
+                <>Perseo ha caído ante la escarcha arcana del <b className="text-cyan-300">Chamán de Ávalon</b> en el Altar de la Escarcha.</>
+              ) : selectedCombatMissionId === PERSEO_M2_ID ? (
+                <>Perseo ha caído ante los <b className="text-emerald-300">goblins</b> y la furia del <b className="text-cyan-300">Lobo Terrible</b> en el claro del bosque.</>
+              ) : selectedCombatMissionId === PERSEO_M1_ID ? (
+                <>Perseo ha caído ante la furia del <b className="text-cyan-300">Oso Lechuza Polar</b> en el claro nevado.</>
               ) : selectedCombatMissionId === 'm18_primera_camara_gorgon' ? (
                 <>Has caído ante el Gorgon de Hierro en la Primera Cámara de la mazmorra.</>
               ) : selectedCombatMissionId === 'm14_planta_intermedia_ferton' ? (
@@ -34689,7 +40403,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 <>Has caído en combate en la <b className="text-amber-300">Sala {currentFloor}</b>.</>
               )}
             </p>
-            {selectedCombatMissionId !== 'm22_cryovain_final' && selectedCombatMissionId !== 'midas_dungeon_boss_ignivrax' && selectedCombatMissionId !== 't2_c2_m1_ten_piedad' && selectedCombatMissionId !== 't2_c1_m4_arana_acorazada' && selectedCombatMissionId !== 't2_c1_m3_custodios_anillo' && selectedCombatMissionId !== 't2_c1_m2_jauria_salas' && selectedCombatMissionId !== 't2_c1_m1_trincheras_nomuertos' && selectedCombatMissionId !== 'evento_coliseo_suenos' && selectedCombatMissionId !== 'm20_tercera_camara_bulezau' && selectedCombatMissionId !== 'm19_segunda_camara_aire' && selectedCombatMissionId !== 'm18_primera_camara_gorgon' && selectedCombatMissionId !== 'm14_planta_intermedia_ferton' && selectedCombatMissionId !== 'm13_escaleras_durnik' && selectedCombatMissionId !== 'm12_recibidor_mansion_ferton' && selectedCombatMissionId !== 'm2_robo' && selectedCombatMissionId !== 'm3_bosque' && selectedCombatMissionId !== 'm9_emboscada_ferton' && selectedCombatMissionId !== 'm10_hobgoblin_boss' && (
+            {!selectedCombatMissionId?.startsWith('t2_c3_') && selectedCombatMissionId !== PERSEO_M3_ID && selectedCombatMissionId !== PERSEO_M2_ID && selectedCombatMissionId !== PERSEO_M1_ID && selectedCombatMissionId !== 'm22_cryovain_final' && selectedCombatMissionId !== 'midas_dungeon_boss_ignivrax' && selectedCombatMissionId !== 't2_c2_m1_ten_piedad' && selectedCombatMissionId !== 't2_c1_m4_arana_acorazada' && selectedCombatMissionId !== 't2_c1_m3_custodios_anillo' && selectedCombatMissionId !== 't2_c1_m2_jauria_salas' && selectedCombatMissionId !== 't2_c1_m1_trincheras_nomuertos' && selectedCombatMissionId !== 'evento_coliseo_suenos' && selectedCombatMissionId !== 'm20_tercera_camara_bulezau' && selectedCombatMissionId !== 'm19_segunda_camara_aire' && selectedCombatMissionId !== 'm18_primera_camara_gorgon' && selectedCombatMissionId !== 'm14_planta_intermedia_ferton' && selectedCombatMissionId !== 'm13_escaleras_durnik' && selectedCombatMissionId !== 'm12_recibidor_mansion_ferton' && selectedCombatMissionId !== 'm2_robo' && selectedCombatMissionId !== 'm3_bosque' && selectedCombatMissionId !== 'm9_emboscada_ferton' && selectedCombatMissionId !== 'm10_hobgoblin_boss' && (
               <div className="text-[10px] text-stone-400 font-mono mb-3">
                 Récord alcanzado: <b className="text-amber-400 font-bold">Sala {bestFloor}</b>
               </div>
@@ -34704,6 +40418,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   ? 'Botín del Altar Ígneo de Midas'
                   : selectedCombatMissionId === 't2_c2_m1_ten_piedad'
                   ? 'Botín de la Iglesia Destrozada'
+                  : selectedCombatMissionId?.startsWith('t2_c3_')
+                  ? 'Botín de la Gran Torre'
+                  : selectedCombatMissionId?.startsWith('t2_c6_')
+                  ? 'Botín del Castillo de Boletaria'
+                  : selectedCombatMissionId?.startsWith('t2_c5_')
+                  ? 'Botín de la Torre de Latria'
                   : selectedCombatMissionId === 't2_c1_m4_arana_acorazada'
                   ? 'Botín de la Sala Hexagonal'
                   : selectedCombatMissionId === 't2_c1_m3_custodios_anillo'
@@ -34718,6 +40438,12 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                   ? 'Botín de la Tercera Cámara'
                   : selectedCombatMissionId === 'm19_segunda_camara_aire'
                   ? 'Botín de la Segunda Cámara'
+                  : selectedCombatMissionId === PERSEO_M3_ID
+                  ? 'Botín del Altar de la Escarcha'
+                  : selectedCombatMissionId === PERSEO_M2_ID
+                  ? 'Botín del Claro del Bosque'
+                  : selectedCombatMissionId === PERSEO_M1_ID
+                  ? 'Botín de la Tundra de Perseo'
                   : selectedCombatMissionId === 'm18_primera_camara_gorgon'
                   ? 'Botín de la Primera Cámara'
                   : selectedCombatMissionId === 'm14_planta_intermedia_ferton'
@@ -34758,7 +40484,7 @@ export const CombatView: React.FC<{ pvp?: PvpCombatBridge | null }> = ({ pvp }) 
                 onClick={handleRetreatAndClaim}
                 className="w-full py-2.5 mat-brass border-2 border-[#2A1407] text-[#240F04] font-black text-xs uppercase tracking-wider rounded-lg cursor-pointer shadow-[0_3px_0_#2A1407] active:translate-y-0.5"
               >
-                {selectedCombatMissionId === 'evento_coliseo_suenos' ? 'Volver al Plano de los Sueños' : selectedCombatMissionId === 'm22_cryovain_final' || selectedCombatMissionId === 'midas_dungeon_boss_ignivrax' || selectedCombatMissionId === 't2_c2_m1_ten_piedad' || selectedCombatMissionId === 't2_c1_m4_arana_acorazada' || selectedCombatMissionId === 't2_c1_m3_custodios_anillo' || selectedCombatMissionId === 't2_c1_m2_jauria_salas' || selectedCombatMissionId === 't2_c1_m1_trincheras_nomuertos' || selectedCombatMissionId === 'm20_tercera_camara_bulezau' || selectedCombatMissionId === 'm19_segunda_camara_aire' || selectedCombatMissionId === 'm18_primera_camara_gorgon' || selectedCombatMissionId === 'm14_planta_intermedia_ferton' || selectedCombatMissionId === 'm13_escaleras_durnik' || selectedCombatMissionId === 'm12_recibidor_mansion_ferton' || selectedCombatMissionId === 'm2_robo' || selectedCombatMissionId === 'm9_emboscada_ferton' || selectedCombatMissionId === 'm10_hobgoblin_boss' || selectedCombatMissionId === 'm10c_callejon_hoggoblins' ? 'Escapar a la Aldea' : 'Cobrar Botín y Volver a la Aldea'}
+                {selectedCombatMissionId === PERSEO_M1_ID || selectedCombatMissionId === PERSEO_M2_ID || selectedCombatMissionId === PERSEO_M3_ID ? 'Volver a las Misiones de Perseo' : selectedCombatMissionId === 'evento_coliseo_suenos' ? 'Volver al Plano de los Sueños' : Boolean(selectedCombatMissionId?.startsWith('t2_c3_')) || selectedCombatMissionId === 'm22_cryovain_final' || selectedCombatMissionId === 'midas_dungeon_boss_ignivrax' || selectedCombatMissionId === 't2_c2_m1_ten_piedad' || selectedCombatMissionId === 't2_c1_m4_arana_acorazada' || selectedCombatMissionId === 't2_c1_m3_custodios_anillo' || selectedCombatMissionId === 't2_c1_m2_jauria_salas' || selectedCombatMissionId === 't2_c1_m1_trincheras_nomuertos' || selectedCombatMissionId === 'm20_tercera_camara_bulezau' || selectedCombatMissionId === 'm19_segunda_camara_aire' || selectedCombatMissionId === 'm18_primera_camara_gorgon' || selectedCombatMissionId === 'm14_planta_intermedia_ferton' || selectedCombatMissionId === 'm13_escaleras_durnik' || selectedCombatMissionId === 'm12_recibidor_mansion_ferton' || selectedCombatMissionId === 'm2_robo' || selectedCombatMissionId === 'm9_emboscada_ferton' || selectedCombatMissionId === 'm10_hobgoblin_boss' || selectedCombatMissionId === 'm10c_callejon_hoggoblins' ? 'Escapar a la Aldea' : 'Cobrar Botín y Volver a la Aldea'}
               </button>
 
               {isBossFight ? (

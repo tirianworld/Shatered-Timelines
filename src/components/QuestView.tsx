@@ -6,6 +6,8 @@ import { CheckCircle2, Sparkles, BookOpen, ChevronLeft } from 'lucide-react';
 import { AutoRepeatModal } from './AutoRepeatModal';
 import { QuestLibraryView } from './QuestLibraryView';
 import { TrainingBastionHub } from './TrainingBastionHub';
+import { PerseoQuestCatalogView } from './PerseoQuestCatalogView';
+import { PERSEO_QUEST_TOME_ID } from '../data/perseoStoryData';
 
 interface QuestMission {
   id: string;
@@ -34,6 +36,10 @@ export const QuestView: React.FC = () => {
 
   if (activeQuestTome === 'training_bastion') {
     return <TrainingTomeContent onBackToLibrary={() => setActiveQuestTome(null)} />;
+  }
+
+  if (activeQuestTome === PERSEO_QUEST_TOME_ID) {
+    return <PerseoQuestCatalogView onBackToLibrary={() => setActiveQuestTome(null)} />;
   }
 
   return <QuestTomeContent onBackToLibrary={() => setActiveQuestTome(null)} />;
@@ -93,6 +99,26 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
     questProgress.completedMissions.includes('t2_c1_m5_carreta_cid') ||
     questProgress.completedMissions.includes('t2_c1_m4_arana_acorazada') ||
     questProgress.completedMissions.includes('t2_c2_m1_ten_piedad');
+
+  const isT2Chapter3Unlocked =
+    questProgress.allMissionsCompleted ||
+    questProgress.completedMissions.includes('t2_c2_m1_ten_piedad') ||
+    questProgress.completedMissions.some((id) => id.startsWith('t2_c3_'));
+
+  const isT2Chapter4Unlocked =
+    questProgress.allMissionsCompleted ||
+    questProgress.completedMissions.includes('t2_c3_m5_caballero_torre') ||
+    questProgress.completedMissions.some((id) => id.startsWith('t2_c4_'));
+
+  const isT2Chapter5Unlocked =
+    questProgress.allMissionsCompleted ||
+    questProgress.completedMissions.includes('t2_c4_m4_astraea_vinland') ||
+    questProgress.completedMissions.some((id) => id.startsWith('t2_c5_'));
+
+  const isT2Chapter6Unlocked =
+    questProgress.allMissionsCompleted ||
+    questProgress.completedMissions.includes('t2_c5_m5_ostrava_corazon') ||
+    questProgress.completedMissions.some((id) => id.startsWith('t2_c6_'));
 
 
   // Chapter 1 missions - Exclusively Icespear story & boss (no cave missions)
@@ -583,9 +609,273 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
     },
   ];
 
+  // Tomo II - Capítulo III: Gran Torre
+  const tome2Chapter3Missions: QuestMission[] = [
+    {
+      id: 't2_c3_m1_pantano_groffs',
+      title: 'Fosos de la Gran Torre',
+      iconType: 'swords',
+      difficulty: 'Normal',
+      description:
+        'A los pies de la Gran Torre acechan Groffs pantanosos y Quasits abisales entre el bosque helado. Supera las 2 fases para abrir paso hacia las escaleras.',
+      portrait: '/assets/quest_icons/t2_c3_m1_pantano_groffs.webp',
+      portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
+      stageId: 'stage_t2_c3_m1',
+      isStory: false,
+    },
+    {
+      id: 't2_c3_m2_celdas_quasits',
+      title: 'Galería de Quasits',
+      iconType: 'swords',
+      difficulty: 'Normal',
+      description:
+        'Los senderos helados resuenan con risas ponzoñosas y aullidos que quiebran la mente. Sobrevive a 2 fases contra Quasits abisales y Howlers.',
+      portrait: '/assets/quest_icons/t2_c3_m2_celdas_quasits.webp',
+      portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
+      stageId: 'stage_t2_c3_m2',
+      isStory: false,
+    },
+    {
+      id: 't2_c3_m3_jauria_howlers',
+      title: 'Puente de los Aullidos',
+      iconType: 'swords',
+      difficulty: 'Dificil',
+      description:
+        'El viaducto gótico hacia la plaza interior está tomado por una jauría de Howlers y Groffs. Resiste 3 fases sin perder la cordura ante su Aullido Quebrantamentes.',
+      portrait: '/assets/quest_icons/t2_c3_m3_jauria_howlers.webp',
+      portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
+      stageId: 'stage_t2_c3_m3',
+      isStory: false,
+    },
+    {
+      id: 't2_c3_m4_patio_asedio',
+      title: 'Antesala de la Muralla',
+      iconType: 'swords',
+      difficulty: 'Dificil',
+      description:
+        'Todas las bestias de la Gran Torre convergen en el bosque exterior. Despeja 3 fases combinadas de Groffs, Quasits y Howlers antes de encarar al guardián.',
+      portrait: '/assets/quest_icons/t2_c3_m4_patio_asedio.webp',
+      portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
+      stageId: 'stage_t2_c3_m4',
+      isStory: false,
+    },
+    {
+      id: 't2_c3_m5_caballero_torre',
+      title: 'Caballero de la Torre',
+      iconType: 'boss',
+      difficulty: 'Dificil',
+      description:
+        'A las puertas heladas de la Gran Torre aguarda el colosal Caballero de la Torre tras su escudo alado. Su armadura inamovible no puede ser derribada: resiste su brutal Multiataque, Golpe de Escudo y Salto Aplastante.',
+      portrait: '/assets/quest_icons/t2_c3_m5_caballero_torre.webp',
+      portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
+      stageId: 'stage_t2_c3_m5',
+      isStory: false,
+    },
+  ];
+
+  // Tomo II - Capítulo IV: Ciudad Subterránea de Mehetia
+  const tome2Chapter4Missions: QuestMission[] = [
+    {
+      id: 't2_c4_m1_entrada_mehetia',
+      title: 'Entrada a Mehetia',
+      iconType: 'skull',
+      difficulty: 'Normal',
+      description:
+        'Unos desgastados raíles conducen hacia una inmensa ciénaga rojiza bajo tierra. Escucha la advertencia de la voz grave y abre paso hacia los puentes de la Sala II y la Sala III.',
+      portrait: '/assets/quest_icons/t2_c4_m1_entrada_mehetia.webp',
+      portraitClass: 'scale-100 object-cover rounded-md drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
+      stageId: 'stage_t2_c4_m1',
+      isStory: true,
+    },
+    {
+      id: 't2_c4_m2_sala_crawlers',
+      title: 'Sala II: Core Spawn Crawlers',
+      iconType: 'swords',
+      difficulty: 'Dificil',
+      description:
+        'Mantente sobre los puentes sobre las aguas demoníacas y sobrevive al ataque de cuatro Core Spawn Crawlers subterráneos.',
+      portrait: '/assets/quest_icons/t2_c4_m2_sala_crawlers.webp',
+      portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
+      stageId: 'stage_t2_c4_m2',
+      isStory: false,
+    },
+    {
+      id: 't2_c4_m3_sala_emissary',
+      title: 'Sala III: Core Spawn Emissary',
+      iconType: 'swords',
+      difficulty: 'Dificil',
+      description:
+        'Sobre las pasarelas corroídas de Mehetia, un letal Core Spawn Emissary acecha entre la bruma carmesí de la ciénaga corrosiva.',
+      portrait: '/assets/quest_icons/t2_c4_m3_sala_emissary.webp',
+      portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
+      stageId: 'stage_t2_c4_m3',
+      isStory: false,
+    },
+    {
+      id: 't2_c4_m4_astraea_vinland',
+      title: 'Dama Astraea y Garl Vinland',
+      iconType: 'boss',
+      difficulty: 'Extremo',
+      description:
+        'Jefe Dual sobre los puentes retorcidos de Mehetia. Garl Vinland hace temblar las pasarelas con su martillo mientras Dama Astraea suplica paz. Si derrotas a Astraea antes que a Vinland, este se arrojará al agua perdiendo el botín.',
+      portrait: '/assets/quest_icons/t2_c4_m4_astraea_vinland.webp',
+      portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
+      stageId: 'stage_t2_c4_m4',
+      isStory: false,
+    },
+  ];
+
+  // Tomo II - Capítulo V: Torre de Latria (Cinco Alturas)
+  const tome2Chapter5Missions: QuestMission[] = [
+    {
+      id: 't2_c5_m1_latria_planta1',
+      title: 'Planta I: Celdas de Ceniza',
+      iconType: 'swords',
+      difficulty: 'Dificil',
+      description:
+        'La primera altura de la prisión de Latria está flanqueada por celdas repletas de cadáveres y Ash Zombies que exhalan nubes sofocantes de ceniza.',
+      portrait: '/assets/quest_icons/t2_c5_m1_latria_p1.webp',
+      portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
+      stageId: 'stage_t2_c5_m1',
+      isStory: false,
+    },
+    {
+      id: 't2_c5_m2_latria_planta2',
+      title: 'Planta II: Pasillo de Celdas',
+      iconType: 'swords',
+      difficulty: 'Dificil',
+      description:
+        'Las celdas están dispuestas de forma escalonada: pasar frente a una puerta despierta a un Alhoon azotamentes liche con Explosión Mental.',
+      portrait: '/assets/quest_icons/t2_c5_m2_latria_p2.webp',
+      portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
+      stageId: 'stage_t2_c5_m2',
+      isStory: false,
+    },
+    {
+      id: 't2_c5_m3_latria_planta3',
+      title: 'Planta III: Galería Psíquica',
+      iconType: 'swords',
+      difficulty: 'Extremo',
+      description:
+        'Un tercer nivel más estrecho de la torre carcelaria donde dos puertas violadas liberan a dos Alhoons y Ash Zombies en oleadas sucesivas.',
+      portrait: '/assets/quest_icons/t2_c5_m3_latria_p3.webp',
+      portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
+      stageId: 'stage_t2_c5_m3',
+      isStory: false,
+    },
+    {
+      id: 't2_c5_m4_latria_planta4',
+      title: 'Planta IV: Antesala del Latido',
+      iconType: 'swords',
+      difficulty: 'Extremo',
+      description:
+        'Un latido lento y constante hace vibrar los barrotes desde lo alto. Supera el concilio de Alhoons que guarda las escaleras a la cúspide.',
+      portrait: '/assets/quest_icons/t2_c5_m4_latria_p4.webp',
+      portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
+      stageId: 'stage_t2_c5_m4',
+      isStory: false,
+    },
+    {
+      id: 't2_c5_m5_ostrava_corazon',
+      title: 'Planta V: Ostrava, Hijo del Rey',
+      iconType: 'boss',
+      difficulty: 'Pesadilla',
+      description:
+        'Bajo el grotesco Corazón de Latria encadenado al techo aguarda Ostrava, el Hijo del Rey Allant. Enfrenta su Hoja Mágica, Golpe Mata Inmortales y su presencia intimidante Hijo del Rey.',
+      portrait: '/assets/quest_icons/t2_c5_m5_ostrava_boss.webp',
+      portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
+      stageId: 'stage_t2_c5_m5',
+      isStory: false,
+    },
+  ];
+
+  // Tomo II - Capítulo VI: Castillo de Boletaria (3 Alturas + Capilla de Dorian + Final del Nexo)
+  const tome2Chapter6Missions: QuestMission[] = [
+    {
+      id: 't2_c6_m1_recibidor_boletaria',
+      title: 'Planta Baja: El Gran Recibidor',
+      iconType: 'swords',
+      difficulty: 'Dificil',
+      description:
+        'Un imponente recibidor revestido de madera tallada, tapices reales y un largo tapiz persa. Las armaduras históricas cobran vida bloqueando las dos escaleras.',
+      portrait: '/assets/quest_icons/t2_c6_m1_recibidor.webp?v=2',
+      portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
+      stageId: 'stage_t2_c6_m1',
+      isStory: false,
+    },
+    {
+      id: 't2_c6_m2_ala_izquierda_berbalangs',
+      title: 'Planta I (Izq.): Sala de los Berbalangs',
+      iconType: 'swords',
+      difficulty: 'Extremo',
+      description:
+        'El ala izquierda de la primera planta no lleva a la planta superior, pero dos Berbalangs espectrales acechan entre las sombras de la galería.',
+      portrait: '/assets/quest_icons/t2_c6_m2_berbalangs.webp?v=2',
+      portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
+      stageId: 'stage_t2_c6_m2',
+      isStory: false,
+    },
+    {
+      id: 't2_c6_m3_ala_derecha_demonio_hueso',
+      title: 'Planta I (Der.): Ceniza y Demonio de Hueso',
+      iconType: 'swords',
+      difficulty: 'Extremo',
+      description:
+        'El ala derecha hacia el ascensor de la tercera planta: atraviesa 3 Zombies de Ceniza y derrota al Demonio de Hueso que guarda la reja de hierro.',
+      portrait: '/assets/quest_icons/t2_c6_m3_demonio_hueso.webp?v=2',
+      portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
+      stageId: 'stage_t2_c6_m3',
+      isStory: false,
+    },
+    {
+      id: 't2_c6_m4_viejo_rey_allant',
+      title: 'Planta III: Viejo Rey Allant',
+      iconType: 'boss',
+      difficulty: 'Pesadilla',
+      description:
+        'En la Sala del Trono en Ruinas bajo la lluvia aguarda el Viejo Rey Allant con Soulbrandt, Explosión de Alma, Tajo Sprint y Succionador de Almas.',
+      portrait: '/assets/quest_icons/t2_c6_m4_allant.webp?v=2',
+      portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
+      stageId: 'stage_t2_c6_m4',
+      isStory: false,
+    },
+    {
+      id: 't2_c6_m5_capilla_dorian',
+      title: 'Capilla de los Lamentos · Rey Dorian',
+      iconType: 'swords',
+      difficulty: 'Normal',
+      description:
+        'Encuentro con el Rey Guerrero Dorian en la vieja capilla de la fortaleza: desbloquea la Quest «La Búsqueda del Balrog» y recibe el Vestigio de Tormenta.',
+      portrait: '/assets/quest_icons/t2_c6_m5_dorian.webp?v=2',
+      portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
+      stageId: 'stage_t2_c6_m5',
+      isStory: true,
+    },
+    {
+      id: 't2_c6_m6_final_nexo_allant',
+      title: 'Final de Boletaria: El Corazón del Nexo',
+      iconType: 'boss',
+      difficulty: 'Pesadilla',
+      description:
+        'Desciende por la trampilla del Nexo hacia el pozo de energía demoníaca donde yace el verdadero Rey Allant y reclama La Marca de los Demonios.',
+      portrait: '/assets/quest_icons/t2_c6_m6_final_nexo.webp?v=2',
+      portraitClass: 'scale-100 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]',
+      stageId: 'stage_t2_c6_m6',
+      isStory: false,
+    },
+  ];
+
   // Active missions list based on selected tome and chapter
   const missions = isTome2
-    ? activeQuestChapter === 2 && isT2Chapter2Unlocked
+    ? activeQuestChapter === 6 && isT2Chapter6Unlocked
+      ? tome2Chapter6Missions
+      : activeQuestChapter === 5 && isT2Chapter5Unlocked
+      ? tome2Chapter5Missions
+      : activeQuestChapter === 4 && isT2Chapter4Unlocked
+      ? tome2Chapter4Missions
+      : activeQuestChapter === 3 && isT2Chapter3Unlocked
+      ? tome2Chapter3Missions
+      : activeQuestChapter === 2 && isT2Chapter2Unlocked
       ? tome2Chapter2Missions
       : tome2Chapter1Missions
     : activeQuestChapter === 6 && isChapter6Unlocked
@@ -600,7 +890,15 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
     ? chapter2Missions
     : chapter1Missions;
   const currentChapter = isTome2
-    ? activeQuestChapter === 2 && isT2Chapter2Unlocked
+    ? activeQuestChapter === 6 && isT2Chapter6Unlocked
+      ? 6
+      : activeQuestChapter === 5 && isT2Chapter5Unlocked
+      ? 5
+      : activeQuestChapter === 4 && isT2Chapter4Unlocked
+      ? 4
+      : activeQuestChapter === 3 && isT2Chapter3Unlocked
+      ? 3
+      : activeQuestChapter === 2 && isT2Chapter2Unlocked
       ? 2
       : 1
     : activeQuestChapter === 6 && isChapter6Unlocked
@@ -640,6 +938,18 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
   const [chestClaimedT2Ch2, setChestClaimedT2Ch2] = useState<boolean>(() => {
     return safeStorage.getItem('cdd_quest_chest_t2_ch2_claimed') === 'true';
   });
+  const [chestClaimedT2Ch3, setChestClaimedT2Ch3] = useState<boolean>(() => {
+    return safeStorage.getItem('cdd_quest_chest_t2_ch3_claimed') === 'true';
+  });
+  const [chestClaimedT2Ch4, setChestClaimedT2Ch4] = useState<boolean>(() => {
+    return safeStorage.getItem('cdd_quest_chest_t2_ch4_claimed') === 'true';
+  });
+  const [chestClaimedT2Ch5, setChestClaimedT2Ch5] = useState<boolean>(() => {
+    return safeStorage.getItem('cdd_quest_chest_t2_ch5_claimed') === 'true';
+  });
+  const [chestClaimedT2Ch6, setChestClaimedT2Ch6] = useState<boolean>(() => {
+    return safeStorage.getItem('cdd_quest_chest_t2_ch6_claimed') === 'true';
+  });
   const [showChestModal, setShowChestModal] = useState(false);
   const [autoRepeatMission, setAutoRepeatMission] = useState<QuestMission | null>(null);
 
@@ -653,7 +963,7 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
   const chapterTabsIndexRef = useRef(0);
   const wheelStepLockRef = useRef(0);
 
-  const maxChapterScrollIndex = isTome2 ? 0 : 3;
+  const maxChapterScrollIndex = 3;
 
   const snapChapterTabsTo = (targetIndex: number, smooth = true) => {
     const el = chapterTabsRef.current;
@@ -667,10 +977,6 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
   };
 
   useEffect(() => {
-    if (isTome2) {
-      snapChapterTabsTo(0, false);
-      return;
-    }
     // Keep active chapter cleanly visible within the 3-tab window [idx .. idx+2]
     const chIdx = Math.max(0, currentChapter - 1);
     const curWindowStart = chapterTabsIndexRef.current;
@@ -832,6 +1138,19 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
         mission.id === 'm21_coliseo_suenos' ||
         mission.id === 'm21b_casa_gabriel' ||
         mission.id === 'm21d_verdad_gabriel' ||
+        mission.id === 't2_c4_m1_entrada_mehetia' ||
+        mission.id === 't2_c4_m4_astraea_vinland' ||
+        mission.id === 't2_c5_m1_latria_planta1' ||
+        mission.id === 't2_c5_m2_latria_planta2' ||
+        mission.id === 't2_c5_m3_latria_planta3' ||
+        mission.id === 't2_c5_m4_latria_planta4' ||
+        mission.id === 't2_c5_m5_ostrava_corazon' ||
+        mission.id === 't2_c6_m1_recibidor_boletaria' ||
+        mission.id === 't2_c6_m2_ala_izquierda_berbalangs' ||
+        mission.id === 't2_c6_m3_ala_derecha_demonio_hueso' ||
+        mission.id === 't2_c6_m4_viejo_rey_allant' ||
+        mission.id === 't2_c6_m5_capilla_dorian' ||
+        mission.id === 't2_c6_m6_final_nexo_allant' ||
         mission.isStory) &&
       (!questProgress.completedMissions.includes(mission.id) || forceStory || mission.isStory);
 
@@ -867,6 +1186,101 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
   const handleClaimChest = () => {
     sound.playSFX('victory');
     if (isTome2) {
+      if (currentChapter === 6) {
+        if (!chestClaimedT2Ch6 && isChapterFullyCompleted) {
+          addGold(120000);
+          addCrystals(3500);
+          addShelfItem({
+            id: 'recompensa_boletaria_marca_demonios',
+            name: 'La Marca de los Demonios',
+            category: 'materials',
+            count: 1,
+            icon: '/assets/items/marca_demonios_boletaria.svg',
+            rarity: 'UR',
+            priceGold: 95000,
+            description:
+              'Reliquia definitiva de la campaña de Boletaria tras conquistar el Castillo de Boletaria y dar descanso al verdadero Rey Allant en el Corazón del Nexo.',
+          });
+          setChestClaimedT2Ch6(true);
+          safeStorage.setItem('cdd_quest_chest_t2_ch6_claimed', 'true');
+        }
+        setShowChestModal(true);
+        return;
+      }
+      if (currentChapter === 5) {
+        if (!chestClaimedT2Ch5 && isChapterFullyCompleted) {
+          addGold(80000);
+          addCrystals(2500);
+          addShelfItem({
+            id: 'recompensa_latria_corazon_sello',
+            name: 'Sello del Corazón de Latria',
+            category: 'materials',
+            count: 1,
+            icon: '/assets/items/corazon_latria_sello.svg',
+            rarity: 'UR',
+            priceGold: 55000,
+            description:
+              'Emblema demoníaco obtenido tras ascender las cinco plantas de la Torre de Latria y derrotar a Ostrava, el Hijo del Rey.',
+          });
+          setChestClaimedT2Ch5(true);
+          safeStorage.setItem('cdd_quest_chest_t2_ch5_claimed', 'true');
+        }
+        setShowChestModal(true);
+        return;
+      }
+      if (currentChapter === 4) {
+        if (!chestClaimedT2Ch4 && isChapterFullyCompleted) {
+          addGold(65000);
+          addCrystals(2000);
+          addShelfItem({
+            id: 'cristal_sangre_mehetia',
+            name: 'Cristal Rojizo de Mehetia',
+            category: 'materials',
+            count: 4,
+            icon: '/assets/items/cristal_sangre_mehetia.svg',
+            rarity: 'SSR',
+            priceGold: 1800,
+            description:
+              'Cristal carmesí extraído junto a los puentes de Mehetia. Puede venderse por oro o imbuirse en armas en la forja para otorgar un leve poder de sangre.',
+          });
+          addShelfItem({
+            id: 'recompensa_mehetia_sello_cienaga',
+            name: 'Sello Carmesí de Mehetia',
+            category: 'materials',
+            count: 1,
+            icon: '/assets/items/alma_dama_astraea.svg',
+            rarity: 'UR',
+            priceGold: 42000,
+            description:
+              'Reliquia sellada de la Ciudad Subterránea de Mehetia tras sobrevivir a sus aguas demoníacas y a la sala de la Dama Astraea y Garl Vinland.',
+          });
+          setChestClaimedT2Ch4(true);
+          safeStorage.setItem('cdd_quest_chest_t2_ch4_claimed', 'true');
+        }
+        setShowChestModal(true);
+        return;
+      }
+      if (currentChapter === 3) {
+        if (!chestClaimedT2Ch3 && isChapterFullyCompleted) {
+          addGold(50000);
+          addCrystals(1600);
+          addShelfItem({
+            id: 'recompensa_torre_latria_blason',
+            name: 'Blasón Alado de la Gran Torre',
+            category: 'materials',
+            count: 1,
+            icon: '/assets/items/escudo_caballero_torre.webp',
+            rarity: 'UR',
+            priceGold: 32000,
+            description:
+              'Insignia de acero bruñido grabada con alas plateadas obtenida al conquistar la Gran Torre y derrotar al Caballero de la Torre.',
+          });
+          setChestClaimedT2Ch3(true);
+          safeStorage.setItem('cdd_quest_chest_t2_ch3_claimed', 'true');
+        }
+        setShowChestModal(true);
+        return;
+      }
       if (currentChapter === 2) {
         if (!chestClaimedT2Ch2 && isChapterFullyCompleted) {
           addGold(35000);
@@ -998,7 +1412,11 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
     if (didDragChapterTabs.current) return;
     if (isTome2) {
       if (chapterNum === 2 && !isT2Chapter2Unlocked) return;
-      if (chapterNum !== 1 && chapterNum !== 2) return;
+      if (chapterNum === 3 && !isT2Chapter3Unlocked) return;
+      if (chapterNum === 4 && !isT2Chapter4Unlocked) return;
+      if (chapterNum === 5 && !isT2Chapter5Unlocked) return;
+      if (chapterNum === 6 && !isT2Chapter6Unlocked) return;
+      if (chapterNum !== 1 && chapterNum !== 2 && chapterNum !== 3 && chapterNum !== 4 && chapterNum !== 5 && chapterNum !== 6) return;
       sound.playSFX('click');
       setActiveQuestChapter(chapterNum);
       return;
@@ -1022,7 +1440,15 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
       <img
         src={
           isTome2
-            ? currentChapter === 2
+            ? currentChapter === 6
+              ? '/assets/backgrounds/boletaria_gran_recibidor.webp'
+              : currentChapter === 5
+              ? '/assets/backgrounds/latria_prison_corridor.webp'
+              : currentChapter === 4
+              ? '/assets/backgrounds/mehetia_swamp_bridges.webp'
+              : currentChapter === 3
+              ? '/src/assets/images/quest_bg_latria_1797189932141.jpg'
+              : currentChapter === 2
               ? '/src/assets/images/quest_bg_santuario_v5_1795636992891.jpg'
               : '/src/assets/images/quest_bg_barracon_v2_1795636861960.jpg'
             : currentChapter === 6
@@ -1039,7 +1465,15 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
         }
         alt={
           isTome2
-            ? currentChapter === 2
+            ? currentChapter === 6
+              ? 'Tablón de Misiones del Castillo de Boletaria'
+              : currentChapter === 5
+              ? 'Tablón de Misiones de la Torre de Latria'
+              : currentChapter === 4
+              ? 'Tablón de Misiones de la Ciudad Subterránea de Mehetia'
+              : currentChapter === 3
+              ? 'Tablón de Misiones de la Gran Torre'
+              : currentChapter === 2
               ? 'Tablón de Misiones del Santuario'
               : 'Tablón de Misiones del Barracón Abandonado'
             : currentChapter === 6
@@ -1065,7 +1499,6 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
               ref={chapterTabsRef}
               onPointerDown={handleChapterTabsPointerDown}
               onWheel={(e) => {
-                if (maxChapterScrollIndex === 0) return;
                 const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
                 if (Math.abs(delta) < 4) return;
                 const now = Date.now();
@@ -1143,26 +1576,175 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
                   </span>
                 </button>
 
-                {/* TOMO 2 TAB 3: CAPITULO III BOLETARIA (Bloqueado) */}
+                {/* TOMO 2 TAB 3: CAPITULO III GRAN TORRE */}
                 <button
                   type="button"
                   onClick={() => handleSelectChapter(3)}
-                  className="relative w-[88px] shrink-0 h-full rounded-[6px] border-2 mat-wood-dark bg-[#36190A] border-[#1B0A03] text-[#B08A5E] opacity-85 shadow-[inset_0_1px_0_rgba(255,220,170,0.08),0_2px_0_#140702] flex flex-col items-center justify-center cursor-pointer px-1"
-                  title="Capítulo III: Boletaria (Próximamente)"
+                  className={`relative w-[88px] shrink-0 h-full rounded-[6px] border-2 flex flex-col items-center justify-center cursor-pointer transition-transform active:translate-y-0.5 px-1 ${
+                    isT2Chapter3Unlocked
+                      ? currentChapter === 3
+                        ? 'mat-brass bg-[#E5A93B] border-[#2A1407] text-[#240F04] shadow-[inset_0_2px_0_#FDE68A,0_2px_0_#160702]'
+                        : 'mat-wood-oak bg-[#4A2511] hover:bg-[#592D15] border-[#1B0A03] text-[#FDE68A] shadow-[inset_0_1px_0_#6B3A1E,0_2px_0_#140702]'
+                      : 'mat-wood-dark bg-[#36190A] border-[#1B0A03] text-[#B08A5E] opacity-85 shadow-[inset_0_1px_0_rgba(255,220,170,0.08),0_2px_0_#140702]'
+                  }`}
+                  title={
+                    isT2Chapter3Unlocked
+                      ? 'Capítulo III: Gran Torre'
+                      : 'Capítulo III: Gran Torre (Completa el Santuario para desbloquear)'
+                  }
                 >
                   <span className="font-serif text-[7.5px] font-black uppercase leading-tight truncate max-w-full">
                     CAPITULO III
                   </span>
                   <span className="flex items-center justify-center gap-0.5 max-w-full">
-                    <span className="text-[6.5px] font-bold uppercase text-[#9C784E] leading-tight tracking-wider truncate">
+                    <span
+                      className={`text-[6.5px] font-bold uppercase leading-tight tracking-wider truncate ${
+                        isT2Chapter3Unlocked
+                          ? currentChapter === 3
+                            ? 'text-[#4A2511]'
+                            : 'text-[#E8CE9F]'
+                          : 'text-[#9C784E]'
+                      }`}
+                    >
+                      GRAN TORRE
+                    </span>
+                    {!isT2Chapter3Unlocked && (
+                      <img
+                        src="/assets/items/CANDADO.webp"
+                        alt="Bloqueado"
+                        draggable={false}
+                        className="w-2.5 h-3 object-contain shrink-0 pointer-events-none"
+                      />
+                    )}
+                  </span>
+                </button>
+
+                {/* TOMO 2 TAB 4: CAPITULO IV CIUDAD SUBTERRÁNEA DE MEHETIA */}
+                <button
+                  type="button"
+                  onClick={() => handleSelectChapter(4)}
+                  className={`relative w-[88px] shrink-0 h-full rounded-[6px] border-2 flex flex-col items-center justify-center cursor-pointer transition-transform active:translate-y-0.5 px-1 ${
+                    isT2Chapter4Unlocked
+                      ? currentChapter === 4
+                        ? 'mat-brass bg-[#E5A93B] border-[#2A1407] text-[#240F04] shadow-[inset_0_2px_0_#FDE68A,0_2px_0_#160702]'
+                        : 'mat-wood-oak bg-[#4A2511] hover:bg-[#592D15] border-[#1B0A03] text-[#FDE68A] shadow-[inset_0_1px_0_#6B3A1E,0_2px_0_#140702]'
+                      : 'mat-wood-dark bg-[#36190A] border-[#1B0A03] text-[#B08A5E] opacity-85 shadow-[inset_0_1px_0_rgba(255,220,170,0.08),0_2px_0_#140702]'
+                  }`}
+                  title={
+                    isT2Chapter4Unlocked
+                      ? 'Capítulo IV: Ciudad Subterránea de Mehetia'
+                      : 'Capítulo IV: Ciudad Subterránea de Mehetia (Derrota al Caballero de la Torre para desbloquear)'
+                  }
+                >
+                  <span className="font-serif text-[7.5px] font-black uppercase leading-tight truncate max-w-full">
+                    CAPITULO IV
+                  </span>
+                  <span className="flex items-center justify-center gap-0.5 max-w-full">
+                    <span
+                      className={`text-[6.5px] font-bold uppercase leading-tight tracking-wider truncate ${
+                        isT2Chapter4Unlocked
+                          ? currentChapter === 4
+                            ? 'text-[#4A2511]'
+                            : 'text-[#E8CE9F]'
+                          : 'text-[#9C784E]'
+                      }`}
+                    >
+                      MEHETIA
+                    </span>
+                    {!isT2Chapter4Unlocked && (
+                      <img
+                        src="/assets/items/CANDADO.webp"
+                        alt="Bloqueado"
+                        draggable={false}
+                        className="w-2.5 h-3 object-contain shrink-0 pointer-events-none"
+                      />
+                    )}
+                  </span>
+                </button>
+
+                {/* TOMO 2 TAB 5: CAPITULO V TORRE DE LATRIA */}
+                <button
+                  type="button"
+                  onClick={() => handleSelectChapter(5)}
+                  className={`relative w-[88px] shrink-0 h-full rounded-[6px] border-2 flex flex-col items-center justify-center cursor-pointer transition-transform active:translate-y-0.5 px-1 ${
+                    isT2Chapter5Unlocked
+                      ? currentChapter === 5
+                        ? 'mat-brass bg-[#E5A93B] border-[#2A1407] text-[#240F04] shadow-[inset_0_2px_0_#FDE68A,0_2px_0_#160702]'
+                        : 'mat-wood-oak bg-[#4A2511] hover:bg-[#592D15] border-[#1B0A03] text-[#FDE68A] shadow-[inset_0_1px_0_#6B3A1E,0_2px_0_#140702]'
+                      : 'mat-wood-dark bg-[#36190A] border-[#1B0A03] text-[#B08A5E] opacity-85 shadow-[inset_0_1px_0_rgba(255,220,170,0.08),0_2px_0_#140702]'
+                  }`}
+                  title={
+                    isT2Chapter5Unlocked
+                      ? 'Capítulo V: Torre de Latria'
+                      : 'Capítulo V: Torre de Latria (Supera Mehetia para desbloquear)'
+                  }
+                >
+                  <span className="font-serif text-[7.5px] font-black uppercase leading-tight truncate max-w-full">
+                    CAPITULO V
+                  </span>
+                  <span className="flex items-center justify-center gap-0.5 max-w-full">
+                    <span
+                      className={`text-[6.5px] font-bold uppercase leading-tight tracking-wider truncate ${
+                        isT2Chapter5Unlocked
+                          ? currentChapter === 5
+                            ? 'text-[#4A2511]'
+                            : 'text-[#E8CE9F]'
+                          : 'text-[#9C784E]'
+                      }`}
+                    >
+                      TORRE LATRIA
+                    </span>
+                    {!isT2Chapter5Unlocked && (
+                      <img
+                        src="/assets/items/CANDADO.webp"
+                        alt="Bloqueado"
+                        draggable={false}
+                        className="w-2.5 h-3 object-contain shrink-0 pointer-events-none"
+                      />
+                    )}
+                  </span>
+                </button>
+
+                {/* TOMO 2 TAB 6: CAPITULO VI CASTILLO DE BOLETARIA */}
+                <button
+                  type="button"
+                  onClick={() => handleSelectChapter(6)}
+                  className={`relative w-[88px] shrink-0 h-full rounded-[6px] border-2 flex flex-col items-center justify-center cursor-pointer transition-transform active:translate-y-0.5 px-1 ${
+                    isT2Chapter6Unlocked
+                      ? currentChapter === 6
+                        ? 'mat-brass bg-[#E5A93B] border-[#2A1407] text-[#240F04] shadow-[inset_0_2px_0_#FDE68A,0_2px_0_#160702]'
+                        : 'mat-wood-oak bg-[#4A2511] hover:bg-[#592D15] border-[#1B0A03] text-[#FDE68A] shadow-[inset_0_1px_0_#6B3A1E,0_2px_0_#140702]'
+                      : 'mat-wood-dark bg-[#36190A] border-[#1B0A03] text-[#B08A5E] opacity-85 shadow-[inset_0_1px_0_rgba(255,220,170,0.08),0_2px_0_#140702]'
+                  }`}
+                  title={
+                    isT2Chapter6Unlocked
+                      ? 'Capítulo VI: Castillo de Boletaria'
+                      : 'Capítulo VI: Castillo de Boletaria (Supera la Torre de Latria para desbloquear)'
+                  }
+                >
+                  <span className="font-serif text-[7.5px] font-black uppercase leading-tight truncate max-w-full">
+                    CAPITULO VI
+                  </span>
+                  <span className="flex items-center justify-center gap-0.5 max-w-full">
+                    <span
+                      className={`text-[6.5px] font-bold uppercase leading-tight tracking-wider truncate ${
+                        isT2Chapter6Unlocked
+                          ? currentChapter === 6
+                            ? 'text-[#4A2511]'
+                            : 'text-[#E8CE9F]'
+                          : 'text-[#9C784E]'
+                      }`}
+                    >
                       BOLETARIA
                     </span>
-                    <img
-                      src="/assets/items/CANDADO.webp"
-                      alt="Bloqueado"
-                      draggable={false}
-                      className="w-2.5 h-3 object-contain shrink-0 pointer-events-none"
-                    />
+                    {!isT2Chapter6Unlocked && (
+                      <img
+                        src="/assets/items/CANDADO.webp"
+                        alt="Bloqueado"
+                        draggable={false}
+                        className="w-2.5 h-3 object-contain shrink-0 pointer-events-none"
+                      />
+                    )}
                   </span>
                 </button>
               </>
@@ -1437,7 +2019,13 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
             <div className="flex items-center justify-between gap-2 text-[9.5px] sm:text-[10px] font-serif font-black text-[#fef3c7] tracking-wide uppercase [text-shadow:0_1px_0_#160702]">
               <span className="truncate">
                 {isTome2
-                  ? currentChapter === 2
+                  ? currentChapter === 5
+                    ? 'PROGRESO CAPÍTULO V • TORRE DE LATRIA'
+                    : currentChapter === 4
+                    ? 'PROGRESO CAPÍTULO IV • MEHETIA'
+                    : currentChapter === 3
+                    ? 'PROGRESO CAPÍTULO III • GRAN TORRE'
+                    : currentChapter === 2
                     ? 'PROGRESO CAPÍTULO II • SANTUARIO'
                     : 'PROGRESO CAPÍTULO I • BARRACÓN'
                   : currentChapter === 6
@@ -1462,7 +2050,13 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
               <div
                 className={`h-full rounded-full border-t border-white/30 ${
                   isTome2
-                    ? currentChapter === 2
+                    ? currentChapter === 5
+                      ? 'bg-[#9333EA]'
+                      : currentChapter === 4
+                      ? 'bg-[#B91C1C]'
+                      : currentChapter === 3
+                      ? 'bg-[#5B67B5]'
+                      : currentChapter === 2
                       ? 'bg-[#1D8A5A]'
                       : 'bg-[#D46224]'
                     : currentChapter === 6
@@ -1493,7 +2087,15 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
             }`}
             title={
               isTome2
-                ? currentChapter === 2
+                ? currentChapter === 6
+                  ? 'Cofre del Castillo de Boletaria'
+                  : currentChapter === 5
+                  ? 'Cofre de la Torre de Latria'
+                  : currentChapter === 4
+                  ? 'Cofre de la Ciudad Subterránea de Mehetia'
+                  : currentChapter === 3
+                  ? 'Cofre de la Gran Torre'
+                  : currentChapter === 2
                   ? 'Cofre del Santuario'
                   : 'Cofre del Barracón Abandonado'
                 : currentChapter === 6
@@ -1545,6 +2147,18 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
               idx === 0 ||
               isMissionCompleted(missions[idx - 1].id) ||
               (missions[idx - 1].id === 'm6_puerta_laberinto' && isMissionCompleted('m6_cuevas_titan')) ||
+              // En Mehetia, completar la entrada desbloquea tanto Sala II como Sala III (bifurcación)
+              ((mission.id === 't2_c4_m2_sala_crawlers' || mission.id === 't2_c4_m3_sala_emissary') &&
+                isMissionCompleted('t2_c4_m1_entrada_mehetia')) ||
+              // Superar Sala II o Sala III abre paso a la Bossroom de Astraea y Garl Vinland
+              (mission.id === 't2_c4_m4_astraea_vinland' &&
+                (isMissionCompleted('t2_c4_m2_sala_crawlers') || isMissionCompleted('t2_c4_m3_sala_emissary'))) ||
+              // En Castillo de Boletaria: M1 abre bifurcación Ala Izquierda (M2) y Ala Derecha (M3)
+              ((mission.id === 't2_c6_m2_ala_izquierda_berbalangs' || mission.id === 't2_c6_m3_ala_derecha_demonio_hueso') &&
+                isMissionCompleted('t2_c6_m1_recibidor_boletaria')) ||
+              // Derrotar al Viejo Rey Allant (M4) abre tanto la Capilla de Dorian (M5) como el Corazón del Nexo (M6)
+              ((mission.id === 't2_c6_m5_capilla_dorian' || mission.id === 't2_c6_m6_final_nexo_allant') &&
+                isMissionCompleted('t2_c6_m4_viejo_rey_allant')) ||
               isCompleted;
 
             const isFertonMission = mission.id === 'm9_emboscada_ferton';
@@ -1599,7 +2213,12 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
               mission.id === 'm20_tercera_camara_bulezau' ||
               mission.id === 'm22_cryovain_final' ||
               mission.id === 't2_c1_m4_arana_acorazada' ||
-              mission.id === 't2_c2_m1_ten_piedad';
+              mission.id === 't2_c2_m1_ten_piedad' ||
+              mission.id === 't2_c3_m5_caballero_torre' ||
+              mission.id === 't2_c4_m4_astraea_vinland' ||
+              mission.id === 't2_c5_m5_ostrava_corazon' ||
+              mission.id === 't2_c6_m4_viejo_rey_allant' ||
+              mission.id === 't2_c6_m6_final_nexo_allant';
             // Misiones que son escena narrativa (cinemática) y no un combate.
             const isCinematicMission =
               isLaberintoMission ||
@@ -1613,7 +2232,9 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
               isVerdadGabrielMission ||
               isAldeaEpilogueMission ||
               mission.id === 'm10b_encuentro_chispo' ||
-              mission.id === 't2_c1_m5_carreta_cid';
+              mission.id === 't2_c1_m5_carreta_cid' ||
+              mission.id === 't2_c4_m1_entrada_mehetia' ||
+              mission.id === 't2_c6_m5_capilla_dorian';
             const missionTypeLabel: 'Combate' | 'Jefe' | 'Historia' | 'Minijuego' =
               isTabernaDuergarMission || isForzarPuertaMission
                 ? 'Minijuego'
@@ -1751,7 +2372,18 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
                         mission.id === 'm21_coliseo_suenos' ||
                         mission.id === 'm21b_casa_gabriel' ||
                         mission.id === 'm21c_forzar_puerta' ||
-                        mission.id === 'm21d_verdad_gabriel';
+                        mission.id === 'm21d_verdad_gabriel' ||
+                        mission.id === 't2_c5_m1_latria_planta1' ||
+                        mission.id === 't2_c5_m2_latria_planta2' ||
+                        mission.id === 't2_c5_m3_latria_planta3' ||
+                        mission.id === 't2_c5_m4_latria_planta4' ||
+                        mission.id === 't2_c5_m5_ostrava_corazon' ||
+                        mission.id === 't2_c6_m1_recibidor_boletaria' ||
+                        mission.id === 't2_c6_m2_ala_izquierda_berbalangs' ||
+                        mission.id === 't2_c6_m3_ala_derecha_demonio_hueso' ||
+                        mission.id === 't2_c6_m4_viejo_rey_allant' ||
+                        mission.id === 't2_c6_m5_capilla_dorian' ||
+                        mission.id === 't2_c6_m6_final_nexo_allant';
 
                       if (
                         hasStoryBtn &&
@@ -1766,7 +2398,8 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
                           mission.id === 'm21b_casa_gabriel' ||
                           mission.id === 'm21c_forzar_puerta' ||
                           mission.id === 'm21d_verdad_gabriel' ||
-                          mission.id === 't2_c1_m5_carreta_cid')
+                          mission.id === 't2_c1_m5_carreta_cid' ||
+                          mission.id === 't2_c6_m5_capilla_dorian')
                       ) {
                         return (
                           <button
@@ -1909,6 +2542,17 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
               'm22_cryovain_final', 't2_c1_m1_trincheras_nomuertos',
               't2_c1_m2_jauria_salas', 't2_c1_m3_custodios_anillo',
               't2_c1_m4_arana_acorazada', 't2_c2_m1_ten_piedad',
+              't2_c3_m1_pantano_groffs', 't2_c3_m2_celdas_quasits',
+              't2_c3_m3_jauria_howlers', 't2_c3_m4_patio_asedio',
+              't2_c3_m5_caballero_torre',
+              't2_c4_m2_sala_crawlers', 't2_c4_m3_sala_emissary',
+              't2_c4_m4_astraea_vinland',
+              't2_c5_m1_latria_planta1', 't2_c5_m2_latria_planta2',
+              't2_c5_m3_latria_planta3', 't2_c5_m4_latria_planta4',
+              't2_c5_m5_ostrava_corazon',
+              't2_c6_m1_recibidor_boletaria', 't2_c6_m2_ala_izquierda_berbalangs',
+              't2_c6_m3_ala_derecha_demonio_hueso', 't2_c6_m4_viejo_rey_allant',
+              't2_c6_m6_final_nexo_allant',
             ]);
             const replayMissions = missions.filter((mission) => replayableIds.has(mission.id));
             const tierDone = (tier: 2 | 3) => replayMissions.length > 0 && replayMissions.every((mission) =>
@@ -1941,7 +2585,12 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
                     mission.id === 'm20_tercera_camara_bulezau' ||
                     mission.id === 'm22_cryovain_final' ||
                     mission.id === 't2_c1_m4_arana_acorazada' ||
-                    mission.id === 't2_c2_m1_ten_piedad';
+                    mission.id === 't2_c2_m1_ten_piedad' ||
+                    mission.id === 't2_c3_m5_caballero_torre' ||
+                    mission.id === 't2_c4_m4_astraea_vinland' ||
+                    mission.id === 't2_c5_m5_ostrava_corazon' ||
+                    mission.id === 't2_c6_m4_viejo_rey_allant' ||
+                    mission.id === 't2_c6_m6_final_nexo_allant';
                   const missionTypeLabel: 'Combate' | 'Jefe' = isBossMission ? 'Jefe' : 'Combate';
                   const hasStoryBtn =
                     mission.isStory ||
@@ -1956,7 +2605,17 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
                     mission.id === 'm14_planta_intermedia_ferton' ||
                     mission.id === 'm18_primera_camara_gorgon' ||
                     mission.id === 'm19_segunda_camara_aire' ||
-                    mission.id === 'm20_tercera_camara_bulezau';
+                    mission.id === 'm20_tercera_camara_bulezau' ||
+                    mission.id === 't2_c5_m1_latria_planta1' ||
+                    mission.id === 't2_c5_m2_latria_planta2' ||
+                    mission.id === 't2_c5_m3_latria_planta3' ||
+                    mission.id === 't2_c5_m4_latria_planta4' ||
+                    mission.id === 't2_c5_m5_ostrava_corazon' ||
+                    mission.id === 't2_c6_m1_recibidor_boletaria' ||
+                    mission.id === 't2_c6_m2_ala_izquierda_berbalangs' ||
+                    mission.id === 't2_c6_m3_ala_derecha_demonio_hueso' ||
+                    mission.id === 't2_c6_m4_viejo_rey_allant' ||
+                    mission.id === 't2_c6_m6_final_nexo_allant';
 
                   return (
                     <div
@@ -2166,7 +2825,15 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
 
                 <h3 className="mt-1.5 font-serif font-black text-[15px] uppercase text-[#4c240c] leading-tight">
                   {isTome2
-                    ? currentChapter === 2
+                    ? currentChapter === 6
+                      ? '¡Cofre del Castillo de Boletaria!'
+                      : currentChapter === 5
+                      ? '¡Cofre de la Torre de Latria!'
+                      : currentChapter === 4
+                      ? '¡Cofre de Mehetia!'
+                      : currentChapter === 3
+                      ? '¡Cofre de la Gran Torre!'
+                      : currentChapter === 2
                       ? '¡Cofre del Santuario!'
                       : '¡Cofre del Barracón!'
                     : currentChapter === 6
@@ -2223,19 +2890,27 @@ const QuestTomeContent: React.FC<{ onBackToLibrary: () => void }> = ({ onBackToL
                 <div className="w-full flex items-center justify-center gap-4 py-2 rounded-lg mat-wood-oak border-2 border-[#2A1407] text-[#fef3c7]">
                   <div className="flex items-center gap-1.5 text-xs font-black font-mono">
                     <span>
-                      +{isTome2 ? (currentChapter === 2 ? '35,000' : '25,000') : currentChapter === 6 ? '100,000' : currentChapter === 5 ? '60,000' : currentChapter === 4 ? '45,000' : currentChapter === 3 ? '35,000' : currentChapter === 2 ? '25,000' : '15,000'}
+                      +{isTome2 ? (currentChapter === 6 ? '120,000' : currentChapter === 5 ? '80,000' : currentChapter === 4 ? '65,000' : currentChapter === 3 ? '50,000' : currentChapter === 2 ? '35,000' : '25,000') : currentChapter === 6 ? '100,000' : currentChapter === 5 ? '60,000' : currentChapter === 4 ? '45,000' : currentChapter === 3 ? '35,000' : currentChapter === 2 ? '25,000' : '15,000'}
                     </span>
                     <img src="/assets/items/moneda_de_moonhaven.webp" alt="Oro" className="w-4 h-4 object-contain" />
                   </div>
                   <div className="flex items-center gap-1.5 text-xs font-black font-mono">
-                    <span>+{isTome2 ? (currentChapter === 2 ? '1,200' : '1,000') : currentChapter === 6 ? '3,000' : currentChapter === 5 ? '2,000' : currentChapter === 4 ? '1,500' : currentChapter === 3 ? '1,200' : currentChapter === 2 ? '800' : '500'}</span>
+                    <span>+{isTome2 ? (currentChapter === 6 ? '3,500' : currentChapter === 5 ? '2,500' : currentChapter === 4 ? '2,000' : currentChapter === 3 ? '1,600' : currentChapter === 2 ? '1,200' : '1,000') : currentChapter === 6 ? '3,000' : currentChapter === 5 ? '2,000' : currentChapter === 4 ? '1,500' : currentChapter === 3 ? '1,200' : currentChapter === 2 ? '800' : '500'}</span>
                     <img src="/assets/items/gema_del_recuerdo.webp" alt="Gemas" className="w-4 h-4 object-contain" />
                   </div>
                 </div>
               ) : (
                 <div className="w-full py-2 px-3 rounded-lg mat-parchment-inset border-2 border-[#C8A471] text-[10.5px] text-[#4c240c] font-mono font-bold">
                   {isTome2
-                    ? currentChapter === 2
+                    ? currentChapter === 6
+                      ? 'Recompensa final: +120,000 Oro, +3,500 Gemas y La Marca de los Demonios'
+                      : currentChapter === 5
+                      ? 'Recompensa final: +80,000 Oro, +2,500 Gemas y Sello del Corazón de Latria'
+                      : currentChapter === 4
+                      ? 'Recompensa final: +65,000 Oro, +2,000 Gemas, ×4 Cristales Rojizos y Sello de Mehetia'
+                      : currentChapter === 3
+                      ? 'Recompensa final: +50,000 Oro, +1,600 Gemas y Blasón Alado de la Gran Torre'
+                      : currentChapter === 2
                       ? 'Recompensa final: +35,000 Oro, +1,200 Gemas y Relicario del Santuario'
                       : 'Recompensa final: +25,000 Oro, +1,000 Gemas y Reliquia del Barracón'
                     : currentChapter === 6

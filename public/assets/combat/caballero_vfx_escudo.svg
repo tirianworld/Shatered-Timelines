@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560">
+  <defs>
+    <linearGradient id="shieldIron" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#cbd5e1"/>
+      <stop offset="45%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="shockWave" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f0f9ff"/>
+      <stop offset="50%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#09090b" stroke-width="9" stroke-linejoin="round">
+    <path d="M320,48 C156,74 58,188 76,342 C92,438 174,492 284,504 C186,442 152,366 154,274 C156,178 214,104 320,48 Z" fill="url(#shockWave)"/>
+    <path d="M262,102 C154,142 114,234 128,334 C140,404 188,450 248,472 C194,418 176,356 180,278 C184,200 214,144 262,102 Z" fill="#e0f2fe" stroke-width="6"/>
+    <path d="M264,102 L442,84 L488,154 L462,402 L346,472 L248,396 L236,162 Z" fill="url(#shieldIron)"/>
+    <path d="M286,132 L422,118 L456,170 L436,384 L348,438 L272,380 L264,176 Z" fill="#334155" stroke-width="7"/>
+    <line x1="355" y1="114" x2="348" y2="444" stroke="#e2e8f0" stroke-width="10"/>
+    <path d="M294,202 L352,258 L422,196 L402,284 L350,334 L298,286 Z" fill="#94a3b8" stroke-width="6"/>
+    <polygon points="48,184 96,158 118,204 72,226" fill="#94a3b8" stroke-width="7"/>
+    <polygon points="28,328 84,306 106,360 52,384" fill="#64748b" stroke-width="7"/>
+    <polygon points="118,438 176,416 196,466 138,486" fill="#94a3b8" stroke-width="7"/>
+    <polygon points="116,96 154,82 164,116 126,124" fill="#cbd5e1" stroke-width="6"/>
+    <polygon points="134,256 198,236 164,274 206,304 142,292 114,332 118,284 74,274" fill="#fde047" stroke-width="6"/>
+  </g>
+</svg>

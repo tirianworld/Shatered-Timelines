@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 170">
+    <defs>
+      <linearGradient id="tg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fef08a"/>
+        <stop offset="100%" stop-color="#dc2626"/>
+      </linearGradient>
+    </defs>
+    <g transform="rotate(-7 230 85)">
+      <polygon points="34,42 108,16 164,34 232,10 296,36 364,14 426,52 396,88 434,126 356,144 294,128 232,158 162,130 92,150 30,118 64,82" fill="#7f1d1d" stroke="#120406" stroke-width="8" stroke-linejoin="round"/>
+      <text x="230" y="106" text-anchor="middle" font-family="Impact, Haettenschweiler, Arial Black, sans-serif" font-size="60" font-weight="900" letter-spacing="2" fill="#120406" stroke="#120406" stroke-width="15" stroke-linejoin="round">¡KRA-BOOM!</text>
+      <text x="230" y="102" text-anchor="middle" font-family="Impact, Haettenschweiler, Arial Black, sans-serif" font-size="60" font-weight="900" letter-spacing="2" fill="url(#tg)" stroke="#120406" stroke-width="5" stroke-linejoin="round">¡KRA-BOOM!</text>
+    </g>
+  </svg>

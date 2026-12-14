@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420" width="420" height="420">
+  <defs>
+    <linearGradient id="windOuter" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e0f2fe"/>
+      <stop offset="35%" stop-color="#38bdf8"/>
+      <stop offset="72%" stop-color="#0369a1"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="windCore" x1="15%" y1="5%" x2="85%" y2="95%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.2"/>
+    </linearGradient>
+  </defs>
+  <g>
+    <!-- Primary necrotic wind crescent -->
+    <path d="M90 36 C255 30 378 135 372 262 C368 330 322 378 242 394 C308 352 325 278 308 206 C288 122 206 72 90 36 Z"
+          fill="url(#windOuter)" stroke="#020617" stroke-width="10" stroke-linejoin="round"/>
+    <!-- Inner razor gale edge -->
+    <path d="M138 66 C255 78 338 156 336 254 C334 304 306 346 266 370 C306 324 312 256 290 194 C268 134 206 94 138 66 Z"
+          fill="url(#windCore)"/>
+    <!-- Secondary slicing wind wisps -->
+    <path d="M55 110 C175 112 262 175 268 272 C240 202 168 150 55 110 Z"
+          fill="#38bdf8" stroke="#020617" stroke-width="7" stroke-linejoin="round" opacity="0.92"/>
+    <path d="M120 290 C215 288 292 255 348 188 C320 264 235 322 120 290 Z"
+          fill="#0ea5e9" stroke="#020617" stroke-width="6" stroke-linejoin="round" opacity="0.85"/>
+    <!-- Necrotic wind streaks & sparks -->
+    <path d="M180 18 L242 34 L198 48 Z" fill="#e0f2fe" stroke="#020617" stroke-width="4"/>
+    <path d="M352 104 L402 142 L364 148 Z" fill="#7dd3fc" stroke="#020617" stroke-width="4"/>
+    <path d="M332 328 L380 356 L336 364 Z" fill="#38bdf8" stroke="#020617" stroke-width="4"/>
+  </g>
+</svg>

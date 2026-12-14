@@ -14,6 +14,8 @@ export const AMBIENT_BY_BACKGROUND: Record<string, StageAmbientEffect> = {
   '/assets/backgrounds/callejon_trasero_taberna.webp': 'rain',
   '/assets/backgrounds/barracon_combate.webp': 'fog',
   '/assets/backgrounds/iglesia_destrozada_combate.webp': 'fog',
+  '/assets/backgrounds/latria_bosque_combate.webp': 'fog',
+  '/assets/backgrounds/latria_torre_exterior_boss.webp': 'snow',
   '/assets/backgrounds/primera_camara_gorgon.webp': 'fog',
   '/assets/backgrounds/segunda_camara_aire.webp': 'wind',
   '/assets/backgrounds/tercera_camara_bulezau.webp': 'dust',
@@ -29,6 +31,11 @@ export const AMBIENT_BY_BACKGROUND: Record<string, StageAmbientEffect> = {
   '/assets/backgrounds/boveda_midas_feerico.webp': 'dust',
   '/assets/backgrounds/boveda_midas_nucleo.webp': 'dust',
   '/assets/backgrounds/campo_entrenamiento_bg.webp': 'dust',
+  '/assets/backgrounds/boletaria_gran_recibidor.webp': 'dust',
+  '/assets/backgrounds/boletaria_primera_planta.webp': 'fog',
+  '/assets/backgrounds/boletaria_trono_ruinas.webp': 'rain',
+  '/assets/backgrounds/boletaria_capilla_lamentos.webp': 'dust',
+  '/assets/backgrounds/boletaria_corazon_nexo.webp': 'embers',
   '/assets/aistudio/image_4daa80e0.webp': 'snow',
 };
 

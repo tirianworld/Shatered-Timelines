@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 460" width="460" height="460">
+  <defs>
+    <radialGradient id="soulCore" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="28%" stop-color="#bae6fd"/>
+      <stop offset="58%" stop-color="#38bdf8"/>
+      <stop offset="82%" stop-color="#1d4ed8" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#020617" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g>
+    <!-- Expanding 40-ft soul shockwave halo -->
+    <circle cx="230" cy="230" r="196" fill="url(#soulCore)"/>
+    <circle cx="230" cy="230" r="184" fill="none" stroke="#e0f2fe" stroke-width="10" stroke-dasharray="46 18"/>
+    <circle cx="230" cy="230" r="142" fill="none" stroke="#020617" stroke-width="8"/>
+    <circle cx="230" cy="230" r="136" fill="none" stroke="#7dd3fc" stroke-width="7"/>
+    <!-- Starburst soul detonation spikes -->
+    <path d="M230 14 L256 128 L352 54 L298 156 L444 160 L328 224 L436 318 L304 288 L334 426 L236 330 L152 436 L176 300 L34 334 L142 238 L22 156 L158 164 L110 48 L206 132 Z"
+          fill="#bae6fd" stroke="#020617" stroke-width="8" stroke-linejoin="round" opacity="0.92"/>
+    <path d="M230 64 L248 162 L322 108 L280 184 L388 188 L298 232 L374 306 L278 276 L296 376 L232 302 L168 380 L190 278 L86 304 L164 236 L78 178 L182 184 L148 104 L212 162 Z"
+          fill="#ffffff" opacity="0.95"/>
+    <!-- Center incandescent orb -->
+    <circle cx="230" cy="230" r="54" fill="#ffffff" stroke="#38bdf8" stroke-width="10"/>
+  </g>
+</svg>

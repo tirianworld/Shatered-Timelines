@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380">
+  <defs>
+    <linearGradient id="txtGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="52%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <radialGradient id="cloudGrad" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="55%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </radialGradient>
+  </defs>
+  
+      <g stroke="#09090b" stroke-width="10" stroke-linejoin="round">
+        <polygon points="85,75 180,145 145,175" fill="#fbbf24"/>
+        <polygon points="675,65 575,145 615,175" fill="#fbbf24"/>
+        <polygon points="75,310 185,235 145,205" fill="#fbbf24"/>
+        <polygon points="685,315 570,235 615,205" fill="#fbbf24"/>
+        <polygon points="380,18 355,105 405,105" fill="#fbbf24"/>
+        <polygon points="380,362 355,275 405,275" fill="#fbbf24"/>
+      </g>
+      <path d="M135,190 C95,145 145,88 210,108 C240,58 335,52 382,92 C435,50 530,62 555,112 C625,95 668,155 628,205 C665,255 612,308 548,286 C512,332 422,334 380,296 C332,336 240,326 212,282 C142,302 92,245 135,190 Z"
+        fill="url(#cloudGrad)" stroke="#09090b" stroke-width="11" stroke-linejoin="round"/>
+    
+  <text transform="translate(126.3, 237.0) rotate(-8) scale(0.92, 1.08) translate(8, 10)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="#09090b" stroke="#09090b" stroke-width="26" stroke-linejoin="round">¡</text><text transform="translate(198.8, 241.9) rotate(1) scale(0.92, 1.06) translate(8, 10)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="#09090b" stroke="#09090b" stroke-width="26" stroke-linejoin="round">B</text><text transform="translate(271.3, 226.1) rotate(-8) scale(0.92, 1.00) translate(8, 10)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="#09090b" stroke="#09090b" stroke-width="26" stroke-linejoin="round">O</text><text transform="translate(343.8, 234.4) rotate(1) scale(0.92, 1.00) translate(8, 10)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="#09090b" stroke="#09090b" stroke-width="26" stroke-linejoin="round">O</text><text transform="translate(416.3, 223.4) rotate(-8) scale(0.92, 1.06) translate(8, 10)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="#09090b" stroke="#09090b" stroke-width="26" stroke-linejoin="round">O</text><text transform="translate(488.8, 237.1) rotate(1) scale(0.92, 1.00) translate(8, 10)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="#09090b" stroke="#09090b" stroke-width="26" stroke-linejoin="round">O</text><text transform="translate(561.3, 230.9) rotate(-8) scale(0.92, 1.00) translate(8, 10)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="#09090b" stroke="#09090b" stroke-width="26" stroke-linejoin="round">M</text><text transform="translate(633.8, 248.0) rotate(1) scale(0.92, 1.08) translate(8, 10)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="#09090b" stroke="#09090b" stroke-width="26" stroke-linejoin="round">!</text>
+  
+      <text transform="translate(126.3, 237.0) rotate(-8) scale(0.92, 1.08)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="url(#txtGrad)" stroke="#09090b" stroke-width="22" stroke-linejoin="round" paint-order="stroke fill">¡</text>
+      <text transform="translate(126.3, 237.0) rotate(-8) scale(0.92, 1.08) translate(-2, -3)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3">¡</text>
+    
+      <text transform="translate(198.8, 241.9) rotate(1) scale(0.92, 1.06)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="url(#txtGrad)" stroke="#09090b" stroke-width="22" stroke-linejoin="round" paint-order="stroke fill">B</text>
+      <text transform="translate(198.8, 241.9) rotate(1) scale(0.92, 1.06) translate(-2, -3)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3">B</text>
+    
+      <text transform="translate(271.3, 226.1) rotate(-8) scale(0.92, 1.00)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="url(#txtGrad)" stroke="#09090b" stroke-width="22" stroke-linejoin="round" paint-order="stroke fill">O</text>
+      <text transform="translate(271.3, 226.1) rotate(-8) scale(0.92, 1.00) translate(-2, -3)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3">O</text>
+    
+      <text transform="translate(343.8, 234.4) rotate(1) scale(0.92, 1.00)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="url(#txtGrad)" stroke="#09090b" stroke-width="22" stroke-linejoin="round" paint-order="stroke fill">O</text>
+      <text transform="translate(343.8, 234.4) rotate(1) scale(0.92, 1.00) translate(-2, -3)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3">O</text>
+    
+      <text transform="translate(416.3, 223.4) rotate(-8) scale(0.92, 1.06)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="url(#txtGrad)" stroke="#09090b" stroke-width="22" stroke-linejoin="round" paint-order="stroke fill">O</text>
+      <text transform="translate(416.3, 223.4) rotate(-8) scale(0.92, 1.06) translate(-2, -3)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3">O</text>
+    
+      <text transform="translate(488.8, 237.1) rotate(1) scale(0.92, 1.00)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="url(#txtGrad)" stroke="#09090b" stroke-width="22" stroke-linejoin="round" paint-order="stroke fill">O</text>
+      <text transform="translate(488.8, 237.1) rotate(1) scale(0.92, 1.00) translate(-2, -3)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3">O</text>
+    
+      <text transform="translate(561.3, 230.9) rotate(-8) scale(0.92, 1.00)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="url(#txtGrad)" stroke="#09090b" stroke-width="22" stroke-linejoin="round" paint-order="stroke fill">M</text>
+      <text transform="translate(561.3, 230.9) rotate(-8) scale(0.92, 1.00) translate(-2, -3)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3">M</text>
+    
+      <text transform="translate(633.8, 248.0) rotate(1) scale(0.92, 1.08)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="url(#txtGrad)" stroke="#09090b" stroke-width="22" stroke-linejoin="round" paint-order="stroke fill">!</text>
+      <text transform="translate(633.8, 248.0) rotate(1) scale(0.92, 1.08) translate(-2, -3)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3">!</text>
+    
+</svg>

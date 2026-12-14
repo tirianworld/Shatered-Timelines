@@ -7,7 +7,9 @@ export type LatenteRelicId =
   | 'latente_anillo_vida'
   | 'latente_anillo_agarre'
   | 'latente_anillo_bestia'
-  | 'latente_anillo_incrustado';
+  | 'latente_anillo_incrustado'
+  | 'latente_escudo_torre'
+  | 'latente_espada_torre';
 
 const RELIC_MATCHERS: Record<LatenteRelicId, { names: string[]; iconTokens: string[] }> = {
   latente_abrigo_bisonte: {
@@ -37,6 +39,14 @@ const RELIC_MATCHERS: Record<LatenteRelicId, { names: string[]; iconTokens: stri
   latente_anillo_incrustado: {
     names: ['anillo del incrustado'],
     iconTokens: ['anillo_del_incrustado'],
+  },
+  latente_escudo_torre: {
+    names: ['escudo colosal de la torre', 'escudo de la torre', 'blasón alado de la torre'],
+    iconTokens: ['escudo_caballero_torre'],
+  },
+  latente_espada_torre: {
+    names: ['espada larga del caballero de la torre', 'espada de la torre'],
+    iconTokens: ['espada_caballero_torre'],
   },
 };
 

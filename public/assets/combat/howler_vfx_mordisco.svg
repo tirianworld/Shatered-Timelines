@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 520">
+  <defs>
+    <linearGradient id="howlerGum" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3b0764"/>
+      <stop offset="60%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </linearGradient>
+    <linearGradient id="howlerSpark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fda4af"/>
+      <stop offset="50%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#9333ea"/>
+    </linearGradient>
+    <linearGradient id="boneTooth" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef3c7"/>
+      <stop offset="100%" stop-color="#d6d3d1"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#09090b" stroke-width="8" stroke-linejoin="round">
+    <polygon points="34,260 112,226 78,176 154,205 170,136 212,196 260,126 308,196 350,136 366,205 442,176 408,226 486,260 408,294 442,344 366,315 350,384 308,324 260,394 212,324 170,384 154,315 78,344 112,294" fill="url(#howlerSpark)"/>
+    <path d="M96,178 C128,88 392,88 424,178 L398,210 C350,152 170,152 122,210 Z" fill="url(#howlerGum)"/>
+    <polygon points="118,178 134,274 166,184" fill="url(#boneTooth)"/>
+    <polygon points="172,162 198,256 226,162" fill="url(#boneTooth)"/>
+    <polygon points="234,154 260,244 286,154" fill="url(#boneTooth)"/>
+    <polygon points="294,162 322,256 348,162" fill="url(#boneTooth)"/>
+    <polygon points="354,184 386,274 402,178" fill="url(#boneTooth)"/>
+    <path d="M104,344 C138,434 382,434 416,344 L390,312 C342,368 178,368 130,312 Z" fill="url(#howlerGum)"/>
+    <polygon points="124,344 146,256 174,336" fill="url(#boneTooth)"/>
+    <polygon points="182,358 210,270 236,358" fill="url(#boneTooth)"/>
+    <polygon points="244,364 260,278 276,364" fill="url(#boneTooth)"/>
+    <polygon points="284,358 310,270 338,358" fill="url(#boneTooth)"/>
+    <polygon points="346,336 374,256 396,344" fill="url(#boneTooth)"/>
+  </g>
+</svg>

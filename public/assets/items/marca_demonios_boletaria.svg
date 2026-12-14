@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="mdAura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ef4444" stop-opacity="0.58"/>
+      <stop offset="52%" stop-color="#7e22ce" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#09030b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mdRing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f87171"/>
+      <stop offset="50%" stop-color="#b91c1c"/>
+      <stop offset="100%" stop-color="#581c87"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="58" fill="url(#mdAura)"/>
+  <circle cx="64" cy="64" r="42" fill="none" stroke="url(#mdRing)" stroke-width="6"/>
+  <circle cx="64" cy="64" r="32" fill="none" stroke="#fca5a5" stroke-width="2" stroke-dasharray="8 6" opacity="0.8"/>
+  <path d="M 64 16 L 76 52 L 106 64 L 76 76 L 64 112 L 52 76 L 22 64 L 52 52 Z" fill="#180512" stroke="#ef4444" stroke-width="3.2" stroke-linejoin="round"/>
+  <circle cx="64" cy="64" r="11" fill="#dc2626" stroke="#fecaca" stroke-width="2.4"/>
+  <circle cx="64" cy="64" r="4" fill="#fff1f2"/>
+</svg>

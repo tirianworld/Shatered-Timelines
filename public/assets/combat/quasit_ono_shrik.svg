@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380">
+  <defs>
+    <linearGradient id="txtGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ecfccb"/>
+      <stop offset="52%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#14532d"/>
+    </linearGradient>
+    <radialGradient id="cloudGrad" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="55%" stop-color="#bef264"/>
+      <stop offset="100%" stop-color="#14532d"/>
+    </radialGradient>
+  </defs>
+  
+      <g stroke="#09090b" stroke-width="8" stroke-linejoin="round">
+        <path d="M135,342 L525,28 L552,44 L172,352 Z" fill="#bef264"/>
+        <path d="M210,352 L605,46 L628,60 L246,356 Z" fill="#ecfccb"/>
+        <path d="M298,354 L658,82 L675,95 L328,356 Z" fill="#22c55e"/>
+      </g>
+    
+  <text transform="translate(126.3, 237.0) rotate(-13) scale(0.92, 1.08) translate(8, 10)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="#09090b" stroke="#09090b" stroke-width="26" stroke-linejoin="round">¡</text><text transform="translate(198.8, 241.9) rotate(-4) scale(0.92, 1.06) translate(8, 10)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="#09090b" stroke="#09090b" stroke-width="26" stroke-linejoin="round">S</text><text transform="translate(271.3, 226.1) rotate(-13) scale(0.92, 1.00) translate(8, 10)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="#09090b" stroke="#09090b" stroke-width="26" stroke-linejoin="round">H</text><text transform="translate(343.8, 234.4) rotate(-4) scale(0.92, 1.00) translate(8, 10)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="#09090b" stroke="#09090b" stroke-width="26" stroke-linejoin="round">R</text><text transform="translate(416.3, 223.4) rotate(-13) scale(0.92, 1.06) translate(8, 10)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="#09090b" stroke="#09090b" stroke-width="26" stroke-linejoin="round">I</text><text transform="translate(488.8, 237.1) rotate(-4) scale(0.92, 1.00) translate(8, 10)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="#09090b" stroke="#09090b" stroke-width="26" stroke-linejoin="round">I</text><text transform="translate(561.3, 230.9) rotate(-13) scale(0.92, 1.00) translate(8, 10)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="#09090b" stroke="#09090b" stroke-width="26" stroke-linejoin="round">K</text><text transform="translate(633.8, 248.0) rotate(-4) scale(0.92, 1.08) translate(8, 10)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="#09090b" stroke="#09090b" stroke-width="26" stroke-linejoin="round">!</text>
+  
+      <text transform="translate(126.3, 237.0) rotate(-13) scale(0.92, 1.08)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="url(#txtGrad)" stroke="#09090b" stroke-width="22" stroke-linejoin="round" paint-order="stroke fill">¡</text>
+      <text transform="translate(126.3, 237.0) rotate(-13) scale(0.92, 1.08) translate(-2, -3)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3">¡</text>
+    
+      <text transform="translate(198.8, 241.9) rotate(-4) scale(0.92, 1.06)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="url(#txtGrad)" stroke="#09090b" stroke-width="22" stroke-linejoin="round" paint-order="stroke fill">S</text>
+      <text transform="translate(198.8, 241.9) rotate(-4) scale(0.92, 1.06) translate(-2, -3)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3">S</text>
+    
+      <text transform="translate(271.3, 226.1) rotate(-13) scale(0.92, 1.00)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="url(#txtGrad)" stroke="#09090b" stroke-width="22" stroke-linejoin="round" paint-order="stroke fill">H</text>
+      <text transform="translate(271.3, 226.1) rotate(-13) scale(0.92, 1.00) translate(-2, -3)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3">H</text>
+    
+      <text transform="translate(343.8, 234.4) rotate(-4) scale(0.92, 1.00)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="url(#txtGrad)" stroke="#09090b" stroke-width="22" stroke-linejoin="round" paint-order="stroke fill">R</text>
+      <text transform="translate(343.8, 234.4) rotate(-4) scale(0.92, 1.00) translate(-2, -3)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3">R</text>
+    
+      <text transform="translate(416.3, 223.4) rotate(-13) scale(0.92, 1.06)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="url(#txtGrad)" stroke="#09090b" stroke-width="22" stroke-linejoin="round" paint-order="stroke fill">I</text>
+      <text transform="translate(416.3, 223.4) rotate(-13) scale(0.92, 1.06) translate(-2, -3)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3">I</text>
+    
+      <text transform="translate(488.8, 237.1) rotate(-4) scale(0.92, 1.00)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="url(#txtGrad)" stroke="#09090b" stroke-width="22" stroke-linejoin="round" paint-order="stroke fill">I</text>
+      <text transform="translate(488.8, 237.1) rotate(-4) scale(0.92, 1.00) translate(-2, -3)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3">I</text>
+    
+      <text transform="translate(561.3, 230.9) rotate(-13) scale(0.92, 1.00)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="url(#txtGrad)" stroke="#09090b" stroke-width="22" stroke-linejoin="round" paint-order="stroke fill">K</text>
+      <text transform="translate(561.3, 230.9) rotate(-13) scale(0.92, 1.00) translate(-2, -3)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3">K</text>
+    
+      <text transform="translate(633.8, 248.0) rotate(-4) scale(0.92, 1.08)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="url(#txtGrad)" stroke="#09090b" stroke-width="22" stroke-linejoin="round" paint-order="stroke fill">!</text>
+      <text transform="translate(633.8, 248.0) rotate(-4) scale(0.92, 1.08) translate(-2, -3)" text-anchor="middle" font-family="'Impact', 'Arial Black', 'DejaVu Sans', sans-serif" font-weight="900" font-style="italic" font-size="114" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3">!</text>
+    
+</svg>

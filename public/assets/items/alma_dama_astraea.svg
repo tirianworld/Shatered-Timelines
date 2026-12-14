@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="soulGlow" cx="50%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="45%" stop-color="#f59e0b" stop-opacity="0.78"/>
+      <stop offset="78%" stop-color="#991b1b" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#450a0a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="core" cx="42%" cy="38%" r="55%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#fef08a"/>
+      <stop offset="82%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#7f1d1d"/>
+    </radialGradient>
+  </defs>
+  <circle cx="128" cy="128" r="118" fill="url(#soulGlow)"/>
+  <path d="M128 18 C162 46 206 72 194 128 C182 184 156 226 128 238 C100 226 74 184 62 128 C50 72 94 46 128 18 Z" fill="#fef3c7" fill-opacity="0.28" stroke="#1c0a0d" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M128 40 C154 68 182 96 172 136 C162 176 144 206 128 214 C112 206 94 176 84 136 C74 96 102 68 128 40 Z" fill="url(#core)" stroke="#1c0a0d" stroke-width="6"/>
+  <circle cx="128" cy="126" r="34" fill="#ffffff" fill-opacity="0.82" stroke="#92400e" stroke-width="4"/>
+  <circle cx="128" cy="126" r="16" fill="#fef9c3"/>
+</svg>

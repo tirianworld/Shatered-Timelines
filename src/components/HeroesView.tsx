@@ -19,6 +19,7 @@ import { MONGRAAL_PORTRAIT_URL } from '../data/mongraalCardArt';
 import { getHeroEffectivePortrait } from '../data/heroSkins';
 import { ExclusivePassiveModal } from './ExclusivePassiveModal';
 import { getHeroPassive } from '../data/heroPassives';
+import { PERSEO_QUEST_TOME_ID } from '../data/perseoStoryData';
 import { SkillInfoModal } from './SkillInfoModal';
 import { safeGetJSON } from '../utils/storage';
 
@@ -939,6 +940,8 @@ export const HeroesView: React.FC = () => {
     team,
     setTeamSlot,
     navigateTo,
+    setActiveQuestTome,
+    setActiveQuestChapter,
     heroes: ownedHeroes,
     equippedSkins,
   } = useGame();
@@ -1801,6 +1804,12 @@ export const HeroesView: React.FC = () => {
                             type="button"
                             onClick={() => {
                               sound.playSFX('click');
+                              if (selectedHero.id === 'perseo') {
+                                navigateTo('quest');
+                                setActiveQuestTome(PERSEO_QUEST_TOME_ID);
+                                setActiveQuestChapter(1);
+                                return;
+                              }
                               setPassiveModalHero(selectedHero);
                             }}
                             className="w-full text-left p-2 rounded-lg bg-[#3b1407]/15 border border-amber-800/45 hover:bg-[#3b1407]/25 active:scale-[0.99] transition-all cursor-pointer"
@@ -1809,8 +1818,12 @@ export const HeroesView: React.FC = () => {
                               <span className="text-[11px] font-black uppercase tracking-wide text-[#5a1407]">
                                 {passive.name}
                               </span>
-                              <span className="px-1.5 py-0.2 rounded-xs bg-amber-900 text-[8px] font-black text-amber-100 uppercase tracking-wider shrink-0">
-                                PASIVA · VER
+                              <span className={`px-1.5 py-0.2 rounded-xs text-[8px] font-black uppercase tracking-wider shrink-0 ${
+                                selectedHero.id === 'perseo'
+                                  ? 'bg-[#0369a1] text-[#e0f2fe]'
+                                  : 'bg-amber-900 text-amber-100'
+                              }`}>
+                                {selectedHero.id === 'perseo' ? 'PASIVA · MISIONES' : 'PASIVA · VER'}
                               </span>
                             </div>
                             <p className="text-[10px] leading-snug text-[#4f240a]">

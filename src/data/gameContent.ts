@@ -99,6 +99,31 @@ export const GACHA_WEAPONS: GachaWeapon[] = [
     description:
       'Estofado originario de Catarina. En combate cura el 100% de la vida máxima y purifica debuffs; fuera de combate otorga +1.500 EXP al equipo.',
   },
+  {
+    id: 'latente_escudo_torre',
+    name: 'Escudo Colosal de la Torre',
+    icon: '/assets/items/escudo_caballero_torre.webp',
+    rarity: 'UR',
+    category: 'equipment',
+    equipType: 'armor',
+    stats: { hp: 320, defense: 58 },
+    priceGold: 1850,
+    description:
+      'Escudo alado del Caballero de la Gran Torre (+320 PV, +58 DEF). Reduce un 18% el daño recibido y otorga inmunidad al veneno.',
+  },
+  {
+    id: 'latente_espada_torre',
+    name: 'Espada Larga de la Torre',
+    icon: '/assets/items/espada_caballero_torre.webp',
+    rarity: 'SSR',
+    category: 'equipment',
+    equipType: 'weapon',
+    stats: { attack: 84, critRate: 0.16 },
+    dndDamageType: 'slashing',
+    priceGold: 1120,
+    description:
+      'Espada-lanza de asedio forjada para el guardián de Latria (+84 ATQ, +16% Crítico). Sus tajos pesados duplican el daño contra escudos enemigos.',
+  },
 ];
 
 /** Pesos relativos por rareza dentro del pool de ítems de Latentes (más rara = menor probabilidad; UR ≈ 0.025%). */

@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Lock, Sword } from 'lucide-react';
 import { getHeroPassive, HeroPassiveSpec } from '../data/heroPassives';
+import { PERSEO_QUEST_TOME_ID } from '../data/perseoStoryData';
+import { useGame } from '../context/GameContext';
 import { sound } from '../services/soundService';
 import { useCutoutAsset } from '../utils/cutoutAsset';
 import scrollPanelImg from '../assets/images/exclusive_passive_scroll_panel_1795456548534.jpg';
@@ -43,6 +45,7 @@ export const ExclusivePassiveModal: React.FC<ExclusivePassiveModalProps> = ({
   onStartPassiveTrial,
 }) => {
   const passive: HeroPassiveSpec = getHeroPassive(hero);
+  const { setActiveQuestTome, setActiveQuestChapter, navigateTo } = useGame();
   const [showGlossary, setShowGlossary] = useState(false);
   const [canScrollDown, setCanScrollDown] = useState(false);
   const scrollBodyRef = useRef<HTMLDivElement | null>(null);
@@ -316,7 +319,22 @@ export const ExclusivePassiveModal: React.FC<ExclusivePassiveModalProps> = ({
 
         {/* Franja inferior ornamental del pergamino: botón de desbloqueo si está bloqueada o etiqueta sutil + lupa */}
         <div className="absolute inset-x-[13.2%] top-[78.2%] bottom-[12.2%] flex items-center justify-between gap-1.5 px-2.5 pointer-events-none">
-          {isLocked && onStartPassiveTrial ? (
+          {hero.id === 'perseo' ? (
+            <button
+              type="button"
+              onClick={() => {
+                sound.playSFX('click');
+                onClose();
+                navigateTo('quest');
+                setActiveQuestTome(PERSEO_QUEST_TOME_ID);
+                setActiveQuestChapter(1);
+              }}
+              className="pointer-events-auto flex-1 py-1.5 px-2.5 rounded-[7px] bg-gradient-to-b from-[#0284c7] via-[#0369a1] to-[#0c4a6e] border border-[#7dd3fc]/90 text-[#f0f9ff] text-[10px] font-black tracking-wide shadow-[0_2px_0_#051320] hover:brightness-110 active:translate-y-[1px] transition-all cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              <Sword className="w-3.5 h-3.5 text-[#bae6fd] shrink-0" />
+              <span className="truncate">Misiones de Perseo</span>
+            </button>
+          ) : isLocked && onStartPassiveTrial ? (
             <button
               type="button"
               onClick={onStartPassiveTrial}

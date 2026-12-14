@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 320">
+  <defs>
+    <linearGradient id="st1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#78716c"/>
+      <stop offset="100%" stop-color="#292524"/>
+    </linearGradient>
+  </defs>
+  <line x1="90" y1="12" x2="78" y2="112" stroke="#fca5a5" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+  <line x1="186" y1="6" x2="176" y2="122" stroke="#fde68a" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+  <line x1="278" y1="18" x2="268" y2="118" stroke="#fca5a5" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+  <polygon points="56,112 108,84 128,136 96,174 44,152" fill="url(#st1)" stroke="#0c0a09" stroke-width="7" stroke-linejoin="round"/>
+  <polygon points="154,126 206,92 224,186 178,248 142,172" fill="url(#st1)" stroke="#0c0a09" stroke-width="8" stroke-linejoin="round"/>
+  <polygon points="244,114 302,94 316,154 274,196 236,154" fill="url(#st1)" stroke="#0c0a09" stroke-width="7" stroke-linejoin="round"/>
+  <polygon points="116,216 146,204 156,238 124,252" fill="#57534e" stroke="#0c0a09" stroke-width="6" stroke-linejoin="round"/>
+  <polygon points="228,224 260,214 268,248 234,260" fill="#44403c" stroke="#0c0a09" stroke-width="6" stroke-linejoin="round"/>
+</svg>

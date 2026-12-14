@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560">
+  <defs>
+    <linearGradient id="craterBurst" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="40%" stop-color="#fbbf24"/>
+      <stop offset="80%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#7c2d12"/>
+    </linearGradient>
+    <linearGradient id="iceRing" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#f0f9ff"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#09090b" stroke-width="8" stroke-linejoin="round">
+    <polygon points="280,44 316,250 398,84 364,278 486,162 406,324 514,302 418,376 142,376 46,302 154,324 74,162 196,278 162,84 244,250" fill="url(#craterBurst)"/>
+    <polygon points="280,126 308,282 368,176 342,306 420,248 364,354 196,354 140,248 218,306 192,176 252,282" fill="#e0f2fe" stroke-width="6"/>
+    <ellipse cx="280" cy="364" rx="236" ry="54" fill="none" stroke="#09090b" stroke-width="20"/>
+    <ellipse cx="280" cy="364" rx="236" ry="54" fill="none" stroke="url(#iceRing)" stroke-width="10"/>
+    <ellipse cx="280" cy="434" rx="224" ry="72" fill="#1e293b"/>
+    <polygon points="84,424 166,396 198,448 112,468" fill="#475569"/>
+    <polygon points="184,398 282,386 298,444 202,452" fill="#64748b"/>
+    <polygon points="292,390 394,400 374,458 294,448" fill="#475569"/>
+    <polygon points="384,404 474,428 438,472 366,456" fill="#64748b"/>
+    <polygon points="160,456 266,446 254,496 154,486" fill="#334155"/>
+    <polygon points="274,448 386,456 376,496 268,496" fill="#334155"/>
+    <path d="M52,438 Q280,524 508,438" fill="none" stroke="#09090b" stroke-width="18"/>
+    <path d="M52,438 Q280,524 508,438" fill="none" stroke="#facc15" stroke-width="9"/>
+    <polygon points="94,104 138,76 158,132 110,148" fill="#64748b"/>
+    <polygon points="418,74 468,94 452,146 404,126" fill="#475569"/>
+    <polygon points="236,162 276,144 292,194 248,204" fill="#94a3b8"/>
+    <polygon points="334,196 374,182 384,228 342,236" fill="#64748b"/>
+  </g>
+</svg>

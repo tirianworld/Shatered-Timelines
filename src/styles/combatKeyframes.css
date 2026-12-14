@@ -1322,3 +1322,170 @@
           77% { transform: rotate(15deg) scale(1.02); }
           84%, 100% { transform: rotate(0deg) scale(1); }
         }
+
+        /* CORAZÓN DE LATRIA: LATIDO CARDÍACO (LUB-DUB), GOTEO TRANSLÚCIDO Y REMOLINOS EN EL ESTANQUE */
+        @keyframes latriaHeartLubDub {
+          0%, 100% {
+            transform: scale(1, 1);
+            filter: brightness(1) saturate(1.02);
+          }
+          10% {
+            transform: scale(1.052, 1.042);
+            filter: brightness(1.16) saturate(1.25);
+          }
+          20% {
+            transform: scale(1.008, 1.006);
+            filter: brightness(1.02) saturate(1.05);
+          }
+          31% {
+            transform: scale(1.034, 1.028);
+            filter: brightness(1.11) saturate(1.18);
+          }
+          46% {
+            transform: scale(0.996, 0.998);
+            filter: brightness(0.98) saturate(1);
+          }
+        }
+        @keyframes latriaHeartLubDubFrenzy {
+          0%, 100% {
+            transform: scale(1, 1);
+            filter: brightness(1.04) saturate(1.12);
+          }
+          12% {
+            transform: scale(1.072, 1.058);
+            filter: brightness(1.28) saturate(1.42);
+          }
+          24% {
+            transform: scale(1.012, 1.01);
+            filter: brightness(1.06) saturate(1.15);
+          }
+          36% {
+            transform: scale(1.048, 1.038);
+            filter: brightness(1.2) saturate(1.32);
+          }
+          54% {
+            transform: scale(0.994, 0.996);
+            filter: brightness(1) saturate(1.08);
+          }
+        }
+        @keyframes latriaHeartAuraPulse {
+          0%, 100% { opacity: 0.24; transform: scale(0.96); }
+          11% { opacity: 0.62; transform: scale(1.1); }
+          22% { opacity: 0.3; transform: scale(1); }
+          32% { opacity: 0.5; transform: scale(1.06); }
+          52% { opacity: 0.22; transform: scale(0.95); }
+        }
+        @keyframes latriaBloodDropFall {
+          0% {
+            transform: translateY(0px) scale(0.32, 0.32);
+            opacity: 0;
+          }
+          12% {
+            transform: translateY(4px) scale(0.76, 0.85);
+            opacity: 0.78;
+          }
+          26% {
+            transform: translateY(12px) scale(0.86, 1.28);
+            opacity: 0.92;
+          }
+          33% {
+            transform: translateY(22px) scale(0.76, 1.48);
+            opacity: 0.96;
+          }
+          48% {
+            transform: translateY(156px) scale(0.68, 1.68);
+            opacity: 0.92;
+          }
+          52% {
+            transform: translateY(164px) scale(1.3, 0.42);
+            opacity: 0.6;
+          }
+          56%, 100% {
+            transform: translateY(168px) scale(0.2, 0.1);
+            opacity: 0;
+          }
+        }
+        @keyframes latriaPoolRipple {
+          0%, 49% {
+            transform: scale(0.12);
+            opacity: 0;
+          }
+          51% {
+            transform: scale(0.24);
+            opacity: 0.85;
+          }
+          72% {
+            transform: scale(0.95);
+            opacity: 0.48;
+          }
+          92% {
+            transform: scale(1.52);
+            opacity: 0.1;
+          }
+          100% {
+            transform: scale(1.7);
+            opacity: 0;
+          }
+        }
+        @keyframes latriaPoolSplash {
+          0%, 49% {
+            transform: translateY(0px) scale(0.3);
+            opacity: 0;
+          }
+          52% {
+            transform: translateY(-10px) scale(1);
+            opacity: 0.9;
+          }
+          60% {
+            transform: translateY(-2px) scale(0.65);
+            opacity: 0.35;
+          }
+          65%, 100% {
+            transform: translateY(2px) scale(0.2);
+            opacity: 0;
+          }
+        }
+        @keyframes latriaPoolSwirl {
+          0% {
+            transform: rotate(0deg) scale(1, 0.24);
+            opacity: 0.22;
+          }
+          50% {
+            transform: rotate(180deg) scale(1.06, 0.26);
+            opacity: 0.42;
+          }
+          100% {
+            transform: rotate(360deg) scale(1, 0.24);
+            opacity: 0.22;
+          }
+        }
+        @keyframes latriaPuppetStringPulse {
+          0%, 100% {
+            opacity: 0.62;
+            stroke-dashoffset: 0;
+          }
+          14% {
+            opacity: 0.96;
+            stroke-dashoffset: -14;
+          }
+          34% {
+            opacity: 0.86;
+            stroke-dashoffset: -28;
+          }
+          60% {
+            opacity: 0.56;
+            stroke-dashoffset: -48;
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .latria-heart-beat,
+          .latria-heart-aura,
+          .latria-blood-drop,
+          .latria-pool-ripple,
+          .latria-pool-splash,
+          .latria-pool-swirl,
+          .latria-puppet-string {
+            animation: none !important;
+          }
+        }
+

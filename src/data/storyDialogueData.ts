@@ -59,7 +59,24 @@ export type CharacterId =
   | 'midas_poseida'
   | 'midas_nina'
   | 'midas_nega'
-  | 'golems_pruebas';
+  | 'golems_pruebas'
+  | 'perseo'
+  | 'nina_genasi_hielo'
+  | 'oso_lechuza_polar'
+  | 'lobo_terrible_arcano'
+  | 'chaman_avalon'
+  | 'voz_mehetia'
+  | 'garl_vinland'
+  | 'dama_astraea'
+  | 'ash_zombie'
+  | 'alhoon'
+  | 'ostrava'
+  | 'ostrava_puppet'
+  | 'berbalang'
+  | 'demonio_hueso'
+  | 'viejo_rey_allant'
+  | 'rey_dorian'
+  | 'allant_mugre';
 
 export type EmotionType =
   | 'angry'
@@ -1229,6 +1246,311 @@ export const CHARACTER_PROFILES: Record<CharacterId, CharacterProfile> = {
     framing: {
       height: 'h-[360px] sm:h-[400px]',
       translateY: '-translate-y-[62%]',
+    },
+  },
+  perseo: {
+    id: 'perseo',
+    name: 'Perseo',
+    title: 'Sangre de Escarcha',
+    characterClass: 'Pícaro Glacial',
+    race: 'Erkan / Genasi',
+    accentColor: '#38bdf8',
+    avatar: '/assets/portraits/perseo_icono.webp',
+    poses: {
+      default: '/assets/heropage/arte_perseo.webp',
+      idle: '/assets/combat/perseo_idle.webp',
+      attack: '/assets/combat/perseo_attack.webp',
+      cast: '/assets/combat/perseo_cast.webp',
+      collar: '/assets/portraits/perseo_cine_collar.webp',
+      guardia: '/assets/portraits/perseo_cine_guardia.webp',
+      rastro: '/assets/portraits/perseo_cine_rastro.webp',
+    },
+    framing: {
+      height: 'h-[370px] sm:h-[410px]',
+      translateY: '-translate-y-[60%]',
+    },
+  },
+  nina_genasi_hielo: {
+    id: 'nina_genasi_hielo',
+    name: 'Lira',
+    title: 'Niña Genasi de Hielo',
+    characterClass: 'Recolectora de la Tribu',
+    race: 'Genasi de Hielo',
+    accentColor: '#7dd3fc',
+    avatar: '/assets/portraits/nina_genasi_hielo_thumb.webp',
+    poses: {
+      default: '/assets/portraits/nina_genasi_hielo_pose.webp',
+    },
+    framing: {
+      height: 'h-[340px] sm:h-[380px]',
+      translateY: '-translate-y-[58%]',
+    },
+  },
+  oso_lechuza_polar: {
+    id: 'oso_lechuza_polar',
+    name: 'Oso Lechuza Polar',
+    title: 'Bestia Ártica Alterada',
+    characterClass: 'Monstruosidad Glacial',
+    race: 'Oso Lechuza Polar',
+    accentColor: '#22d3ee',
+    avatar: '/assets/portraits/oso_lechuza_polar_thumb.webp',
+    poses: {
+      default: '/assets/combat/oso_lechuza_polar_idle.webp',
+      attack: '/assets/combat/oso_lechuza_polar_attack.webp',
+      hurt: '/assets/combat/oso_lechuza_polar_hurt.webp',
+    },
+    framing: {
+      height: 'h-[340px] sm:h-[380px]',
+      translateY: '-translate-y-[56%]',
+    },
+  },
+  lobo_terrible_arcano: {
+    id: 'lobo_terrible_arcano',
+    name: 'Lobo Terrible',
+    title: 'Bestia Sometida · Collar de Hielo Arcano',
+    characterClass: 'Lobo Terrible Ártico',
+    race: 'Bestia Glacial',
+    accentColor: '#38bdf8',
+    avatar: '/assets/portraits/lobo_terrible_thumb.webp',
+    poses: {
+      default: '/assets/combat/lobo_terrible_idle.webp',
+      attack: '/assets/combat/lobo_terrible_attack.webp',
+    },
+    framing: {
+      height: 'h-[330px] sm:h-[370px]',
+      translateY: '-translate-y-[56%]',
+    },
+  },
+  chaman_avalon: {
+    id: 'chaman_avalon',
+    name: 'Chamán de Ávalon',
+    title: 'Heraldo de la Isla Viajera',
+    characterClass: 'Chamán de Escarcha Arcana',
+    race: 'Pueblo de Ávalon',
+    accentColor: '#22d3ee',
+    avatar: '/assets/portraits/chaman_avalon_thumb.webp',
+    poses: {
+      default: '/assets/combat/chaman_avalon_idle.webp',
+      attack: '/assets/combat/chaman_avalon_attack.webp',
+      hurt: '/assets/combat/chaman_avalon_hurt.webp',
+    },
+    framing: {
+      height: 'h-[385px] sm:h-[435px]',
+      translateY: '-translate-y-[58%]',
+    },
+  },
+  voz_mehetia: {
+    id: 'voz_mehetia',
+    name: 'Voz Grave',
+    title: 'Eco de la Ciudad Subterránea',
+    characterClass: 'Guardián en las Sombras',
+    race: 'Desconocida',
+    accentColor: '#dc2626',
+    avatar: '/assets/portraits/garl_vinland_thumb.webp',
+    poses: {
+      default: '/assets/enemies/garl_vinland_idle.webp',
+    },
+    framing: {
+      height: 'h-[400px] sm:h-[450px]',
+      translateY: '-translate-y-[52%]',
+    },
+  },
+  garl_vinland: {
+    id: 'garl_vinland',
+    name: 'Garl Vinland',
+    title: 'Escudo de la Dama Astraea',
+    characterClass: 'Paladín de Plata Oscura',
+    race: 'Humano',
+    accentColor: '#b91c1c',
+    avatar: '/assets/portraits/garl_vinland_thumb.webp',
+    poses: {
+      default: '/assets/enemies/garl_vinland_idle.webp',
+      attack_hammer: '/assets/enemies/garl_vinland_attack_hammer.webp',
+      attack_shield: '/assets/enemies/garl_vinland_attack_shield.webp',
+      damaged: '/assets/enemies/garl_vinland_damaged.webp',
+    },
+    framing: {
+      height: 'h-[410px] sm:h-[460px]',
+      translateY: '-translate-y-[52%]',
+    },
+  },
+  dama_astraea: {
+    id: 'dama_astraea',
+    name: 'Dama Astraea',
+    title: 'Santa de la Ciénaga de Sangre',
+    characterClass: 'Sexta Santa · Alma de Demonio',
+    race: 'Humana',
+    accentColor: '#fbbf24',
+    avatar: '/assets/portraits/dama_astraea_thumb.webp',
+    poses: {
+      default: '/assets/enemies/dama_astraea_idle.webp',
+      attack: '/assets/enemies/dama_astraea_attack.webp',
+      damaged: '/assets/enemies/dama_astraea_damaged.webp',
+      surrender: '/assets/enemies/dama_astraea_surrender.webp',
+    },
+    framing: {
+      height: 'h-[395px] sm:h-[445px]',
+      translateY: '-translate-y-[50%]',
+    },
+  },
+  ash_zombie: {
+    id: 'ash_zombie',
+    name: 'Ash Zombie',
+    title: 'Prisionero Calcinado de Latria',
+    characterClass: 'No Muerto de Ceniza',
+    race: 'No Muerto',
+    accentColor: '#f97316',
+    avatar: '/assets/portraits/ash_zombie_thumb.webp',
+    poses: {
+      default: '/assets/enemies/ash_zombie_idle.webp',
+      attack: '/assets/enemies/ash_zombie_attack.webp',
+      damaged: '/assets/enemies/ash_zombie_damaged.webp',
+    },
+    framing: {
+      height: 'h-[390px] sm:h-[440px]',
+      translateY: '-translate-y-[48%]',
+    },
+  },
+  alhoon: {
+    id: 'alhoon',
+    name: 'Alhoon',
+    title: 'Liche Desuellamentes de Latria',
+    characterClass: 'Liche Ilícido',
+    race: 'No Muerto · Aberración',
+    accentColor: '#a855f7',
+    avatar: '/assets/portraits/alhoon_thumb.webp',
+    poses: {
+      default: '/assets/enemies/alhoon_idle.webp',
+      attack: '/assets/enemies/alhoon_attack.webp',
+      damaged: '/assets/enemies/alhoon_damaged.webp',
+    },
+    framing: {
+      height: 'h-[405px] sm:h-[455px]',
+      translateY: '-translate-y-[50%]',
+    },
+  },
+  ostrava: {
+    id: 'ostrava',
+    name: 'Ostrava, el Hijo del Rey',
+    title: 'Protector del Corazón de Latria',
+    characterClass: 'Príncipe de Boletaria',
+    race: 'Humano',
+    accentColor: '#eab308',
+    avatar: '/assets/portraits/ostrava_thumb.webp',
+    poses: {
+      default: '/assets/enemies/ostrava_idle.webp',
+      attack: '/assets/enemies/ostrava_attack.webp',
+      damaged: '/assets/enemies/ostrava_damaged.webp',
+    },
+    framing: {
+      height: 'h-[410px] sm:h-[465px]',
+      translateY: '-translate-y-[50%]',
+    },
+  },
+  ostrava_puppet: {
+    id: 'ostrava_puppet',
+    name: 'Ostrava · Títere del Corazón',
+    title: 'Cadáver Marioneta de Latria',
+    characterClass: 'Marioneta No Muerta',
+    race: 'Cadáver Poseído',
+    accentColor: '#dc2626',
+    avatar: '/assets/portraits/ostrava_puppet_thumb.webp',
+    poses: {
+      default: '/assets/enemies/ostrava_puppet_idle.webp',
+      attack: '/assets/enemies/ostrava_puppet_attack.webp',
+      damaged: '/assets/enemies/ostrava_puppet_damaged.webp',
+    },
+    framing: {
+      height: 'h-[420px] sm:h-[475px]',
+      translateY: '-translate-y-[50%]',
+    },
+  },
+  berbalang: {
+    id: 'berbalang',
+    name: 'Berbalang',
+    title: 'Carroñero Planar de Boletaria',
+    characterClass: 'Aberración Alada',
+    race: 'Berbalang',
+    accentColor: '#38bdf8',
+    avatar: '/assets/portraits/berbalang_thumb.webp',
+    poses: {
+      default: '/assets/enemies/berbalang_idle.webp',
+      attack: '/assets/enemies/berbalang_attack.webp',
+      damaged: '/assets/enemies/berbalang_damaged.webp',
+    },
+    framing: {
+      height: 'h-[400px] sm:h-[455px]',
+      translateY: '-translate-y-[48%]',
+    },
+  },
+  demonio_hueso: {
+    id: 'demonio_hueso',
+    name: 'Demonio de Hueso',
+    title: 'Osyluth · Diablo Infernal (ND 9)',
+    characterClass: 'Diablo de Hueso',
+    race: 'Infernal',
+    accentColor: '#d97706',
+    avatar: '/assets/portraits/demonio_hueso_thumb.webp',
+    poses: {
+      default: '/assets/enemies/demonio_hueso_idle.webp',
+      attack: '/assets/enemies/demonio_hueso_attack.webp',
+      damaged: '/assets/enemies/demonio_hueso_damaged.webp',
+    },
+    framing: {
+      height: 'h-[430px] sm:h-[485px]',
+      translateY: '-translate-y-[48%]',
+    },
+  },
+  viejo_rey_allant: {
+    id: 'viejo_rey_allant',
+    name: 'Viejo Rey Allant',
+    title: 'Demonio del Trono · Portador de Soulbrandt',
+    characterClass: 'Rey Demonio (ND 17)',
+    race: 'Demonio',
+    accentColor: '#38bdf8',
+    avatar: '/assets/portraits/viejo_rey_allant_thumb.webp?v=2',
+    poses: {
+      default: '/assets/enemies/viejo_rey_allant_idle.webp?v=2',
+      attack: '/assets/enemies/viejo_rey_allant_attack.webp?v=2',
+      damaged: '/assets/enemies/viejo_rey_allant_damaged.webp?v=2',
+    },
+    framing: {
+      height: 'h-[440px] sm:h-[495px]',
+      translateY: '-translate-y-[48%]',
+    },
+  },
+  rey_dorian: {
+    id: 'rey_dorian',
+    name: 'Rey Guerrero Dorian',
+    title: 'Antiguo Monarca Inmortal de Boletaria',
+    characterClass: 'Rey Guerrero Inmortal',
+    race: 'Humano Inmortal',
+    accentColor: '#10b981',
+    avatar: '/assets/portraits/rey_dorian_thumb.webp?v=2',
+    poses: {
+      default: '/assets/enemies/rey_dorian_idle.webp?v=2',
+    },
+    framing: {
+      height: 'h-[445px] sm:h-[500px]',
+      translateY: '-translate-y-[48%]',
+    },
+  },
+  allant_mugre: {
+    id: 'allant_mugre',
+    name: 'Rey Allant · Amasijo de Mugre',
+    title: 'El Verdadero Rey de Boletaria',
+    characterClass: 'Rey Corrompido',
+    race: 'Amasijo Demoníaco',
+    accentColor: '#a855f7',
+    avatar: '/assets/portraits/allant_mugre_thumb.webp',
+    poses: {
+      default: '/assets/enemies/allant_mugre_idle.webp',
+      attack: '/assets/enemies/allant_mugre_attack.webp',
+      damaged: '/assets/enemies/allant_mugre_damaged.webp',
+    },
+    framing: {
+      height: 'h-[310px] sm:h-[360px]',
+      translateY: '-translate-y-[54%]',
     },
   },
 };
@@ -3607,7 +3929,7 @@ export const STORY_MINAS_HISTORIA_DIALOGUE: DialogueLine[] = [
     speakerSide: 'center',
     pose: 'soberbio',
     emotion: 'laugh',
-    text: '*Aplausos lentos y secos...* Qué espectáculo tan conmovedor. Un principito enano de la superficie viene a rescatar a sus toscos parientes cavadores. Qué rústico... qué predecible... y qué absolutamente patético.',
+    text: 'Qué espectáculo tan conmovedor. Un principito enano de la superficie viene a rescatar a sus toscos parientes cavadores. Qué rústico... qué predecible... y qué absolutamente patético.',
     background: '/assets/backgrounds/minas_glimmerstone_profunda.webp',
     soundEffect: 'whisper',
     screenFlash: 'purple',
@@ -4098,7 +4420,7 @@ export const STORY_FURIA_CARMESI_DIALOGUE: DialogueLine[] = [
     speakerSide: 'center',
     pose: 'alas',
     emotion: 'sparkle',
-    text: 'Dos inmensas alas espectrales de plumas y fuego esmeralda se despliegan desde la espalda de Edacorn.',
+    text: '¡Arded ante la furia de mi linaje!',
     background: '/assets/backgrounds/cueva_huevos_carmesis.webp',
     screenFlash: 'cyan',
     bgOverlay: 'blizzard-frost',
@@ -8798,7 +9120,7 @@ export const STORY_CAPITULO4_M15_DIALOGUE: DialogueLine[] = [
     speakerSide: 'right',
     pose: 'hurt',
     emotion: 'sweat',
-    text: '*Ghhk...* Maldito alcohol... No moriré en vano. ¡Toma, Durnik... corto tus cuerdas con mi último aliento!',
+    text: '¡Ghhk...! Maldito alcohol... No moriré en vano. ¡Toma, Durnik... ya eres libre! ¡Acaba con ellos!',
     background: '/assets/backgrounds/escaleras_mansion_ferton.webp',
     soundEffect: 'whisper',
     bgOverlay: 'tense-shadow',
@@ -10177,7 +10499,7 @@ export const STORY_CAPITULO5_M20_EPILOGUE_DIALOGUE: DialogueLine[] = [
     emotion: 'exclamation',
     shakeScreen: true,
     screenFlash: 'purple',
-    text: '¡¡¡CRAAAACK!!! ¡¡BZZZZ...!! *Edacorn le arranca la calavera de cuajo al Bulezau —desprendiendo los cuernos y orejas abisales— mientras el cuerpo del demonio se desploma de rodillas*',
+    text: '¡¡¡CRAAAACK!!! ¡¡GRRAAAHHH—!!',
     background: '/assets/backgrounds/tercera_camara_bulezau.webp',
     soundEffect: 'slam',
     bgOverlay: 'void-purple',
@@ -10193,7 +10515,7 @@ export const STORY_CAPITULO5_M20_EPILOGUE_DIALOGUE: DialogueLine[] = [
     pose: 'casco_bulezau',
     emotion: 'sparkle',
     screenFlash: 'purple',
-    text: '*Incrusta el cráneo óseo directamente sobre la visera frontal de su yelmo dejando asomar sus propios cuernos oscuros* Listo. Queda encajada al milímetro. Este será mi nuevo casco a partir de ahora.',
+    text: 'Listo. Encaja al milímetro. Este será mi nuevo casco a partir de ahora.',
     background: '/assets/backgrounds/tercera_camara_bulezau.webp',
     soundEffect: 'fanfare',
     bgOverlay: 'void-purple',
@@ -12293,7 +12615,7 @@ export const STORY_MIDAS_CAP2_INTRO_DIALOGUE: DialogueLine[] = [
     speakerSide: 'right',
     pose: 'idle',
     emotion: 'angry',
-    text: 'Entre la ventisca helada resuenan pisadas metálicas: un imponente soldado gólem nórdico de armadura áurea, pieles blancas y hacha doble helada avanza acechando a la compañía.',
+    text: '¡¡GRRRAAAHHH!! ¡Nadie cruza la tundra del Capítulo II con vida!',
     background: '/assets/backgrounds/boveda_midas_tundra.webp',
     shakeScreen: true,
     soundEffect: 'roar',
@@ -12816,7 +13138,7 @@ export const STORY_MIDAS_CAP5_INTRO_DIALOGUE: DialogueLine[] = [
     speakerSide: 'center',
     pose: 'polvo_dorado',
     emotion: 'exclamation',
-    text: 'Un haz de polvo dorado desciende sobre Midas, la envuelve en un remolino cegador... y la diosa desaparece sin dejar rastro.',
+    text: '¡Aaaah...! ¡No puedo soltarme...! ¡Caldo de Dragón...!',
     background: '/assets/backgrounds/boveda_midas_feerico.webp',
     shakeScreen: true,
     screenFlash: 'gold',
@@ -12958,7 +13280,7 @@ export const STORY_MIDAS_CAP5_BOSS_EPILOGUE_DIALOGUE: DialogueLine[] = [
     speakerSide: 'center',
     pose: 'flotando_oro',
     emotion: 'exclamation',
-    text: 'En el centro del Núcleo, Midas permanece suspendida en el aire, flotando en mitad de un torbellino de polvo de oro.',
+    text: '...Mmmh... ¿Caldo... de Dragón...? Ayudadme...',
     background: '/assets/backgrounds/boveda_midas_nucleo.webp',
     screenFlash: 'gold',
     bgOverlay: 'void-purple',
@@ -13007,7 +13329,7 @@ export const STORY_MIDAS_CAP6_INTRO_DIALOGUE: DialogueLine[] = [
     speakerSide: 'center',
     pose: 'corrompiendo',
     emotion: 'exclamation',
-    text: 'El núcleo de la IA se precipita directamente dentro del cuerpo de Midas en mitad de un destello cegador, corrompiéndolo por completo.',
+    text: '¡¡AAAAHHH!! ¡NO...! ¡SAL DE MI CUERPO—!!',
     background: '/assets/backgrounds/boveda_midas_nucleo.webp',
     shakeScreen: true,
     screenFlash: 'purple',
@@ -13082,7 +13404,7 @@ export const STORY_MIDAS_CAP6_INTRO_DIALOGUE: DialogueLine[] = [
     speakerSide: 'center',
     pose: 'all',
     emotion: 'exclamation',
-    text: 'Entre relámpagos dorados emergen los cinco gólems de las pruebas —Pantanos, Escarcha, Savana, Jungla y Feérico— cerrando el paso del Núcleo.',
+    text: '¡¡PROTOCOLO DE CONTENCIÓN ACTIVADO!! ¡NINGÚN INTRUSO ALCANZARÁ EL NÚCLEO!',
     background: '/assets/backgrounds/boveda_midas_nucleo.webp',
     shakeScreen: true,
     screenFlash: 'gold',
@@ -13132,7 +13454,7 @@ export const STORY_MIDAS_CAP6_BOSS_EPILOGUE_DIALOGUE: DialogueLine[] = [
     speakerSide: 'center',
     pose: 'alma_saliendo',
     emotion: 'exclamation',
-    text: 'Mientras la Midas corrompida hinca la rodilla, una intensa luz dorada brota de su interior y el alma de Midas se desprende del cuerpo.',
+    text: '¡Por fin...! ¡El vínculo se rompe... soy libre!',
     background: '/assets/backgrounds/boveda_midas_nucleo.webp',
     shakeScreen: true,
     screenFlash: 'gold',

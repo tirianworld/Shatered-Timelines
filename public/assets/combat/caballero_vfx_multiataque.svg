@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560">
+  <defs>
+    <linearGradient id="xSlashA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="xSlashB" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#bae6fd"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#09090b" stroke-width="9" stroke-linejoin="round">
+    <polygon points="280,108 314,228 434,174 342,276 462,334 334,332 372,452 280,356 188,452 226,332 98,334 218,276 126,174 246,228" fill="#fbbf24"/>
+    <path d="M52,58 C186,128 358,288 504,496 C388,432 212,278 52,58 Z" fill="url(#xSlashA)"/>
+    <path d="M98,96 C214,166 346,292 458,452 C368,396 226,270 98,96 Z" fill="#f0f9ff" stroke-width="5"/>
+    <path d="M508,58 C374,128 202,288 56,496 C172,432 348,278 508,58 Z" fill="url(#xSlashB)"/>
+    <path d="M462,96 C346,166 214,292 102,452 C192,396 334,270 462,96 Z" fill="#f0f9ff" stroke-width="5"/>
+    <polygon points="280,186 298,258 372,276 298,294 280,368 262,294 188,276 262,258" fill="#ffffff" stroke-width="7"/>
+  </g>
+</svg>

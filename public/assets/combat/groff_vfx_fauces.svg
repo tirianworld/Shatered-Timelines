@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 520">
+  <defs>
+    <linearGradient id="acidBody" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ecfccb"/>
+      <stop offset="45%" stop-color="#84cc16"/>
+      <stop offset="100%" stop-color="#3f6212"/>
+    </linearGradient>
+    <linearGradient id="acidTooth" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="100%" stop-color="#a3e635"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#09090b" stroke-width="8" stroke-linejoin="round">
+    <path d="M95,120 C55,95 30,130 68,155 Z" fill="#bef264"/>
+    <path d="M72,265 C18,248 16,292 68,288 Z" fill="#84cc16"/>
+    <path d="M110,398 C65,425 90,462 128,424 Z" fill="#bef264"/>
+    <circle cx="52" cy="204" r="14" fill="#a3e635"/>
+    <circle cx="44" cy="346" r="11" fill="#bef264"/>
+    <circle cx="445" cy="110" r="15" fill="#84cc16"/>
+    <circle cx="468" cy="382" r="13" fill="#a3e635"/>
+    <path d="M435,205 C425,115 320,62 215,82 C152,94 102,135 76,188 L128,225 L162,162 L198,238 L244,166 L282,235 L322,168 L368,225 L435,205 Z" fill="url(#acidBody)"/>
+    <polygon points="104,174 128,252 156,178" fill="url(#acidTooth)"/>
+    <polygon points="172,166 202,262 232,172" fill="url(#acidTooth)"/>
+    <polygon points="248,168 278,248 308,174" fill="url(#acidTooth)"/>
+    <polygon points="322,174 348,236 376,184" fill="url(#acidTooth)"/>
+    <path d="M438,312 C418,408 312,455 206,435 C144,424 98,386 78,334 L132,302 L166,358 L206,292 L248,355 L288,296 L328,350 L372,302 L438,312 Z" fill="url(#acidBody)"/>
+    <polygon points="106,348 134,274 162,344" fill="url(#acidTooth)"/>
+    <polygon points="178,354 210,268 240,350" fill="url(#acidTooth)"/>
+    <polygon points="256,350 286,280 314,346" fill="url(#acidTooth)"/>
+    <polygon points="328,342 354,288 380,336" fill="url(#acidTooth)"/>
+    <path d="M165,260 C215,235 280,235 340,260 C285,286 218,286 165,260 Z" fill="#fef08a"/>
+  </g>
+</svg>

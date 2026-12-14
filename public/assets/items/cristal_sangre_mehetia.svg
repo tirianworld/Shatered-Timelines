@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="55%" r="48%">
+      <stop offset="0%" stop-color="#ff3b5c" stop-opacity="0.72"/>
+      <stop offset="60%" stop-color="#991b1b" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#450a0a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="c1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff8fa3"/>
+      <stop offset="35%" stop-color="#e11d48"/>
+      <stop offset="85%" stop-color="#881337"/>
+      <stop offset="100%" stop-color="#4c0519"/>
+    </linearGradient>
+    <linearGradient id="c2" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#fda4af"/>
+      <stop offset="45%" stop-color="#be123c"/>
+      <stop offset="100%" stop-color="#580a20"/>
+    </linearGradient>
+    <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#57534e"/>
+      <stop offset="100%" stop-color="#1c1917"/>
+    </linearGradient>
+  </defs>
+  <circle cx="128" cy="136" r="108" fill="url(#glow)"/>
+  <path d="M52 214 L78 182 L182 184 L208 214 L176 232 L80 232 Z" fill="url(#rock)" stroke="#0f0708" stroke-width="7" stroke-linejoin="round"/>
+  <polygon points="82,196 48,118 74,78 106,108 110,196" fill="url(#c2)" stroke="#0f0708" stroke-width="7" stroke-linejoin="round"/>
+  <polygon points="154,196 164,102 198,80 212,126 184,198" fill="url(#c2)" stroke="#0f0708" stroke-width="7" stroke-linejoin="round"/>
+  <polygon points="94,202 92,84 128,24 166,82 162,202" fill="url(#c1)" stroke="#0f0708" stroke-width="8" stroke-linejoin="round"/>
+  <polygon points="128,24 166,82 132,120 128,202 162,202" fill="#4c0519" fill-opacity="0.38"/>
+  <polygon points="128,36 106,86 124,114 134,76" fill="#ffe4e6" fill-opacity="0.72"/>
+  <polygon points="73,90 61,118 76,144 84,112" fill="#fecdd3" fill-opacity="0.58"/>
+  <path d="M128 24 L130 198 M92 84 L132 120 L166 82" fill="none" stroke="#0f0708" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="64" cy="58" r="5" fill="#fda4af" stroke="#0f0708" stroke-width="3"/>
+  <circle cx="192" cy="54" r="6" fill="#fb7185" stroke="#0f0708" stroke-width="3"/>
+  <circle cx="152" cy="36" r="4" fill="#ffe4e6"/>
+</svg>

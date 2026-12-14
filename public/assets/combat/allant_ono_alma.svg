@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 130" width="400" height="130">
+  <defs>
+    <linearGradient id="gAlma" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#bae6fd"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-5 200 65)">
+    <text x="200" y="88" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-size="66" font-style="italic" font-weight="900" letter-spacing="2"
+          fill="url(#gAlma)" stroke="#020617" stroke-width="15" paint-order="stroke fill">KRA-BOOM!!</text>
+  </g>
+</svg>

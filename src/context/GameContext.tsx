@@ -382,6 +382,7 @@ interface GameContextType {
     xpAmount: number,
     options?: { source?: 'kill' | 'mission' | 'patrol' | 'item'; label?: string; silent?: boolean }
   ) => HeroXpGainResult[];
+  drainHeroXp: (heroId: string, xpLoss: number) => { actualLost: number; remainingXp: number };
   recentXpNotice: HeroXpNotice | null;
   clearRecentXpNotice: () => void;
   startPatrol: (patrolId: string, heroIds: string[]) => boolean;
@@ -1753,9 +1754,34 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       missionId.startsWith('midas_dungeon_boss_') ||
       missionId.startsWith('midas_dungeon_rematch_') ||
       missionId === 't2_c2_m1_ten_piedad' ||
+      missionId === 't2_c3_m5_caballero_torre' ||
+      missionId === 't2_c4_m4_astraea_vinland' ||
+      missionId === 't2_c5_m5_ostrava_corazon' ||
+      missionId === 't2_c5_m5_ostrava_corazon_p2' ||
+      missionId === 't2_c6_m4_viejo_rey_allant' ||
+      missionId === 't2_c6_m6_final_nexo_allant' ||
       missionId === 'evento_coliseo_suenos'
     ) {
+      base =
+        missionId === 't2_c6_m6_final_nexo_allant'
+          ? 720
+          : missionId === 't2_c6_m4_viejo_rey_allant'
+          ? 700
+          : missionId === 't2_c5_m5_ostrava_corazon' || missionId === 't2_c5_m5_ostrava_corazon_p2'
+          ? 620
+          : missionId === 't2_c4_m4_astraea_vinland'
+          ? 540
+          : missionId === 't2_c3_m5_caballero_torre'
+          ? 480
+          : 420;
+    } else if (missionId.startsWith('t2_c6_')) {
+      base = 520;
+    } else if (missionId.startsWith('t2_c5_')) {
+      base = 470;
+    } else if (missionId.startsWith('t2_c4_')) {
       base = 420;
+    } else if (missionId.startsWith('t2_c3_')) {
+      base = 380;
     } else if (missionId.startsWith('t2_')) {
       base = 340;
     } else if (missionId.startsWith('midas_dungeon_n2_')) {
@@ -1839,6 +1865,30 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     return results;
+  };
+
+  const drainHeroXp = (
+    heroId: string,
+    xpLoss: number
+  ): { actualLost: number; remainingXp: number } => {
+    const cleanLoss = Math.max(0, Math.round(xpLoss));
+    if (cleanLoss <= 0 || !heroId) return { actualLost: 0, remainingXp: 0 };
+    const normTarget = normalizeHeroXpId(heroId);
+    let actualLost = 0;
+    let remainingXp = 0;
+    const nextHeroes = heroesRef.current.map((h) => {
+      if (normalizeHeroXpId(h.id) !== normTarget) return h;
+      const curXp = Math.max(0, Math.round(h.currentXp || 0));
+      const nextXp = Math.max(0, curXp - cleanLoss);
+      actualLost = curXp - nextXp;
+      remainingXp = nextXp;
+      return { ...h, currentXp: nextXp };
+    });
+    if (actualLost > 0) {
+      heroesRef.current = nextHeroes;
+      setHeroes(nextHeroes);
+    }
+    return { actualLost, remainingXp };
   };
 
   const levelUpHero = (heroId: string): boolean => {
@@ -3216,6 +3266,26 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       't2_c1_m4_arana_acorazada',
       't2_c1_m5_carreta_cid',
       't2_c2_m1_ten_piedad',
+      't2_c3_m1_pantano_groffs',
+      't2_c3_m2_celdas_quasits',
+      't2_c3_m3_jauria_howlers',
+      't2_c3_m4_patio_asedio',
+      't2_c3_m5_caballero_torre',
+      't2_c4_m1_entrada_mehetia',
+      't2_c4_m2_sala_crawlers',
+      't2_c4_m3_sala_emissary',
+      't2_c4_m4_astraea_vinland',
+      't2_c5_m1_latria_planta1',
+      't2_c5_m2_latria_planta2',
+      't2_c5_m3_latria_planta3',
+      't2_c5_m4_latria_planta4',
+      't2_c5_m5_ostrava_corazon',
+      't2_c6_m1_recibidor_boletaria',
+      't2_c6_m2_ala_izquierda_berbalangs',
+      't2_c6_m3_ala_derecha_demonio_hueso',
+      't2_c6_m4_viejo_rey_allant',
+      't2_c6_m5_capilla_dorian',
+      't2_c6_m6_final_nexo_allant',
     ];
     // Seed placeholder missions m11..m100 for all future missions and chapters
     for (let i = 11; i <= 100; i++) {
@@ -3682,6 +3752,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         summon,
         levelUpHero,
         grantHeroXp,
+        drainHeroXp,
         recentXpNotice,
         clearRecentXpNotice,
         startPatrol,

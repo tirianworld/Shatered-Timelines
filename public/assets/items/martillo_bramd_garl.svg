@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#cbd5e1"/>
+      <stop offset="45%" stop-color="#64748b"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="shaft" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#92400e"/>
+      <stop offset="100%" stop-color="#292524"/>
+    </linearGradient>
+  </defs>
+  <rect x="44" y="138" width="176" height="22" rx="6" transform="rotate(-42 128 128)" fill="url(#shaft)" stroke="#0a0a0a" stroke-width="7"/>
+  <g transform="rotate(-42 162 94)">
+    <rect x="114" y="42" width="96" height="106" rx="10" fill="url(#steel)" stroke="#0a0a0a" stroke-width="8"/>
+    <polygon points="128,42 138,14 148,42" fill="#94a3b8" stroke="#0a0a0a" stroke-width="6"/>
+    <polygon points="154,42 164,12 174,42" fill="#e2e8f0" stroke="#0a0a0a" stroke-width="6"/>
+    <polygon points="178,42 188,16 198,42" fill="#94a3b8" stroke="#0a0a0a" stroke-width="6"/>
+    <polygon points="128,148 138,174 148,148" fill="#64748b" stroke="#0a0a0a" stroke-width="6"/>
+    <polygon points="154,148 164,178 174,148" fill="#94a3b8" stroke="#0a0a0a" stroke-width="6"/>
+    <polygon points="178,148 188,172 198,148" fill="#64748b" stroke="#0a0a0a" stroke-width="6"/>
+    <path d="M126 70 L198 70 M126 120 L198 120" stroke="#0a0a0a" stroke-width="6"/>
+    <circle cx="162" cy="95" r="14" fill="#991b1b" stroke="#0a0a0a" stroke-width="5"/>
+  </g>
+</svg>

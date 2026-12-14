@@ -88,6 +88,19 @@ type DeliveryMode =
   | 'ten_piedad_zarzas'
   | 'ten_piedad_pisoton'
   | 'ten_piedad_escupir'
+  | 'latria_groff_engullir'
+  | 'latria_sonic_wave'
+  | 'latria_quasit_emboscada'
+  | 'latria_caballero_espada'
+  | 'latria_caballero_escudo'
+  | 'latria_caballero_multiataque'
+  | 'latria_caballero_salto'
+  | 'mehetia_garl_martillo'
+  | 'mehetia_garl_escudo'
+  | 'mehetia_garl_terremoto'
+  | 'mehetia_astraea_plegaria'
+  | 'mehetia_crawler_garras'
+  | 'mehetia_emissary_orbe'
   | 'midas_p1_spears'
   | 'midas_p1_chains'
   | 'midas_p1_genesis'
@@ -705,6 +718,202 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
     onoGlowColor: 'sickly',
     energyGlint: true,
+  },
+  // === TOMO II CAPÍTULO III: TORRE DE LATRIA (GROFF, QUASIT, HOWLER, CABALLERO DE LA TORRE) ===
+  groff_latria: {
+    mode: 'claw_swipe',
+    shader: 'none',
+    particles: 'acid',
+    accentColor: '#a3e635',
+    spriteSrc: '/assets/combat/groff_vfx_zarpazo.webp',
+    impactSrc: '/assets/combat/groff_vfx_engullir.webp',
+    onoSrc: '/assets/combat/groff_ono_splat.svg',
+    ultOnoSrc: '/assets/combat/groff_ono_chomp.svg',
+    onoGlowColor: 'sickly',
+    energyGlint: true,
+  },
+  quasit_latria: {
+    mode: 'claw_swipe',
+    shader: 'none',
+    particles: 'acid',
+    accentColor: '#4ade80',
+    spriteSrc: '/assets/combat/quasit_vfx_garras.webp',
+    impactSrc: '/assets/combat/quasit_vfx_impacto.webp',
+    onoSrc: '/assets/combat/quasit_ono_shrik.svg',
+    ultOnoSrc: '/assets/combat/quasit_ono_screech.svg',
+    onoGlowColor: 'sickly',
+    alwaysDoubleSlash: true,
+    energyGlint: true,
+  },
+  howler_latria: {
+    mode: 'fang_bite',
+    shader: 'none',
+    particles: 'blood',
+    accentColor: '#c026d3',
+    spriteSrc: '/assets/combat/howler_vfx_mordisco.svg',
+    impactSrc: '/assets/combat/quasit_vfx_impacto.webp',
+    onoSrc: '/assets/combat/howler_ono_kranch.svg',
+    ultOnoSrc: '/assets/combat/howler_ono_auuu.svg',
+    onoGlowColor: 'purple',
+    energyGlint: true,
+  },
+  caballero_torre_boss: {
+    mode: 'latria_caballero_espada',
+    shader: 'none',
+    particles: 'icespear_cyan',
+    accentColor: '#60a5fa',
+    spriteSrc: '/assets/combat/caballero_vfx_espada.svg',
+    impactSrc: '/assets/combat/caballero_vfx_impacto.webp',
+    onoSrc: '/assets/combat/caballero_ono_zash.svg',
+    ultOnoSrc: '/assets/combat/caballero_ono_doom.svg',
+    onoGlowColor: 'cyan',
+    energyGlint: true,
+  },
+  // === TOMO II CAPÍTULO IV: CIUDAD SUBTERRÁNEA DE MEHETIA ===
+  core_spawn_crawler: {
+    mode: 'mehetia_crawler_garras',
+    shader: 'crimson_claw',
+    particles: 'blood',
+    accentColor: '#e879f9',
+    spriteSrc: '/assets/combat/mehetia_vfx_garras_nucleo.svg',
+    impactSrc: '/assets/combat/mehetia_vfx_orbe_psiquico.svg',
+    onoSrc: '/assets/combat/mehetia_ono_desgarro.svg',
+    ultOnoSrc: '/assets/combat/mehetia_ono_psico.svg',
+    onoGlowColor: 'purple',
+    energyGlint: true,
+  },
+  core_spawn_emissary: {
+    mode: 'mehetia_emissary_orbe',
+    shader: 'none',
+    particles: 'void',
+    accentColor: '#c026d3',
+    spriteSrc: '/assets/combat/mehetia_vfx_orbe_psiquico.svg',
+    impactSrc: '/assets/combat/mehetia_vfx_garras_nucleo.svg',
+    onoSrc: '/assets/combat/mehetia_ono_psico.svg',
+    ultOnoSrc: '/assets/combat/mehetia_ono_desgarro.svg',
+    onoGlowColor: 'purple',
+    energyGlint: true,
+  },
+  garl_vinland_boss: {
+    mode: 'mehetia_garl_martillo',
+    shader: 'none',
+    particles: 'splinters',
+    accentColor: '#dc2626',
+    spriteSrc: '/assets/combat/mehetia_vfx_martillo.svg',
+    impactSrc: '/assets/combat/mehetia_vfx_escombros.svg',
+    onoSrc: '/assets/combat/mehetia_ono_bramd.svg',
+    ultOnoSrc: '/assets/combat/mehetia_ono_bramd.svg',
+    onoGlowColor: 'crimson',
+    energyGlint: true,
+  },
+  dama_astraea_boss: {
+    mode: 'mehetia_astraea_plegaria',
+    shader: 'none',
+    particles: 'sparks',
+    accentColor: '#f59e0b',
+    spriteSrc: '/assets/combat/mehetia_vfx_plegaria.svg',
+    impactSrc: '/assets/combat/mehetia_vfx_plegaria.svg',
+    onoSrc: '/assets/combat/mehetia_ono_plegaria.svg',
+    ultOnoSrc: '/assets/combat/mehetia_ono_plegaria.svg',
+    onoGlowColor: 'gold',
+    energyGlint: true,
+  },
+  // === TOMO II CAPÍTULO V: TORRE DE LATRIA ===
+  ash_zombie: {
+    mode: 'punch_slam',
+    shader: 'crimson',
+    particles: 'dust',
+    accentColor: '#94a3b8',
+    spriteSrc: '/assets/combat/no_muerto_vfx_slam.webp',
+    impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+    onoSrc: '/assets/combat/guardia_ono_crack.webp',
+    ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
+    onoGlowColor: 'crimson',
+    energyGlint: true,
+  },
+  alhoon: {
+    mode: 'mehetia_emissary_orbe',
+    shader: 'none',
+    particles: 'void',
+    accentColor: '#a855f7',
+    spriteSrc: '/assets/combat/mehetia_vfx_orbe_psiquico.svg',
+    impactSrc: '/assets/combat/mehetia_vfx_garras_nucleo.svg',
+    onoSrc: '/assets/combat/mehetia_ono_psico.svg',
+    ultOnoSrc: '/assets/combat/mehetia_ono_psico.svg',
+    onoGlowColor: 'purple',
+    energyGlint: true,
+  },
+  ostrava_boss: {
+    mode: 'latria_caballero_espada',
+    shader: 'none',
+    particles: 'sparks',
+    accentColor: '#f59e0b',
+    spriteSrc: '/assets/combat/caballero_vfx_espada.svg',
+    impactSrc: '/assets/combat/caballero_vfx_impacto.webp',
+    onoSrc: '/assets/combat/caballero_ono_zash.svg',
+    ultOnoSrc: '/assets/combat/caballero_ono_doom.svg',
+    onoGlowColor: 'gold',
+    energyGlint: true,
+  },
+  ostrava_puppet_boss: {
+    mode: 'latria_caballero_espada',
+    shader: 'crimson',
+    particles: 'sparks',
+    accentColor: '#ef4444',
+    spriteSrc: '/assets/combat/caballero_vfx_espada.svg',
+    impactSrc: '/assets/combat/caballero_vfx_impacto.webp',
+    onoSrc: '/assets/combat/caballero_ono_zash.svg',
+    ultOnoSrc: '/assets/combat/caballero_ono_doom.svg',
+    onoGlowColor: 'crimson',
+    energyGlint: true,
+  },
+  // === TOMO II CAPÍTULO VI: CASTILLO DE BOLETARIA ===
+  berbalang_boletaria: {
+    mode: 'mehetia_crawler_garras',
+    shader: 'none',
+    particles: 'void',
+    accentColor: '#38bdf8',
+    spriteSrc: '/assets/combat/mehetia_vfx_garras_nucleo.svg',
+    impactSrc: '/assets/combat/mehetia_vfx_orbe_psiquico.svg',
+    onoSrc: '/assets/combat/mehetia_ono_desgarro.svg',
+    ultOnoSrc: '/assets/combat/mehetia_ono_psico.svg',
+    onoGlowColor: 'cyan',
+    energyGlint: true,
+  },
+  demonio_hueso_boletaria: {
+    mode: 'latria_caballero_espada',
+    shader: 'crimson',
+    particles: 'acid',
+    accentColor: '#84cc16',
+    spriteSrc: '/assets/combat/mehetia_vfx_garras_nucleo.svg',
+    impactSrc: '/assets/combat/caballero_vfx_impacto.webp',
+    onoSrc: '/assets/combat/mehetia_ono_desgarro.svg',
+    ultOnoSrc: '/assets/combat/caballero_ono_doom.svg',
+    onoGlowColor: 'sickly',
+    energyGlint: true,
+  },
+  viejo_rey_allant_boss: {
+    mode: 'latria_caballero_espada',
+    shader: 'none',
+    particles: 'void',
+    accentColor: '#38bdf8',
+    spriteSrc: '/assets/combat/caballero_vfx_espada.svg',
+    impactSrc: '/assets/combat/mehetia_vfx_orbe_psiquico.svg',
+    onoSrc: '/assets/combat/caballero_ono_zash.svg',
+    ultOnoSrc: '/assets/combat/caballero_ono_doom.svg',
+    onoGlowColor: 'cyan',
+    energyGlint: true,
+  },
+  allant_mugre_boss: {
+    mode: 'mehetia_crawler_garras',
+    shader: 'crimson',
+    particles: 'void',
+    accentColor: '#6b7280',
+    spriteSrc: '/assets/combat/no_muerto_vfx_slam.webp',
+    impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+    onoSrc: '/assets/combat/guardia_ono_crack.webp',
+    ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
+    onoGlowColor: 'purple',
   },
   // === TOMO II CAPÍTULO I: BARRACÓN ABANDONADO ===
   no_muerto: {
@@ -2682,6 +2891,471 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
     return ENEMY_VFX_PROFILES.ten_piedad;
   }
 
+  // === TOMO II CAPÍTULO III: TORRE DE LATRIA (VFX Y ONOMATOPEYAS PROPIOS POR ATAQUE) ===
+  if (id === 'groff_latria') {
+    if (isUlt || skillLower.includes('engullir') || skillLower.includes('pantano')) {
+      return {
+        ...ENEMY_VFX_PROFILES.groff_latria,
+        mode: 'latria_groff_engullir',
+        shader: 'none',
+        particles: 'bramble_spores',
+        accentColor: '#84cc16',
+        spriteSrc: '/assets/combat/groff_vfx_engullir.webp',
+        impactSrc: '/assets/combat/groff_vfx_engullir.webp',
+        onoSrc: '/assets/combat/groff_ono_splat.svg',
+        ultOnoSrc: '/assets/combat/groff_ono_chomp.svg',
+        alwaysDualOno: true,
+        onoGlowColor: 'sickly',
+        energyGlint: true,
+      };
+    }
+    if (isSpecial || skillLower.includes('fauces') || skillLower.includes('corrosiv')) {
+      return {
+        ...ENEMY_VFX_PROFILES.groff_latria,
+        mode: 'fang_bite',
+        shader: 'none',
+        particles: 'acid',
+        accentColor: '#a3e635',
+        spriteSrc: '/assets/combat/groff_vfx_fauces.svg',
+        impactSrc: '/assets/combat/groff_vfx_engullir.webp',
+        onoSrc: '/assets/combat/groff_ono_chomp.svg',
+        ultOnoSrc: '/assets/combat/groff_ono_splat.svg',
+        onoGlowColor: 'sickly',
+        energyGlint: true,
+      };
+    }
+    return ENEMY_VFX_PROFILES.groff_latria;
+  }
+
+  if (id === 'quasit_latria') {
+    if (isUlt || skillLower.includes('emboscada') || skillLower.includes('invisible')) {
+      return {
+        ...ENEMY_VFX_PROFILES.quasit_latria,
+        mode: 'latria_quasit_emboscada',
+        shader: 'none',
+        particles: 'acid',
+        accentColor: '#22c55e',
+        spriteSrc: '/assets/combat/quasit_vfx_emboscada.webp',
+        impactSrc: '/assets/combat/quasit_vfx_impacto.webp',
+        onoSrc: '/assets/combat/quasit_ono_shrik.svg',
+        ultOnoSrc: '/assets/combat/quasit_ono_screech.svg',
+        alwaysDualOno: true,
+        onoGlowColor: 'sickly',
+        energyGlint: true,
+      };
+    }
+    if (isSpecial || skillLower.includes('aterrar') || skillLower.includes('abisal')) {
+      return {
+        ...ENEMY_VFX_PROFILES.quasit_latria,
+        mode: 'latria_sonic_wave',
+        shader: 'none',
+        particles: 'void',
+        accentColor: '#a3e635',
+        spriteSrc: '/assets/combat/quasit_vfx_aterrar.webp',
+        impactSrc: '/assets/combat/quasit_vfx_impacto.webp',
+        onoSrc: '/assets/combat/quasit_ono_screech.svg',
+        ultOnoSrc: '/assets/combat/quasit_ono_shrik.svg',
+        onoGlowColor: 'sickly',
+        energyGlint: true,
+      };
+    }
+    return ENEMY_VFX_PROFILES.quasit_latria;
+  }
+
+  if (id === 'howler_latria') {
+    if (isUlt || skillLower.includes('frenes') || skillLower.includes('jaur')) {
+      return {
+        ...ENEMY_VFX_PROFILES.howler_latria,
+        mode: 'claw_swipe',
+        shader: 'none',
+        particles: 'void',
+        accentColor: '#e11d48',
+        spriteSrc: '/assets/combat/howler_vfx_frenesi.webp',
+        impactSrc: '/assets/combat/quasit_vfx_impacto.webp',
+        onoSrc: '/assets/combat/howler_ono_kranch.svg',
+        ultOnoSrc: '/assets/combat/howler_ono_auuu.svg',
+        alwaysDoubleSlash: true,
+        alwaysDualOno: true,
+        onoGlowColor: 'purple',
+        energyGlint: true,
+      };
+    }
+    if (isSpecial || skillLower.includes('aullido') || skillLower.includes('quebrantamentes')) {
+      return {
+        ...ENEMY_VFX_PROFILES.howler_latria,
+        mode: 'latria_sonic_wave',
+        shader: 'none',
+        particles: 'void',
+        accentColor: '#c026d3',
+        spriteSrc: '/assets/combat/howler_vfx_aullido.webp',
+        impactSrc: '/assets/combat/quasit_vfx_impacto.webp',
+        onoSrc: '/assets/combat/howler_ono_auuu.svg',
+        ultOnoSrc: '/assets/combat/howler_ono_kranch.svg',
+        onoGlowColor: 'purple',
+        energyGlint: true,
+      };
+    }
+    return ENEMY_VFX_PROFILES.howler_latria;
+  }
+
+  if (id === 'caballero_torre_boss') {
+    if (skillLower.includes('salto')) {
+      return {
+        ...ENEMY_VFX_PROFILES.caballero_torre_boss,
+        mode: 'latria_caballero_salto',
+        shader: 'none',
+        particles: 'sparks',
+        accentColor: '#f59e0b',
+        spriteSrc: '/assets/combat/caballero_vfx_salto.svg',
+        impactSrc: '/assets/combat/caballero_vfx_impacto.webp',
+        onoSrc: '/assets/combat/caballero_ono_doom.svg',
+        ultOnoSrc: '/assets/combat/caballero_ono_kboom.svg',
+        alwaysDualOno: true,
+        onoGlowColor: 'gold',
+        energyGlint: true,
+      };
+    }
+    if (skillLower.includes('escudo')) {
+      return {
+        ...ENEMY_VFX_PROFILES.caballero_torre_boss,
+        mode: 'latria_caballero_escudo',
+        shader: 'none',
+        particles: 'splinters',
+        accentColor: '#94a3b8',
+        spriteSrc: '/assets/combat/caballero_vfx_escudo.svg',
+        impactSrc: '/assets/combat/caballero_vfx_impacto.webp',
+        onoSrc: '/assets/combat/caballero_ono_kboom.svg',
+        ultOnoSrc: '/assets/combat/caballero_ono_doom.svg',
+        onoGlowColor: 'gold',
+        energyGlint: true,
+      };
+    }
+    if (skillLower.includes('multiataque')) {
+      return {
+        ...ENEMY_VFX_PROFILES.caballero_torre_boss,
+        mode: 'latria_caballero_multiataque',
+        shader: 'none',
+        particles: 'icespear_cyan',
+        accentColor: '#38bdf8',
+        spriteSrc: '/assets/combat/caballero_vfx_multiataque.svg',
+        impactSrc: '/assets/combat/caballero_vfx_impacto.webp',
+        onoSrc: '/assets/combat/caballero_ono_zash.svg',
+        ultOnoSrc: '/assets/combat/caballero_ono_kboom.svg',
+        onoGlowColor: 'cyan',
+        energyGlint: true,
+      };
+    }
+    return ENEMY_VFX_PROFILES.caballero_torre_boss;
+  }
+
+  if (id === 'core_spawn_crawler') {
+    if (isUlt || isSpecial || skillLower.includes('psíqu') || skillLower.includes('psiqu') || skillLower.includes('desgarro')) {
+      return {
+        ...ENEMY_VFX_PROFILES.core_spawn_crawler,
+        mode: 'mehetia_crawler_garras',
+        particles: 'void',
+        accentColor: '#e879f9',
+        spriteSrc: '/assets/combat/mehetia_vfx_garras_nucleo.svg',
+        impactSrc: '/assets/combat/mehetia_vfx_orbe_psiquico.svg',
+        onoSrc: '/assets/combat/mehetia_ono_desgarro.svg',
+        ultOnoSrc: '/assets/combat/mehetia_ono_psico.svg',
+        alwaysDoubleSlash: true,
+        alwaysDualOno: isUlt,
+        onoGlowColor: 'purple',
+        energyGlint: true,
+      };
+    }
+    return ENEMY_VFX_PROFILES.core_spawn_crawler;
+  }
+
+  if (id === 'core_spawn_emissary') {
+    if (skillLower.includes('garras') || skillLower.includes('tent') || skillLower.includes('desgarr')) {
+      return {
+        ...ENEMY_VFX_PROFILES.core_spawn_emissary,
+        mode: 'mehetia_crawler_garras',
+        particles: 'blood',
+        accentColor: '#d946ef',
+        spriteSrc: '/assets/combat/mehetia_vfx_garras_nucleo.svg',
+        impactSrc: '/assets/combat/mehetia_vfx_orbe_psiquico.svg',
+        onoSrc: '/assets/combat/mehetia_ono_desgarro.svg',
+        ultOnoSrc: '/assets/combat/mehetia_ono_psico.svg',
+        alwaysDoubleSlash: true,
+        onoGlowColor: 'purple',
+        energyGlint: true,
+      };
+    }
+    return {
+      ...ENEMY_VFX_PROFILES.core_spawn_emissary,
+      mode: 'mehetia_emissary_orbe',
+      alwaysDualOno: isUlt,
+    };
+  }
+
+  if (id === 'garl_vinland_boss') {
+    if (
+      skillLower.includes('multiataque') ||
+      skillLower.includes('terremoto') ||
+      skillLower.includes('derrumbe') ||
+      isUlt
+    ) {
+      return {
+        ...ENEMY_VFX_PROFILES.garl_vinland_boss,
+        mode: 'mehetia_garl_terremoto',
+        particles: 'splinters',
+        accentColor: '#ef4444',
+        spriteSrc: '/assets/combat/mehetia_vfx_martillo.svg',
+        impactSrc: '/assets/combat/mehetia_vfx_escombros.svg',
+        onoSrc: '/assets/combat/mehetia_ono_bramd.svg',
+        ultOnoSrc: '/assets/combat/mehetia_ono_bramd.svg',
+        alwaysDualOno: true,
+        onoGlowColor: 'crimson',
+        energyGlint: true,
+      };
+    }
+    if (
+      skillLower.includes('curar') ||
+      skillLower.includes('escudo') ||
+      skillLower.includes('basti') ||
+      skillLower.includes('plata')
+    ) {
+      return {
+        ...ENEMY_VFX_PROFILES.garl_vinland_boss,
+        mode: 'mehetia_garl_escudo',
+        particles: 'sparks',
+        accentColor: '#94a3b8',
+        spriteSrc: '/assets/combat/mehetia_vfx_escudo_oscuro.svg',
+        impactSrc: '/assets/combat/mehetia_vfx_escombros.svg',
+        onoSrc: '/assets/combat/mehetia_ono_bramd.svg',
+        ultOnoSrc: '/assets/combat/mehetia_ono_bramd.svg',
+        onoGlowColor: 'crimson',
+        energyGlint: true,
+      };
+    }
+    return ENEMY_VFX_PROFILES.garl_vinland_boss;
+  }
+
+  if (id === 'dama_astraea_boss') {
+    return {
+      ...ENEMY_VFX_PROFILES.dama_astraea_boss,
+      mode: 'mehetia_astraea_plegaria',
+      alwaysDualOno: isUlt || skillLower.includes('ira'),
+    };
+  }
+
+  if (id === 'ash_zombie') {
+    if (skillLower.includes('ceniza') || skillLower.includes('nube') || isUlt || isSpecial) {
+      return {
+        ...ENEMY_VFX_PROFILES.ash_zombie,
+        mode: 'punch_slam',
+        shader: 'crimson',
+        particles: 'dust',
+        accentColor: '#f97316',
+        alwaysDualOno: isUlt,
+        onoGlowColor: 'crimson',
+        energyGlint: true,
+      };
+    }
+    return ENEMY_VFX_PROFILES.ash_zombie;
+  }
+
+  if (id === 'alhoon') {
+    if (skillLower.includes('tent') || skillLower.includes('garras')) {
+      return {
+        ...ENEMY_VFX_PROFILES.alhoon,
+        mode: 'mehetia_crawler_garras',
+        particles: 'void',
+        accentColor: '#c084fc',
+        spriteSrc: '/assets/combat/mehetia_vfx_garras_nucleo.svg',
+        impactSrc: '/assets/combat/mehetia_vfx_orbe_psiquico.svg',
+        onoSrc: '/assets/combat/mehetia_ono_desgarro.svg',
+        ultOnoSrc: '/assets/combat/mehetia_ono_psico.svg',
+        alwaysDoubleSlash: true,
+        onoGlowColor: 'purple',
+        energyGlint: true,
+      };
+    }
+    return {
+      ...ENEMY_VFX_PROFILES.alhoon,
+      mode: 'mehetia_emissary_orbe',
+      alwaysDualOno: isUlt || skillLower.includes('explosi') || skillLower.includes('desintegr'),
+    };
+  }
+
+  if (id === 'ostrava_boss') {
+    if (skillLower.includes('hijo del rey') || skillLower.includes('presencia')) {
+      return {
+        ...ENEMY_VFX_PROFILES.ostrava_boss,
+        mode: 'mehetia_astraea_plegaria',
+        particles: 'sparks',
+        accentColor: '#f59e0b',
+        spriteSrc: '/assets/combat/mehetia_vfx_plegaria.svg',
+        impactSrc: '/assets/combat/caballero_vfx_impacto.webp',
+        onoSrc: '/assets/combat/caballero_ono_doom.svg',
+        ultOnoSrc: '/assets/combat/caballero_ono_doom.svg',
+        alwaysDualOno: true,
+        onoGlowColor: 'gold',
+        energyGlint: true,
+      };
+    }
+    if (skillLower.includes('mata inmortales') || skillLower.includes('multiataque') || isUlt) {
+      return {
+        ...ENEMY_VFX_PROFILES.ostrava_boss,
+        mode: 'latria_caballero_espada',
+        particles: 'sparks',
+        accentColor: '#fbbf24',
+        alwaysDoubleSlash: true,
+        alwaysDualOno: true,
+        onoGlowColor: 'gold',
+        energyGlint: true,
+      };
+    }
+    return ENEMY_VFX_PROFILES.ostrava_boss;
+  }
+
+  if (id === 'ostrava_puppet_boss') {
+    if (skillLower.includes('latido') || skillLower.includes('multiataque') || isUlt) {
+      return {
+        ...ENEMY_VFX_PROFILES.ostrava_puppet_boss,
+        mode: 'latria_caballero_espada',
+        shader: 'crimson',
+        particles: 'sparks',
+        accentColor: '#ef4444',
+        alwaysDoubleSlash: true,
+        alwaysDualOno: true,
+        onoGlowColor: 'crimson',
+        energyGlint: true,
+      };
+    }
+    if (skillLower.includes('mata inmortales') || skillLower.includes('estocada')) {
+      return {
+        ...ENEMY_VFX_PROFILES.ostrava_puppet_boss,
+        mode: 'latria_caballero_espada',
+        shader: 'crimson',
+        particles: 'sparks',
+        accentColor: '#dc2626',
+        alwaysDoubleSlash: true,
+        onoGlowColor: 'crimson',
+        energyGlint: true,
+      };
+    }
+    return ENEMY_VFX_PROFILES.ostrava_puppet_boss;
+  }
+
+  if (id === 'berbalang_boletaria') {
+    if (skillLower.includes('duplicado') || skillLower.includes('espectral') || isUlt) {
+      return {
+        ...ENEMY_VFX_PROFILES.berbalang_boletaria,
+        mode: 'mehetia_emissary_orbe',
+        particles: 'void',
+        accentColor: '#67e8f9',
+        spriteSrc: '/assets/combat/mehetia_vfx_orbe_psiquico.svg',
+        impactSrc: '/assets/combat/mehetia_vfx_garras_nucleo.svg',
+        alwaysDoubleSlash: true,
+        alwaysDualOno: true,
+        onoGlowColor: 'cyan',
+        energyGlint: true,
+      };
+    }
+    return ENEMY_VFX_PROFILES.berbalang_boletaria;
+  }
+
+  if (id === 'demonio_hueso_boletaria') {
+    if (skillLower.includes('aguij') || skillLower.includes('veneno') || isUlt) {
+      return {
+        ...ENEMY_VFX_PROFILES.demonio_hueso_boletaria,
+        mode: 'mehetia_crawler_garras',
+        particles: 'acid',
+        accentColor: '#a3e635',
+        alwaysDoubleSlash: true,
+        alwaysDualOno: true,
+        onoGlowColor: 'sickly',
+        energyGlint: true,
+      };
+    }
+    return ENEMY_VFX_PROFILES.demonio_hueso_boletaria;
+  }
+
+  if (id === 'viejo_rey_allant_boss') {
+    if (skillLower.includes('explosi')) {
+      return {
+        ...ENEMY_VFX_PROFILES.viejo_rey_allant_boss,
+        mode: 'mehetia_emissary_orbe',
+        particles: 'void',
+        accentColor: '#38bdf8',
+        spriteSrc: '/assets/combat/allant_vfx_explosion_alma.svg',
+        impactSrc: '/assets/combat/allant_vfx_explosion_alma.svg',
+        onoSrc: '/assets/combat/allant_ono_alma.svg',
+        ultOnoSrc: '/assets/combat/allant_ono_alma.svg',
+        alwaysDoubleSlash: true,
+        alwaysDualOno: true,
+        onoGlowColor: 'cyan',
+        energyGlint: true,
+      };
+    }
+    if (skillLower.includes('succion') || skillLower.includes('agarre')) {
+      return {
+        ...ENEMY_VFX_PROFILES.viejo_rey_allant_boss,
+        mode: 'mehetia_emissary_orbe',
+        particles: 'lifesteal',
+        accentColor: '#7dd3fc',
+        spriteSrc: '/assets/combat/allant_vfx_succionador.svg',
+        impactSrc: '/assets/combat/allant_vfx_succionador.svg',
+        onoSrc: '/assets/combat/allant_ono_succion.svg',
+        ultOnoSrc: '/assets/combat/allant_ono_succion.svg',
+        alwaysDoubleSlash: false,
+        alwaysDualOno: true,
+        onoGlowColor: 'cyan',
+        energyGlint: true,
+      };
+    }
+    if (skillLower.includes('sprint')) {
+      return {
+        ...ENEMY_VFX_PROFILES.viejo_rey_allant_boss,
+        mode: 'latria_caballero_espada',
+        particles: 'sparks',
+        accentColor: '#bae6fd',
+        spriteSrc: '/assets/combat/allant_vfx_tajo_sprint.svg',
+        impactSrc: '/assets/combat/allant_vfx_tajo_sprint.svg',
+        onoSrc: '/assets/combat/allant_ono_sprint.svg',
+        ultOnoSrc: '/assets/combat/allant_ono_sprint.svg',
+        alwaysDoubleSlash: true,
+        onoGlowColor: 'cyan',
+        energyGlint: true,
+      };
+    }
+    if (skillLower.includes('viento')) {
+      return {
+        ...ENEMY_VFX_PROFILES.viejo_rey_allant_boss,
+        mode: 'mehetia_crawler_garras',
+        particles: 'void',
+        accentColor: '#38bdf8',
+        spriteSrc: '/assets/combat/allant_vfx_corte_viento.svg',
+        impactSrc: '/assets/combat/allant_vfx_corte_viento.svg',
+        onoSrc: '/assets/combat/allant_ono_viento.svg',
+        ultOnoSrc: '/assets/combat/allant_ono_viento.svg',
+        alwaysDoubleSlash: true,
+        onoGlowColor: 'cyan',
+        energyGlint: true,
+      };
+    }
+    if (skillLower.includes('soulbrandt') || skillLower.includes('multiataque')) {
+      return {
+        ...ENEMY_VFX_PROFILES.viejo_rey_allant_boss,
+        mode: 'latria_caballero_espada',
+        particles: 'sparks',
+        accentColor: '#7dd3fc',
+        alwaysDoubleSlash: true,
+        onoGlowColor: 'cyan',
+        energyGlint: true,
+      };
+    }
+    return ENEMY_VFX_PROFILES.viejo_rey_allant_boss;
+  }
+
+  if (id === 'allant_mugre_boss') {
+    return ENEMY_VFX_PROFILES.allant_mugre_boss;
+  }
+
   if (id === 'no_muerto') {
     if (isUlt || isSpecial || skillLower.includes('fortaleza') || skillLower.includes('acometida')) {
       return {
@@ -3278,6 +3952,19 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
     profile?.mode === 'ten_piedad_zarzas' ||
     profile?.mode === 'ten_piedad_pisoton' ||
     profile?.mode === 'ten_piedad_escupir' ||
+    profile?.mode === 'latria_groff_engullir' ||
+    profile?.mode === 'latria_sonic_wave' ||
+    profile?.mode === 'latria_quasit_emboscada' ||
+    profile?.mode === 'latria_caballero_espada' ||
+    profile?.mode === 'latria_caballero_escudo' ||
+    profile?.mode === 'latria_caballero_multiataque' ||
+    profile?.mode === 'latria_caballero_salto' ||
+    profile?.mode === 'mehetia_garl_martillo' ||
+    profile?.mode === 'mehetia_garl_escudo' ||
+    profile?.mode === 'mehetia_garl_terremoto' ||
+    profile?.mode === 'mehetia_astraea_plegaria' ||
+    profile?.mode === 'mehetia_crawler_garras' ||
+    profile?.mode === 'mehetia_emissary_orbe' ||
     profile?.mode === 'midas_p1_spears' ||
     profile?.mode === 'midas_p1_chains' ||
     profile?.mode === 'midas_p1_genesis' ||
@@ -3395,6 +4082,32 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
         return [80, 180];
       case 'ten_piedad_escupir':
         return isUlt ? [75, 225] : [75];
+      case 'latria_groff_engullir':
+        return [65, 175];
+      case 'latria_sonic_wave':
+        return [60, 170];
+      case 'latria_quasit_emboscada':
+        return [55, 165];
+      case 'latria_caballero_espada':
+        return [75];
+      case 'latria_caballero_escudo':
+        return [75];
+      case 'latria_caballero_multiataque':
+        return [65];
+      case 'latria_caballero_salto':
+        return [60, 180];
+      case 'mehetia_garl_martillo':
+        return [70, 210];
+      case 'mehetia_garl_escudo':
+        return [70];
+      case 'mehetia_garl_terremoto':
+        return [55, 165, 290];
+      case 'mehetia_astraea_plegaria':
+        return [65];
+      case 'mehetia_crawler_garras':
+        return [60, 165];
+      case 'mehetia_emissary_orbe':
+        return [60, 185];
       case 'midas_p1_spears':
         return [65, 190];
       case 'midas_p1_chains':
@@ -6506,6 +7219,295 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
               </React.Fragment>
             );
           })}
+
+        {/* TORRE DE LATRIA — GROFF: ENGULLIR DEL PANTANO (OLA DE CIENO DESDE EL SUELO) */}
+        {isMode('latria_groff_engullir') &&
+          triggeredSteps.map((idx) => (
+            <div
+              key={`latria-groff-engullir-${vfxKey}-${idx}`}
+              style={{
+                left: `${Math.max(0, heroTarget.feetXPct - 16 + idx * 4).toFixed(1)}%`,
+                bottom: `${Math.max(1, heroTarget.bottomPct - 1.5).toFixed(1)}%`,
+                transform: idx === 1 ? 'scaleX(-1)' : undefined,
+              }}
+              className="absolute w-[186px] h-[168px] pointer-events-none z-[24] flex items-end justify-center overflow-visible"
+            >
+              <img
+                src={profile.spriteSrc}
+                alt="Engullir del Pantano"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain animate-[enemySlamBurstPop_0.58s_cubic-bezier(0.16,1,0.3,1)_forwards]"
+                style={{ filter: 'drop-shadow(0 0 14px rgba(132,204,22,0.75))' }}
+              />
+            </div>
+          ))}
+
+        {/* TORRE DE LATRIA — QUASIT (ATERRAR) Y HOWLER (AULLIDO): ONDAS SÓNICAS HACIA EL HÉROE */}
+        {isMode('latria_sonic_wave') &&
+          triggeredSteps.map((idx) => {
+            const { w, h } = arenaBox;
+            const startX = launchMouth.x * w;
+            const startY = launchMouth.y * h;
+            const endX = heroTarget.x * w;
+            const endY = (heroTarget.y + (idx === 1 ? 0.02 : -0.02)) * h;
+            const dx = endX - startX;
+            const dy = endY - startY;
+            const flightAngle = (Math.atan2(dy, dx) * 180) / Math.PI - 180;
+            return (
+              <div
+                key={`latria-sonic-${vfxKey}-${idx}`}
+                className="absolute pointer-events-none z-[24] overflow-visible"
+                style={
+                  {
+                    left: `${(launchMouth.x * 100).toFixed(2)}%`,
+                    bottom: `${((1 - launchMouth.y) * 100).toFixed(2)}%`,
+                    width: idx === 0 ? '148px' : '172px',
+                    height: idx === 0 ? '148px' : '172px',
+                    transformOrigin: 'center center',
+                    '--dx': `${dx.toFixed(1)}px`,
+                    '--dy': `${dy.toFixed(1)}px`,
+                    animation: 'enemyProjectileFlyToTarget 320ms cubic-bezier(0.16,0.9,0.28,1) forwards',
+                  } as React.CSSProperties
+                }
+              >
+                <img
+                  src={profile.spriteSrc}
+                  alt="Onda Sónica de Latria"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-contain"
+                  style={{
+                    transform: `translate(-50%, 50%) rotate(${flightAngle.toFixed(1)}deg)`,
+                    filter: `drop-shadow(0 0 14px ${profile.accentColor})`,
+                  }}
+                />
+              </div>
+            );
+          })}
+
+        {/* TORRE DE LATRIA — QUASIT: EMBOSCADA INVISIBLE (CORTE EN X VENENOSO SOBRE EL HÉROE) */}
+        {isMode('latria_quasit_emboscada') &&
+          triggeredSteps.map((idx) => (
+            <div
+              key={`latria-quasit-emboscada-${vfxKey}-${idx}`}
+              style={{
+                left: `${(heroTarget.x * 100).toFixed(1)}%`,
+                top: `${(heroTarget.y * 100).toFixed(1)}%`,
+                transform: `translate(-50%, -50%) rotate(${idx === 0 ? -8 : 12}deg) scale(${idx === 0 ? 1 : 1.14})`,
+              }}
+              className="absolute w-[184px] h-[184px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
+            >
+              <img
+                src={idx === 0 ? profile.spriteSrc : profile.impactSrc || profile.spriteSrc}
+                alt="Emboscada Invisible"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain animate-[enemySlamBurstPop_0.48s_cubic-bezier(0.16,1,0.3,1)_forwards]"
+                style={{ filter: 'drop-shadow(0 0 16px rgba(74,222,128,0.85))' }}
+              />
+            </div>
+          ))}
+
+        {/* TORRE DE LATRIA — CABALLERO DE LA TORRE: ESPADA LARGA COLOSAL */}
+        {isMode('latria_caballero_espada') &&
+          triggeredSteps.map((idx) => (
+            <div
+              key={`latria-caballero-espada-${vfxKey}-${idx}`}
+              style={{
+                left: `${Math.max(1, heroTarget.feetXPct - 14).toFixed(1)}%`,
+                bottom: `${Math.max(1, heroTarget.bottomPct - 2).toFixed(1)}%`,
+              }}
+              className="absolute w-[235px] h-[235px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
+            >
+              <img
+                src={profile.spriteSrc}
+                alt="Espada Larga Colosal"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain animate-[enemyShieldBashLeft_0.46s_cubic-bezier(0.16,1,0.3,1)_forwards]"
+                style={{ filter: 'drop-shadow(0 0 18px rgba(96,165,250,0.9))' }}
+              />
+            </div>
+          ))}
+
+        {/* TORRE DE LATRIA — CABALLERO DE LA TORRE: GOLPE DE ESCUDO COLOSAL */}
+        {isMode('latria_caballero_escudo') &&
+          triggeredSteps.map((idx) => (
+            <div
+              key={`latria-caballero-escudo-${vfxKey}-${idx}`}
+              style={{
+                left: `${Math.max(0, heroTarget.feetXPct - 16).toFixed(1)}%`,
+                bottom: `${Math.max(1, heroTarget.bottomPct - 2).toFixed(1)}%`,
+              }}
+              className="absolute w-[245px] h-[245px] pointer-events-none z-[24] flex items-end justify-center overflow-visible"
+            >
+              <img
+                src={profile.spriteSrc}
+                alt="Golpe de Escudo"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain animate-[enemyShieldBashLeft_0.48s_cubic-bezier(0.16,1,0.3,1)_forwards]"
+                style={{ filter: 'drop-shadow(0 0 18px rgba(148,163,184,0.9))' }}
+              />
+            </div>
+          ))}
+
+        {/* TORRE DE LATRIA — CABALLERO DE LA TORRE: MULTIATAQUE (TAJO EN X DE ACERO) */}
+        {isMode('latria_caballero_multiataque') &&
+          triggeredSteps.map((idx) => (
+            <div
+              key={`latria-caballero-multiataque-${vfxKey}-${idx}`}
+              style={{
+                left: `${(heroTarget.x * 100).toFixed(1)}%`,
+                top: `${(heroTarget.y * 100).toFixed(1)}%`,
+                transform: 'translate(-50%, -50%)',
+              }}
+              className="absolute w-[220px] h-[220px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
+            >
+              <img
+                src={profile.spriteSrc}
+                alt="Multiataque de Acero"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain animate-[enemySlamBurstPop_0.42s_cubic-bezier(0.16,1,0.3,1)_forwards]"
+                style={{ filter: 'drop-shadow(0 0 18px rgba(56,189,248,0.92))' }}
+              />
+            </div>
+          ))}
+
+        {/* TORRE DE LATRIA — CABALLERO DE LA TORRE: SALTO APLASTANTE (CRÁTER SÍSMICO) */}
+        {isMode('latria_caballero_salto') &&
+          triggeredSteps.map((idx) => (
+            <div
+              key={`latria-caballero-salto-${vfxKey}-${idx}`}
+              style={{
+                left: `${Math.max(0, heroTarget.feetXPct - 18 + idx * 3).toFixed(1)}%`,
+                bottom: `${Math.max(0.5, heroTarget.bottomPct - 3).toFixed(1)}%`,
+              }}
+              className="absolute w-[256px] h-[240px] pointer-events-none z-[24] flex items-end justify-center overflow-visible"
+            >
+              <img
+                src={idx === 0 ? profile.spriteSrc : profile.impactSrc || profile.spriteSrc}
+                alt="Salto Aplastante"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain animate-[enemySlamBurstPop_0.58s_cubic-bezier(0.16,1,0.3,1)_forwards]"
+                style={{ filter: 'drop-shadow(0 0 22px rgba(245,158,11,0.92))' }}
+              />
+            </div>
+          ))}
+
+        {/* MEHETIA — GARL VINLAND: MARTILLAZO DE BRAMD + ESCOMBROS DEL TECHO */}
+        {(isMode('mehetia_garl_martillo') || isMode('mehetia_garl_terremoto')) &&
+          triggeredSteps.map((idx) => (
+            <div
+              key={`mehetia-garl-martillo-${vfxKey}-${idx}`}
+              style={{
+                left:
+                  idx === 0
+                    ? `${Math.max(0, heroTarget.feetXPct - 16).toFixed(1)}%`
+                    : `${Math.max(2, heroTarget.feetXPct - 12 + idx * 5).toFixed(1)}%`,
+                bottom: idx === 0 ? `${Math.max(0.5, heroTarget.bottomPct - 3).toFixed(1)}%` : `${Math.max(8, heroTarget.bottomPct + 4).toFixed(1)}%`,
+              }}
+              className={`absolute pointer-events-none z-[24] flex items-end justify-center overflow-visible ${
+                idx === 0 ? 'w-[260px] h-[250px]' : 'w-[245px] h-[245px]'
+              }`}
+            >
+              <img
+                src={idx === 0 ? profile.spriteSrc : profile.impactSrc || profile.spriteSrc}
+                alt={idx === 0 ? 'Martillazo de Bramd' : 'Derrumbe de Escombros'}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain animate-[enemySlamBurstPop_0.58s_cubic-bezier(0.16,1,0.3,1)_forwards]"
+                style={{
+                  filter:
+                    idx === 0
+                      ? 'drop-shadow(0 0 22px rgba(220,38,38,0.92))'
+                      : 'drop-shadow(0 0 18px rgba(153,27,27,0.9))',
+                }}
+              />
+            </div>
+          ))}
+
+        {/* MEHETIA — GARL VINLAND: BASTIÓN DE PLATA OSCURA */}
+        {isMode('mehetia_garl_escudo') &&
+          triggeredSteps.map((idx) => (
+            <div
+              key={`mehetia-garl-escudo-${vfxKey}-${idx}`}
+              style={{
+                left: `${Math.max(1, heroTarget.feetXPct - 14).toFixed(1)}%`,
+                bottom: `${Math.max(1, heroTarget.bottomPct - 2).toFixed(1)}%`,
+              }}
+              className="absolute w-[240px] h-[240px] pointer-events-none z-[24] flex items-end justify-center overflow-visible"
+            >
+              <img
+                src={profile.spriteSrc}
+                alt="Escudo de Plata Oscura"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain animate-[enemyShieldBashLeft_0.48s_cubic-bezier(0.16,1,0.3,1)_forwards]"
+                style={{ filter: 'drop-shadow(0 0 20px rgba(148,163,184,0.9))' }}
+              />
+            </div>
+          ))}
+
+        {/* MEHETIA — DAMA ASTRAEA: PLEGARIA DE LA CIÉNAGA / IRA DIVINA */}
+        {isMode('mehetia_astraea_plegaria') &&
+          triggeredSteps.map((idx) => (
+            <div
+              key={`mehetia-astraea-plegaria-${vfxKey}-${idx}`}
+              style={{
+                left: `${(heroTarget.x * 100).toFixed(1)}%`,
+                top: `${(heroTarget.y * 100).toFixed(1)}%`,
+                transform: 'translate(-50%, -50%)',
+              }}
+              className="absolute w-[250px] h-[250px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
+            >
+              <img
+                src={profile.spriteSrc}
+                alt="Ira Divina de Astraea"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain animate-[enemySlamBurstPop_0.54s_cubic-bezier(0.16,1,0.3,1)_forwards]"
+                style={{ filter: 'drop-shadow(0 0 24px rgba(245,158,11,0.92))' }}
+              />
+            </div>
+          ))}
+
+        {/* MEHETIA — CORE SPAWN CRAWLER: GARRAS DEL NÚCLEO */}
+        {isMode('mehetia_crawler_garras') &&
+          triggeredSteps.map((idx) => (
+            <div
+              key={`mehetia-crawler-garras-${vfxKey}-${idx}`}
+              style={{
+                left: `${(heroTarget.x * 100 + (idx === 1 ? 3 : -2)).toFixed(1)}%`,
+                top: `${(heroTarget.y * 100 + (idx === 1 ? -3 : 2)).toFixed(1)}%`,
+                transform: `translate(-50%, -50%) ${idx === 1 ? 'scaleX(-1) rotate(12deg)' : ''}`,
+              }}
+              className="absolute w-[225px] h-[225px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
+            >
+              <img
+                src={profile.spriteSrc}
+                alt="Garras del Núcleo"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain animate-[enemySlamBurstPop_0.44s_cubic-bezier(0.16,1,0.3,1)_forwards]"
+                style={{ filter: 'drop-shadow(0 0 18px rgba(232,121,249,0.92))' }}
+              />
+            </div>
+          ))}
+
+        {/* MEHETIA — CORE SPAWN EMISSARY: ORBE PSÍQUICO DEL VACÍO */}
+        {isMode('mehetia_emissary_orbe') &&
+          triggeredSteps.map((idx) => (
+            <div
+              key={`mehetia-emissary-orbe-${vfxKey}-${idx}`}
+              style={{
+                left: `${(heroTarget.x * 100).toFixed(1)}%`,
+                top: `${(heroTarget.y * 100).toFixed(1)}%`,
+                transform: 'translate(-50%, -50%)',
+              }}
+              className="absolute w-[250px] h-[250px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
+            >
+              <img
+                src={idx === 0 ? profile.spriteSrc : profile.impactSrc || profile.spriteSrc}
+                alt="Orbe Psíquico del Emisario"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain animate-[enemySlamBurstPop_0.52s_cubic-bezier(0.16,1,0.3,1)_forwards]"
+                style={{ filter: 'drop-shadow(0 0 22px rgba(192,38,211,0.95))' }}
+              />
+            </div>
+          ))}
 
         {/* MIDAS FASE 1 NORMAL: LANZAS DE ORO CORRUPTO DESDE AMBAS MANOS */}
         {isMode('midas_p1_spears') &&

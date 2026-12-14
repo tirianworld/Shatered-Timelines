@@ -2687,6 +2687,32 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
         kitNeed: 3,
       },
     },
+    {
+      id: 'imbuicion_cristal_sangre_mehetia',
+      name: 'Imbuición de Cristal de Sangre (Mehetia)',
+      category: 'Encantamientos',
+      level: 3,
+      stars: 4,
+      minAtk: 46,
+      maxAtk: 60,
+      hp: 160,
+      element: 'Profano',
+      elementOrb: '/assets/items/atributo_oscuro.webp',
+      portrait: '/assets/items/cristal_sangre_mehetia.svg',
+      icon: '/assets/items/cristal_sangre_mehetia.svg',
+      costGold: 1200,
+      ingredients: {
+        ingotIcon: '/assets/items/cristal_sangre_mehetia.svg',
+        ingotHave: 0,
+        ingotNeed: 2,
+        hiltIcon: '/assets/items/lingote_plata_app.webp',
+        hiltHave: 8,
+        hiltNeed: 2,
+        kitIcon: '/assets/items/kit_de_herreria_app.webp',
+        kitHave: 2,
+        kitNeed: 1,
+      },
+    },
 
     // === CATEGORÍA: ACEITES PARA ARMAS ===
     {

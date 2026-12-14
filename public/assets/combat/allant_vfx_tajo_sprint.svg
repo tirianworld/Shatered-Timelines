@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280" width="480" height="280">
+  <defs>
+    <linearGradient id="sprintBeam" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#0284c7" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#38bdf8"/>
+      <stop offset="78%" stop-color="#e0f2fe"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </linearGradient>
+  </defs>
+  <g>
+    <!-- Primary blinding lance thrust streak -->
+    <polygon points="18,140 326,76 468,140 326,204" fill="url(#sprintBeam)" stroke="#020617" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="88,140 342,104 452,140 342,176" fill="#ffffff" opacity="0.95"/>
+    <!-- Speed sonic chevrons -->
+    <path d="M268 42 L352 140 L268 238 L236 218 L302 140 L236 62 Z" fill="#7dd3fc" stroke="#020617" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M168 62 L236 140 L168 218 L142 200 L194 140 L142 80 Z" fill="#38bdf8" stroke="#020617" stroke-width="6" stroke-linejoin="round" opacity="0.88"/>
+    <!-- Kinetic air streaks -->
+    <path d="M40 54 L220 42 L180 68 Z" fill="#e0f2fe" stroke="#020617" stroke-width="4"/>
+    <path d="M52 226 L232 238 L192 212 Z" fill="#e0f2fe" stroke="#020617" stroke-width="4"/>
+    <path d="M352 62 L442 78 L384 96 Z" fill="#7dd3fc" stroke="#020617" stroke-width="4"/>
+    <path d="M352 218 L442 202 L384 184 Z" fill="#7dd3fc" stroke="#020617" stroke-width="4"/>
+  </g>
+</svg>
