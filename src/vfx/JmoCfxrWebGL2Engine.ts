@@ -446,13 +446,13 @@ void main() {
   vec4 c = texture(uSceneTex, vUv);
   vec3 rgb = clamp(c.rgb, vec3(0.0), vec3(6.0));
   float br = max(rgb.r, max(rgb.g, rgb.b));
-  float threshold = 0.96;
-  float knee = 0.35;
+  float threshold = 1.12;
+  float knee = 0.28;
   float soft = br - threshold + knee;
   soft = clamp(soft, 0.0, 2.0 * knee);
   soft = soft * soft / (4.0 * knee + 0.0001);
   float contrib = max(soft, br - threshold) / max(br, 0.0001);
-  fragColor = vec4(rgb * clamp(contrib, 0.0, 1.6), 0.0);
+  fragColor = vec4(rgb * clamp(contrib, 0.0, 1.2), 0.0);
 }
 `;
 
@@ -481,10 +481,10 @@ out vec4 fragColor;
 void main() {
   vec4 s = texture(uSceneTex, vUv);
   vec3 b = texture(uBloomTex, vUv).rgb;
-  // Crisp Unity-faithful colors with restrained Kino Bloom & smooth highlight rolloff (zero whiteout blobs!)
-  vec3 hdr = s.rgb + b * 0.28;
-  vec3 excess = max(vec3(0.0), hdr - vec3(0.8));
-  vec3 mapped = min(hdr, vec3(0.8)) + excess / (vec3(1.0) + excess * 1.65);
+  // Crisp Unity-faithful colors with clean subtle Kino Bloom (zero murky bloom haze)
+  vec3 hdr = s.rgb + b * 0.14;
+  vec3 excess = max(vec3(0.0), hdr - vec3(0.86));
+  vec3 mapped = min(hdr, vec3(0.86)) + excess / (vec3(1.0) + excess * 1.35);
   fragColor = vec4(clamp(mapped, 0.0, 1.0), clamp(s.a, 0.0, 1.0));
 }
 `;
@@ -617,14 +617,14 @@ void main() {
     float burstT = clamp((uProgress - 0.86) / 0.14, 0.0, 1.0);
     float burstHole = mix(-0.18, 1.26, pow(max(burstT, 0.0001), 0.95));
 
-    // Turbulent living flame UV ripple (stronger near outer flame tongues & during burst)
-    float outerWeight = smoothstep(0.18, 0.95, r);
-    vec2 fireRipple = radDir * (nFlame1 - 0.5) * (0.022 + 0.042 * outerWeight + 0.03 * burstT)
-                    + tanDir * (nFlame2 - 0.5) * (0.018 + 0.032 * outerWeight);
+    // Subtle living flame UV ripple (restrained so drawn cel art stays razor crisp)
+    float outerWeight = smoothstep(0.22, 0.95, r);
+    vec2 fireRipple = radDir * (nFlame1 - 0.5) * (0.008 + 0.015 * outerWeight + 0.012 * burstT)
+                    + tanDir * (nFlame2 - 0.5) * (0.006 + 0.012 * outerWeight);
     vec2 sUv = clamp(vUv + fireRipple, vec2(0.002), vec2(0.998));
 
-    // Subtle fiery chromatic shimmer on fast swirling flame tips
-    float chroma = (0.0055 + 0.006 * burstT) * outerWeight;
+    // Minimal chromatic shimmer so silhouettes remain crisp
+    float chroma = (0.0018 + 0.002 * burstT) * outerWeight;
     vec4 tG = sampleSprite(sUv);
     float tR = sampleSprite(clamp(sUv + radDir * chroma, vec2(0.002), vec2(0.998))).r;
     float tB = sampleSprite(clamp(sUv - radDir * chroma, vec2(0.002), vec2(0.998))).b;
@@ -632,32 +632,31 @@ void main() {
     float alpha = tG.a;
     if (alpha < 0.015) discard;
 
-    // Noisy organic charge reveal (core ignites first, flame tongues unfurl outward!)
-    float rNoisy = r + (nFlame1 * 0.65 + nFlame2 * 0.35 - 0.5) * 0.28;
-    float chargeMask = 1.0 - smoothstep(chargeRadius - 0.20, chargeRadius + 0.06, rNoisy);
-    // Noisy organic burst dissolve (hollows into glowing fiery sparks on impact!)
-    float burstMask = smoothstep(burstHole - 0.18, burstHole + 0.08, rNoisy);
+    // Clean charge reveal & burst dissolve
+    float rNoisy = r + (nFlame1 * 0.65 + nFlame2 * 0.35 - 0.5) * 0.16;
+    float chargeMask = 1.0 - smoothstep(chargeRadius - 0.14, chargeRadius + 0.05, rNoisy);
+    float burstMask = smoothstep(burstHole - 0.14, burstHole + 0.06, rNoisy);
     float lifeFade = smoothstep(0.0, 0.05, uProgress) * (1.0 - smoothstep(0.94, 1.0, uProgress));
     float mask = clamp(chargeMask * burstMask * lifeFade, 0.0, 1.0);
     if (mask < 0.005) discard;
 
-    // Living solar heat waves radiating outward + glowing ignition rim + burst flash (HDR Bloom!)
+    // Restrained highlights so detail and linework stay vivid
     float lum = dot(col, vec3(0.299, 0.587, 0.114));
-    float heatPulse = 0.5 + 0.5 * sin(r * 16.0 - uTime * 24.0 + nFlame1 * 5.5);
-    float solarCore = exp(-r * r * 3.8) * (0.55 + 0.45 * sin(uTime * 22.0));
+    float heatPulse = 0.5 + 0.5 * sin(r * 14.0 - uTime * 20.0 + nFlame1 * 4.0);
+    float solarCore = exp(-r * r * 4.5) * (0.55 + 0.45 * sin(uTime * 18.0));
     float chargeDist = (rNoisy - (chargeRadius - 0.06)) / 0.10;
     float chargeRim = exp(-(chargeDist * chargeDist))
                     * smoothstep(0.0, 0.08, chargeT) * (1.0 - smoothstep(0.75, 1.0, chargeT));
-    float burstRim = smoothstep(burstHole - 0.20, burstHole, rNoisy)
-                   * (1.0 - smoothstep(burstHole, burstHole + 0.20, rNoisy))
+    float burstRim = smoothstep(burstHole - 0.18, burstHole, rNoisy)
+                   * (1.0 - smoothstep(burstHole, burstHole + 0.18, rNoisy))
                    * smoothstep(0.84, 0.92, uProgress);
 
     float corePreserve = smoothstep(0.10, 0.48, lum);
-    vec3 hdrCol = col * (1.06 + 0.32 * corePreserve);
-    hdrCol += mix(uGlowColor, vec3(1.0, 0.96, 0.78), 0.65) * heatPulse * corePreserve * 0.52;
-    hdrCol += vec3(1.0, 0.92, 0.68) * solarCore * 0.85;
-    hdrCol += mix(uGlowColor, vec3(1.0), 0.72) * chargeRim * 1.45;
-    hdrCol += mix(uGlowColor, vec3(1.0, 0.95, 0.8), 0.55) * burstRim * 1.6;
+    vec3 hdrCol = col * (1.02 + 0.16 * corePreserve);
+    hdrCol += mix(uGlowColor, vec3(1.0, 0.96, 0.78), 0.55) * heatPulse * corePreserve * 0.24;
+    hdrCol += vec3(1.0, 0.92, 0.68) * solarCore * 0.38;
+    hdrCol += mix(uGlowColor, vec3(1.0), 0.65) * chargeRim * 0.72;
+    hdrCol += mix(uGlowColor, vec3(1.0, 0.95, 0.8), 0.50) * burstRim * 0.82;
 
     float finalAlpha = clamp(alpha * mask, 0.0, 1.0);
     fragColor = vec4(hdrCol * finalAlpha, finalAlpha);
@@ -706,21 +705,21 @@ void main() {
   float nFlow2 = fbm(vec2(p * 11.5 - uTime * 14.5 + uSeed * 1.7, q * 7.5 + uTime * 2.8));
   float dissolveAmt = smoothstep(0.24, 0.94, uProgress);
 
-  // Live heat/energy UV distortion flowing along the blade direction
-  vec2 uvRipple = tang * (nFlow1 - 0.5) * (0.016 + 0.022 * dissolveAmt)
-                + perp * (nFlow2 - 0.5) * (0.012 + 0.022 * dissolveAmt);
+  // Subtle heat/energy shimmer (kept tight so crisp cel linework never wobbles)
+  vec2 uvRipple = tang * (nFlow1 - 0.5) * (0.005 + 0.008 * dissolveAmt)
+                + perp * (nFlow2 - 0.5) * (0.004 + 0.007 * dissolveAmt);
   vec2 sampleUv = clamp(vUv + uvRipple, vec2(0.002), vec2(0.998));
 
-  // Multi-frame animated flipbook sampling + subtle anime chromatic split along blade tangent!
-  float chroma = 0.006 * (1.0 - dissolveAmt * 0.45);
+  // Razor-clean sampling with virtually zero RGB smear
+  float chroma = 0.0014 * (1.0 - dissolveAmt * 0.5);
   vec4 texG = sampleSprite(sampleUv);
   vec4 texR4 = sampleSprite(clamp(sampleUv + tang * chroma, vec2(0.002), vec2(0.998)));
   vec4 texB4 = sampleSprite(clamp(sampleUv - tang * chroma, vec2(0.002), vec2(0.998)));
 
-  // Volumetric trailing energy under-layer (gives layered 3D motion depth — never a flat texture!)
-  vec2 trailUv = clamp(sampleUv - tang * (0.022 + 0.012 * nFlow1) + perp * (nFlow2 - 0.5) * 0.016, vec2(0.002), vec2(0.998));
+  // Very subtle tight trailing edge (eliminates muddy ghost double-image)
+  vec2 trailUv = clamp(sampleUv - tang * (0.010 + 0.005 * nFlow1), vec2(0.002), vec2(0.998));
   vec4 trailTex = sampleSprite(trailUv);
-  float trailMask = trailTex.a * (1.0 - texG.a * 0.72) * 0.68;
+  float trailMask = trailTex.a * (1.0 - texG.a * 0.85) * 0.18;
 
   vec3 baseCol = vec3(texR4.r, texG.g, texB4.b);
   float baseAlpha = max(texG.a, trailMask);
@@ -734,21 +733,21 @@ void main() {
   baseCol = mix(baseCol, uGlowColor * 0.85, edgeFringe * 0.85);
   float fgAlpha = texG.a * (1.0 - edgeFringe * 0.55);
 
-  // Organic FBM DoubleDissolve edges (ragged flame/energy wisps, never a flat straight wipe!)
+  // Clean organic FBM sweep & dissolve edges
   float edgeNoise = (nFlow1 * 0.65 + nFlow2 * 0.35 - 0.5);
-  float pLead = p + edgeNoise * 0.14;
-  float pTail = p + edgeNoise * 0.24;
+  float pLead = p + edgeNoise * 0.07;
+  float pTail = p + edgeNoise * 0.12;
 
-  float leadMask = 1.0 - smoothstep(head - 0.12, head + 0.03, pLead);
-  float tailMask = smoothstep(tail - 0.16, tail + 0.05, pTail);
+  float leadMask = 1.0 - smoothstep(head - 0.10, head + 0.02, pLead);
+  float tailMask = smoothstep(tail - 0.12, tail + 0.04, pTail);
   float seamFade = uIsFullCircle > 0.5
     ? smoothstep(0.0, 0.07, p) * (1.0 - smoothstep(0.93, 1.0, p))
     : step(p, 1.06);
   float sweepMask = clamp(leadMask * tailMask * seamFade, 0.0, 1.0);
   if (sweepMask < 0.005) discard;
 
-  // Sculpted 3D volumetric bevel normal & live sweeping specular highlight (breaks flat-card feel!)
-  float eps = 0.011;
+  // Sculpted 3D volumetric bevel normal & live sweeping specular highlight
+  float eps = 0.009;
   vec4 sTp = sampleSprite(clamp(sampleUv + tang * eps, vec2(0.002), vec2(0.998)));
   vec4 sTm = sampleSprite(clamp(sampleUv - tang * eps, vec2(0.002), vec2(0.998)));
   vec4 sNp = sampleSprite(clamp(sampleUv + perp * eps, vec2(0.002), vec2(0.998)));
@@ -757,7 +756,7 @@ void main() {
   float hTm = dot(sTm.rgb, vec3(0.3, 0.59, 0.11)) * sTm.a;
   float hNp = dot(sNp.rgb, vec3(0.3, 0.59, 0.11)) * sNp.a;
   float hNm = dot(sNm.rgb, vec3(0.3, 0.59, 0.11)) * sNm.a;
-  vec3 surfNorm = normalize(vec3((hTm - hTp) * 2.8, (hNm - hNp) * 2.8, 0.58));
+  vec3 surfNorm = normalize(vec3((hTm - hTp) * 2.4, (hNm - hNp) * 2.4, 0.62));
   float lightSweep = head - 0.16;
   vec3 lightDir = normalize(vec3(cos(uTime * 5.0 + p * 3.14), sin(uTime * 4.2 + q * 2.0), 0.78));
   float ndotl = clamp(dot(surfNorm, lightDir), 0.0, 1.0);
@@ -767,51 +766,47 @@ void main() {
   float fresnelBase = clamp(1.0 - clamp(surfNorm.z, 0.0, 1.0), 0.0, 1.0);
   float fresnelRim = (fresnelBase * fresnelBase) * fgAlpha;
 
-  // Live flowing energy veins inside the bright core of the weapon trail
+  // Crisp restrained energy pulse inside bright core
   float lum = dot(baseCol, vec3(0.299, 0.587, 0.114));
-  float veinWave = 0.5 + 0.5 * sin(p * 22.0 - uTime * 32.0 + nFlow1 * 6.5);
-  float veinBoost = (veinWave * veinWave * veinWave) * smoothstep(0.20, 0.80, lum);
+  float veinWave = 0.5 + 0.5 * sin(p * 18.0 - uTime * 26.0 + nFlow1 * 4.5);
+  float veinBoost = (veinWave * veinWave * veinWave) * smoothstep(0.24, 0.80, lum);
 
-  // White-hot HDR cutting front riding right on the sweeping blade tip!
+  // Clean bright cutting front riding on the sweeping blade tip
   float headActive = smoothstep(0.0, 0.07, uProgress) * (1.0 - smoothstep(0.42, 0.64, uProgress));
-  float leadDist = (pLead - (head - 0.05)) / 0.085;
+  float leadDist = (pLead - (head - 0.05)) / 0.08;
   float leadRidge = exp(-(leadDist * leadDist)) * headActive;
 
-  // Glowing elemental burn-off rim right along the dissolving tail!
+  // Clean burn-off rim along the dissolving tail
   float tailActive = smoothstep(0.24, 0.42, uProgress);
-  float tailRidge = smoothstep(tail - 0.20, tail - 0.02, pTail)
-                  * (1.0 - smoothstep(tail - 0.02, tail + 0.16, pTail))
+  float tailRidge = smoothstep(tail - 0.16, tail - 0.02, pTail)
+                  * (1.0 - smoothstep(tail - 0.02, tail + 0.12, pTail))
                   * tailActive;
 
-  // Per-pixel local chromatic glow: each section of the melee trail emits HDR light in its OWN true color
-  // (removes general white wash so multi-colored blades/flames/sparks each glow vividly in their local hue!)
+  // Per-pixel local chromatic glow keeping crisp cel colors intact
   vec3 chromaHue = max(baseCol - vec3(minCh * 0.68), vec3(0.0001));
   float chromaPeak = max(max(chromaHue.r, chromaHue.g), chromaHue.b);
-  vec3 vividLocal = pow(clamp(chromaHue / max(chromaPeak, 0.0001), vec3(0.0001), vec3(1.0)), vec3(1.35));
-  // Fallback to uGlowColor only on truly neutral/grey pixels; colored sections keep 100% of their own hue!
-  vec3 localGlow = mix(uGlowColor * 0.78, vividLocal, smoothstep(0.06, 0.24, satCol));
+  vec3 vividLocal = pow(clamp(chromaHue / max(chromaPeak, 0.0001), vec3(0.0001), vec3(1.0)), vec3(1.25));
+  vec3 localGlow = mix(uGlowColor * 0.72, vividLocal, smoothstep(0.06, 0.24, satCol));
 
-  // Preserve punchy dark ink outlines while pushing each section's OWN color into HDR Kino Bloom (zero white glare!)
   float coreFactor = smoothstep(0.10, 0.46, lum);
-  vec3 fgCol = baseCol * (0.94 + 0.28 * ndotl + 0.16 * coreFactor);
-  fgCol += localGlow * spec3D * coreFactor * 0.62;
-  fgCol += localGlow * fresnelRim * coreFactor * 0.58;
-  fgCol += localGlow * veinBoost * 0.68;
-  fgCol += localGlow * leadRidge * 1.18;
-  fgCol += localGlow * tailRidge * 1.05;
+  vec3 fgCol = baseCol * (0.98 + 0.16 * ndotl + 0.08 * coreFactor);
+  fgCol += localGlow * spec3D * coreFactor * 0.26;
+  fgCol += localGlow * fresnelRim * coreFactor * 0.22;
+  fgCol += localGlow * veinBoost * 0.24;
+  fgCol += localGlow * leadRidge * 0.58;
+  fgCol += localGlow * tailRidge * 0.45;
 
-  // Volumetric trailing energy under-layer also glows per-section in its own sampled local color
   float uMax = max(max(trailTex.r, trailTex.g), trailTex.b);
   float uMin = min(min(trailTex.r, trailTex.g), trailTex.b);
   float uSat = uMax > 0.001 ? (uMax - uMin) / uMax : 0.0;
   vec3 uChroma = max(trailTex.rgb - vec3(uMin * 0.65), vec3(0.0001));
   float uPeak = max(max(uChroma.r, uChroma.g), uChroma.b);
-  vec3 uVivid = pow(clamp(uChroma / max(uPeak, 0.0001), vec3(0.0001), vec3(1.0)), vec3(1.30));
-  vec3 underLocal = mix(uGlowColor * 0.78, uVivid, smoothstep(0.06, 0.24, uSat));
-  vec3 underCol = mix(trailTex.rgb, underLocal, 0.74) * (1.05 + 0.42 * nFlow2);
+  vec3 uVivid = pow(clamp(uChroma / max(uPeak, 0.0001), vec3(0.0001), vec3(1.0)), vec3(1.25));
+  vec3 underLocal = mix(uGlowColor * 0.72, uVivid, smoothstep(0.06, 0.24, uSat));
+  vec3 underCol = mix(trailTex.rgb, underLocal, 0.65);
 
   float outAlpha = clamp(max(fgAlpha, trailMask) * sweepMask, 0.0, 1.0);
-  vec3 hdrCol = clamp(mix(underCol, fgCol, clamp(fgAlpha / max(0.001, max(fgAlpha, trailMask)), 0.0, 1.0)), vec3(0.0), vec3(2.8));
+  vec3 hdrCol = clamp(mix(underCol, fgCol, clamp(fgAlpha / max(0.001, max(fgAlpha, trailMask)), 0.0, 1.0)), vec3(0.0), vec3(2.0));
   fragColor = vec4(hdrCol * outAlpha, outAlpha);
 }
 `;
@@ -2090,7 +2085,7 @@ export class JmoCfxrWebGL2Engine {
     const gl = this.gl;
     if (!gl || !this.trailProg || this.weaponTrails.length === 0) return;
 
-    const arenaScale = Math.min(1.32, Math.max(0.72, cssH / 380));
+    const arenaScale = Math.min(1.36, Math.max(0.90, cssH / 340));
     gl.useProgram(this.trailProg);
     gl.bindVertexArray(this.quadVao);
     gl.enable(gl.BLEND);
@@ -2157,9 +2152,9 @@ export class JmoCfxrWebGL2Engine {
         const growT = clamp(prog / 0.88, 0, 1);
         const burstT = clamp((prog - 0.86) / 0.14, 0, 1);
         const flying = prog >= chargeFrac && prog < 0.88 ? 1 : 0;
-        // Starts compact (0.16x) in hand and grows continuously larger all the way to impact (1.44x) -> explosive burst swell!
+        // Starts punchy (0.42x) in hand and grows continuously larger all the way to impact (1.58x) -> explosive burst swell!
         const growScale =
-          lerp(0.16, 1.44, Math.pow(growT, 0.92)) + Math.sin(prog * 30) * 0.025 * (1 - burstT);
+          lerp(0.42, 1.58, Math.pow(growT, 0.88)) + Math.sin(prog * 30) * 0.025 * (1 - burstT);
         const burstScale = 1 + 0.34 * burstT;
         stretchX = growScale * (flying ? 1.1 : 1.0) * burstScale;
         stretchY = growScale * (flying ? 0.94 : 1.0) * burstScale;

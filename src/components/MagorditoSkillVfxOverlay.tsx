@@ -4,7 +4,7 @@ import {
   resolveEnemyVfxFrame,
   type EnemyVfxFrame,
 } from '../utils/enemyVfxFrame';
-import { getHeroScaledImpactStyle, resolveHeroVfxFrame, type HeroVfxFrame } from '../utils/heroVfxFrame';
+import { resolveHeroVfxFrame, type HeroVfxFrame } from '../utils/heroVfxFrame';
 import React, { useEffect, useRef } from 'react';
 
 export interface MagorditoSkillVfxOverlayProps {
@@ -76,9 +76,10 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const { enemyX, enemyY } = resolveEnemyVfxFrame(enemyFrame, width, height);
+    const { enemyX, enemyY, enemyScale } = resolveEnemyVfxFrame(enemyFrame, width, height);
     const { heroX: heroHandX, heroY, heroScale } = resolveHeroVfxFrame(heroFrame, width, height, 0.25, 0.62);
-    const speedScale = 0.4 + 0.6 * heroScale;
+    const fxScale = Math.min(1.5, Math.max(0.92, enemyScale));
+    const speedScale = 0.45 + 0.55 * fxScale;
     const countMult = tier === 3 ? 1.35 : tier === 2 ? 1.18 : 1.0;
 
     // Signature aquamarine/teal/mint palette preserved across all 3 tiers
@@ -97,11 +98,11 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
         const angle = -Math.PI + Math.random() * Math.PI * 2;
         const speed = (2.4 + Math.random() * (4.8 + tier * 0.7)) * speedScale;
         particles.push({
-          x: enemyX + (Math.random() - 0.5) * 40 * heroScale,
-          y: enemyY + (Math.random() - 0.5) * 80 * heroScale,
+          x: enemyX + (Math.random() - 0.5) * 44 * fxScale,
+          y: enemyY + (Math.random() - 0.5) * 86 * fxScale,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed - 1.2 * speedScale,
-          size: (2 + Math.random() * 3.4) * heroScale,
+          size: (2.2 + Math.random() * 3.6) * fxScale,
           life: 0,
           maxLife: 22 + Math.random() * 20,
           color: tierPalette[i % tierPalette.length],
@@ -115,11 +116,11 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
         const angle = (Math.PI * 2 * i) / burstCount + (Math.random() - 0.5) * 0.22;
         const speed = (2.8 + Math.random() * (4.5 + tier * 0.7)) * speedScale;
         particles.push({
-          x: enemyX - 4 * heroScale,
-          y: enemyY - 12 * heroScale,
+          x: enemyX - 4 * fxScale,
+          y: enemyY - 12 * fxScale,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
-          size: (2.2 + Math.random() * 3.2) * heroScale,
+          size: (2.4 + Math.random() * 3.4) * fxScale,
           life: 0,
           maxLife: 16 + Math.random() * 16,
           color: tierPalette[i % tierPalette.length],
@@ -131,11 +132,11 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
       const wispCount = Math.round(22 * countMult);
       for (let i = 0; i < wispCount; i++) {
         particles.push({
-          x: enemyX + (Math.random() - 0.5) * 46 * heroScale,
-          y: enemyY + (Math.random() - 0.5) * 84 * heroScale,
+          x: enemyX + (Math.random() - 0.5) * 48 * fxScale,
+          y: enemyY + (Math.random() - 0.5) * 88 * fxScale,
           vx: (heroHandX - enemyX) / (25 + Math.random() * 13),
-          vy: (Math.random() - 0.5) * 2.2 * heroScale,
-          size: (2.8 + Math.random() * (tier === 3 ? 4.8 : 4.2)) * heroScale,
+          vy: (Math.random() - 0.5) * 2.2 * fxScale,
+          size: (3.0 + Math.random() * (tier === 3 ? 5.0 : 4.4)) * fxScale,
           life: -Math.random() * 12,
           maxLife: 32 + Math.random() * 18,
           color: i % 3 === 0 ? '#5eead4' : i % 2 === 0 ? '#2dd4bf' : '#34d399',
@@ -208,54 +209,54 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
         const impactWindow = progress > 0.1 && progress < 0.72;
         if (impactWindow) {
           const arcAlpha = Math.sin(((progress - 0.1) / 0.62) * Math.PI) * 0.68;
-          drawLightningBranch(enemyX - 24 * heroScale, Math.max(14, enemyY - 140 * heroScale), enemyX - 6 * heroScale, enemyY + 32 * heroScale, arcAlpha, Math.max(1, 2.2 * heroScale));
+          drawLightningBranch(enemyX - 24 * fxScale, Math.max(14, enemyY - 140 * fxScale), enemyX - 6 * fxScale, enemyY + 32 * fxScale, arcAlpha, Math.max(1.4, 2.4 * fxScale));
           if (tier >= 2) {
-            drawLightningBranch(enemyX + 28 * heroScale, Math.max(18, enemyY - 136 * heroScale), enemyX + 12 * heroScale, enemyY + 28 * heroScale, arcAlpha * 0.85, Math.max(1, 2.0 * heroScale));
+            drawLightningBranch(enemyX + 28 * fxScale, Math.max(18, enemyY - 136 * fxScale), enemyX + 12 * fxScale, enemyY + 28 * fxScale, arcAlpha * 0.85, Math.max(1.4, 2.2 * fxScale));
           }
           if (tier === 3 && Math.random() < 0.55) {
             drawLightningBranch(
               enemyX,
-              enemyY + 18 * heroScale,
-              enemyX + (Math.random() - 0.5) * 95 * heroScale,
-              enemyY + 50 * heroScale,
+              enemyY + 18 * fxScale,
+              enemyX + (Math.random() - 0.5) * 95 * fxScale,
+              enemyY + 50 * fxScale,
               arcAlpha * 0.75,
-              Math.max(1, 1.8 * heroScale)
+              Math.max(1.3, 2.0 * fxScale)
             );
           }
         }
 
         if (progress > 0.18 && progress < 0.84) {
           const ringP = (progress - 0.18) / 0.66;
-          const ringAlpha = (1 - ringP) * 0.65;
+          const ringAlpha = (1 - ringP) * 0.56;
           ctx.save();
           ctx.beginPath();
-          ctx.ellipse(enemyX, enemyY + 52 * heroScale, (24 + ringP * (66 + tier * 10)) * heroScale, (7 + ringP * (18 + tier * 3)) * heroScale, 0, 0, Math.PI * 2);
+          ctx.ellipse(enemyX, enemyY + 52 * fxScale, (24 + ringP * (64 + tier * 8)) * fxScale, (7 + ringP * (18 + tier * 2.5)) * fxScale, 0, 0, Math.PI * 2);
           ctx.strokeStyle = `rgba(94, 234, 212, ${ringAlpha})`;
-          ctx.lineWidth = Math.max(1, 2.6 * heroScale * (1 - ringP * 0.45));
+          ctx.lineWidth = Math.max(1.3, 2.2 * fxScale * (1 - ringP * 0.45));
           ctx.shadowColor = '#2dd4bf';
-          ctx.shadowBlur = 12 * heroScale;
+          ctx.shadowBlur = 6 * fxScale;
           ctx.stroke();
           ctx.restore();
         }
       } else if (skillType === 'fortalecer_marioneta') {
         if (progress > 0.14 && progress < 0.8) {
           const p = (progress - 0.14) / 0.66;
-          const alpha = (1 - p) * 0.72;
+          const alpha = (1 - p) * 0.64;
           ctx.save();
           ctx.beginPath();
-          ctx.arc(enemyX - 4 * heroScale, enemyY - 10 * heroScale, (14 + p * (48 + tier * 8)) * heroScale, 0, Math.PI * 2);
+          ctx.arc(enemyX - 4 * fxScale, enemyY - 10 * fxScale, (15 + p * (48 + tier * 6)) * fxScale, 0, Math.PI * 2);
           ctx.strokeStyle = `rgba(45, 212, 191, ${alpha})`;
-          ctx.lineWidth = Math.max(1, (3 + tier * 0.6) * heroScale * (1 - p * 0.55));
+          ctx.lineWidth = Math.max(1.3, (2.6 + tier * 0.4) * fxScale * (1 - p * 0.55));
           ctx.shadowColor = '#2dd4bf';
-          ctx.shadowBlur = 14 * heroScale;
+          ctx.shadowBlur = 7 * fxScale;
           ctx.stroke();
 
           if (tier >= 2 && p > 0.16) {
             const p2 = (p - 0.16) / 0.84;
             ctx.beginPath();
-            ctx.arc(enemyX - 4 * heroScale, enemyY - 10 * heroScale, (10 + p2 * 40) * heroScale, 0, Math.PI * 2);
-            ctx.strokeStyle = `rgba(153, 246, 228, ${(1 - p2) * 0.65})`;
-            ctx.lineWidth = Math.max(1, 2.0 * heroScale);
+            ctx.arc(enemyX - 4 * fxScale, enemyY - 10 * fxScale, (12 + p2 * 40) * fxScale, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(153, 246, 228, ${(1 - p2) * 0.55})`;
+            ctx.lineWidth = Math.max(1.2, 1.8 * fxScale);
             ctx.stroke();
           }
           ctx.restore();
@@ -263,26 +264,27 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
       } else if (skillType === 'drenar_maldiciones') {
         if (progress > 0.1 && progress < 0.92) {
           const p = (progress - 0.1) / 0.82;
-          const alpha = Math.sin(p * Math.PI) * (0.45 + tier * 0.1);
-          const streamCount = tier === 3 ? 5 : tier === 2 ? 4 : 3;
+          const alpha = Math.sin(p * Math.PI) * (0.38 + tier * 0.08);
+          const streamCount = tier === 3 ? 3 : 2;
+          const streamScale = Math.max(0.82, Math.min(1.24, (fxScale + Math.max(0.75, heroScale)) * 0.5));
           for (let r = 0; r < streamCount; r++) {
             const waveFrac = (p * 1.15 + r * (1 / streamCount)) % 1;
             const waveX = enemyX + (heroHandX - enemyX) * waveFrac;
             const baseY = enemyY + (heroY - enemyY) * waveFrac;
             const curveY =
               baseY -
-              8 * heroScale +
-              Math.sin((p + r * 0.25) * Math.PI * (tier === 3 ? 4 : 3)) * (15 + tier * 2.5) * heroScale -
-              r * 7 * heroScale;
+              8 * streamScale +
+              Math.sin((p + r * 0.25) * Math.PI * (tier === 3 ? 4 : 3)) * (14 + tier * 2) * streamScale -
+              r * 7 * streamScale;
             ctx.save();
             ctx.beginPath();
-            ctx.arc(waveX, curveY, (7 + r * 2 + tier * 1.2) * heroScale, 0, Math.PI * 2);
+            ctx.arc(waveX, curveY, (5 + r * 1.4 + tier * 0.8) * streamScale, 0, Math.PI * 2);
             ctx.fillStyle =
               r % 2 === 0
-                ? `rgba(94, 234, 212, ${alpha * 0.52})`
-                : `rgba(16, 185, 129, ${alpha * 0.48})`;
+                ? `rgba(94, 234, 212, ${alpha * 0.44})`
+                : `rgba(16, 185, 129, ${alpha * 0.4})`;
             ctx.shadowColor = '#10b981';
-            ctx.shadowBlur = 16 * heroScale;
+            ctx.shadowBlur = 7 * streamScale;
             ctx.fill();
             ctx.restore();
           }
@@ -312,7 +314,7 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
         ctx.strokeStyle = pt.color;
         ctx.fillStyle = pt.color;
         ctx.shadowColor = pt.color;
-        ctx.shadowBlur = 9;
+        ctx.shadowBlur = 4;
 
         if (pt.trail) {
           ctx.beginPath();
@@ -352,11 +354,15 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
     return () => cancelAnimationFrame(frameId);
   }, [enemyFrame, heroFrame, isActiveSkill, skillType, tier, vfxKey]);
 
-  const heroScale = heroFrame?.scaleMul ?? 1;
-  const isHeroScaled = heroScale < 0.99;
+  const heroScale = Math.max(0.7, heroFrame?.scaleMul ?? 1);
+  const isHeroScaled = (heroFrame?.scaleMul ?? 1) < 0.99;
   const heroFeetXPct = heroFrame?.feetXPct ?? 24.8;
   const heroBottomPct = heroFrame?.bottomPct ?? 5;
-  const impactScaleStyle = getHeroScaledImpactStyle(heroFrame);
+  const enemyImpactScale = Math.min(1.45, Math.max(0.92, (enemyFrame?.height ?? 0.46) / 0.46));
+  const impactScaleStyle: React.CSSProperties | undefined =
+    Math.abs(enemyImpactScale - 1) > 0.03
+      ? { transform: `scale(${enemyImpactScale.toFixed(3)})`, transformOrigin: 'center center' }
+      : undefined;
 
   // Balanced SVG shaders (preserve crisp cartoon outlines & colors without oversaturating)
   const rayoShaderFilter =
@@ -382,79 +388,77 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
       <svg className="absolute w-0 h-0 pointer-events-none" aria-hidden="true">
         <defs>
           {/* 1A. Electric Plasma Turbulence Shader (Tier 1) */}
-          <filter id="magordito-electric-warp-shader" x="-20%" y="-20%" width="140%" height="140%">
+          <filter id="magordito-electric-warp-shader" x="-15%" y="-15%" width="130%" height="130%">
             <feTurbulence type="fractalNoise" baseFrequency="0.025 0.07" numOctaves="2" seed="5" result="noise">
-              <animate attributeName="baseFrequency" values="0.02 0.06; 0.045 0.11; 0.02 0.06" dur="0.28s" repeatCount="indefinite" />
+              <animate attributeName="baseFrequency" values="0.02 0.06; 0.04 0.1; 0.02 0.06" dur="0.28s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="SourceGraphic" in2="noise" scale="6" xChannelSelector="R" yChannelSelector="G" result="warped" />
-            <feDropShadow dx="0" dy="0" stdDeviation="2.5" floodColor="#2dd4bf" floodOpacity="0.6" result="aquaGlow" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="3" xChannelSelector="R" yChannelSelector="G" result="warped" />
+            <feDropShadow dx="0" dy="0" stdDeviation="1.6" floodColor="#2dd4bf" floodOpacity="0.52" result="aquaGlow" />
             <feMerge>
               <feMergeNode in="aquaGlow" />
               <feMergeNode in="warped" />
             </feMerge>
           </filter>
 
-          {/* 1B. Electric Plasma Shader (Tier 2 - slightly crisper rim & wave) */}
-          <filter id="magordito-electric-tier2-shader" x="-20%" y="-20%" width="140%" height="140%">
+          {/* 1B. Electric Plasma Shader (Tier 2 - crisp rim & subtle wave) */}
+          <filter id="magordito-electric-tier2-shader" x="-15%" y="-15%" width="130%" height="130%">
             <feTurbulence type="fractalNoise" baseFrequency="0.03 0.08" numOctaves="2" seed="7" result="noise">
-              <animate attributeName="baseFrequency" values="0.025 0.07; 0.055 0.13; 0.025 0.07" dur="0.22s" repeatCount="indefinite" />
+              <animate attributeName="baseFrequency" values="0.025 0.07; 0.05 0.12; 0.025 0.07" dur="0.24s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="SourceGraphic" in2="noise" scale="7.5" xChannelSelector="R" yChannelSelector="G" result="warped" />
-            <feDropShadow dx="0" dy="0" stdDeviation="3.2" floodColor="#5eead4" floodOpacity="0.72" result="aquaRim" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="4" xChannelSelector="R" yChannelSelector="G" result="warped" />
+            <feDropShadow dx="0" dy="0" stdDeviation="2.1" floodColor="#5eead4" floodOpacity="0.62" result="aquaRim" />
             <feMerge>
               <feMergeNode in="aquaRim" />
               <feMergeNode in="warped" />
             </feMerge>
           </filter>
 
-          {/* 1C. Electric Plasma Shader (Tier 3 - high-frequency storm ripple & clean aqua halo) */}
-          <filter id="magordito-electric-tier3-shader" x="-25%" y="-25%" width="150%" height="150%">
+          {/* 1C. Electric Plasma Shader (Tier 3 - crisp high-energy ripple & aqua rim) */}
+          <filter id="magordito-electric-tier3-shader" x="-20%" y="-20%" width="140%" height="140%">
             <feTurbulence type="fractalNoise" baseFrequency="0.035 0.09" numOctaves="2" seed="11" result="noise">
-              <animate attributeName="baseFrequency" values="0.03 0.08; 0.065 0.15; 0.03 0.08" dur="0.18s" repeatCount="indefinite" />
+              <animate attributeName="baseFrequency" values="0.03 0.08; 0.055 0.14; 0.03 0.08" dur="0.2s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="SourceGraphic" in2="noise" scale="9" xChannelSelector="R" yChannelSelector="G" result="warped" />
-            <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="#2dd4bf" floodOpacity="0.82" result="aquaRim" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G" result="warped" />
+            <feDropShadow dx="0" dy="0" stdDeviation="2.5" floodColor="#2dd4bf" floodOpacity="0.7" result="aquaRim" />
             <feMerge>
               <feMergeNode in="aquaRim" />
               <feMergeNode in="warped" />
             </feMerge>
           </filter>
 
-          {/* 2A. Sharp Crisp Impact Shader (Tier 1 - zero offset ghosting) */}
+          {/* 2A. Sharp Crisp Impact Shader (Tier 1) */}
           <filter id="magordito-chromatic-impact-shader" x="-15%" y="-15%" width="130%" height="130%">
-            <feDropShadow dx="0" dy="0" stdDeviation="2" floodColor="#2dd4bf" floodOpacity="0.55" result="aquaGlow" />
+            <feDropShadow dx="0" dy="0" stdDeviation="1.5" floodColor="#2dd4bf" floodOpacity="0.48" result="aquaGlow" />
             <feMerge>
               <feMergeNode in="aquaGlow" />
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
 
-          {/* 2B. Sharp Crisp Impact Shader (Tier 2 - stronger aqua rim & crisp contrast, zero blur/ghosts) */}
-          <filter id="magordito-chromatic-tier2-shader" x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor="#5eead4" floodOpacity="0.8" result="aquaRim" />
+          {/* 2B. Sharp Crisp Impact Shader (Tier 2) */}
+          <filter id="magordito-chromatic-tier2-shader" x="-15%" y="-15%" width="130%" height="130%">
+            <feDropShadow dx="0" dy="0" stdDeviation="2" floodColor="#5eead4" floodOpacity="0.65" result="aquaRim" />
             <feMerge>
               <feMergeNode in="aquaRim" />
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
 
-          {/* 2C. Sharp Crisp Impact Shader (Tier 3 - vibrant double aqua halo, zero blurry duplicate offsets) */}
-          <filter id="magordito-chromatic-tier3-shader" x="-25%" y="-25%" width="150%" height="150%">
-            <feDropShadow dx="0" dy="0" stdDeviation="4.5" floodColor="#2dd4bf" floodOpacity="0.95" result="outerAquaHalo" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.6" floodColor="#ccfbf1" floodOpacity="0.85" result="innerMintRim" />
+          {/* 2C. Sharp Crisp Impact Shader (Tier 3 - crisp aqua rim) */}
+          <filter id="magordito-chromatic-tier3-shader" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="0" stdDeviation="2.4" floodColor="#2dd4bf" floodOpacity="0.78" result="outerAquaHalo" />
             <feMerge>
               <feMergeNode in="outerAquaHalo" />
-              <feMergeNode in="innerMintRim" />
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
 
-          {/* 3A. Drenar Maldiciones: Spectral Liquid Ripple & Aquamarine Translucency Shader (Tier 1 & 2) */}
-          <filter id="magordito-soul-ripple-shader" x="-20%" y="-20%" width="140%" height="140%">
+          {/* 3A. Drenar Maldiciones: Clean Spectral Silhouette Shader (Tier 1 & 2) */}
+          <filter id="magordito-soul-ripple-shader" x="-15%" y="-15%" width="130%" height="130%">
             <feTurbulence type="turbulence" baseFrequency="0.025 0.065" numOctaves="2" seed="3" result="soulNoise">
-              <animate attributeName="baseFrequency" values="0.02 0.05; 0.045 0.11; 0.02 0.05" dur="0.42s" repeatCount="indefinite" />
+              <animate attributeName="baseFrequency" values="0.02 0.05; 0.04 0.095; 0.02 0.05" dur="0.42s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="SourceGraphic" in2="soulNoise" scale="13" xChannelSelector="R" yChannelSelector="G" result="rippled" />
+            <feDisplacementMap in="SourceGraphic" in2="soulNoise" scale="6" xChannelSelector="R" yChannelSelector="G" result="rippled" />
             <feColorMatrix
               in="rippled"
               type="matrix"
@@ -462,22 +466,22 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
                 0.08 0.18 0.12 0 0.05
                 0.35 0.95 0.65 0 0.15
                 0.28 0.85 0.72 0 0.12
-                0    0    0    0.52 0"
+                0    0    0    0.58 0"
               result="aquaSpectral"
             />
-            <feGaussianBlur in="aquaSpectral" stdDeviation="2.2" result="spectralGlow" />
+            <feDropShadow dx="0" dy="0" stdDeviation="1.6" floodColor="#5eead4" floodOpacity="0.55" result="spectralRim" />
             <feMerge>
-              <feMergeNode in="spectralGlow" />
+              <feMergeNode in="spectralRim" />
               <feMergeNode in="aquaSpectral" />
             </feMerge>
           </filter>
 
-          {/* 3B. Drenar Maldiciones Tier 3: Deeper Aquamarine Spectral Wave */}
-          <filter id="magordito-soul-ripple-tier3-shader" x="-25%" y="-25%" width="150%" height="150%">
-            <feTurbulence type="turbulence" baseFrequency="0.032 0.085" numOctaves="3" seed="9" result="soulNoise">
-              <animate attributeName="baseFrequency" values="0.025 0.06; 0.065 0.15; 0.025 0.06" dur="0.28s" repeatCount="indefinite" />
+          {/* 3B. Drenar Maldiciones Tier 3: Crisp Aquamarine Spectral Wave */}
+          <filter id="magordito-soul-ripple-tier3-shader" x="-20%" y="-20%" width="140%" height="140%">
+            <feTurbulence type="turbulence" baseFrequency="0.03 0.08" numOctaves="2" seed="9" result="soulNoise">
+              <animate attributeName="baseFrequency" values="0.025 0.06; 0.055 0.12; 0.025 0.06" dur="0.32s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="SourceGraphic" in2="soulNoise" scale="17" xChannelSelector="R" yChannelSelector="G" result="rippled" />
+            <feDisplacementMap in="SourceGraphic" in2="soulNoise" scale="8" xChannelSelector="R" yChannelSelector="G" result="rippled" />
             <feColorMatrix
               in="rippled"
               type="matrix"
@@ -485,10 +489,10 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
                 0.10 0.22 0.15 0 0.08
                 0.42 1.0  0.75 0 0.2
                 0.34 0.92 0.82 0 0.16
-                0    0    0    0.58 0"
+                0    0    0    0.62 0"
               result="aquaSpectral"
             />
-            <feDropShadow dx="0" dy="0" stdDeviation="3.8" floodColor="#5eead4" floodOpacity="0.82" result="aquaRim" />
+            <feDropShadow dx="0" dy="0" stdDeviation="2.1" floodColor="#5eead4" floodOpacity="0.68" result="aquaRim" />
             <feMerge>
               <feMergeNode in="aquaRim" />
               <feMergeNode in="aquaSpectral" />
@@ -567,61 +571,7 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
                   style={{ filter: soulShaderFilter }}
                 />
               </div>
-              <div
-                className="absolute w-[145px] h-[195px] flex items-end justify-center pointer-events-none z-10"
-                style={{
-                  ...getEnemyDomPositionStyle(enemyFrame, 5, 21, 'body'),
-                  ...impactScaleStyle,
-                }}
-              >
-                <img
-                  src={enemySpriteUrl}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  className="h-full w-auto object-contain animate-[magorditoEnemyGhostPeelB_0.96s_cubic-bezier(0.22,1,0.36,1)_0.08s_forwards]"
-                  style={{ filter: soulShaderFilter }}
-                />
-              </div>
-
               {tier >= 2 && (
-                <>
-                  <div
-                    className="absolute w-[145px] h-[195px] flex items-end justify-center pointer-events-none z-10"
-                    style={{
-                      ...getEnemyDomPositionStyle(enemyFrame, 5, 21, 'body'),
-                      ...impactScaleStyle,
-                    }}
-                  >
-                    <img
-                      src={enemySpriteUrl}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      className="h-full w-auto object-contain animate-[magorditoEnemyGhostPeelC_0.98s_cubic-bezier(0.22,1,0.36,1)_0.14s_forwards]"
-                      style={{ filter: soulShaderFilter }}
-                    />
-                  </div>
-                  <svg
-                    viewBox="0 0 100 100"
-                    className="absolute left-[15%] bottom-[34%] w-[80px] h-[80px] pointer-events-none z-15 animate-[magorditoSiphonVortexSpin_0.96s_ease-out_forwards]"
-                    style={
-                      isHeroScaled
-                        ? {
-                            left: `calc(${heroFeetXPct.toFixed(2)}% - ${Math.round(40 * heroScale)}px)`,
-                            bottom: `${(heroBottomPct + 29 * heroScale).toFixed(2)}%`,
-                            width: `${Math.round(80 * heroScale)}px`,
-                            height: `${Math.round(80 * heroScale)}px`,
-                          }
-                        : undefined
-                    }
-                  >
-                    <circle cx="50" cy="50" r="36" fill="none" stroke="#050505" strokeWidth="10" strokeDasharray="24 14" />
-                    <circle cx="50" cy="50" r="36" fill="none" stroke={tier === 3 ? '#99f6e4' : '#5eead4'} strokeWidth="5.5" strokeDasharray="24 14" />
-                    <circle cx="50" cy="50" r="20" fill="none" stroke="#2dd4bf" strokeWidth="4" strokeDasharray="14 10" />
-                  </svg>
-                </>
-              )}
-
-              {tier === 3 && (
                 <div
                   className="absolute w-[145px] h-[195px] flex items-end justify-center pointer-events-none z-10"
                   style={{
@@ -633,10 +583,31 @@ export const MagorditoSkillVfxOverlay: React.FC<MagorditoSkillVfxOverlayProps> =
                     src={enemySpriteUrl}
                     alt=""
                     referrerPolicy="no-referrer"
-                    className="h-full w-auto object-contain animate-[magorditoEnemyGhostPeelC_1.0s_cubic-bezier(0.22,1,0.36,1)_0.22s_forwards]"
+                    className="h-full w-auto object-contain animate-[magorditoEnemyGhostPeelB_0.96s_cubic-bezier(0.22,1,0.36,1)_0.08s_forwards]"
                     style={{ filter: soulShaderFilter }}
                   />
                 </div>
+              )}
+
+              {tier >= 2 && (
+                <svg
+                  viewBox="0 0 100 100"
+                  className="absolute left-[15%] bottom-[34%] w-[76px] h-[76px] pointer-events-none z-15 animate-[magorditoSiphonVortexSpin_0.96s_ease-out_forwards]"
+                  style={
+                    isHeroScaled
+                      ? {
+                          left: `calc(${heroFeetXPct.toFixed(2)}% - ${Math.round(38 * heroScale)}px)`,
+                          bottom: `${(heroBottomPct + 29 * heroScale).toFixed(2)}%`,
+                          width: `${Math.round(76 * heroScale)}px`,
+                          height: `${Math.round(76 * heroScale)}px`,
+                        }
+                      : undefined
+                  }
+                >
+                  <circle cx="50" cy="50" r="36" fill="none" stroke="#050505" strokeWidth="9" strokeDasharray="24 14" />
+                  <circle cx="50" cy="50" r="36" fill="none" stroke={tier === 3 ? '#99f6e4' : '#5eead4'} strokeWidth="5" strokeDasharray="24 14" />
+                  <circle cx="50" cy="50" r="20" fill="none" stroke="#2dd4bf" strokeWidth="3.5" strokeDasharray="14 10" />
+                </svg>
               )}
             </>
           )}

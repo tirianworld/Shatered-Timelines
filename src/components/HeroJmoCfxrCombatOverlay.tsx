@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { EnemyVfxFrame } from '../utils/enemyVfxFrame';
 import type { HeroVfxFrame } from '../utils/heroVfxFrame';
-import { DEFAULT_HERO_FRAME } from '../utils/heroVfxFrame';
 import { JmoCfxrWebGL2Engine, preloadJmoCfxrBundle } from '../vfx/JmoCfxrWebGL2Engine';
 import {
   ALL_WEAPON_TRAIL_SPRITES,
@@ -25,11 +24,41 @@ interface ActiveSpriteItem extends HeroSpriteCue {
   uid: number;
 }
 
+const AnimatedSpriteImg: React.FC<{
+  src: string;
+  frames?: readonly string[];
+  frameFps?: number;
+  loop?: boolean;
+  style?: React.CSSProperties;
+}> = ({ src, frames, frameFps = 18, loop = false, style }) => {
+  const frameList = frames && frames.length > 0 ? frames : [src];
+  const [idx, setIdx] = useState(0);
+
+  useEffect(() => {
+    setIdx(0);
+    if (frameList.length <= 1) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (now: number) => {
+      const elapsedSec = Math.max(0, (now - t0) / 1000);
+      const raw = Math.floor(elapsedSec * frameFps);
+      const next = loop ? raw % frameList.length : Math.min(frameList.length - 1, raw);
+      setIdx(next);
+      if (loop || raw < frameList.length - 1) {
+        raf = requestAnimationFrame(tick);
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [frameList, frameFps, loop]);
+
+  return <img src={frameList[idx] ?? src} alt="" style={style} />;
+};
+
 /**
  * Hybrid AAA Combat VFX Overlay:
- * 1) Full-stage WebGL2 Unity JMO Cartoon FX Remaster Engine + HDR Kino Bloom (real Unity prefabs & HSV recoloring)
- * 2) Synchronized bespoke comic weapon/projectile/onomatopoeia sprite layer (Kairon's bullets, Mongraal's shells,
- *    spears, arrows, blades, firebolts, ice shards, comic popups) flying cleanly Left -> Right!
+ * 1) Full-stage WebGL2 Unity JMO Cartoon FX Remaster Engine + HDR Kino Bloom
+ * 2) Synchronized multi-frame anime/cartoon VFX packs & comic onomatopoeia sprites
  */
 export const HeroJmoCfxrCombatOverlay: React.FC<HeroJmoCfxrCombatOverlayProps> = ({
   skillType,
@@ -52,7 +81,7 @@ export const HeroJmoCfxrCombatOverlay: React.FC<HeroJmoCfxrCombatOverlayProps> =
   const timersRef = useRef<number[]>([]);
   const [activeSprites, setActiveSprites] = useState<ActiveSpriteItem[]>([]);
 
-  // Initialize single shared WebGL2 Unity CFXR Engine on mount & prewarm prefabs
+  // Initialize single shared WebGL2 Unity CFXR Engine on mount & prewarm prefabs + pack textures
   useEffect(() => {
     preloadJmoCfxrBundle().then((bundle) => {
       const eng = engineRef.current;
@@ -96,6 +125,12 @@ export const HeroJmoCfxrCombatOverlay: React.FC<HeroJmoCfxrCombatOverlayProps> =
       engine.spawn(s);
     }
 
+    const stageW = containerRef.current?.clientWidth || 420;
+    const stageH = containerRef.current?.clientHeight || 380;
+    const efH = (enemyFrame?.height ?? 0.46) * stageH;
+    const efW = (enemyFrame?.width ?? 0.2) * stageW;
+    const enemySilhouettePx = Math.max(efH * 0.98, efW * 1.32);
+
     // Route melee weapon trails, thrusts, animated orbs & radial impacts directly to the WebGL2 HDR GPU Shader
     // (real end-to-end progressive sweep + FBM DoubleDissolve + UV flow + chromatic fringe + Kino Bloom!),
     // while keeping flying projectiles, drops & comic onomatopoeia crisp on the DOM layer.
@@ -104,6 +139,15 @@ export const HeroJmoCfxrCombatOverlay: React.FC<HeroJmoCfxrCombatOverlayProps> =
         const isBeam = cue.kind === 'beam';
         const isImpact = cue.kind === 'impact';
         const isOrb = cue.kind === 'orb';
+        const resolvedWidthPx =
+          cue.enemySizeRatio !== undefined
+            ? Math.round(
+                Math.max(
+                  cue.widthPx,
+                  Math.min(stageW * 0.72, Math.max(150, enemySilhouettePx * cue.enemySizeRatio))
+                )
+              )
+            : cue.widthPx;
         engine.spawnWeaponTrail({
           src: cue.src,
           frames: cue.frames,
@@ -113,7 +157,7 @@ export const HeroJmoCfxrCombatOverlay: React.FC<HeroJmoCfxrCombatOverlayProps> =
           toX: cue.toX,
           toY: cue.toY,
           anchorLeft: isBeam,
-          widthPx: cue.widthPx,
+          widthPx: resolvedWidthPx,
           delaySec: cue.delayMs / 1000,
           durationSec: Math.max(0.46, cue.durationMs / 1000),
           rotateDeg: cue.rotateDeg ?? 0,
@@ -178,7 +222,7 @@ export const HeroJmoCfxrCombatOverlay: React.FC<HeroJmoCfxrCombatOverlayProps> =
 
   const cw = containerRef.current?.clientWidth || 420;
   const ch = containerRef.current?.clientHeight || 380;
-  const arenaScale = Math.min(1.32, Math.max(0.72, ch / 380));
+  const arenaScale = Math.min(1.36, Math.max(0.90, ch / 340));
 
   return (
     <div
@@ -187,12 +231,11 @@ export const HeroJmoCfxrCombatOverlay: React.FC<HeroJmoCfxrCombatOverlayProps> =
       className="absolute inset-0 w-full h-full pointer-events-none select-none overflow-visible z-[45]"
     >
 
-      {/* Layer 1: Unity JMO Cartoon FX Remaster WebGL2 Canvas with subtle cel-shaded ink contour */}
+      {/* Layer 1: Unity JMO Cartoon FX Remaster WebGL2 Canvas */}
       <canvas
         ref={canvasRef}
         style={{
-          filter:
-            'drop-shadow(0 0 1.1px rgba(8, 18, 36, 0.85)) drop-shadow(0 1.2px 0 rgba(8, 18, 36, 0.65)) contrast(1.12) saturate(1.18)',
+          filter: 'saturate(1.04)',
         }}
         className="absolute inset-0 w-full h-full pointer-events-none select-none z-[1]"
       />
@@ -209,25 +252,29 @@ export const HeroJmoCfxrCombatOverlay: React.FC<HeroJmoCfxrCombatOverlayProps> =
           const enemySilhouettePx = Math.max(efH * 0.94, efW * 1.28);
           const scaledWidthPx =
             sp.enemySizeRatio !== undefined
-              ? Math.round(Math.min(cw * 0.62, Math.max(84, enemySilhouettePx * sp.enemySizeRatio)))
+              ? Math.round(Math.min(cw * 0.72, Math.max(120, enemySilhouettePx * sp.enemySizeRatio)))
               : Math.round(sp.widthPx * arenaScale);
           const scaledArcPx = Math.round((sp.arcPx ?? 0) * arenaScale);
           const distPx = Math.max(48, Math.hypot(dxPx, dyPx));
-          const filter =
-            sp.kind === 'slash'
-              ? 'none'
-              : sp.glowColor
-              ? `drop-shadow(0 0 5px ${sp.glowColor})`
-              : 'drop-shadow(0 2px 5px rgba(0,0,0,0.4))';
+          const filterParts: string[] = [];
+          if (sp.hueRotateDeg) {
+            filterParts.push(`hue-rotate(${sp.hueRotateDeg}deg)`);
+          }
+          if (sp.kind !== 'slash' && sp.kind !== 'ono' && sp.glowColor) {
+            filterParts.push(`drop-shadow(0 0 2px ${sp.glowColor})`);
+          }
+          const filter = filterParts.length > 0 ? filterParts.join(' ') : 'none';
 
           if (sp.kind === 'beam') {
             const beamMask =
               'linear-gradient(90deg, transparent calc(var(--slash-tail) - 14%), #000 var(--slash-tail), #000 calc(var(--slash-head) - 14%), transparent var(--slash-head))';
             return (
-              <img
+              <AnimatedSpriteImg
                 key={sp.uid}
                 src={sp.src}
-                alt=""
+                frames={sp.frames}
+                frameFps={sp.frameFps}
+                loop={sp.loopFrames ?? false}
                 style={
                   {
                     position: 'absolute',
@@ -317,10 +364,12 @@ export const HeroJmoCfxrCombatOverlay: React.FC<HeroJmoCfxrCombatOverlayProps> =
           }
 
           return (
-            <img
+            <AnimatedSpriteImg
               key={sp.uid}
               src={sp.src}
-              alt=""
+              frames={sp.frames}
+              frameFps={sp.frameFps}
+              loop={sp.loopFrames ?? sp.kind === 'projectile'}
               style={spriteStyle}
             />
           );

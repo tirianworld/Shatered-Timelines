@@ -2,6 +2,7 @@ import { getVfxCanvasDpr } from '../utils/canvasDpr';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_ENEMY_FRAME, type EnemyVfxFrame } from '../utils/enemyVfxFrame';
 import { DEFAULT_HERO_FRAME, type HeroVfxFrame } from '../utils/heroVfxFrame';
+import { getPackFrames, type VfxPackKey } from '../vfx/vfxPackCatalog';
 
 export type EnemyVfxCategory =
   | 'crimson_claw'
@@ -170,7 +171,9 @@ interface EnemyVfxProfile {
   particles: ParticlePreset;
   accentColor: string;
   spriteSrc: string;
+  spriteFrames?: readonly string[];
   secondarySpriteSrc?: string;
+  secondaryFrames?: readonly string[];
   flipImgX?: boolean;
   /**
    * El golpe (martillo, bandeja, puño) arranca en la punta del arma del enemigo y recorre la
@@ -182,10 +185,67 @@ interface EnemyVfxProfile {
   ultOnoSrc?: string;
   onoGlowColor?: 'cyan' | 'crimson' | 'gold' | 'purple' | 'crimson_tint' | 'sickly';
   impactSrc?: string;
+  impactFrames?: readonly string[];
+  frameFps?: number;
+  loopFrames?: boolean;
   alwaysDoubleSlash?: boolean;
   alwaysDualOno?: boolean;
   energyGlint?: boolean;
 }
+
+const pf = (pack: VfxPackKey): readonly string[] => getPackFrames(pack);
+const p0 = (pack: VfxPackKey): string => getPackFrames(pack)[0] ?? '';
+
+interface EnemyAnimatedSpriteProps {
+  src: string;
+  frames?: readonly string[];
+  fps?: number;
+  loop?: boolean;
+  alt?: string;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+const EnemyAnimatedSprite: React.FC<EnemyAnimatedSpriteProps> = ({
+  src,
+  frames,
+  fps = 22,
+  loop = true,
+  alt = '',
+  className,
+  style,
+}) => {
+  const validFrames = frames && frames.length > 0 ? frames : undefined;
+  const [frameIdx, setFrameIdx] = useState(0);
+
+  useEffect(() => {
+    setFrameIdx(0);
+    if (!validFrames || validFrames.length <= 1) return;
+    const stepMs = Math.max(24, Math.round(1000 / Math.max(6, fps)));
+    const timer = window.setInterval(() => {
+      setFrameIdx((prev) => {
+        if (prev + 1 < validFrames.length) return prev + 1;
+        return loop ? 0 : validFrames.length - 1;
+      });
+    }, stepMs);
+    return () => window.clearInterval(timer);
+  }, [src, validFrames, fps, loop]);
+
+  const activeSrc =
+    validFrames && validFrames.length > 0
+      ? validFrames[Math.min(frameIdx, validFrames.length - 1)]
+      : src;
+
+  return (
+    <img
+      src={activeSrc}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      className={className}
+      style={style}
+    />
+  );
+};
 
 const FILTER_ID_MAP: Record<ShaderKey, string | undefined> = {
   none: undefined,
@@ -230,7 +290,11 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'sparks',
     accentColor: '#84cc16',
-    spriteSrc: '/assets/combat/enemy_vfx_goblin_tajo.webp',
+    spriteSrc: p0('sakuga/poison_slash_01'),
+    spriteFrames: pf('sakuga/poison_slash_01'),
+    impactSrc: p0('blood_fx/blood_hit_01'),
+    impactFrames: pf('blood_fx/blood_hit_01'),
+    frameFps: 24,
     flipImgX: true,
     onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
     ultOnoSrc: '/assets/combat/enemy_ono_shlink.webp',
@@ -243,6 +307,9 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     particles: 'dust',
     accentColor: '#a8a29e',
     spriteSrc: '/assets/combat/enemy_vfx_sling_stone.webp',
+    impactSrc: p0('sakuga/rock_impact_01'),
+    impactFrames: pf('sakuga/rock_impact_01'),
+    frameFps: 22,
     onoSrc: '/assets/combat/guardia_ono_crack.webp',
   },
   goblin_garrote: {
@@ -250,7 +317,11 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'splinters',
     accentColor: '#d97706',
-    spriteSrc: '/assets/combat/enemy_vfx_spiked_club.webp',
+    spriteSrc: p0('sakuga/rock_impact_02'),
+    spriteFrames: pf('sakuga/rock_impact_02'),
+    impactSrc: p0('expl2/shock_puff'),
+    impactFrames: pf('expl2/shock_puff'),
+    frameFps: 22,
     onoSrc: '/assets/combat/magordito_vfx_bonk.webp',
   },
   goblin_chaman: {
@@ -258,17 +329,25 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'shaman_lightning',
     particles: 'shaman_lightning',
     accentColor: '#34d399',
-    spriteSrc: '/assets/combat/enemy_vfx_chaman_rayo.webp',
+    spriteSrc: p0('sakuga/thunder_strike_emerald'),
+    spriteFrames: pf('sakuga/thunder_strike_emerald'),
+    impactSrc: p0('sakuga/thunder_impact_02'),
+    impactFrames: pf('sakuga/thunder_impact_02'),
+    frameFps: 22,
   },
 
   // === BANDIDOS ===
   bandido_daga: {
     mode: 'dagger_slash',
-    shader: 'crimson',
+    shader: 'none',
     particles: 'blood',
     accentColor: '#ef4444',
-    spriteSrc: '/assets/combat/enemy_vfx_dagger_slash.webp',
-    impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+    spriteSrc: p0('weapon_slash/slash1_crimson'),
+    spriteFrames: pf('weapon_slash/slash1_crimson'),
+    impactSrc: p0('blood_fx/blood_hit_05'),
+    impactFrames: pf('blood_fx/blood_hit_05'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
     ultOnoSrc: '/assets/combat/roxanne_vfx_tshk.webp',
   },
@@ -278,15 +357,21 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     particles: 'sparks',
     accentColor: '#f59e0b',
     spriteSrc: '/assets/combat/enemy_vfx_flecha_simple.webp',
+    impactSrc: p0('metal_impacts/impact_yellow'),
+    impactFrames: pf('metal_impacts/impact_yellow'),
+    frameFps: 24,
     onoSrc: '/assets/combat/enemy_ono_twang.webp',
   },
   bandido_lider: {
     mode: 'axe_cleave',
-    shader: 'crimson',
+    shader: 'none',
     particles: 'sparks',
     accentColor: '#dc2626',
-    spriteSrc: '/assets/combat/enemy_vfx_axe_cleave.webp',
-    impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+    spriteSrc: p0('slash_col/slash_steel'),
+    spriteFrames: pf('slash_col/slash_steel'),
+    impactSrc: p0('blood_fx/blood_hit_01'),
+    impactFrames: pf('blood_fx/blood_hit_01'),
+    frameFps: 22,
     onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
   },
@@ -297,7 +382,12 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'icespear_cyan',
     accentColor: '#38bdf8',
-    spriteSrc: '/assets/aistudio/image_4437a419.webp',
+    spriteSrc: p0('slash_col/lunge_astral'),
+    spriteFrames: pf('slash_col/lunge_astral'),
+    impactSrc: p0('sakuga/ice_impact_01'),
+    impactFrames: pf('sakuga/ice_impact_01'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/enemy_ono_shk.webp',
   },
   guardia_espada: {
@@ -305,7 +395,11 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'icespear_cyan',
     accentColor: '#38bdf8',
-    spriteSrc: '/assets/aistudio/image_ddc0d845.webp',
+    spriteSrc: p0('weapon_slash/slash1_blue'),
+    spriteFrames: pf('weapon_slash/slash1_blue'),
+    impactSrc: p0('metal_impacts/impact_yellow'),
+    impactFrames: pf('metal_impacts/impact_yellow'),
+    frameFps: 24,
     flipImgX: true,
     onoSrc: '/assets/combat/arlem_vfx_slash.webp',
   },
@@ -315,6 +409,9 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     particles: 'sparks',
     accentColor: '#94a3b8',
     spriteSrc: '/assets/combat/enemy_vfx_flecha_simple.webp',
+    impactSrc: p0('metal_impacts/impact_orange'),
+    impactFrames: pf('metal_impacts/impact_orange'),
+    frameFps: 24,
     onoSrc: '/assets/combat/enemy_ono_twang.webp',
   },
   guardia_pesado: {
@@ -322,9 +419,13 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'icespear_crimson',
     particles: 'dust',
     accentColor: '#ef4444',
-    spriteSrc: '/assets/combat/guardia_vfx_maza_aplastar.webp',
-    secondarySpriteSrc: '/assets/combat/guardia_vfx_rugido_onda.webp',
-    impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+    spriteSrc: p0('sakuga/rock_impact_02'),
+    spriteFrames: pf('sakuga/rock_impact_02'),
+    secondarySpriteSrc: p0('aura_rings/effect_95_shock'),
+    secondaryFrames: pf('aura_rings/effect_95_shock'),
+    impactSrc: p0('expl1/blast_smoke'),
+    impactFrames: pf('expl1/blast_smoke'),
+    frameFps: 22,
     onoSrc: '/assets/combat/guardia_ono_crack.webp',
     ultOnoSrc: '/assets/combat/guardia_ono_roar.webp',
     onoGlowColor: 'crimson',
@@ -335,8 +436,13 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     mode: 'spear_thrust',
     shader: 'none',
     particles: 'blood',
-    accentColor: '#38bdf8',
-    spriteSrc: '/assets/aistudio/image_4437a419.webp',
+    accentColor: '#ef4444',
+    spriteSrc: p0('weapon_slash/slash1_classic'),
+    spriteFrames: pf('weapon_slash/slash1_classic'),
+    impactSrc: p0('blood_fx/blood_hit_05'),
+    impactFrames: pf('blood_fx/blood_hit_05'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/enemy_ono_shk.webp',
   },
   orco_hacha: {
@@ -344,18 +450,24 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'sparks',
     accentColor: '#ea580c',
-    spriteSrc: '/assets/combat/enemy_vfx_axe_cleave.webp',
-    impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+    spriteSrc: p0('weapon_slash/slash2_classic'),
+    spriteFrames: pf('weapon_slash/slash2_classic'),
+    impactSrc: p0('metal_impacts/impact_red'),
+    impactFrames: pf('metal_impacts/impact_red'),
+    frameFps: 24,
     onoSrc: '/assets/combat/edacorn_vfx_corte.webp',
     ultOnoSrc: '/assets/combat/edacorn_vfx_slash.webp',
   },
   orco_caudillo: {
     mode: 'punch_slam',
-    shader: 'crimson',
+    shader: 'none',
     particles: 'dust',
     accentColor: '#dc2626',
-    spriteSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
-    impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+    spriteSrc: p0('sakuga/rock_column_01'),
+    spriteFrames: pf('sakuga/rock_column_01'),
+    impactSrc: p0('expl2/burst_comic'),
+    impactFrames: pf('expl2/burst_comic'),
+    frameFps: 22,
     onoSrc: '/assets/combat/magordito_vfx_bonk.webp',
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
   },
@@ -363,19 +475,28 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   // === GUARDIA ÁUREA ===
   guarda_negro_espada: {
     mode: 'sword_slash',
-    shader: 'gold_slash',
+    shader: 'none',
     particles: 'sparks',
     accentColor: '#fbbf24',
-    spriteSrc: '/assets/aistudio/image_ddc0d845.webp',
+    spriteSrc: p0('slash_col/arc_steel_gold'),
+    spriteFrames: pf('slash_col/arc_steel_gold'),
+    impactSrc: p0('sparkles_pack/sparkles_gold'),
+    impactFrames: pf('sparkles_pack/sparkles_gold'),
+    frameFps: 24,
     flipImgX: true,
     onoSrc: '/assets/combat/arlem_vfx_slash_gold.webp',
   },
   guarda_negro_alabarda: {
     mode: 'spear_thrust',
-    shader: 'gold_slash',
+    shader: 'none',
     particles: 'sparks',
     accentColor: '#fbbf24',
-    spriteSrc: '/assets/aistudio/image_4437a419.webp',
+    spriteSrc: p0('slash_col/thrust_solar'),
+    spriteFrames: pf('slash_col/thrust_solar'),
+    impactSrc: p0('metal_impacts/impact_yellow'),
+    impactFrames: pf('metal_impacts/impact_yellow'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/enemy_ono_shk.webp',
   },
   guarda_negro_ballesta: {
@@ -384,15 +505,21 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     particles: 'sparks',
     accentColor: '#94a3b8',
     spriteSrc: '/assets/combat/enemy_vfx_flecha_simple.webp',
+    impactSrc: p0('metal_impacts/impact_yellow'),
+    impactFrames: pf('metal_impacts/impact_yellow'),
+    frameFps: 24,
     onoSrc: '/assets/combat/enemy_ono_twang.webp',
   },
   guarda_negro_pesado: {
     mode: 'hammer_slam',
-    shader: 'gold',
+    shader: 'none',
     particles: 'dust',
     accentColor: '#d97706',
-    spriteSrc: '/assets/combat/enemy_vfx_spiked_club.webp',
-    impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+    spriteSrc: p0('sakuga/rock_impact_01'),
+    spriteFrames: pf('sakuga/rock_impact_01'),
+    impactSrc: p0('sparkles_pack/sparkles_amber'),
+    impactFrames: pf('sparkles_pack/sparkles_amber'),
+    frameFps: 22,
     onoSrc: '/assets/combat/magordito_vfx_bonk.webp',
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
   },
@@ -400,12 +527,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   // === GLADIADOR ONÍRICO (COLISEO DE LOS SUEÑOS) ===
   gladiador_onirico: {
     mode: 'sword_slash',
-    shader: 'abyssal_void',
+    shader: 'none',
     particles: 'void',
     accentColor: '#c084fc',
-    spriteSrc: '/assets/aistudio/image_ddc0d845.webp',
+    spriteSrc: p0('weapon_slash/slash1_purple'),
+    spriteFrames: pf('weapon_slash/slash1_purple'),
     flipImgX: true,
-    impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+    impactSrc: p0('cosmic_magic/astral_slash'),
+    impactFrames: pf('cosmic_magic/astral_slash'),
+    frameFps: 24,
     onoSrc: '/assets/combat/arlem_vfx_slash_gold.webp',
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
     onoGlowColor: 'purple',
@@ -415,43 +545,182 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   // === CAPATAZ HOBGOBLIN (3 FASES) ===
   hobgoblin_capataz_p1: {
     mode: 'hammer_slam',
-    shader: 'gold',
+    shader: 'none',
     particles: 'dust',
     accentColor: '#f59e0b',
-    spriteSrc: '/assets/combat/enemy_vfx_spiked_club.webp',
-    impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+    spriteSrc: p0('sakuga/rock_impact_02'),
+    spriteFrames: pf('sakuga/rock_impact_02'),
+    impactSrc: p0('metal_impacts/impact_orange'),
+    impactFrames: pf('metal_impacts/impact_orange'),
+    frameFps: 22,
     onoSrc: '/assets/combat/magordito_vfx_bonk.webp',
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
   },
   hobgoblin_capataz_p2: {
     mode: 'grenade_throw',
-    shader: 'fire',
+    shader: 'none',
     particles: 'fire',
     accentColor: '#ea580c',
-    spriteSrc: '/assets/combat/enemy_vfx_alchemical_bomb.webp',
-    impactSrc: '/assets/combat/prometeo_vfx_bola.webp',
+    spriteSrc: p0('gothicvania9/fire_bomb'),
+    spriteFrames: pf('gothicvania9/fire_bomb'),
+    impactSrc: p0('expl1/blast_orange'),
+    impactFrames: pf('expl1/blast_orange'),
+    frameFps: 22,
     onoSrc: '/assets/combat/prometeo_vfx_boom.webp',
   },
   hobgoblin_capataz_p3: {
     mode: 'blunderbuss_shot',
-    shader: 'fire',
+    shader: 'none',
     particles: 'fire',
     accentColor: '#dc2626',
-    spriteSrc: '/assets/combat/kairon_vfx_bullet.webp',
+    spriteSrc: p0('fx70/bolt_amber'),
+    spriteFrames: pf('fx70/bolt_amber'),
+    secondarySpriteSrc: p0('muzzle_fx/gun_muzzle_fire'),
+    secondaryFrames: pf('muzzle_fx/gun_muzzle_fire'),
     flipImgX: true,
-    impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+    impactSrc: p0('expl2/ring_fire'),
+    impactFrames: pf('expl2/ring_fire'),
+    frameFps: 24,
     onoSrc: '/assets/combat/kairon_vfx_bang.webp',
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
+  },
+
+  // === GUINBANG (CUSTODIOS DEL BOTÍN · MIDAS BÓVEDA DE PIEDRA) ===
+  guinbang_espada: {
+    mode: 'sword_slash',
+    shader: 'none',
+    particles: 'sparks',
+    accentColor: '#f59e0b',
+    spriteSrc: p0('slash_col/arc_steel_gold'),
+    spriteFrames: pf('slash_col/arc_steel_gold'),
+    impactSrc: p0('metal_impacts/impact_yellow'),
+    impactFrames: pf('metal_impacts/impact_yellow'),
+    frameFps: 24,
+    flipImgX: true,
+    onoSrc: '/assets/combat/arlem_vfx_slash_gold.webp',
+    ultOnoSrc: '/assets/combat/edacorn_vfx_slash.webp',
+    onoGlowColor: 'gold',
+    energyGlint: true,
+  },
+  guinbang_maza: {
+    mode: 'hammer_slam',
+    shader: 'none',
+    particles: 'dust',
+    accentColor: '#fbbf24',
+    spriteSrc: p0('sakuga/rock_impact_01'),
+    spriteFrames: pf('sakuga/rock_impact_01'),
+    impactSrc: p0('expl2/shock_puff'),
+    impactFrames: pf('expl2/shock_puff'),
+    frameFps: 22,
+    onoSrc: '/assets/combat/guardia_ono_crack.webp',
+    ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
+    onoGlowColor: 'gold',
+    energyGlint: true,
+  },
+  guinbang_saqueador: {
+    mode: 'dagger_slash',
+    shader: 'none',
+    particles: 'sparks',
+    accentColor: '#eab308',
+    spriteSrc: p0('weapon_slash/slash2_classic'),
+    spriteFrames: pf('weapon_slash/slash2_classic'),
+    impactSrc: p0('blood_fx/blood_hit_01'),
+    impactFrames: pf('blood_fx/blood_hit_01'),
+    frameFps: 24,
+    flipImgX: true,
+    onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
+    ultOnoSrc: '/assets/combat/enemy_ono_shlink.webp',
+    alwaysDoubleSlash: true,
+    onoGlowColor: 'gold',
+    energyGlint: true,
+  },
+
+  // === DEVORADOR DE HIERRO & MANIQUÍ DE ENTRENAMIENTO ===
+  devorador_hierro: {
+    mode: 'fang_bite',
+    shader: 'none',
+    particles: 'sparks',
+    accentColor: '#f59e0b',
+    spriteSrc: p0('metal_impacts/impact_orange'),
+    spriteFrames: pf('metal_impacts/impact_orange'),
+    impactSrc: p0('blood_fx/blood_hit_01'),
+    impactFrames: pf('blood_fx/blood_hit_01'),
+    frameFps: 24,
+    onoSrc: '/assets/combat/guardia_ono_crack.webp',
+    ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
+    onoGlowColor: 'gold',
+    energyGlint: true,
+  },
+  maniqui_entrenamiento: {
+    mode: 'punch_slam',
+    shader: 'none',
+    particles: 'dust',
+    accentColor: '#d6d3d1',
+    spriteSrc: p0('expl2/shock_puff'),
+    spriteFrames: pf('expl2/shock_puff'),
+    frameFps: 20,
+  },
+
+  // === BESTIAS ÁRTICAS Y CHAMÁN DE ÁVALON (ARCO PERSEO) ===
+  oso_lechuza_polar: {
+    mode: 'claw_swipe',
+    shader: 'none',
+    particles: 'cryo_blizzard',
+    accentColor: '#38bdf8',
+    spriteSrc: p0('sakuga/ice_slash_01'),
+    spriteFrames: pf('sakuga/ice_slash_01'),
+    impactSrc: p0('sakuga/ice_impact_01'),
+    impactFrames: pf('sakuga/ice_impact_01'),
+    frameFps: 24,
+    flipImgX: true,
+    onoSrc: '/assets/combat/enemy_ono_glacial_slash.webp',
+    ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
+    onoGlowColor: 'cyan',
+    energyGlint: true,
+  },
+  lobo_terrible_arcano: {
+    mode: 'fang_bite',
+    shader: 'none',
+    particles: 'frost',
+    accentColor: '#67e8f9',
+    spriteSrc: p0('sakuga/ice_impact_01'),
+    spriteFrames: pf('sakuga/ice_impact_01'),
+    impactSrc: p0('blood_fx/blood_hit_05'),
+    impactFrames: pf('blood_fx/blood_hit_05'),
+    frameFps: 24,
+    onoSrc: '/assets/combat/guardia_ono_crack.webp',
+    ultOnoSrc: '/assets/combat/enemy_ono_glacial_shlink.webp',
+    onoGlowColor: 'cyan',
+    energyGlint: true,
+  },
+  chaman_avalon: {
+    mode: 'ice_shard',
+    shader: 'none',
+    particles: 'cryo_blizzard',
+    accentColor: '#22d3ee',
+    spriteSrc: p0('arcane_magic/arcane_cyan'),
+    spriteFrames: pf('arcane_magic/arcane_cyan'),
+    impactSrc: p0('sakuga/ice_impact_01'),
+    impactFrames: pf('sakuga/ice_impact_01'),
+    frameFps: 24,
+    onoSrc: '/assets/combat/enemy_ono_glacial_slash.webp',
+    ultOnoSrc: '/assets/combat/giovani_vfx_zap.webp',
+    onoGlowColor: 'cyan',
+    energyGlint: true,
   },
 
   // === ARAKNOIDES Y JEFES DE CUEVAS ===
   araknoide_rojo: {
     mode: 'claw_swipe',
-    shader: 'crimson_claw',
+    shader: 'none',
     particles: 'blood',
     accentColor: '#ef4444',
-    spriteSrc: '/assets/combat/enemy_vfx_claw_slash.webp',
-    impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+    spriteSrc: p0('weapon_slash/slash1_crimson'),
+    spriteFrames: pf('weapon_slash/slash1_crimson'),
+    impactSrc: p0('blood_fx/blood_hit_05'),
+    impactFrames: pf('blood_fx/blood_hit_05'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
     onoGlowColor: 'crimson',
@@ -462,7 +731,11 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'blood',
     accentColor: '#ef4444',
-    spriteSrc: '/assets/combat/enemy_vfx_voraz_corte_espada.webp',
+    spriteSrc: p0('sakuga/fire_slash_01'),
+    spriteFrames: pf('sakuga/fire_slash_01'),
+    impactSrc: p0('blood_fx/blood_hit_05'),
+    impactFrames: pf('blood_fx/blood_hit_05'),
+    frameFps: 24,
     flipImgX: true,
     onoSrc: '/assets/combat/enemy_ono_chack.webp',
     ultOnoSrc: '/assets/combat/enemy_ono_scrook.webp',
@@ -472,11 +745,14 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   araknoide_espinoso: {
     mode: 'punch_slam',
-    shader: 'crimson_claw',
+    shader: 'none',
     particles: 'blood',
     accentColor: '#ef4444',
-    spriteSrc: '/assets/combat/enemy_vfx_espinoso_web.webp',
-    impactSrc: '/assets/combat/enemy_vfx_espinoso_web.webp',
+    spriteSrc: p0('sakuga/rock_impact_02'),
+    spriteFrames: pf('sakuga/rock_impact_02'),
+    impactSrc: p0('blood_fx/blood_hit_01'),
+    impactFrames: pf('blood_fx/blood_hit_01'),
+    frameFps: 22,
     onoSrc: '/assets/combat/enemy_ono_crash.webp',
     ultOnoSrc: '/assets/combat/enemy_ono_crosh.webp',
     alwaysDualOno: true,
@@ -489,6 +765,9 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     particles: 'blood',
     accentColor: '#ef4444',
     spriteSrc: '/assets/combat/enemy_vfx_oviparo_lanza.webp',
+    impactSrc: p0('blood_fx/blood_hit_05'),
+    impactFrames: pf('blood_fx/blood_hit_05'),
+    frameFps: 24,
     onoSrc: '/assets/combat/enemy_ono_shk.webp',
     ultOnoSrc: '/assets/combat/enemy_ono_shlink.webp',
     onoGlowColor: 'crimson_tint',
@@ -497,10 +776,14 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   // === HOGGOBLINS ENCAPUCHADOS (Callejón de Ferton) ===
   hoggoblin_encapuchado_daga: {
     mode: 'sword_slash',
-    shader: 'gold_slash',
+    shader: 'none',
     particles: 'sparks',
     accentColor: '#fbbf24',
-    spriteSrc: '/assets/aistudio/image_ddc0d845.webp',
+    spriteSrc: p0('weapon_slash/slash2_classic'),
+    spriteFrames: pf('weapon_slash/slash2_classic'),
+    impactSrc: p0('sparkles_pack/sparkles_amber'),
+    impactFrames: pf('sparkles_pack/sparkles_amber'),
+    frameFps: 24,
     flipImgX: true,
     onoSrc: '/assets/combat/arlem_vfx_slash_gold.webp',
     ultOnoSrc: '/assets/combat/edacorn_vfx_slosh.webp',
@@ -514,6 +797,9 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     particles: 'sparks',
     accentColor: '#fbbf24',
     spriteSrc: '/assets/combat/enemy_vfx_flecha_simple.webp',
+    impactSrc: p0('metal_impacts/impact_yellow'),
+    impactFrames: pf('metal_impacts/impact_yellow'),
+    frameFps: 24,
     onoSrc: '/assets/combat/enemy_ono_twang.webp',
   },
   // === BUGBEAR CRIADO (Recibidor Mansión Ferton) ===
@@ -523,6 +809,9 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     particles: 'sparks',
     accentColor: '#fbbf24',
     spriteSrc: '/assets/combat/bugbear_vfx_bandeja.webp',
+    impactSrc: p0('metal_impacts/impact_yellow'),
+    impactFrames: pf('metal_impacts/impact_yellow'),
+    frameFps: 24,
     onoSrc: '/assets/combat/bugbear_ono_bonk.webp',
     ultOnoSrc: '/assets/combat/bugbear_ono_swiing.webp',
     onoGlowColor: 'gold',
@@ -536,7 +825,9 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     particles: 'sparks',
     accentColor: '#fbbf24',
     spriteSrc: '/assets/combat/durnik_vfx_martillo.webp',
-    impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+    impactSrc: p0('sakuga/rock_impact_01'),
+    impactFrames: pf('sakuga/rock_impact_01'),
+    frameFps: 22,
     onoSrc: '/assets/combat/durnik_ono_krak.webp',
     ultOnoSrc: '/assets/combat/durnik_ono_bamm.webp',
     onoGlowColor: 'gold',
@@ -549,7 +840,12 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'sparks',
     accentColor: '#10b981',
-    spriteSrc: '/assets/combat/gorgon_vfx_lanza.webp',
+    spriteSrc: p0('slash_col/slash_steel'),
+    spriteFrames: pf('slash_col/slash_steel'),
+    impactSrc: p0('metal_impacts/impact_orange'),
+    impactFrames: pf('metal_impacts/impact_orange'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
     ultOnoSrc: '/assets/combat/edacorn_vfx_slosh.webp',
     alwaysDualOno: true,
@@ -562,8 +858,12 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'icespear_cyan',
     accentColor: '#38bdf8',
-    spriteSrc: '/assets/combat/elemental_aire_vfx_tajo.webp',
-    flipImgX: false,
+    spriteSrc: p0('sakuga/wind_slash_01'),
+    spriteFrames: pf('sakuga/wind_slash_01'),
+    impactSrc: p0('sakuga/wind_impact_01'),
+    impactFrames: pf('sakuga/wind_impact_01'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/elemental_aire_ono_fshh.webp',
     alwaysDoubleSlash: true,
     onoGlowColor: 'cyan',
@@ -572,10 +872,14 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   // === BULEZAU (Capítulo V - Tercera Cámara) ===
   bulezau: {
     mode: 'bulezau_touch',
-    shader: 'putrid_rot',
+    shader: 'none',
     particles: 'putrid_flies',
     accentColor: '#a3e635',
-    spriteSrc: '/assets/combat/bulezau_vfx_toque_humo.webp',
+    spriteSrc: p0('spell_anim/skull_smoke_green'),
+    spriteFrames: pf('spell_anim/skull_smoke_green'),
+    impactSrc: p0('sakuga/poison_impact_01'),
+    impactFrames: pf('sakuga/poison_impact_01'),
+    frameFps: 22,
     onoSrc: '/assets/combat/bulezau_ono_bzzz.webp',
     onoGlowColor: 'sickly',
     energyGlint: true,
@@ -583,10 +887,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   // === CRYOVAIN, EL TIRANO BLANCO (Capítulo VI - Sangre y Hielo) ===
   cryovain_boss: {
     mode: 'dragon_claw_slam',
-    shader: 'cryo_dragon',
+    shader: 'none',
     particles: 'cryo_blizzard',
     accentColor: '#38bdf8',
-    spriteSrc: '/assets/combat/cryovain_vfx_garra_hielo.webp',
+    spriteSrc: p0('sakuga/ice_slash_01'),
+    spriteFrames: pf('sakuga/ice_slash_01'),
+    impactSrc: p0('cryo_pack/icicle_shards'),
+    impactFrames: pf('cryo_pack/icicle_shards'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
     ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
     onoGlowColor: 'cyan',
@@ -595,10 +904,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   // === IGNIVRAX, EL TIRANO CARMESÍ (Mazmorra de Midas · Nivel II Jefe Final) ===
   ignivrax_boss: {
     mode: 'dragon_claw_slam',
-    shader: 'icespear_fire',
+    shader: 'none',
     particles: 'fire',
     accentColor: '#f97316',
-    spriteSrc: '/assets/combat/ignivrax_vfx_claw_slash.webp',
+    spriteSrc: p0('sakuga/fire_slash_01'),
+    spriteFrames: pf('sakuga/fire_slash_01'),
+    impactSrc: p0('expl1/blast_orange'),
+    impactFrames: pf('expl1/blast_orange'),
+    frameFps: 24,
+    flipImgX: true,
     swingFromWeapon: true,
     onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
@@ -607,12 +921,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   araknoide_azul: {
     mode: 'ice_shard',
-    shader: 'frost_cryo',
+    shader: 'none',
     particles: 'frost',
     accentColor: '#38bdf8',
-    spriteSrc: '/assets/combat/enemy_vfx_azul_web_ball.webp',
+    spriteSrc: p0('spell_anim/sphere_blue'),
+    spriteFrames: pf('spell_anim/sphere_blue'),
     flipImgX: true,
-    impactSrc: '/assets/combat/enemy_vfx_ice_web.webp',
+    impactSrc: p0('cryo_pack/icicle_shards'),
+    impactFrames: pf('cryo_pack/icicle_shards'),
+    frameFps: 24,
     onoSrc: '/assets/combat/enemy_ono_azul_splat.webp',
     ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
     onoGlowColor: 'cyan',
@@ -620,12 +937,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   araknoide_glacial: {
     mode: 'sword_slash',
-    shader: 'frost_cryo',
+    shader: 'none',
     particles: 'frost',
     accentColor: '#0ea5e9',
-    spriteSrc: '/assets/combat/enemy_vfx_glacial_slash.webp',
+    spriteSrc: p0('sakuga/ice_slash_01'),
+    spriteFrames: pf('sakuga/ice_slash_01'),
     flipImgX: true,
-    impactSrc: '/assets/combat/enemy_vfx_glacial_slash.webp',
+    impactSrc: p0('sakuga/ice_impact_02'),
+    impactFrames: pf('sakuga/ice_impact_02'),
+    frameFps: 24,
     onoSrc: '/assets/combat/enemy_ono_glacial_slash.webp',
     ultOnoSrc: '/assets/combat/enemy_ono_glacial_shlink.webp',
     alwaysDoubleSlash: true,
@@ -635,11 +955,14 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   semiboss_zancudo: {
     mode: 'ceiling_impale',
-    shader: 'abyssal_spear',
+    shader: 'none',
     particles: 'void',
     accentColor: '#a855f7',
-    spriteSrc: '/assets/combat/enemy_vfx_spear_thrust.webp',
-    impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+    spriteSrc: p0('sakuga/dark_impact_01'),
+    spriteFrames: pf('sakuga/dark_impact_01'),
+    impactSrc: p0('arcane_magic/arcane_violet'),
+    impactFrames: pf('arcane_magic/arcane_violet'),
+    frameFps: 22,
     onoSrc: '/assets/combat/enemy_ono_shk.webp',
     ultOnoSrc: '/assets/combat/enemy_ono_shlink.webp',
     onoGlowColor: 'purple',
@@ -647,11 +970,14 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   semiboss_melenudo: {
     mode: 'punch_slam',
-    shader: 'icespear_fire',
+    shader: 'none',
     particles: 'dust',
     accentColor: '#f59e0b',
-    spriteSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
-    impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+    spriteSrc: p0('sakuga/rock_column_01'),
+    spriteFrames: pf('sakuga/rock_column_01'),
+    impactSrc: p0('expl1/blast_smoke'),
+    impactFrames: pf('expl1/blast_smoke'),
+    frameFps: 22,
     onoSrc: '/assets/combat/guardia_ono_crack.webp',
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
     onoGlowColor: 'gold',
@@ -659,11 +985,14 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   araknoide: {
     mode: 'fang_bite',
-    shader: 'abyssal_void',
+    shader: 'none',
     particles: 'void',
     accentColor: '#c084fc',
-    spriteSrc: '/assets/combat/enemy_vfx_fang_bite.webp',
-    impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+    spriteSrc: p0('sakuga/dark_impact_02'),
+    spriteFrames: pf('sakuga/dark_impact_02'),
+    impactSrc: p0('blood_fx/blood_hit_05'),
+    impactFrames: pf('blood_fx/blood_hit_05'),
+    frameFps: 22,
     onoSrc: '/assets/combat/guardia_ono_crack.webp',
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
     onoGlowColor: 'purple',
@@ -671,49 +1000,67 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   medusa: {
     mode: 'lightning_bolt',
-    shader: 'lightning',
+    shader: 'none',
     particles: 'lightning',
     accentColor: '#22d3ee',
-    spriteSrc: '/assets/combat/smurph_vfx_rayo.webp',
-    impactSrc: '/assets/combat/smurph_vfx_impacto.webp',
+    spriteSrc: p0('sakuga/thunder_strike_02'),
+    spriteFrames: pf('sakuga/thunder_strike_02'),
+    impactSrc: p0('sakuga/thunder_impact_02'),
+    impactFrames: pf('sakuga/thunder_impact_02'),
+    frameFps: 24,
     onoSrc: '/assets/combat/giovani_vfx_zap.webp',
     ultOnoSrc: '/assets/combat/raxxar_vfx_zap.webp',
   },
   devorador_quitinoso: {
     mode: 'scythe_slash',
-    shader: 'fire',
+    shader: 'none',
     particles: 'dust',
     accentColor: '#f97316',
-    spriteSrc: '/assets/combat/enemy_vfx_devorador_slash.webp',
+    spriteSrc: p0('slash_col/lunge_astral'),
+    spriteFrames: pf('slash_col/lunge_astral'),
+    impactSrc: p0('expl1/blast_orange'),
+    impactFrames: pf('expl1/blast_orange'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
   },
   devorador_quitinoso_p2: {
     mode: 'lifesteal_bite',
-    shader: 'crimson',
+    shader: 'none',
     particles: 'lifesteal',
     accentColor: '#dc2626',
-    spriteSrc: '/assets/combat/enemy_vfx_devorador_mordisco.webp',
+    spriteSrc: p0('blood_magic/blood_eruption'),
+    spriteFrames: pf('blood_magic/blood_eruption'),
+    impactSrc: p0('blood_fx/blood_hit_05'),
+    impactFrames: pf('blood_fx/blood_hit_05'),
+    frameFps: 22,
     onoSrc: '/assets/combat/guardia_ono_crack.webp',
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
     onoGlowColor: 'crimson',
   },
   mineral_descarga: {
     mode: 'static_pulse',
-    shader: 'lightning',
+    shader: 'none',
     particles: 'lightning',
     accentColor: '#38bdf8',
-    spriteSrc: '/assets/combat/smurph_vfx_impacto.webp',
-    impactSrc: '/assets/combat/smurph_vfx_impacto.webp',
+    spriteSrc: p0('sakuga/thunder_impact_02'),
+    spriteFrames: pf('sakuga/thunder_impact_02'),
+    impactSrc: p0('sakuga/thunder_impact_02'),
+    impactFrames: pf('sakuga/thunder_impact_02'),
+    frameFps: 24,
   },
   // === TOMO II CAPÍTULO II: SANTUARIO — TEN PIEDAD ===
   ten_piedad: {
     mode: 'ten_piedad_barrido',
-    shader: 'bramble_thorn',
+    shader: 'none',
     particles: 'bramble_spores',
     accentColor: '#84cc16',
-    spriteSrc: '/assets/combat/edacorn_vfx_slash.webp',
-    impactSrc: '/assets/combat/ten_piedad_vfx_zarza_suelo.webp',
+    spriteSrc: p0('nature_magic/thorns_bloom'),
+    spriteFrames: pf('nature_magic/thorns_bloom'),
+    impactSrc: p0('sakuga/poison_slash_01'),
+    impactFrames: pf('sakuga/poison_slash_01'),
+    frameFps: 22,
     onoSrc: '/assets/combat/guardia_ono_crack.webp',
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
     onoGlowColor: 'sickly',
@@ -725,8 +1072,12 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'acid',
     accentColor: '#a3e635',
-    spriteSrc: '/assets/combat/groff_vfx_zarpazo.webp',
-    impactSrc: '/assets/combat/groff_vfx_engullir.webp',
+    spriteSrc: p0('sakuga/poison_slash_01'),
+    spriteFrames: pf('sakuga/poison_slash_01'),
+    impactSrc: p0('sakuga/poison_impact_01'),
+    impactFrames: pf('sakuga/poison_impact_01'),
+    frameFps: 22,
+    flipImgX: true,
     onoSrc: '/assets/combat/groff_ono_splat.svg',
     ultOnoSrc: '/assets/combat/groff_ono_chomp.svg',
     onoGlowColor: 'sickly',
@@ -737,8 +1088,12 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'acid',
     accentColor: '#4ade80',
-    spriteSrc: '/assets/combat/quasit_vfx_garras.webp',
-    impactSrc: '/assets/combat/quasit_vfx_impacto.webp',
+    spriteSrc: p0('weapon_slash/slash2_emerald'),
+    spriteFrames: pf('weapon_slash/slash2_emerald'),
+    impactSrc: p0('sparkles_pack/sparkles_green'),
+    impactFrames: pf('sparkles_pack/sparkles_green'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/quasit_ono_shrik.svg',
     ultOnoSrc: '/assets/combat/quasit_ono_screech.svg',
     onoGlowColor: 'sickly',
@@ -750,8 +1105,11 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'blood',
     accentColor: '#c026d3',
-    spriteSrc: '/assets/combat/howler_vfx_mordisco.svg',
-    impactSrc: '/assets/combat/quasit_vfx_impacto.webp',
+    spriteSrc: p0('blood_fx/blood_hit_05'),
+    spriteFrames: pf('blood_fx/blood_hit_05'),
+    impactSrc: p0('blood_magic/blood_vortex'),
+    impactFrames: pf('blood_magic/blood_vortex'),
+    frameFps: 22,
     onoSrc: '/assets/combat/howler_ono_kranch.svg',
     ultOnoSrc: '/assets/combat/howler_ono_auuu.svg',
     onoGlowColor: 'purple',
@@ -762,8 +1120,12 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'icespear_cyan',
     accentColor: '#60a5fa',
-    spriteSrc: '/assets/combat/caballero_vfx_espada.svg',
-    impactSrc: '/assets/combat/caballero_vfx_impacto.webp',
+    spriteSrc: p0('weapon_slash/slash1_blue'),
+    spriteFrames: pf('weapon_slash/slash1_blue'),
+    impactSrc: p0('metal_impacts/impact_yellow'),
+    impactFrames: pf('metal_impacts/impact_yellow'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/caballero_ono_zash.svg',
     ultOnoSrc: '/assets/combat/caballero_ono_doom.svg',
     onoGlowColor: 'cyan',
@@ -772,11 +1134,14 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   // === TOMO II CAPÍTULO IV: CIUDAD SUBTERRÁNEA DE MEHETIA ===
   core_spawn_crawler: {
     mode: 'mehetia_crawler_garras',
-    shader: 'crimson_claw',
+    shader: 'none',
     particles: 'blood',
     accentColor: '#e879f9',
-    spriteSrc: '/assets/combat/mehetia_vfx_garras_nucleo.svg',
-    impactSrc: '/assets/combat/mehetia_vfx_orbe_psiquico.svg',
+    spriteSrc: p0('sakuga/dark_slash_01'),
+    spriteFrames: pf('sakuga/dark_slash_01'),
+    impactSrc: p0('arcane_magic/arcane_pink'),
+    impactFrames: pf('arcane_magic/arcane_pink'),
+    frameFps: 24,
     onoSrc: '/assets/combat/mehetia_ono_desgarro.svg',
     ultOnoSrc: '/assets/combat/mehetia_ono_psico.svg',
     onoGlowColor: 'purple',
@@ -787,8 +1152,11 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'void',
     accentColor: '#c026d3',
-    spriteSrc: '/assets/combat/mehetia_vfx_orbe_psiquico.svg',
-    impactSrc: '/assets/combat/mehetia_vfx_garras_nucleo.svg',
+    spriteSrc: p0('cosmic_magic/astral_orb'),
+    spriteFrames: pf('cosmic_magic/astral_orb'),
+    impactSrc: p0('cosmic_magic/astral_nova'),
+    impactFrames: pf('cosmic_magic/astral_nova'),
+    frameFps: 24,
     onoSrc: '/assets/combat/mehetia_ono_psico.svg',
     ultOnoSrc: '/assets/combat/mehetia_ono_desgarro.svg',
     onoGlowColor: 'purple',
@@ -799,8 +1167,11 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'splinters',
     accentColor: '#dc2626',
-    spriteSrc: '/assets/combat/mehetia_vfx_martillo.svg',
-    impactSrc: '/assets/combat/mehetia_vfx_escombros.svg',
+    spriteSrc: p0('sakuga/rock_impact_02'),
+    spriteFrames: pf('sakuga/rock_impact_02'),
+    impactSrc: p0('blood_magic/blood_eruption'),
+    impactFrames: pf('blood_magic/blood_eruption'),
+    frameFps: 22,
     onoSrc: '/assets/combat/mehetia_ono_bramd.svg',
     ultOnoSrc: '/assets/combat/mehetia_ono_bramd.svg',
     onoGlowColor: 'crimson',
@@ -811,8 +1182,11 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'sparks',
     accentColor: '#f59e0b',
-    spriteSrc: '/assets/combat/mehetia_vfx_plegaria.svg',
-    impactSrc: '/assets/combat/mehetia_vfx_plegaria.svg',
+    spriteSrc: p0('light_magic/holy_burst'),
+    spriteFrames: pf('light_magic/holy_burst'),
+    impactSrc: p0('spell_anim/flash_heal'),
+    impactFrames: pf('spell_anim/flash_heal'),
+    frameFps: 22,
     onoSrc: '/assets/combat/mehetia_ono_plegaria.svg',
     ultOnoSrc: '/assets/combat/mehetia_ono_plegaria.svg',
     onoGlowColor: 'gold',
@@ -821,11 +1195,14 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   // === TOMO II CAPÍTULO V: TORRE DE LATRIA ===
   ash_zombie: {
     mode: 'punch_slam',
-    shader: 'crimson',
+    shader: 'none',
     particles: 'dust',
     accentColor: '#94a3b8',
-    spriteSrc: '/assets/combat/no_muerto_vfx_slam.webp',
-    impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+    spriteSrc: p0('expl1/blast_smoke'),
+    spriteFrames: pf('expl1/blast_smoke'),
+    impactSrc: p0('spell_anim/fireball_orange'),
+    impactFrames: pf('spell_anim/fireball_orange'),
+    frameFps: 22,
     onoSrc: '/assets/combat/guardia_ono_crack.webp',
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
     onoGlowColor: 'crimson',
@@ -836,8 +1213,11 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'void',
     accentColor: '#a855f7',
-    spriteSrc: '/assets/combat/mehetia_vfx_orbe_psiquico.svg',
-    impactSrc: '/assets/combat/mehetia_vfx_garras_nucleo.svg',
+    spriteSrc: p0('arcane_magic/arcane_violet'),
+    spriteFrames: pf('arcane_magic/arcane_violet'),
+    impactSrc: p0('necrotic_skull/skull_cloud'),
+    impactFrames: pf('necrotic_skull/skull_cloud'),
+    frameFps: 22,
     onoSrc: '/assets/combat/mehetia_ono_psico.svg',
     ultOnoSrc: '/assets/combat/mehetia_ono_psico.svg',
     onoGlowColor: 'purple',
@@ -848,8 +1228,12 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'sparks',
     accentColor: '#f59e0b',
-    spriteSrc: '/assets/combat/caballero_vfx_espada.svg',
-    impactSrc: '/assets/combat/caballero_vfx_impacto.webp',
+    spriteSrc: p0('slash_col/arc_steel_gold'),
+    spriteFrames: pf('slash_col/arc_steel_gold'),
+    impactSrc: p0('sparkles_pack/sparkles_gold'),
+    impactFrames: pf('sparkles_pack/sparkles_gold'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/caballero_ono_zash.svg',
     ultOnoSrc: '/assets/combat/caballero_ono_doom.svg',
     onoGlowColor: 'gold',
@@ -857,11 +1241,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   ostrava_puppet_boss: {
     mode: 'latria_caballero_espada',
-    shader: 'crimson',
+    shader: 'none',
     particles: 'sparks',
     accentColor: '#ef4444',
-    spriteSrc: '/assets/combat/caballero_vfx_espada.svg',
-    impactSrc: '/assets/combat/caballero_vfx_impacto.webp',
+    spriteSrc: p0('weapon_slash/slash1_crimson'),
+    spriteFrames: pf('weapon_slash/slash1_crimson'),
+    impactSrc: p0('blood_fx/blood_hit_05'),
+    impactFrames: pf('blood_fx/blood_hit_05'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/caballero_ono_zash.svg',
     ultOnoSrc: '/assets/combat/caballero_ono_doom.svg',
     onoGlowColor: 'crimson',
@@ -873,8 +1261,11 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'void',
     accentColor: '#38bdf8',
-    spriteSrc: '/assets/combat/mehetia_vfx_garras_nucleo.svg',
-    impactSrc: '/assets/combat/mehetia_vfx_orbe_psiquico.svg',
+    spriteSrc: p0('sakuga/dark_proj_cyan'),
+    spriteFrames: pf('sakuga/dark_proj_cyan'),
+    impactSrc: p0('cosmic_magic/astral_slash'),
+    impactFrames: pf('cosmic_magic/astral_slash'),
+    frameFps: 24,
     onoSrc: '/assets/combat/mehetia_ono_desgarro.svg',
     ultOnoSrc: '/assets/combat/mehetia_ono_psico.svg',
     onoGlowColor: 'cyan',
@@ -882,11 +1273,14 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   demonio_hueso_boletaria: {
     mode: 'latria_caballero_espada',
-    shader: 'crimson',
+    shader: 'none',
     particles: 'acid',
     accentColor: '#84cc16',
-    spriteSrc: '/assets/combat/mehetia_vfx_garras_nucleo.svg',
-    impactSrc: '/assets/combat/caballero_vfx_impacto.webp',
+    spriteSrc: p0('weapon_slash/slash2_emerald'),
+    spriteFrames: pf('weapon_slash/slash2_emerald'),
+    impactSrc: p0('blood_fx/blood_hit_01'),
+    impactFrames: pf('blood_fx/blood_hit_01'),
+    frameFps: 24,
     onoSrc: '/assets/combat/mehetia_ono_desgarro.svg',
     ultOnoSrc: '/assets/combat/caballero_ono_doom.svg',
     onoGlowColor: 'sickly',
@@ -897,8 +1291,11 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'void',
     accentColor: '#38bdf8',
-    spriteSrc: '/assets/combat/caballero_vfx_espada.svg',
-    impactSrc: '/assets/combat/mehetia_vfx_orbe_psiquico.svg',
+    spriteSrc: p0('slash_col/lunge_astral'),
+    spriteFrames: pf('slash_col/lunge_astral'),
+    impactSrc: p0('sakuga/dark_impact_01'),
+    impactFrames: pf('sakuga/dark_impact_01'),
+    frameFps: 24,
     onoSrc: '/assets/combat/caballero_ono_zash.svg',
     ultOnoSrc: '/assets/combat/caballero_ono_doom.svg',
     onoGlowColor: 'cyan',
@@ -906,11 +1303,14 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   allant_mugre_boss: {
     mode: 'mehetia_crawler_garras',
-    shader: 'crimson',
+    shader: 'none',
     particles: 'void',
     accentColor: '#6b7280',
-    spriteSrc: '/assets/combat/no_muerto_vfx_slam.webp',
-    impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+    spriteSrc: p0('sakuga/poison_impact_01'),
+    spriteFrames: pf('sakuga/poison_impact_01'),
+    impactSrc: p0('expl1/blast_smoke'),
+    impactFrames: pf('expl1/blast_smoke'),
+    frameFps: 18,
     onoSrc: '/assets/combat/guardia_ono_crack.webp',
     ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
     onoGlowColor: 'purple',
@@ -918,21 +1318,28 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   // === TOMO II CAPÍTULO I: BARRACÓN ABANDONADO ===
   no_muerto: {
     mode: 'punch_slam',
-    shader: 'crimson',
+    shader: 'none',
     particles: 'dust',
     accentColor: '#a8a29e',
-    spriteSrc: '/assets/combat/no_muerto_vfx_slam.webp',
-    impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+    spriteSrc: p0('sakuga/rock_impact_01'),
+    spriteFrames: pf('sakuga/rock_impact_01'),
+    impactSrc: p0('spell_anim/skull_smoke_green'),
+    impactFrames: pf('spell_anim/skull_smoke_green'),
+    frameFps: 20,
     onoSrc: '/assets/combat/guardia_ono_crack.webp',
     onoGlowColor: 'crimson',
   },
   soldado_no_muerto: {
     mode: 'sword_slash',
-    shader: 'crimson',
+    shader: 'none',
     particles: 'sparks',
     accentColor: '#dc2626',
-    spriteSrc: '/assets/combat/soldado_no_muerto_vfx_tajo.webp',
-    flipImgX: false,
+    spriteSrc: p0('weapon_slash/slash1_crimson'),
+    spriteFrames: pf('weapon_slash/slash1_crimson'),
+    impactSrc: p0('blood_fx/blood_hit_01'),
+    impactFrames: pf('blood_fx/blood_hit_01'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
     ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
     onoGlowColor: 'crimson',
@@ -940,21 +1347,27 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   perro_asalvajado: {
     mode: 'fang_bite',
-    shader: 'crimson_claw',
+    shader: 'none',
     particles: 'blood',
     accentColor: '#ef4444',
-    spriteSrc: '/assets/combat/enemy_vfx_fang_bite.webp',
-    impactSrc: '/assets/combat/perro_asalvajado_vfx_dentellada.webp',
+    spriteSrc: p0('blood_fx/blood_hit_05'),
+    spriteFrames: pf('blood_fx/blood_hit_05'),
+    impactSrc: p0('blood_magic/blood_eruption'),
+    impactFrames: pf('blood_magic/blood_eruption'),
+    frameFps: 24,
     onoSrc: '/assets/combat/guardia_ono_crack.webp',
     onoGlowColor: 'crimson',
   },
   armadura_reanimada: {
     mode: 'punch_slam',
-    shader: 'steel',
+    shader: 'none',
     particles: 'sparks',
     accentColor: '#38bdf8',
-    spriteSrc: '/assets/combat/armadura_reanimada_vfx_runas.webp',
-    impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+    spriteSrc: p0('arcane_magic/arcane_cyan'),
+    spriteFrames: pf('arcane_magic/arcane_cyan'),
+    impactSrc: p0('metal_impacts/impact_yellow'),
+    impactFrames: pf('metal_impacts/impact_yellow'),
+    frameFps: 22,
     onoSrc: '/assets/combat/guardia_ono_crack.webp',
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
     onoGlowColor: 'cyan',
@@ -962,11 +1375,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   arana_acorazada_boss: {
     mode: 'dragon_claw_slam',
-    shader: 'icespear_fire',
+    shader: 'none',
     particles: 'fire',
     accentColor: '#f97316',
-    spriteSrc: '/assets/combat/enemy_vfx_devorador_slash.webp',
-    impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+    spriteSrc: p0('weapon_slash/slash1_fire'),
+    spriteFrames: pf('weapon_slash/slash1_fire'),
+    impactSrc: p0('expl1/blast_orange'),
+    impactFrames: pf('expl1/blast_orange'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
     ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
     onoGlowColor: 'gold',
@@ -975,67 +1392,91 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   // === MAZMORRA DE MIDAS: TUNDRA DE ESCARCHA (CAPÍTULO II) ===
   caballero_escarcha_boss: {
     mode: 'spear_thrust',
-    shader: 'frost_cryo',
+    shader: 'none',
     particles: 'cryo_blizzard',
     accentColor: '#7dd3fc',
-    spriteSrc: '/assets/combat/enemy_vfx_azul_web_ball.webp',
-    impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+    spriteSrc: p0('sakuga/ice_projectile_01'),
+    spriteFrames: pf('sakuga/ice_projectile_01'),
+    impactSrc: p0('cryo_pack/icicle_shards'),
+    impactFrames: pf('cryo_pack/icicle_shards'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
-    onoGlowColor: 'gold',
+    onoGlowColor: 'cyan',
     energyGlint: true,
   },
   ciervo_tundra: {
     mode: 'spear_thrust',
-    shader: 'frost_cryo',
+    shader: 'none',
     particles: 'cryo_blizzard',
     accentColor: '#bae6fd',
-    spriteSrc: '/assets/combat/enemy_vfx_spear_thrust.webp',
-    impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+    spriteSrc: p0('weapon_slash/slash2_blue'),
+    spriteFrames: pf('weapon_slash/slash2_blue'),
+    impactSrc: p0('sakuga/ice_impact_01'),
+    impactFrames: pf('sakuga/ice_impact_01'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
-    onoGlowColor: 'gold',
+    onoGlowColor: 'cyan',
     energyGlint: true,
   },
   lobo_tundra: {
     mode: 'sword_slash',
-    shader: 'frost_cryo',
+    shader: 'none',
     particles: 'frost',
     accentColor: '#7dd3fc',
-    spriteSrc: '/assets/combat/enemy_vfx_devorador_slash.webp',
-    impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+    spriteSrc: p0('sakuga/ice_slash_01'),
+    spriteFrames: pf('sakuga/ice_slash_01'),
+    impactSrc: p0('cryo_pack/icicle_shards'),
+    impactFrames: pf('cryo_pack/icicle_shards'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
-    onoGlowColor: 'gold',
+    onoGlowColor: 'cyan',
     energyGlint: true,
   },
   zorro_tundra: {
     mode: 'sword_slash',
-    shader: 'frost_cryo',
+    shader: 'none',
     particles: 'cryo_blizzard',
     accentColor: '#38bdf8',
-    spriteSrc: '/assets/combat/enemy_vfx_devorador_slash.webp',
-    impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+    spriteSrc: p0('weapon_slash/slash1_blue'),
+    spriteFrames: pf('weapon_slash/slash1_blue'),
+    impactSrc: p0('sparkles_pack/sparkles_cyan'),
+    impactFrames: pf('sparkles_pack/sparkles_cyan'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
-    onoGlowColor: 'gold',
+    onoGlowColor: 'cyan',
     energyGlint: true,
   },
   conejo_tundra: {
     mode: 'ice_shard',
-    shader: 'frost_cryo',
+    shader: 'none',
     particles: 'frost',
     accentColor: '#a5f3fc',
-    spriteSrc: '/assets/combat/enemy_vfx_azul_web_ball.webp',
-    impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+    spriteSrc: p0('spell_anim/sphere_blue'),
+    spriteFrames: pf('spell_anim/sphere_blue'),
+    impactSrc: p0('sakuga/ice_impact_02'),
+    impactFrames: pf('sakuga/ice_impact_02'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
-    onoGlowColor: 'gold',
+    onoGlowColor: 'cyan',
     energyGlint: true,
   },
   // === MAZMORRA DE MIDAS (CAPÍTULO I): SOLDADOS GÓLEM DEL PANTANO ===
   insecto_joya: {
     mode: 'sword_slash',
-    shader: 'venom_acid',
+    shader: 'none',
     particles: 'acid',
     accentColor: '#22c55e',
-    spriteSrc: '/assets/combat/enemy_vfx_devorador_slash.webp',
-    impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+    spriteSrc: p0('weapon_slash/slash2_emerald'),
+    spriteFrames: pf('weapon_slash/slash2_emerald'),
+    impactSrc: p0('sakuga/poison_impact_01'),
+    impactFrames: pf('sakuga/poison_impact_01'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/roxanne_vfx_tshk.webp',
     ultOnoSrc: '/assets/combat/bulezau_ono_bzzz.webp',
     onoGlowColor: 'sickly',
@@ -1043,11 +1484,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   insecto_moneda: {
     mode: 'acid_glob',
-    shader: 'venom_acid',
+    shader: 'none',
     particles: 'acid',
     accentColor: '#84cc16',
-    spriteSrc: '/assets/combat/enemy_vfx_miasma_orb.webp',
-    impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+    spriteSrc: p0('sakuga/poison_projectile_01'),
+    spriteFrames: pf('sakuga/poison_projectile_01'),
+    impactSrc: p0('sakuga/poison_impact_02'),
+    impactFrames: pf('sakuga/poison_impact_02'),
+    frameFps: 22,
+    flipImgX: true,
     onoSrc: '/assets/combat/bulezau_ono_bzzz.webp',
     ultOnoSrc: '/assets/combat/roxanne_vfx_tshk.webp',
     onoGlowColor: 'sickly',
@@ -1055,11 +1500,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   insecto_collar_perlas: {
     mode: 'spear_thrust',
-    shader: 'venom_acid',
+    shader: 'none',
     particles: 'acid',
     accentColor: '#10b981',
-    spriteSrc: '/assets/combat/enemy_vfx_spear_thrust.webp',
-    impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+    spriteSrc: p0('spell_anim/arrows_green'),
+    spriteFrames: pf('spell_anim/arrows_green'),
+    impactSrc: p0('sparkles_pack/sparkles_green'),
+    impactFrames: pf('sparkles_pack/sparkles_green'),
+    frameFps: 22,
+    flipImgX: true,
     onoSrc: '/assets/combat/roxanne_vfx_tshk.webp',
     ultOnoSrc: '/assets/combat/bulezau_ono_bzzz.webp',
     onoGlowColor: 'sickly',
@@ -1068,11 +1517,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   // === MAZMORRA DE MIDAS (CAPÍTULO I): GUARDIA GÓLEM DE RESERVA ===
   aurumvorax_joven: {
     mode: 'sword_slash',
-    shader: 'venom_acid',
+    shader: 'none',
     particles: 'acid',
     accentColor: '#84cc16',
-    spriteSrc: '/assets/combat/enemy_vfx_devorador_slash.webp',
-    impactSrc: '/assets/combat/edacorn_vfx_slash.webp',
+    spriteSrc: p0('sakuga/poison_slash_01'),
+    spriteFrames: pf('sakuga/poison_slash_01'),
+    impactSrc: p0('nature_magic/leaves_burst'),
+    impactFrames: pf('nature_magic/leaves_burst'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/guardia_ono_zash.webp',
     ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
     onoGlowColor: 'sickly',
@@ -1080,11 +1533,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   aurumvorax_alfa: {
     mode: 'spear_thrust',
-    shader: 'venom_acid',
+    shader: 'none',
     particles: 'acid',
     accentColor: '#22c55e',
-    spriteSrc: '/assets/combat/enemy_vfx_spear_thrust.webp',
-    impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+    spriteSrc: p0('sakuga/fire_slash_emerald'),
+    spriteFrames: pf('sakuga/fire_slash_emerald'),
+    impactSrc: p0('sakuga/poison_impact_02'),
+    impactFrames: pf('sakuga/poison_impact_02'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/guardia_ono_zash.webp',
     ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
     onoGlowColor: 'sickly',
@@ -1093,11 +1550,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   // === MAZMORRA DE MIDAS (CAPÍTULO I): SEGADOR, ALQUIMISTA, ESCUDERO Y CENTINELA DEL PANTANO ===
   escorpion_aureo: {
     mode: 'sword_slash',
-    shader: 'venom_acid',
+    shader: 'none',
     particles: 'acid',
     accentColor: '#84cc16',
-    spriteSrc: '/assets/combat/enemy_vfx_devorador_slash.webp',
-    impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+    spriteSrc: p0('sakuga/poison_slash_01'),
+    spriteFrames: pf('sakuga/poison_slash_01'),
+    impactSrc: p0('sakuga/poison_impact_01'),
+    impactFrames: pf('sakuga/poison_impact_01'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/guardia_ono_zash.webp',
     ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
     onoGlowColor: 'sickly',
@@ -1105,11 +1566,14 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   arana_coronada: {
     mode: 'acid_glob',
-    shader: 'venom_acid',
+    shader: 'none',
     particles: 'acid',
     accentColor: '#84cc16',
-    spriteSrc: '/assets/combat/enemy_vfx_miasma_orb.webp',
-    impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+    spriteSrc: p0('spell_anim/skull_smoke_green'),
+    spriteFrames: pf('spell_anim/skull_smoke_green'),
+    impactSrc: p0('sakuga/poison_impact_02'),
+    impactFrames: pf('sakuga/poison_impact_02'),
+    frameFps: 22,
     onoSrc: '/assets/combat/roxanne_vfx_tshk.webp',
     ultOnoSrc: '/assets/combat/bulezau_ono_bzzz.webp',
     onoGlowColor: 'sickly',
@@ -1117,11 +1581,14 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   escarabajo_aureo: {
     mode: 'punch_slam',
-    shader: 'venom_acid',
+    shader: 'none',
     particles: 'acid',
     accentColor: '#a3e635',
-    spriteSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
-    impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+    spriteSrc: p0('nature_magic/thorns_bloom'),
+    spriteFrames: pf('nature_magic/thorns_bloom'),
+    impactSrc: p0('sakuga/poison_impact_01'),
+    impactFrames: pf('sakuga/poison_impact_01'),
+    frameFps: 22,
     onoSrc: '/assets/combat/guardia_ono_crack.webp',
     ultOnoSrc: '/assets/combat/bulezau_ono_bzzz.webp',
     onoGlowColor: 'sickly',
@@ -1129,11 +1596,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   murcielago_carmesi: {
     mode: 'spear_thrust',
-    shader: 'venom_acid',
+    shader: 'none',
     particles: 'acid',
     accentColor: '#be123c',
-    spriteSrc: '/assets/combat/enemy_vfx_spear_thrust.webp',
-    impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+    spriteSrc: p0('sakuga/poison_projectile_01'),
+    spriteFrames: pf('sakuga/poison_projectile_01'),
+    impactSrc: p0('blood_fx/blood_hit_05'),
+    impactFrames: pf('blood_fx/blood_hit_05'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/roxanne_vfx_tshk.webp',
     ultOnoSrc: '/assets/combat/bulezau_ono_bzzz.webp',
     onoGlowColor: 'sickly',
@@ -1142,11 +1613,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   // === MAZMORRA DE MIDAS: JEFE ARAÑA ENJOYADA (VENENO) ===
   arana_joya_boss: {
     mode: 'acid_glob',
-    shader: 'venom_acid',
+    shader: 'none',
     particles: 'acid',
     accentColor: '#65a30d',
-    spriteSrc: '/assets/combat/ten_piedad_vfx_escupir.webp',
-    impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+    spriteSrc: p0('sakuga/poison_projectile_01'),
+    spriteFrames: pf('sakuga/poison_projectile_01'),
+    impactSrc: p0('sakuga/poison_impact_02'),
+    impactFrames: pf('sakuga/poison_impact_02'),
+    frameFps: 22,
+    flipImgX: true,
     onoSrc: '/assets/combat/roxanne_vfx_tshk.webp',
     ultOnoSrc: '/assets/combat/bulezau_ono_bzzz.webp',
     onoGlowColor: 'sickly',
@@ -1155,11 +1630,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   // === MAZMORRA DE MIDAS (CAPÍTULO I): CABALLERO DE LOS PANTANOS (VENENOS MÚLTIPLES) ===
   caballero_pantano_boss: {
     mode: 'sword_slash',
-    shader: 'venom_acid',
+    shader: 'none',
     particles: 'acid',
     accentColor: '#22c55e',
-    spriteSrc: '/assets/combat/enemy_vfx_devorador_slash.webp',
-    impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+    spriteSrc: p0('sakuga/fire_slash_emerald'),
+    spriteFrames: pf('sakuga/fire_slash_emerald'),
+    impactSrc: p0('sakuga/poison_impact_01'),
+    impactFrames: pf('sakuga/poison_impact_01'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/roxanne_vfx_tshk.webp',
     ultOnoSrc: '/assets/combat/bulezau_ono_bzzz.webp',
     onoGlowColor: 'sickly',
@@ -1168,11 +1647,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   // === MAZMORRA DE MIDAS: JEFE MÍMICO DE LA BÓVEDA ===
   mimico_boss: {
     mode: 'claw_swipe',
-    shader: 'crimson_claw',
+    shader: 'none',
     particles: 'blood',
     accentColor: '#dc2626',
-    spriteSrc: '/assets/combat/enemy_vfx_devorador_slash.webp',
-    impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+    spriteSrc: p0('weapon_slash/slash1_crimson'),
+    spriteFrames: pf('weapon_slash/slash1_crimson'),
+    impactSrc: p0('blood_fx/blood_hit_05'),
+    impactFrames: pf('blood_fx/blood_hit_05'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
     ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
     onoGlowColor: 'crimson',
@@ -1185,8 +1668,12 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'sparks',
     accentColor: '#f97316',
-    spriteSrc: '/assets/combat/edacorn_vfx_slash.webp',
-    impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+    spriteSrc: p0('weapon_slash/slash1_fire'),
+    spriteFrames: pf('weapon_slash/slash1_fire'),
+    impactSrc: p0('sparkles_pack/sparkles_amber'),
+    impactFrames: pf('sparkles_pack/sparkles_amber'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/guardia_ono_zash.webp',
     ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
     onoGlowColor: 'gold',
@@ -1194,11 +1681,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   kobold_escudo_rojo: {
     mode: 'spear_thrust',
-    shader: 'icespear_fire',
+    shader: 'none',
     particles: 'fire',
     accentColor: '#ef4444',
-    spriteSrc: '/assets/combat/enemy_vfx_oviparo_lanza.webp',
-    impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+    spriteSrc: p0('slash_col/thrust_solar'),
+    spriteFrames: pf('slash_col/thrust_solar'),
+    impactSrc: p0('expl2/ring_fire'),
+    impactFrames: pf('expl2/ring_fire'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/enemy_ono_shlink.webp',
     ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
     onoGlowColor: 'crimson',
@@ -1206,11 +1697,14 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   draco_guardian_rojo: {
     mode: 'dragon_bite_fire',
-    shader: 'icespear_fire',
+    shader: 'none',
     particles: 'fire',
     accentColor: '#dc2626',
-    spriteSrc: '/assets/combat/ignivrax_vfx_bite.webp',
-    impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+    spriteSrc: p0('sakuga/fire_impact_01'),
+    spriteFrames: pf('sakuga/fire_impact_01'),
+    impactSrc: p0('expl1/blast_orange'),
+    impactFrames: pf('expl1/blast_orange'),
+    frameFps: 24,
     onoSrc: '/assets/combat/guardia_ono_crack.webp',
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
     alwaysDualOno: true,
@@ -1219,11 +1713,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   semidragon_rojo_veterano: {
     mode: 'sword_slash',
-    shader: 'icespear_fire',
+    shader: 'none',
     particles: 'fire',
     accentColor: '#f97316',
-    spriteSrc: '/assets/combat/enemy_vfx_voraz_corte_espada.webp',
-    impactSrc: '/assets/combat/edacorn_vfx_slash.webp',
+    spriteSrc: p0('sakuga/fire_slash_01'),
+    spriteFrames: pf('sakuga/fire_slash_01'),
+    impactSrc: p0('expl1/blast_orange'),
+    impactFrames: pf('expl1/blast_orange'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/enemy_ono_shlink.webp',
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
     alwaysDoubleSlash: true,
@@ -1233,11 +1731,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   // === MAZMORRA DE MIDAS (CAPÍTULO III): GUARDIA EGIPCIA SOLAR ===
   leon_savana: {
     mode: 'sword_slash',
-    shader: 'icespear_fire',
+    shader: 'none',
     particles: 'fire',
     accentColor: '#f97316',
-    spriteSrc: '/assets/combat/enemy_vfx_devorador_slash.webp',
-    impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+    spriteSrc: p0('weapon_slash/slash2_fire'),
+    spriteFrames: pf('weapon_slash/slash2_fire'),
+    impactSrc: p0('sparkles_pack/sparkles_amber'),
+    impactFrames: pf('sparkles_pack/sparkles_amber'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
     alwaysDoubleSlash: true,
@@ -1246,11 +1748,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   rinoceronte_savana: {
     mode: 'spear_thrust',
-    shader: 'icespear_fire',
+    shader: 'none',
     particles: 'fire',
     accentColor: '#fb923c',
-    spriteSrc: '/assets/combat/enemy_vfx_spear_thrust.webp',
-    impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+    spriteSrc: p0('slash_col/thrust_solar'),
+    spriteFrames: pf('slash_col/thrust_solar'),
+    impactSrc: p0('expl1/blast_orange'),
+    impactFrames: pf('expl1/blast_orange'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/guardia_ono_crack.webp',
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
     onoGlowColor: 'gold',
@@ -1258,11 +1764,14 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   elefante_savana: {
     mode: 'punch_slam',
-    shader: 'icespear_fire',
+    shader: 'none',
     particles: 'fire',
     accentColor: '#f59e0b',
-    spriteSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
-    impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+    spriteSrc: p0('expl1/blast_orange'),
+    spriteFrames: pf('expl1/blast_orange'),
+    impactSrc: p0('expl2/burst_comic'),
+    impactFrames: pf('expl2/burst_comic'),
+    frameFps: 22,
     onoSrc: '/assets/combat/guardia_ono_crack.webp',
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
     alwaysDualOno: true,
@@ -1271,11 +1780,14 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   caballero_savana_boss: {
     mode: 'dragon_fireballs',
-    shader: 'icespear_fire',
+    shader: 'none',
     particles: 'fire',
     accentColor: '#f97316',
-    spriteSrc: '/assets/combat/ignivrax_vfx_fireball.webp',
-    impactSrc: '/assets/combat/prometeo_vfx_boom.webp',
+    spriteSrc: p0('spell_anim/fireball_orange'),
+    spriteFrames: pf('spell_anim/fireball_orange'),
+    impactSrc: p0('sakuga/fire_impact_01'),
+    impactFrames: pf('sakuga/fire_impact_01'),
+    frameFps: 24,
     onoSrc: '/assets/combat/prometeo_vfx_boom.webp',
     onoGlowColor: 'gold',
     energyGlint: true,
@@ -1283,11 +1795,14 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   // === MAZMORRA DE MIDAS (CAPÍTULO IV): GUARDIA GÓLEM MAYA Y SAURIA ===
   gorila_jungla: {
     mode: 'lightning_slam',
-    shader: 'volt_slam',
+    shader: 'none',
     particles: 'lightning',
     accentColor: '#38bdf8',
-    spriteSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
-    impactSrc: '/assets/combat/smurph_vfx_impacto.webp',
+    spriteSrc: p0('sakuga/thunder_strike_02'),
+    spriteFrames: pf('sakuga/thunder_strike_02'),
+    impactSrc: p0('sakuga/thunder_impact_02'),
+    impactFrames: pf('sakuga/thunder_impact_02'),
+    frameFps: 24,
     onoSrc: '/assets/combat/guardia_ono_crack.webp',
     ultOnoSrc: '/assets/combat/raxxar_vfx_zap.webp',
     alwaysDualOno: true,
@@ -1296,11 +1811,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   tigre_jungla: {
     mode: 'sword_slash',
-    shader: 'lightning',
+    shader: 'none',
     particles: 'lightning',
     accentColor: '#22d3ee',
-    spriteSrc: '/assets/combat/enemy_vfx_devorador_slash.webp',
-    impactSrc: '/assets/combat/smurph_vfx_impacto.webp',
+    spriteSrc: p0('sakuga/thunder_slash_01'),
+    spriteFrames: pf('sakuga/thunder_slash_01'),
+    impactSrc: p0('sakuga/thunder_impact_02'),
+    impactFrames: pf('sakuga/thunder_impact_02'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/giovani_vfx_zap.webp',
     ultOnoSrc: '/assets/combat/raxxar_vfx_zap.webp',
     alwaysDoubleSlash: true,
@@ -1309,11 +1828,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   pantera_jungla: {
     mode: 'claw_swipe',
-    shader: 'lightning',
+    shader: 'none',
     particles: 'lightning',
     accentColor: '#06b6d4',
-    spriteSrc: '/assets/combat/edacorn_vfx_slash.webp',
-    impactSrc: '/assets/combat/smurph_vfx_impacto.webp',
+    spriteSrc: p0('weapon_slash/slash2_blue'),
+    spriteFrames: pf('weapon_slash/slash2_blue'),
+    impactSrc: p0('sparkles_pack/sparkles_cyan'),
+    impactFrames: pf('sparkles_pack/sparkles_cyan'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/giovani_vfx_zap.webp',
     ultOnoSrc: '/assets/combat/raxxar_vfx_zap.webp',
     alwaysDoubleSlash: true,
@@ -1322,11 +1845,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   cocodrilo_jungla: {
     mode: 'spear_thrust',
-    shader: 'lightning',
+    shader: 'none',
     particles: 'lightning',
     accentColor: '#38bdf8',
-    spriteSrc: '/assets/combat/enemy_vfx_spear_thrust.webp',
-    impactSrc: '/assets/combat/smurph_vfx_impacto.webp',
+    spriteSrc: p0('slash_col/lunge_astral'),
+    spriteFrames: pf('slash_col/lunge_astral'),
+    impactSrc: p0('sakuga/thunder_impact_02'),
+    impactFrames: pf('sakuga/thunder_impact_02'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/guardia_ono_crack.webp',
     ultOnoSrc: '/assets/combat/raxxar_vfx_zap.webp',
     alwaysDualOno: true,
@@ -1335,11 +1862,14 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   caballero_jungla_boss: {
     mode: 'spear_thrust',
-    shader: 'lightning',
+    shader: 'none',
     particles: 'lightning',
     accentColor: '#22d3ee',
-    spriteSrc: '/assets/combat/enemy_vfx_spear_thrust.webp',
-    impactSrc: '/assets/combat/smurph_vfx_impacto.webp',
+    spriteSrc: p0('gothicvania9/lightning_bolt'),
+    spriteFrames: pf('gothicvania9/lightning_bolt'),
+    impactSrc: p0('sakuga/thunder_impact_02'),
+    impactFrames: pf('sakuga/thunder_impact_02'),
+    frameFps: 24,
     onoSrc: '/assets/combat/giovani_vfx_zap.webp',
     ultOnoSrc: '/assets/combat/raxxar_vfx_zap.webp',
     alwaysDualOno: true,
@@ -1352,8 +1882,11 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'sparks',
     accentColor: '#f472b6',
-    spriteSrc: '/assets/combat/barled_vfx_feerico.webp',
-    impactSrc: '/assets/combat/barled_vfx_destello.webp',
+    spriteSrc: p0('arcane_magic/arcane_pink'),
+    spriteFrames: pf('arcane_magic/arcane_pink'),
+    impactSrc: p0('charm_hearts/pink_hearts'),
+    impactFrames: pf('charm_hearts/pink_hearts'),
+    frameFps: 24,
     onoSrc: '/assets/combat/roxanne_vfx_encanto.webp',
     ultOnoSrc: '/assets/combat/barled_vfx_destello.webp',
     alwaysDualOno: true,
@@ -1362,11 +1895,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   unicornio_feerico: {
     mode: 'spear_thrust',
-    shader: 'gold_slash',
+    shader: 'none',
     particles: 'sparks',
     accentColor: '#f0abfc',
-    spriteSrc: '/assets/combat/enemy_vfx_spear_thrust.webp',
-    impactSrc: '/assets/combat/barled_vfx_destello.webp',
+    spriteSrc: p0('slash_col/thrust_pink'),
+    spriteFrames: pf('slash_col/thrust_pink'),
+    impactSrc: p0('light_magic/charm_rose'),
+    impactFrames: pf('light_magic/charm_rose'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/roxanne_vfx_encanto.webp',
     ultOnoSrc: '/assets/combat/barled_vfx_destello.webp',
     alwaysDualOno: true,
@@ -1375,11 +1912,15 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
   },
   grifo_feerico: {
     mode: 'sword_slash',
-    shader: 'gold_slash',
+    shader: 'none',
     particles: 'sparks',
     accentColor: '#fbbf24',
-    spriteSrc: '/assets/combat/enemy_vfx_claw_slash.webp',
-    impactSrc: '/assets/combat/barled_vfx_destello.webp',
+    spriteSrc: p0('sakuga/wind_slash_pink'),
+    spriteFrames: pf('sakuga/wind_slash_pink'),
+    impactSrc: p0('sparkles_pack/sparkles_gold'),
+    impactFrames: pf('sparkles_pack/sparkles_gold'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/arlem_vfx_slash_gold.webp',
     ultOnoSrc: '/assets/combat/barled_vfx_feerico.webp',
     alwaysDoubleSlash: true,
@@ -1392,21 +1933,28 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'none',
     particles: 'sparks',
     accentColor: '#e879f9',
-    spriteSrc: '/assets/combat/enemy_vfx_spear_thrust.webp',
-    impactSrc: '/assets/combat/barled_vfx_feerico.webp',
+    spriteSrc: p0('slash_col/thrust_pink'),
+    spriteFrames: pf('slash_col/thrust_pink'),
+    impactSrc: p0('sparkles_pack/sparkles_purple'),
+    impactFrames: pf('sparkles_pack/sparkles_purple'),
+    frameFps: 24,
+    flipImgX: true,
     onoSrc: '/assets/combat/roxanne_vfx_encanto.webp',
     ultOnoSrc: '/assets/combat/barled_vfx_destello.webp',
     alwaysDualOno: true,
     onoGlowColor: 'purple',
     energyGlint: true,
   },
-  // === MAZMORRA DE MIDAS (CAPÍTULO VI): JEFA FINAL MIDAS POSEÍDA POR LA MAZMORRA ===
+  // === MAZMORRA DE MIDAS (CAPÍTULO VI): JEFA FINAL MIDAS POSEÍDA POR LA MAZMORRA (POLVO DORADO) ===
   midas_poseida_boss: {
     mode: 'midas_p1_spears',
     shader: 'midas_gold_purple',
     particles: 'midas_arcane',
     accentColor: '#facc15',
     spriteSrc: '/assets/combat/midas_vfx_spears.webp',
+    impactSrc: p0('golden_dust/dust_poof_gold'),
+    impactFrames: pf('golden_dust/dust_poof_gold'),
+    frameFps: 22,
     onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
     ultOnoSrc: '/assets/combat/giovani_vfx_zap.webp',
     alwaysDualOno: true,
@@ -1419,6 +1967,9 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     particles: 'midas_arcane',
     accentColor: '#f59e0b',
     spriteSrc: '/assets/combat/midas_vfx_colossus_fist.webp',
+    impactSrc: p0('golden_dust/dust_poof_gold'),
+    impactFrames: pf('golden_dust/dust_poof_gold'),
+    frameFps: 22,
     onoSrc: '/assets/combat/guardia_ono_crack.webp',
     ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
     alwaysDualOno: true,
@@ -1430,9 +1981,11 @@ const ENEMY_VFX_PROFILES: Record<string, EnemyVfxProfile> = {
     shader: 'midas_planar_aaa',
     particles: 'midas_arcane',
     accentColor: '#facc15',
-    spriteSrc: '/assets/combat/barled_vfx_destello.webp',
-    impactSrc: '/assets/combat/barled_vfx_destello.webp',
-    onoSrc: '/assets/combat/barled_vfx_destello.webp',
+    spriteSrc: p0('golden_dust/dust_swirl_gold'),
+    spriteFrames: pf('golden_dust/dust_swirl_gold'),
+    impactSrc: p0('golden_dust/dust_grains_gold'),
+    impactFrames: pf('golden_dust/dust_grains_gold'),
+    frameFps: 22,
     alwaysDualOno: false,
     onoGlowColor: 'gold',
     energyGlint: false,
@@ -1452,8 +2005,12 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.insecto_joya,
         mode: 'acid_glob',
-        spriteSrc: '/assets/combat/enemy_vfx_miasma_orb.webp',
-        impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+        spriteSrc: p0('sakuga/poison_projectile_01'),
+        spriteFrames: pf('sakuga/poison_projectile_01'),
+        impactSrc: p0('sakuga/poison_impact_01'),
+        impactFrames: pf('sakuga/poison_impact_01'),
+        frameFps: 24,
+        flipImgX: true,
         alwaysDualOno: true,
       };
     }
@@ -1465,15 +2022,24 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.insecto_moneda,
         mode: 'acid_glob',
-        spriteSrc: '/assets/combat/bulezau_vfx_bola_putrida.webp',
-        impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+        spriteSrc: p0('spell_anim/skull_smoke_green'),
+        spriteFrames: pf('spell_anim/skull_smoke_green'),
+        impactSrc: p0('bubbles_spit/water_bubbles'),
+        impactFrames: pf('bubbles_spit/water_bubbles'),
+        frameFps: 22,
+        flipImgX: false,
         alwaysDualOno: true,
       };
     }
     return {
       ...ENEMY_VFX_PROFILES.insecto_moneda,
       mode: 'acid_glob',
-      spriteSrc: '/assets/combat/enemy_vfx_miasma_orb.webp',
+      spriteSrc: p0('spell_anim/fire_green'),
+      spriteFrames: pf('spell_anim/fire_green'),
+      impactSrc: p0('sakuga/poison_impact_02'),
+      impactFrames: pf('sakuga/poison_impact_02'),
+      frameFps: 22,
+      flipImgX: false,
     };
   }
 
@@ -1482,8 +2048,12 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.insecto_collar_perlas,
         mode: 'acid_glob',
-        spriteSrc: '/assets/combat/ten_piedad_vfx_escupir.webp',
-        impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+        spriteSrc: p0('spell_anim/arrows_green'),
+        spriteFrames: pf('spell_anim/arrows_green'),
+        impactSrc: p0('sakuga/poison_impact_01'),
+        impactFrames: pf('sakuga/poison_impact_01'),
+        frameFps: 24,
+        flipImgX: true,
         alwaysDualOno: true,
       };
     }
@@ -1497,8 +2067,12 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...base,
         mode: 'sword_slash',
-        spriteSrc: '/assets/combat/enemy_vfx_devorador_slash.webp',
-        impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+        spriteSrc: p0('sakuga/fire_slash_emerald'),
+        spriteFrames: pf('sakuga/fire_slash_emerald'),
+        impactSrc: p0('sakuga/poison_impact_02'),
+        impactFrames: pf('sakuga/poison_impact_02'),
+        frameFps: 24,
+        flipImgX: true,
         alwaysDualOno: true,
       };
     }
@@ -1510,8 +2084,11 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...base,
         mode: 'punch_slam',
-        spriteSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
-        impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+        spriteSrc: p0('sakuga/rock_impact_02'),
+        spriteFrames: pf('sakuga/rock_impact_02'),
+        impactSrc: p0('sakuga/poison_impact_01'),
+        impactFrames: pf('sakuga/poison_impact_01'),
+        frameFps: 22,
         alwaysDualOno: true,
       };
     }
@@ -1523,8 +2100,12 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...base,
         mode: 'acid_glob',
-        spriteSrc: '/assets/combat/ten_piedad_vfx_escupir.webp',
-        impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+        spriteSrc: p0('spell_anim/skull_smoke_green'),
+        spriteFrames: pf('spell_anim/skull_smoke_green'),
+        impactSrc: p0('bubbles_spit/water_bubbles'),
+        impactFrames: pf('bubbles_spit/water_bubbles'),
+        frameFps: 22,
+        flipImgX: false,
         alwaysDualOno: true,
       };
     }
@@ -1536,8 +2117,12 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...base,
         mode: 'acid_glob',
-        spriteSrc: '/assets/combat/ten_piedad_vfx_escupir.webp',
-        impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+        spriteSrc: p0('blood_magic/blood_eruption'),
+        spriteFrames: pf('blood_magic/blood_eruption'),
+        impactSrc: p0('blood_fx/blood_hit_01'),
+        impactFrames: pf('blood_fx/blood_hit_01'),
+        frameFps: 24,
+        flipImgX: false,
         alwaysDualOno: true,
       };
     }
@@ -1550,10 +2135,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.arana_joya_boss,
         mode: 'dragon_ice_breath',
-        shader: 'venom_acid',
+        shader: 'none',
         particles: 'acid',
         accentColor: '#84cc16',
-        spriteSrc: '/assets/combat/cryovain_vfx_aliento_hielo.webp',
+        spriteSrc: p0('sakuga/poison_impact_02'),
+        spriteFrames: pf('sakuga/poison_impact_02'),
+        impactSrc: p0('spell_anim/skull_smoke_green'),
+        impactFrames: pf('spell_anim/skull_smoke_green'),
+        frameFps: 22,
+        flipImgX: false,
         onoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         ultOnoSrc: '/assets/combat/enemy_ono_shlink.webp',
         alwaysDualOno: true,
@@ -1565,11 +2155,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.arana_joya_boss,
         mode: 'bulezau_fireball',
-        shader: 'venom_acid',
+        shader: 'none',
         particles: 'acid',
         accentColor: '#a3e635',
-        spriteSrc: '/assets/combat/edacorn_vfx_slosh.webp',
-        impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+        spriteSrc: p0('sakuga/poison_projectile_01'),
+        spriteFrames: pf('sakuga/poison_projectile_01'),
+        impactSrc: p0('sakuga/poison_impact_01'),
+        impactFrames: pf('sakuga/poison_impact_01'),
+        frameFps: 24,
+        flipImgX: true,
         onoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         onoGlowColor: 'sickly',
         energyGlint: true,
@@ -1579,11 +2173,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.arana_joya_boss,
         mode: 'ice_shard',
-        shader: 'spider_web',
+        shader: 'none',
         particles: 'dust',
         accentColor: '#f5f5f4',
-        spriteSrc: '/assets/combat/enemy_vfx_azul_web_ball.webp',
-        impactSrc: '/assets/combat/enemy_vfx_espinoso_web.webp',
+        spriteSrc: p0('cryo_pack/icicle_shards'),
+        spriteFrames: pf('cryo_pack/icicle_shards'),
+        impactSrc: p0('expl1/blast_smoke'),
+        impactFrames: pf('expl1/blast_smoke'),
+        frameFps: 24,
+        flipImgX: false,
         onoSrc: '/assets/combat/roxanne_vfx_tshk.webp',
         onoGlowColor: 'gold',
         energyGlint: true,
@@ -1592,11 +2190,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
     return {
       ...ENEMY_VFX_PROFILES.arana_joya_boss,
       mode: 'dragon_claw_slam',
-      shader: 'gold_slash',
+      shader: 'none',
       particles: 'sparks',
       accentColor: '#eab308',
-      spriteSrc: '/assets/combat/enemy_vfx_devorador_slash.webp',
-      impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+      spriteSrc: p0('weapon_slash/slash1_gold_dust'),
+      spriteFrames: pf('weapon_slash/slash1_gold_dust'),
+      impactSrc: p0('golden_dust/dust_poof_gold'),
+      impactFrames: pf('golden_dust/dust_poof_gold'),
+      frameFps: 24,
+      flipImgX: true,
       onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
       ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
       onoGlowColor: 'gold',
@@ -1610,11 +2212,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.caballero_pantano_boss,
         mode: 'dragon_ice_breath',
-        shader: 'venom_acid',
+        shader: 'none',
         particles: 'acid',
         accentColor: '#4ade80',
-        spriteSrc: '/assets/combat/enemy_vfx_miasma_orb.webp',
-        impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+        spriteSrc: p0('spell_anim/skull_smoke_green'),
+        spriteFrames: pf('spell_anim/skull_smoke_green'),
+        impactSrc: p0('sakuga/poison_impact_02'),
+        impactFrames: pf('sakuga/poison_impact_02'),
+        frameFps: 22,
+        flipImgX: false,
         onoSrc: '/assets/combat/bulezau_ono_bzzz.webp',
         ultOnoSrc: '/assets/combat/roxanne_vfx_tshk.webp',
         alwaysDoubleSlash: true,
@@ -1627,11 +2233,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.caballero_pantano_boss,
         mode: 'acid_glob',
-        shader: 'venom_acid',
+        shader: 'none',
         particles: 'acid',
         accentColor: '#84cc16',
-        spriteSrc: '/assets/combat/bulezau_vfx_bola_putrida.webp',
-        impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+        spriteSrc: p0('sakuga/poison_projectile_01'),
+        spriteFrames: pf('sakuga/poison_projectile_01'),
+        impactSrc: p0('bubbles_spit/water_bubbles'),
+        impactFrames: pf('bubbles_spit/water_bubbles'),
+        frameFps: 22,
+        flipImgX: true,
         onoSrc: '/assets/combat/bulezau_ono_bzzz.webp',
         alwaysDualOno: true,
         onoGlowColor: 'sickly',
@@ -1642,11 +2252,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.caballero_pantano_boss,
         mode: 'acid_glob',
-        shader: 'venom_acid',
+        shader: 'none',
         particles: 'acid',
         accentColor: '#a3e635',
-        spriteSrc: '/assets/combat/ten_piedad_vfx_escupir.webp',
-        impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+        spriteSrc: p0('spell_anim/arrows_green'),
+        spriteFrames: pf('spell_anim/arrows_green'),
+        impactSrc: p0('sakuga/poison_impact_01'),
+        impactFrames: pf('sakuga/poison_impact_01'),
+        frameFps: 24,
+        flipImgX: true,
         onoSrc: '/assets/combat/roxanne_vfx_tshk.webp',
         alwaysDualOno: true,
         onoGlowColor: 'sickly',
@@ -1656,11 +2270,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
     return {
       ...ENEMY_VFX_PROFILES.caballero_pantano_boss,
       mode: 'sword_slash',
-      shader: 'venom_acid',
+      shader: 'none',
       particles: 'acid',
       accentColor: '#22c55e',
-      spriteSrc: '/assets/combat/enemy_vfx_devorador_slash.webp',
-      impactSrc: '/assets/combat/enemy_vfx_fang_bite.webp',
+      spriteSrc: p0('sakuga/fire_slash_emerald'),
+      spriteFrames: pf('sakuga/fire_slash_emerald'),
+      impactSrc: p0('sakuga/poison_impact_01'),
+      impactFrames: pf('sakuga/poison_impact_01'),
+      frameFps: 24,
+      flipImgX: true,
       onoSrc: '/assets/combat/roxanne_vfx_tshk.webp',
       ultOnoSrc: '/assets/combat/bulezau_ono_bzzz.webp',
       alwaysDoubleSlash: true,
@@ -1675,11 +2293,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.mimico_boss,
         mode: 'warcry_roar',
-        shader: 'crimson',
+        shader: 'none',
         particles: 'blood',
         accentColor: '#e11d48',
-        spriteSrc: '/assets/combat/guardia_vfx_rugido_onda.webp',
-        impactSrc: '/assets/combat/guardia_vfx_rugido_onda.webp',
+        spriteSrc: p0('expl2/shock_puff'),
+        spriteFrames: pf('expl2/shock_puff'),
+        impactSrc: p0('blood_magic/blood_vortex'),
+        impactFrames: pf('blood_magic/blood_vortex'),
+        frameFps: 24,
         onoSrc: '/assets/combat/guardia_ono_roar.webp',
         ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
         alwaysDoubleSlash: false,
@@ -1692,11 +2313,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.mimico_boss,
         mode: 'fang_bite',
-        shader: 'crimson',
+        shader: 'none',
         particles: 'blood',
         accentColor: '#be123c',
-        spriteSrc: '/assets/combat/enemy_vfx_fang_bite.webp',
-        impactSrc: '/assets/combat/enemy_vfx_devorador_mordisco.webp',
+        spriteSrc: p0('blood_magic/blood_eruption'),
+        spriteFrames: pf('blood_magic/blood_eruption'),
+        impactSrc: p0('blood_fx/blood_hit_01'),
+        impactFrames: pf('blood_fx/blood_hit_01'),
+        frameFps: 24,
         onoSrc: '/assets/combat/guardia_ono_crack.webp',
         alwaysDoubleSlash: false,
         alwaysDualOno: true,
@@ -1716,8 +2340,12 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         shader: 'none',
         particles: 'dust',
         accentColor: '#d97706',
-        spriteSrc: '/assets/combat/enemy_vfx_sling_stone.webp',
-        impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+        spriteSrc: p0('sakuga/rock_impact_01'),
+        spriteFrames: pf('sakuga/rock_impact_01'),
+        impactSrc: p0('expl2/shock_puff'),
+        impactFrames: pf('expl2/shock_puff'),
+        frameFps: 22,
+        flipImgX: false,
         onoSrc: '/assets/combat/guardia_ono_crack.webp',
         alwaysDualOno: isUlt,
         onoGlowColor: 'gold',
@@ -1732,11 +2360,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.kobold_escudo_rojo,
         mode: 'shield_bash',
-        shader: 'icespear_fire',
+        shader: 'none',
         particles: 'fire',
         accentColor: '#ef4444',
-        spriteSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
-        impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+        spriteSrc: p0('metal_impacts/impact_red'),
+        spriteFrames: pf('metal_impacts/impact_red'),
+        impactSrc: p0('expl2/ring_fire'),
+        impactFrames: pf('expl2/ring_fire'),
+        frameFps: 24,
         onoSrc: '/assets/combat/guardia_ono_crack.webp',
         alwaysDualOno: true,
         onoGlowColor: 'crimson',
@@ -1747,11 +2378,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.kobold_escudo_rojo,
         mode: 'spear_vanguard_ult',
-        shader: 'icespear_fire',
+        shader: 'none',
         particles: 'fire',
         accentColor: '#f97316',
-        spriteSrc: '/assets/combat/enemy_vfx_oviparo_lanza.webp',
-        impactSrc: '/assets/combat/prometeo_vfx_boom.webp',
+        spriteSrc: p0('sakuga/fire_projectile_01'),
+        spriteFrames: pf('sakuga/fire_projectile_01'),
+        impactSrc: p0('expl1/blast_orange'),
+        impactFrames: pf('expl1/blast_orange'),
+        frameFps: 24,
+        flipImgX: true,
         onoSrc: '/assets/combat/guardia_ono_roar.webp',
         ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
         alwaysDualOno: true,
@@ -1767,11 +2402,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.draco_guardian_rojo,
         mode: 'dragon_crater_slam',
-        shader: 'icespear_fire',
+        shader: 'none',
         particles: 'fire',
         accentColor: '#f97316',
-        spriteSrc: '/assets/combat/ignivrax_vfx_crater_burst.webp',
-        impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+        spriteSrc: p0('expl1/blast_orange'),
+        spriteFrames: pf('expl1/blast_orange'),
+        impactSrc: p0('sakuga/rock_impact_02'),
+        impactFrames: pf('sakuga/rock_impact_02'),
+        frameFps: 22,
         onoSrc: '/assets/combat/guardia_ono_crack.webp',
         ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         alwaysDualOno: true,
@@ -1787,11 +2425,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.semidragon_rojo_veterano,
         mode: 'dragon_fire_breath',
-        shader: 'icespear_fire',
+        shader: 'none',
         particles: 'fire',
         accentColor: '#f97316',
-        spriteSrc: '/assets/combat/ignivrax_vfx_fire_breath.webp',
-        impactSrc: '/assets/combat/prometeo_vfx_boom.webp',
+        spriteSrc: p0('sakuga/fire_aura_01'),
+        spriteFrames: pf('sakuga/fire_aura_01'),
+        impactSrc: p0('expl1/blast_orange'),
+        impactFrames: pf('expl1/blast_orange'),
+        frameFps: 24,
+        flipImgX: false,
         onoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         ultOnoSrc: '/assets/combat/enemy_ono_shlink.webp',
         alwaysDoubleSlash: false,
@@ -1809,11 +2451,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.leon_savana,
         mode: 'warcry_roar',
-        shader: 'icespear_fire',
+        shader: 'none',
         particles: 'fire',
         accentColor: '#f97316',
-        spriteSrc: '/assets/combat/guardia_vfx_rugido_onda.webp',
-        impactSrc: '/assets/combat/prometeo_vfx_boom.webp',
+        spriteSrc: p0('sakuga/fire_impact_01'),
+        spriteFrames: pf('sakuga/fire_impact_01'),
+        impactSrc: p0('sparkles_pack/sparkles_gold'),
+        impactFrames: pf('sparkles_pack/sparkles_gold'),
+        frameFps: 24,
         onoSrc: '/assets/combat/guardia_ono_roar.webp',
         ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         alwaysDoubleSlash: false,
@@ -1830,11 +2475,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.elefante_savana,
         mode: 'dragon_fire_breath',
-        shader: 'icespear_fire',
+        shader: 'none',
         particles: 'fire',
         accentColor: '#f97316',
-        spriteSrc: '/assets/combat/ignivrax_vfx_fire_breath.webp',
-        impactSrc: '/assets/combat/prometeo_vfx_boom.webp',
+        spriteSrc: p0('sakuga/fire_projectile_01'),
+        spriteFrames: pf('sakuga/fire_projectile_01'),
+        impactSrc: p0('expl1/blast_orange'),
+        impactFrames: pf('expl1/blast_orange'),
+        frameFps: 24,
+        flipImgX: false,
         onoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         ultOnoSrc: '/assets/combat/guardia_ono_roar.webp',
         alwaysDoubleSlash: false,
@@ -1846,11 +2495,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
     return {
       ...ENEMY_VFX_PROFILES.elefante_savana,
       mode: 'punch_slam',
-      shader: 'icespear_fire',
+      shader: 'none',
       particles: 'fire',
       accentColor: '#f59e0b',
-      spriteSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
-      impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+      spriteSrc: p0('sakuga/rock_impact_02'),
+      spriteFrames: pf('sakuga/rock_impact_02'),
+      impactSrc: p0('expl1/blast_orange'),
+      impactFrames: pf('expl1/blast_orange'),
+      frameFps: 22,
       onoSrc: '/assets/combat/guardia_ono_crack.webp',
       ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
       alwaysDualOno: true,
@@ -1864,11 +2516,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.caballero_savana_boss,
         mode: 'warcry_roar',
-        shader: 'icespear_fire',
+        shader: 'none',
         particles: 'fire',
         accentColor: '#ef4444',
-        spriteSrc: '/assets/combat/prometeo_vfx_boom.webp',
-        impactSrc: '/assets/combat/prometeo_vfx_boom.webp',
+        spriteSrc: p0('expl2/ring_fire'),
+        spriteFrames: pf('expl2/ring_fire'),
+        impactSrc: p0('expl1/blast_orange'),
+        impactFrames: pf('expl1/blast_orange'),
+        frameFps: 24,
         onoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         alwaysDoubleSlash: true,
@@ -1881,11 +2536,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.caballero_savana_boss,
         mode: 'dragon_fire_breath',
-        shader: 'icespear_fire',
+        shader: 'none',
         particles: 'fire',
         accentColor: '#fb923c',
-        spriteSrc: '/assets/combat/ignivrax_vfx_fire_breath.webp',
-        impactSrc: '/assets/combat/prometeo_vfx_boom.webp',
+        spriteSrc: p0('sakuga/fire_projectile_01'),
+        spriteFrames: pf('sakuga/fire_projectile_01'),
+        impactSrc: p0('expl2/ring_fire'),
+        impactFrames: pf('expl2/ring_fire'),
+        frameFps: 24,
+        flipImgX: false,
         onoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         alwaysDualOno: true,
         onoGlowColor: 'gold',
@@ -1896,11 +2555,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.caballero_savana_boss,
         mode: 'sword_slash',
-        shader: 'emerald_flame',
+        shader: 'none',
         particles: 'acid',
         accentColor: '#22c55e',
-        spriteSrc: '/assets/combat/enemy_vfx_devorador_slash.webp',
-        impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+        spriteSrc: p0('sakuga/fire_slash_emerald'),
+        spriteFrames: pf('sakuga/fire_slash_emerald'),
+        impactSrc: p0('weapon_slash/slash2_emerald'),
+        impactFrames: pf('weapon_slash/slash2_emerald'),
+        frameFps: 24,
+        flipImgX: true,
         onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
         ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         alwaysDoubleSlash: true,
@@ -1912,11 +2575,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
     return {
       ...ENEMY_VFX_PROFILES.caballero_savana_boss,
       mode: 'dragon_fireballs',
-      shader: 'icespear_fire',
+      shader: 'none',
       particles: 'fire',
       accentColor: '#f97316',
-      spriteSrc: '/assets/combat/ignivrax_vfx_fireball.webp',
-      impactSrc: '/assets/combat/prometeo_vfx_boom.webp',
+      spriteSrc: p0('spell_anim/fireball_orange'),
+      spriteFrames: pf('spell_anim/fireball_orange'),
+      impactSrc: p0('sakuga/fire_impact_01'),
+      impactFrames: pf('sakuga/fire_impact_01'),
+      frameFps: 24,
       onoSrc: '/assets/combat/prometeo_vfx_boom.webp',
       onoGlowColor: 'gold',
       energyGlint: true,
@@ -1929,11 +2595,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.gorila_jungla,
         mode: 'warcry_roar',
-        shader: 'shaman_lightning',
+        shader: 'none',
         particles: 'lightning',
         accentColor: '#22d3ee',
-        spriteSrc: '/assets/combat/guardia_vfx_rugido_onda.webp',
-        impactSrc: '/assets/combat/smurph_vfx_impacto.webp',
+        spriteSrc: p0('sakuga/thunder_strike_03'),
+        spriteFrames: pf('sakuga/thunder_strike_03'),
+        impactSrc: p0('sakuga/thunder_impact_02'),
+        impactFrames: pf('sakuga/thunder_impact_02'),
+        frameFps: 24,
         onoSrc: '/assets/combat/guardia_ono_roar.webp',
         ultOnoSrc: '/assets/combat/raxxar_vfx_zap.webp',
         alwaysDoubleSlash: false,
@@ -1950,11 +2619,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.tigre_jungla,
         mode: 'lightning_bolt',
-        shader: 'lightning',
+        shader: 'none',
         particles: 'lightning',
         accentColor: '#38bdf8',
-        spriteSrc: '/assets/combat/smurph_vfx_rayo.webp',
-        impactSrc: '/assets/combat/smurph_vfx_impacto.webp',
+        spriteSrc: p0('gothicvania9/lightning_bolt'),
+        spriteFrames: pf('gothicvania9/lightning_bolt'),
+        impactSrc: p0('sakuga/thunder_impact_02'),
+        impactFrames: pf('sakuga/thunder_impact_02'),
+        frameFps: 24,
         onoSrc: '/assets/combat/giovani_vfx_zap.webp',
         ultOnoSrc: '/assets/combat/raxxar_vfx_zap.webp',
         alwaysDualOno: true,
@@ -1970,11 +2642,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.pantera_jungla,
         mode: 'shaman_lightning',
-        shader: 'shaman_lightning',
+        shader: 'none',
         particles: 'lightning',
         accentColor: '#06b6d4',
-        spriteSrc: '/assets/combat/enemy_vfx_chaman_rayo.webp',
-        impactSrc: '/assets/combat/smurph_vfx_impacto.webp',
+        spriteSrc: p0('sakuga/thunder_strike_02'),
+        spriteFrames: pf('sakuga/thunder_strike_02'),
+        impactSrc: p0('sparkles_pack/sparkles_cyan'),
+        impactFrames: pf('sparkles_pack/sparkles_cyan'),
+        frameFps: 24,
         onoSrc: '/assets/combat/giovani_vfx_zap.webp',
         ultOnoSrc: '/assets/combat/raxxar_vfx_zap.webp',
         alwaysDualOno: true,
@@ -1990,11 +2665,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.cocodrilo_jungla,
         mode: 'lightning_slam',
-        shader: 'volt_slam',
+        shader: 'none',
         particles: 'lightning',
         accentColor: '#38bdf8',
-        spriteSrc: '/assets/combat/smurph_vfx_rayo.webp',
-        impactSrc: '/assets/combat/smurph_vfx_impacto.webp',
+        spriteSrc: p0('sakuga/thunder_strike_02'),
+        spriteFrames: pf('sakuga/thunder_strike_02'),
+        impactSrc: p0('sakuga/thunder_impact_02'),
+        impactFrames: pf('sakuga/thunder_impact_02'),
+        frameFps: 24,
         onoSrc: '/assets/combat/raxxar_vfx_zap.webp',
         ultOnoSrc: '/assets/combat/giovani_vfx_zap.webp',
         alwaysDualOno: true,
@@ -2010,11 +2688,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.caballero_jungla_boss,
         mode: 'shaman_lightning',
-        shader: 'shaman_lightning',
+        shader: 'none',
         particles: 'lightning',
         accentColor: '#38bdf8',
-        spriteSrc: '/assets/combat/enemy_vfx_chaman_rayo.webp',
-        impactSrc: '/assets/combat/smurph_vfx_impacto.webp',
+        spriteSrc: p0('sakuga/thunder_strike_03'),
+        spriteFrames: pf('sakuga/thunder_strike_03'),
+        impactSrc: p0('sakuga/thunder_impact_02'),
+        impactFrames: pf('sakuga/thunder_impact_02'),
+        frameFps: 24,
         onoSrc: '/assets/combat/raxxar_vfx_zap.webp',
         ultOnoSrc: '/assets/combat/giovani_vfx_zap.webp',
         alwaysDoubleSlash: true,
@@ -2027,11 +2708,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.caballero_jungla_boss,
         mode: 'lightning_bolt',
-        shader: 'lightning',
+        shader: 'none',
         particles: 'lightning',
         accentColor: '#22d3ee',
-        spriteSrc: '/assets/combat/smurph_vfx_rayo.webp',
-        impactSrc: '/assets/combat/smurph_vfx_impacto.webp',
+        spriteSrc: p0('sakuga/thunder_strike_02'),
+        spriteFrames: pf('sakuga/thunder_strike_02'),
+        impactSrc: p0('sakuga/thunder_impact_02'),
+        impactFrames: pf('sakuga/thunder_impact_02'),
+        frameFps: 24,
         onoSrc: '/assets/combat/giovani_vfx_zap.webp',
         ultOnoSrc: '/assets/combat/raxxar_vfx_zap.webp',
         alwaysDualOno: true,
@@ -2042,11 +2726,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
     return {
       ...ENEMY_VFX_PROFILES.caballero_jungla_boss,
       mode: 'spear_vanguard_ult',
-      shader: 'lightning',
+      shader: 'none',
       particles: 'lightning',
       accentColor: '#06b6d4',
-      spriteSrc: '/assets/combat/enemy_vfx_spear_thrust.webp',
-      impactSrc: '/assets/combat/smurph_vfx_impacto.webp',
+      spriteSrc: p0('slash_col/lunge_astral'),
+      spriteFrames: pf('slash_col/lunge_astral'),
+      impactSrc: p0('sakuga/thunder_impact_02'),
+      impactFrames: pf('sakuga/thunder_impact_02'),
+      frameFps: 24,
+      flipImgX: true,
       onoSrc: '/assets/combat/giovani_vfx_zap.webp',
       ultOnoSrc: '/assets/combat/raxxar_vfx_zap.webp',
       alwaysDualOno: true,
@@ -2064,8 +2752,11 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         shader: 'none',
         particles: 'sparks',
         accentColor: '#e879f9',
-        spriteSrc: '/assets/combat/barled_vfx_feerico.webp',
-        impactSrc: '/assets/combat/barled_vfx_destello.webp',
+        spriteSrc: p0('sparkles_pack/sparkles_purple'),
+        spriteFrames: pf('sparkles_pack/sparkles_purple'),
+        impactSrc: p0('charm_hearts/pink_hearts'),
+        impactFrames: pf('charm_hearts/pink_hearts'),
+        frameFps: 24,
         onoSrc: '/assets/combat/roxanne_vfx_encanto.webp',
         ultOnoSrc: '/assets/combat/barled_vfx_destello.webp',
         alwaysDualOno: true,
@@ -2081,11 +2772,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.unicornio_feerico,
         mode: 'void_orb',
-        shader: 'gold_slash',
+        shader: 'none',
         particles: 'sparks',
         accentColor: '#fde68a',
-        spriteSrc: '/assets/combat/barled_vfx_destello.webp',
-        impactSrc: '/assets/combat/barled_vfx_feerico.webp',
+        spriteSrc: p0('sparkles_pack/sparkles_gold'),
+        spriteFrames: pf('sparkles_pack/sparkles_gold'),
+        impactSrc: p0('light_magic/charm_rose'),
+        impactFrames: pf('light_magic/charm_rose'),
+        frameFps: 24,
         onoSrc: '/assets/combat/roxanne_vfx_encanto.webp',
         ultOnoSrc: '/assets/combat/barled_vfx_destello.webp',
         alwaysDualOno: true,
@@ -2101,11 +2795,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.grifo_feerico,
         mode: 'warcry_roar',
-        shader: 'gold_slash',
+        shader: 'none',
         particles: 'sparks',
         accentColor: '#fbbf24',
-        spriteSrc: '/assets/combat/barled_vfx_destello.webp',
-        impactSrc: '/assets/combat/arlem_vfx_slash_gold.webp',
+        spriteSrc: p0('sakuga/wind_slash_pink'),
+        spriteFrames: pf('sakuga/wind_slash_pink'),
+        impactSrc: p0('sparkles_pack/sparkles_gold'),
+        impactFrames: pf('sparkles_pack/sparkles_gold'),
+        frameFps: 24,
+        flipImgX: true,
         onoSrc: '/assets/combat/arlem_vfx_slash_gold.webp',
         ultOnoSrc: '/assets/combat/barled_vfx_feerico.webp',
         alwaysDoubleSlash: true,
@@ -2125,8 +2823,11 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         shader: 'none',
         particles: 'sparks',
         accentColor: '#f472b6',
-        spriteSrc: '/assets/combat/barled_vfx_feerico.webp',
-        impactSrc: '/assets/combat/barled_vfx_destello.webp',
+        spriteSrc: p0('arcane_magic/arcane_pink'),
+        spriteFrames: pf('arcane_magic/arcane_pink'),
+        impactSrc: p0('charm_hearts/pink_hearts'),
+        impactFrames: pf('charm_hearts/pink_hearts'),
+        frameFps: 24,
         onoSrc: '/assets/combat/roxanne_vfx_encanto.webp',
         ultOnoSrc: '/assets/combat/barled_vfx_destello.webp',
         alwaysDoubleSlash: true,
@@ -2142,8 +2843,11 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         shader: 'none',
         particles: 'sparks',
         accentColor: '#e879f9',
-        spriteSrc: '/assets/combat/roxanne_vfx_encanto.webp',
-        impactSrc: '/assets/combat/barled_vfx_feerico.webp',
+        spriteSrc: p0('light_magic/charm_rose'),
+        spriteFrames: pf('light_magic/charm_rose'),
+        impactSrc: p0('sparkles_pack/sparkles_purple'),
+        impactFrames: pf('sparkles_pack/sparkles_purple'),
+        frameFps: 24,
         onoSrc: '/assets/combat/barled_vfx_destello.webp',
         ultOnoSrc: '/assets/combat/roxanne_vfx_encanto.webp',
         alwaysDualOno: true,
@@ -2154,11 +2858,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
     return {
       ...ENEMY_VFX_PROFILES.caballero_feerico_boss,
       mode: 'spear_vanguard_ult',
-      shader: 'gold_slash',
+      shader: 'none',
       particles: 'sparks',
       accentColor: '#d946ef',
-      spriteSrc: '/assets/combat/enemy_vfx_spear_thrust.webp',
-      impactSrc: '/assets/combat/barled_vfx_feerico.webp',
+      spriteSrc: p0('slash_col/thrust_pink'),
+      spriteFrames: pf('slash_col/thrust_pink'),
+      impactSrc: p0('sparkles_pack/sparkles_purple'),
+      impactFrames: pf('sparkles_pack/sparkles_purple'),
+      frameFps: 24,
+      flipImgX: true,
       onoSrc: '/assets/combat/roxanne_vfx_encanto.webp',
       ultOnoSrc: '/assets/combat/barled_vfx_destello.webp',
       alwaysDualOno: true,
@@ -2188,6 +2896,10 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         shader: 'icespear_crimson',
         particles: 'icespear_roar',
         accentColor: '#ef4444',
+        secondaryFrames: pf('aura_rings/effect_95_shock'),
+        impactSrc: p0('metal_impacts/impact_red'),
+        impactFrames: pf('metal_impacts/impact_red'),
+        frameFps: 24,
         onoSrc: '/assets/combat/guardia_ono_roar.webp',
         ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
         onoGlowColor: 'crimson',
@@ -2200,8 +2912,11 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         shader: 'icespear_roar',
         particles: 'icespear_roar',
         accentColor: '#f43f5e',
-        spriteSrc: '/assets/combat/guardia_vfx_rugido_onda.webp',
-        impactSrc: '/assets/combat/guardia_vfx_rugido_onda.webp',
+        spriteSrc: p0('aura_rings/effect_95_shock'),
+        spriteFrames: pf('aura_rings/effect_95_shock'),
+        impactSrc: p0('metal_impacts/impact_red'),
+        impactFrames: pf('metal_impacts/impact_red'),
+        frameFps: 24,
         onoSrc: '/assets/combat/guardia_ono_roar.webp',
         onoGlowColor: 'crimson',
       };
@@ -2215,10 +2930,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.araknoide_rojo,
         mode: 'claw_swipe',
-        shader: 'crimson_claw',
+        shader: 'none',
         particles: 'blood',
         accentColor: '#ef4444',
-        impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+        spriteSrc: p0('weapon_slash/slash1_crimson'),
+        spriteFrames: pf('weapon_slash/slash1_crimson'),
+        impactSrc: p0('blood_fx/blood_hit_05'),
+        impactFrames: pf('blood_fx/blood_hit_05'),
+        frameFps: 24,
+        flipImgX: true,
         onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
         ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         onoGlowColor: 'crimson',
@@ -2229,11 +2949,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.araknoide_rojo,
         mode: 'fang_bite',
-        shader: 'crimson_claw',
+        shader: 'none',
         particles: 'blood',
         accentColor: '#dc2626',
-        spriteSrc: '/assets/combat/enemy_vfx_fang_bite.webp',
-        impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+        spriteSrc: p0('blood_fx/blood_hit_01'),
+        spriteFrames: pf('blood_fx/blood_hit_01'),
+        impactSrc: p0('blood_fx/blood_hit_05'),
+        impactFrames: pf('blood_fx/blood_hit_05'),
+        frameFps: 24,
         onoSrc: '/assets/combat/edacorn_vfx_corte.webp',
         ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
         alwaysDualOno: true,
@@ -2249,12 +2972,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.araknoide_azul,
         mode: 'ice_lance',
-        shader: 'frost_cryo',
+        shader: 'none',
         particles: 'frost',
         accentColor: '#38bdf8',
-        spriteSrc: '/assets/combat/ragnavaldr_vfx_lanza.webp',
+        spriteSrc: p0('sakuga/ice_slash_01'),
+        spriteFrames: pf('sakuga/ice_slash_01'),
+        impactSrc: p0('cryo_pack/ice_nova_burst'),
+        impactFrames: pf('cryo_pack/ice_nova_burst'),
+        frameFps: 24,
         flipImgX: true,
-        impactSrc: '/assets/combat/enemy_vfx_ice_web.webp',
         onoSrc: '/assets/combat/enemy_ono_shlink.webp',
         ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
         onoGlowColor: 'cyan',
@@ -2265,12 +2991,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.araknoide_azul,
         mode: 'ice_shard',
-        shader: 'frost_cryo',
+        shader: 'none',
         particles: 'frost',
         accentColor: '#38bdf8',
-        spriteSrc: '/assets/combat/ragnavaldr_vfx_cuchillo_hielo.webp',
+        spriteSrc: p0('cryo_pack/icicle_shards'),
+        spriteFrames: pf('cryo_pack/icicle_shards'),
+        impactSrc: p0('sakuga/ice_impact_01'),
+        impactFrames: pf('sakuga/ice_impact_01'),
+        frameFps: 24,
         flipImgX: true,
-        impactSrc: '/assets/combat/enemy_vfx_ice_web.webp',
         onoSrc: '/assets/combat/roxanne_vfx_tshk.webp',
         onoGlowColor: 'cyan',
         energyGlint: true,
@@ -2284,11 +3013,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.semiboss_zancudo,
         mode: 'ceiling_impale',
-        shader: 'abyssal_spear',
+        shader: 'none',
         particles: 'void',
         accentColor: '#c084fc',
-        spriteSrc: '/assets/combat/enemy_vfx_spear_thrust.webp',
-        impactSrc: '/assets/combat/enemy_vfx_ice_web.webp',
+        spriteSrc: p0('sakuga/dark_slash_01'),
+        spriteFrames: pf('sakuga/dark_slash_01'),
+        impactSrc: p0('sakuga/dark_impact_02'),
+        impactFrames: pf('sakuga/dark_impact_02'),
+        frameFps: 24,
         onoSrc: '/assets/combat/enemy_ono_shlink.webp',
         ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         onoGlowColor: 'purple',
@@ -2299,11 +3031,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.semiboss_zancudo,
         mode: 'spine_shot',
-        shader: 'abyssal_spear',
+        shader: 'none',
         particles: 'void',
         accentColor: '#a855f7',
-        spriteSrc: '/assets/combat/enemy_vfx_chitin_spines.webp',
-        impactSrc: '/assets/combat/enemy_vfx_ice_web.webp',
+        spriteSrc: p0('sakuga/dark_projectile_02'),
+        spriteFrames: pf('sakuga/dark_projectile_02'),
+        impactSrc: p0('sakuga/dark_impact_01'),
+        impactFrames: pf('sakuga/dark_impact_01'),
+        frameFps: 24,
+        flipImgX: true,
         onoSrc: '/assets/combat/roxanne_vfx_tshk.webp',
         onoGlowColor: 'purple',
         energyGlint: true,
@@ -2317,11 +3053,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.semiboss_melenudo,
         mode: 'lightning_slam',
-        shader: 'volt_slam',
+        shader: 'none',
         particles: 'lightning',
         accentColor: '#38bdf8',
-        spriteSrc: '/assets/combat/smurph_vfx_rayo.webp',
-        impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+        spriteSrc: p0('sakuga/thunder_strike_03'),
+        spriteFrames: pf('sakuga/thunder_strike_03'),
+        impactSrc: p0('sakuga/thunder_impact_02'),
+        impactFrames: pf('sakuga/thunder_impact_02'),
+        frameFps: 24,
         onoSrc: '/assets/combat/raxxar_vfx_zap.webp',
         ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         onoGlowColor: 'cyan',
@@ -2332,11 +3071,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.semiboss_melenudo,
         mode: 'warcry_roar',
-        shader: 'volt_slam',
+        shader: 'none',
         particles: 'lightning',
         accentColor: '#38bdf8',
-        spriteSrc: '/assets/combat/guardia_vfx_rugido_onda.webp',
-        impactSrc: '/assets/combat/smurph_vfx_impacto.webp',
+        spriteSrc: p0('sakuga/thunder_strike_02'),
+        spriteFrames: pf('sakuga/thunder_strike_02'),
+        impactSrc: p0('sakuga/thunder_impact_02'),
+        impactFrames: pf('sakuga/thunder_impact_02'),
+        frameFps: 24,
         onoSrc: '/assets/combat/guardia_ono_roar.webp',
         ultOnoSrc: '/assets/combat/raxxar_vfx_zap.webp',
         alwaysDualOno: true,
@@ -2352,11 +3094,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.araknoide,
         mode: 'void_orb',
-        shader: 'abyssal_void',
+        shader: 'none',
         particles: 'void',
         accentColor: '#c084fc',
-        spriteSrc: '/assets/combat/enemy_vfx_miasma_orb.webp',
-        impactSrc: '/assets/combat/enemy_vfx_ice_web.webp',
+        spriteSrc: p0('spell_anim/sphere_purple'),
+        spriteFrames: pf('spell_anim/sphere_purple'),
+        impactSrc: p0('sakuga/dark_impact_01'),
+        impactFrames: pf('sakuga/dark_impact_01'),
+        frameFps: 24,
         onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
         ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         onoGlowColor: 'purple',
@@ -2367,11 +3112,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.araknoide,
         mode: 'acid_glob',
-        shader: 'venom_acid',
+        shader: 'none',
         particles: 'acid',
         accentColor: '#a3e635',
-        spriteSrc: '/assets/combat/enemy_vfx_miasma_orb.webp',
-        impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+        spriteSrc: p0('sakuga/poison_projectile_01'),
+        spriteFrames: pf('sakuga/poison_projectile_01'),
+        impactSrc: p0('sakuga/poison_impact_01'),
+        impactFrames: pf('sakuga/poison_impact_01'),
+        frameFps: 24,
+        flipImgX: true,
         onoSrc: '/assets/combat/roxanne_vfx_tshk.webp',
         onoGlowColor: 'purple',
         energyGlint: true,
@@ -2385,6 +3134,12 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.araknoide_voraz,
         mode: 'sword_slash',
+        spriteSrc: p0('weapon_slash/slash1_crimson'),
+        spriteFrames: pf('weapon_slash/slash1_crimson'),
+        impactSrc: p0('blood_fx/blood_hit_05'),
+        impactFrames: pf('blood_fx/blood_hit_05'),
+        frameFps: 24,
+        flipImgX: true,
         onoSrc: '/assets/combat/enemy_ono_chack.webp',
         ultOnoSrc: '/assets/combat/enemy_ono_scrook.webp',
         alwaysDoubleSlash: true,
@@ -2397,6 +3152,12 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.araknoide_voraz,
         mode: 'sword_slash',
+        spriteSrc: p0('weapon_slash/slash1_crimson'),
+        spriteFrames: pf('weapon_slash/slash1_crimson'),
+        impactSrc: p0('blood_fx/blood_hit_01'),
+        impactFrames: pf('blood_fx/blood_hit_01'),
+        frameFps: 24,
+        flipImgX: true,
         onoSrc: '/assets/combat/enemy_ono_screeck.webp',
         ultOnoSrc: '/assets/combat/enemy_ono_scrook.webp',
         alwaysDoubleSlash: true,
@@ -2417,6 +3178,9 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.araknoide_oviparo,
         mode: 'oviparo_dual_spears',
+        impactSrc: p0('blood_fx/blood_hit_05'),
+        impactFrames: pf('blood_fx/blood_hit_05'),
+        frameFps: 24,
         onoSrc: '/assets/combat/enemy_ono_shk.webp',
         ultOnoSrc: '/assets/combat/enemy_ono_shlink.webp',
         alwaysDualOno: true,
@@ -2427,6 +3191,9 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.araknoide_oviparo,
         mode: 'oviparo_dual_spears',
+        impactSrc: p0('blood_fx/blood_hit_01'),
+        impactFrames: pf('blood_fx/blood_hit_01'),
+        frameFps: 24,
         onoSrc: '/assets/combat/enemy_ono_shk.webp',
         ultOnoSrc: '/assets/combat/enemy_ono_shlink.webp',
         alwaysDualOno: true,
@@ -2455,6 +3222,9 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         particles: 'sparks',
         accentColor: '#38bdf8',
         spriteSrc: '/assets/combat/bugbear_vfx_objetos.webp',
+        impactSrc: p0('sparkles_pack/sparkles_cyan'),
+        impactFrames: pf('sparkles_pack/sparkles_cyan'),
+        frameFps: 24,
         onoSrc: '/assets/combat/bugbear_ono_swiing.webp',
         ultOnoSrc: undefined,
         onoGlowColor: 'cyan',
@@ -2474,6 +3244,10 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         accentColor: '#f59e0b',
         spriteSrc: '/assets/combat/durnik_vfx_martillo.webp',
         secondarySpriteSrc: '/assets/combat/guardia_vfx_rugido_onda.webp',
+        secondaryFrames: pf('aura_rings/effect_95_shock'),
+        impactSrc: p0('metal_impacts/impact_yellow'),
+        impactFrames: pf('metal_impacts/impact_yellow'),
+        frameFps: 24,
         onoSrc: '/assets/combat/durnik_ono_bamm.webp',
         ultOnoSrc: '/assets/combat/durnik_ono_krak.webp',
         onoGlowColor: 'gold',
@@ -2487,8 +3261,11 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         shader: 'gold',
         particles: 'dust',
         accentColor: '#fbbf24',
-        spriteSrc: '/assets/combat/guardia_vfx_rugido_onda.webp',
-        impactSrc: '/assets/combat/durnik_vfx_martillo.webp',
+        spriteSrc: p0('aura_rings/effect_95_shock'),
+        spriteFrames: pf('aura_rings/effect_95_shock'),
+        impactSrc: p0('metal_impacts/impact_yellow'),
+        impactFrames: pf('metal_impacts/impact_yellow'),
+        frameFps: 24,
         onoSrc: '/assets/combat/durnik_ono_bamm.webp',
         onoGlowColor: 'gold',
         energyGlint: true,
@@ -2513,7 +3290,9 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         particles: 'acid',
         accentColor: '#34d399',
         spriteSrc: '/assets/combat/gorgon_vfx_niebla.webp',
-        impactSrc: '/assets/combat/gorgon_vfx_niebla.webp',
+        impactSrc: p0('sakuga/poison_impact_02'),
+        impactFrames: pf('sakuga/poison_impact_02'),
+        frameFps: 22,
         onoSrc: '/assets/combat/gorgon_ono_shhhhh.webp',
         ultOnoSrc: undefined,
         alwaysDualOno: false,
@@ -2535,7 +3314,11 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.elemental_aire,
         mode: 'air_prison',
-        spriteSrc: '/assets/combat/elemental_aire_vfx_prision.webp',
+        spriteSrc: p0('sakuga/wind_vortex_01'),
+        spriteFrames: pf('sakuga/wind_vortex_01'),
+        impactSrc: p0('sakuga/wind_impact_01'),
+        impactFrames: pf('sakuga/wind_impact_01'),
+        frameFps: 24,
         onoSrc: '/assets/combat/elemental_aire_ono_fshh.webp',
         alwaysDoubleSlash: false,
         accentColor: '#22d3ee',
@@ -2545,7 +3328,12 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.elemental_aire,
         mode: 'spear_thrust',
-        spriteSrc: '/assets/combat/elemental_aire_vfx_cuchilla.webp',
+        spriteSrc: p0('sakuga/wind_slash_01'),
+        spriteFrames: pf('sakuga/wind_slash_01'),
+        impactSrc: p0('sakuga/wind_impact_01'),
+        impactFrames: pf('sakuga/wind_impact_01'),
+        frameFps: 24,
+        flipImgX: true,
         onoSrc: '/assets/combat/elemental_aire_ono_fshh.webp',
         alwaysDoubleSlash: false,
         accentColor: '#38bdf8',
@@ -2567,11 +3355,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.bulezau,
         mode: 'bulezau_fireball',
-        shader: 'putrid_rot',
+        shader: 'none',
         particles: 'putrid_flies',
         accentColor: '#a3e635',
-        spriteSrc: '/assets/combat/bulezau_vfx_bola_putrida.webp',
-        impactSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+        spriteSrc: p0('spell_anim/fire_green'),
+        spriteFrames: pf('spell_anim/fire_green'),
+        impactSrc: p0('sakuga/poison_impact_01'),
+        impactFrames: pf('sakuga/poison_impact_01'),
+        frameFps: 24,
         onoSrc: '/assets/combat/bulezau_ono_bzzz.webp',
         onoGlowColor: 'sickly',
         energyGlint: true,
@@ -2585,10 +3376,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.cryovain_boss,
         mode: 'dragon_frost_mist_breath',
-        shader: 'cryo_mist',
+        shader: 'none',
         particles: 'cryo_blizzard',
         accentColor: '#bae6fd',
-        spriteSrc: '/assets/combat/gorgon_vfx_niebla.webp',
+        spriteSrc: p0('cryo_pack/ice_nova_burst'),
+        spriteFrames: pf('cryo_pack/ice_nova_burst'),
+        impactSrc: p0('sakuga/ice_impact_01'),
+        impactFrames: pf('sakuga/ice_impact_01'),
+        frameFps: 20,
         onoSrc: '/assets/combat/gorgon_ono_shhhhh.webp',
         alwaysDualOno: false,
         onoGlowColor: 'cyan',
@@ -2608,6 +3403,9 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         particles: 'cryo_blizzard',
         accentColor: '#38bdf8',
         spriteSrc: '/assets/combat/cryovain_vfx_aliento_hielo.webp',
+        impactSrc: p0('cryo_pack/ice_nova_burst'),
+        impactFrames: pf('cryo_pack/ice_nova_burst'),
+        frameFps: 24,
         onoSrc: '/assets/combat/enemy_ono_shlink.webp',
         ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
         alwaysDualOno: true,
@@ -2619,11 +3417,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.cryovain_boss,
         mode: 'dragon_double_stomp',
-        shader: 'cryo_dragon',
+        shader: 'none',
         particles: 'cryo_blizzard',
         accentColor: '#38bdf8',
-        spriteSrc: '/assets/combat/enemy_vfx_ice_web.webp',
-        impactSrc: '/assets/combat/cryovain_vfx_garra_hielo.webp',
+        spriteSrc: p0('cryo_pack/ice_nova_burst'),
+        spriteFrames: pf('cryo_pack/ice_nova_burst'),
+        impactSrc: p0('sakuga/ice_impact_02'),
+        impactFrames: pf('sakuga/ice_impact_02'),
+        frameFps: 22,
         onoSrc: '/assets/combat/guardia_ono_crack.webp',
         ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         alwaysDualOno: true,
@@ -2635,11 +3436,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.cryovain_boss,
         mode: 'dragon_bite_frost',
-        shader: 'frost_cryo',
+        shader: 'none',
         particles: 'blood',
         accentColor: '#ef4444',
-        spriteSrc: '/assets/combat/cryovain_vfx_mordisco.webp',
-        impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+        spriteSrc: p0('sakuga/ice_impact_02'),
+        spriteFrames: pf('sakuga/ice_impact_02'),
+        impactSrc: p0('blood_fx/blood_hit_05'),
+        impactFrames: pf('blood_fx/blood_hit_05'),
+        frameFps: 24,
         onoSrc: '/assets/combat/guardia_ono_crack.webp',
         ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         alwaysDualOno: true,
@@ -2650,11 +3454,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
     return {
       ...ENEMY_VFX_PROFILES.cryovain_boss,
       mode: 'dragon_claw_slam',
-      shader: 'cryo_dragon',
+      shader: 'none',
       particles: 'cryo_blizzard',
       accentColor: '#38bdf8',
-      spriteSrc: '/assets/combat/cryovain_vfx_garra_hielo.webp',
-      impactSrc: '/assets/combat/enemy_vfx_ice_web.webp',
+      spriteSrc: p0('sakuga/ice_slash_01'),
+      spriteFrames: pf('sakuga/ice_slash_01'),
+      impactSrc: p0('cryo_pack/icicle_shards'),
+      impactFrames: pf('cryo_pack/icicle_shards'),
+      frameFps: 24,
       onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
       ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
       onoGlowColor: 'cyan',
@@ -2670,7 +3477,11 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         shader: 'arana_fire',
         particles: 'fire',
         accentColor: '#fb923c',
-        spriteSrc: '/assets/combat/gorgon_vfx_niebla.webp',
+        spriteSrc: p0('expl1/blast_orange'),
+        spriteFrames: pf('expl1/blast_orange'),
+        impactSrc: p0('expl2/ring_fire'),
+        impactFrames: pf('expl2/ring_fire'),
+        frameFps: 20,
         onoSrc: '/assets/combat/gorgon_ono_shhhhh.webp',
         alwaysDualOno: false,
         onoGlowColor: 'gold',
@@ -2681,11 +3492,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.ignivrax_boss,
         mode: 'dragon_fireballs',
-        shader: 'icespear_fire',
+        shader: 'none',
         particles: 'fire',
         accentColor: '#f97316',
-        spriteSrc: '/assets/combat/ignivrax_vfx_fireball.webp',
-        impactSrc: '/assets/combat/prometeo_vfx_boom.webp',
+        spriteSrc: p0('spell_anim/fireball_orange'),
+        spriteFrames: pf('spell_anim/fireball_orange'),
+        impactSrc: p0('sakuga/fire_impact_01'),
+        impactFrames: pf('sakuga/fire_impact_01'),
+        frameFps: 24,
         onoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         onoGlowColor: 'gold',
@@ -2704,6 +3518,9 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         particles: 'fire',
         accentColor: '#f97316',
         spriteSrc: '/assets/combat/ignivrax_vfx_fire_breath.webp',
+        impactSrc: p0('expl1/blast_orange'),
+        impactFrames: pf('expl1/blast_orange'),
+        frameFps: 24,
         onoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         ultOnoSrc: '/assets/combat/enemy_ono_shlink.webp',
         alwaysDualOno: true,
@@ -2722,11 +3539,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.ignivrax_boss,
         mode: 'dragon_crater_slam',
-        shader: 'icespear_fire',
+        shader: 'none',
         particles: 'fire',
         accentColor: '#fbbf24',
-        spriteSrc: '/assets/combat/ignivrax_vfx_crater_burst.webp',
-        impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+        spriteSrc: p0('expl2/ring_fire'),
+        spriteFrames: pf('expl2/ring_fire'),
+        impactSrc: p0('expl1/blast_orange'),
+        impactFrames: pf('expl1/blast_orange'),
+        frameFps: 22,
         onoSrc: '/assets/combat/guardia_ono_crack.webp',
         ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         alwaysDualOno: true,
@@ -2738,11 +3558,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.ignivrax_boss,
         mode: 'dragon_bite_fire',
-        shader: 'icespear_fire',
+        shader: 'none',
         particles: 'fire',
         accentColor: '#ef4444',
-        spriteSrc: '/assets/combat/ignivrax_vfx_bite.webp',
-        impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+        spriteSrc: p0('sakuga/fire_impact_01'),
+        spriteFrames: pf('sakuga/fire_impact_01'),
+        impactSrc: p0('blood_fx/blood_hit_05'),
+        impactFrames: pf('blood_fx/blood_hit_05'),
+        frameFps: 24,
         onoSrc: '/assets/combat/guardia_ono_crack.webp',
         ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         alwaysDualOno: true,
@@ -2753,12 +3576,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
     return {
       ...ENEMY_VFX_PROFILES.ignivrax_boss,
       mode: 'dragon_claw_slam',
-      shader: 'icespear_fire',
+      shader: 'none',
       particles: 'fire',
       accentColor: '#f97316',
-      spriteSrc: '/assets/combat/ignivrax_vfx_claw_slash.webp',
+      spriteSrc: p0('sakuga/fire_slash_01'),
+      spriteFrames: pf('sakuga/fire_slash_01'),
       swingFromWeapon: true,
-      impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+      impactSrc: p0('expl2/ring_fire'),
+      impactFrames: pf('expl2/ring_fire'),
+      frameFps: 24,
       onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
       ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
       onoGlowColor: 'gold',
@@ -2775,6 +3601,9 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         particles: 'fire',
         accentColor: '#f97316',
         spriteSrc: '/assets/combat/cryovain_vfx_aliento_hielo.webp',
+        impactSrc: p0('expl1/blast_orange'),
+        impactFrames: pf('expl1/blast_orange'),
+        frameFps: 22,
         onoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         ultOnoSrc: '/assets/combat/enemy_ono_shlink.webp',
         alwaysDualOno: true,
@@ -2786,11 +3615,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.arana_acorazada_boss,
         mode: 'bulezau_fireball',
-        shader: 'icespear_fire',
+        shader: 'none',
         particles: 'fire',
         accentColor: '#f97316',
-        spriteSrc: '/assets/combat/smurph_vfx_fireball.webp',
-        impactSrc: '/assets/combat/prometeo_vfx_boom.webp',
+        spriteSrc: p0('spell_anim/fireball_orange'),
+        spriteFrames: pf('spell_anim/fireball_orange'),
+        impactSrc: p0('expl1/blast_orange'),
+        impactFrames: pf('expl1/blast_orange'),
+        frameFps: 24,
         onoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         onoGlowColor: 'gold',
         energyGlint: true,
@@ -2803,8 +3635,11 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         shader: 'spider_web',
         particles: 'dust',
         accentColor: '#f5f5f4',
-        spriteSrc: '/assets/combat/enemy_vfx_azul_web_ball.webp',
-        impactSrc: '/assets/combat/enemy_vfx_espinoso_web.webp',
+        spriteSrc: p0('bubbles_spit/water_bubbles'),
+        spriteFrames: pf('bubbles_spit/water_bubbles'),
+        impactSrc: p0('expl2/shock_puff'),
+        impactFrames: pf('expl2/shock_puff'),
+        frameFps: 22,
         onoSrc: '/assets/combat/roxanne_vfx_tshk.webp',
         onoGlowColor: 'gold',
         energyGlint: true,
@@ -2819,11 +3654,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         return {
           ...ENEMY_VFX_PROFILES.ten_piedad,
           mode: 'ten_piedad_escupir',
-          shader: 'bramble_thorn',
+          shader: 'none',
           particles: 'bramble_spores',
           accentColor: '#a3e635',
-          spriteSrc: '/assets/combat/ten_piedad_vfx_escupir.webp',
-          impactSrc: '/assets/combat/ten_piedad_vfx_zarza_suelo.webp',
+          spriteSrc: p0('sakuga/poison_projectile_01'),
+          spriteFrames: pf('sakuga/poison_projectile_01'),
+          impactSrc: p0('nature_magic/thorns_bloom'),
+          impactFrames: pf('nature_magic/thorns_bloom'),
+          frameFps: 22,
           onoSrc: '/assets/combat/roxanne_vfx_tshk.webp',
           onoGlowColor: 'sickly',
           energyGlint: true,
@@ -2833,11 +3671,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         return {
           ...ENEMY_VFX_PROFILES.ten_piedad,
           mode: 'ten_piedad_pisoton',
-          shader: 'bramble_thorn',
+          shader: 'none',
           particles: 'bramble_spores',
           accentColor: '#65a30d',
-          spriteSrc: '/assets/combat/ten_piedad_vfx_zarza_suelo.webp',
-          impactSrc: '/assets/combat/ten_piedad_vfx_zarza_suelo.webp',
+          spriteSrc: p0('nature_magic/thorns_bloom'),
+          spriteFrames: pf('nature_magic/thorns_bloom'),
+          impactSrc: p0('sakuga/poison_impact_02'),
+          impactFrames: pf('sakuga/poison_impact_02'),
+          frameFps: 22,
           onoSrc: '/assets/combat/guardia_ono_crack.webp',
           ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
           alwaysDualOno: isUlt || isSpecial,
@@ -2848,11 +3689,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.ten_piedad,
         mode: 'ten_piedad_zarzas',
-        shader: 'bramble_thorn',
+        shader: 'none',
         particles: 'bramble_spores',
         accentColor: '#84cc16',
-        spriteSrc: '/assets/combat/ten_piedad_vfx_zarza_suelo.webp',
-        impactSrc: '/assets/combat/ten_piedad_vfx_zarza_suelo.webp',
+        spriteSrc: p0('nature_magic/thorns_bloom'),
+        spriteFrames: pf('nature_magic/thorns_bloom'),
+        impactSrc: p0('nature_magic/leaves_burst'),
+        impactFrames: pf('nature_magic/leaves_burst'),
+        frameFps: 22,
         onoSrc: '/assets/combat/guardia_ono_crack.webp',
         onoGlowColor: 'sickly',
         energyGlint: true,
@@ -2862,11 +3706,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.ten_piedad,
         mode: 'ten_piedad_pisoton',
-        shader: 'bramble_thorn',
+        shader: 'none',
         particles: 'bramble_spores',
         accentColor: '#65a30d',
-        spriteSrc: '/assets/combat/ten_piedad_vfx_zarza_suelo.webp',
-        impactSrc: '/assets/combat/ten_piedad_vfx_zarza_suelo.webp',
+        spriteSrc: p0('nature_magic/thorns_bloom'),
+        spriteFrames: pf('nature_magic/thorns_bloom'),
+        impactSrc: p0('sakuga/poison_impact_02'),
+        impactFrames: pf('sakuga/poison_impact_02'),
+        frameFps: 22,
         onoSrc: '/assets/combat/guardia_ono_crack.webp',
         ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         alwaysDualOno: isUlt || isSpecial,
@@ -2878,11 +3725,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.ten_piedad,
         mode: 'ten_piedad_escupir',
-        shader: 'bramble_thorn',
+        shader: 'none',
         particles: 'bramble_spores',
         accentColor: '#a3e635',
-        spriteSrc: '/assets/combat/ten_piedad_vfx_escupir.webp',
-        impactSrc: '/assets/combat/ten_piedad_vfx_zarza_suelo.webp',
+        spriteSrc: p0('sakuga/poison_projectile_01'),
+        spriteFrames: pf('sakuga/poison_projectile_01'),
+        impactSrc: p0('nature_magic/thorns_bloom'),
+        impactFrames: pf('nature_magic/thorns_bloom'),
+        frameFps: 22,
         onoSrc: '/assets/combat/roxanne_vfx_tshk.webp',
         onoGlowColor: 'sickly',
         energyGlint: true,
@@ -2900,8 +3750,11 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         shader: 'none',
         particles: 'bramble_spores',
         accentColor: '#84cc16',
-        spriteSrc: '/assets/combat/groff_vfx_engullir.webp',
-        impactSrc: '/assets/combat/groff_vfx_engullir.webp',
+        spriteSrc: p0('sakuga/poison_impact_02'),
+        spriteFrames: pf('sakuga/poison_impact_02'),
+        impactSrc: p0('bubbles_spit/water_bubbles'),
+        impactFrames: pf('bubbles_spit/water_bubbles'),
+        frameFps: 22,
         onoSrc: '/assets/combat/groff_ono_splat.svg',
         ultOnoSrc: '/assets/combat/groff_ono_chomp.svg',
         alwaysDualOno: true,
@@ -2916,8 +3769,11 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         shader: 'none',
         particles: 'acid',
         accentColor: '#a3e635',
-        spriteSrc: '/assets/combat/groff_vfx_fauces.svg',
-        impactSrc: '/assets/combat/groff_vfx_engullir.webp',
+        spriteSrc: p0('sakuga/poison_impact_01'),
+        spriteFrames: pf('sakuga/poison_impact_01'),
+        impactSrc: p0('blood_fx/blood_hit_05'),
+        impactFrames: pf('blood_fx/blood_hit_05'),
+        frameFps: 24,
         onoSrc: '/assets/combat/groff_ono_chomp.svg',
         ultOnoSrc: '/assets/combat/groff_ono_splat.svg',
         onoGlowColor: 'sickly',
@@ -2935,8 +3791,11 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         shader: 'none',
         particles: 'acid',
         accentColor: '#22c55e',
-        spriteSrc: '/assets/combat/quasit_vfx_emboscada.webp',
-        impactSrc: '/assets/combat/quasit_vfx_impacto.webp',
+        spriteSrc: p0('sakuga/poison_slash_01'),
+        spriteFrames: pf('sakuga/poison_slash_01'),
+        impactSrc: p0('sakuga/poison_impact_02'),
+        impactFrames: pf('sakuga/poison_impact_02'),
+        frameFps: 24,
         onoSrc: '/assets/combat/quasit_ono_shrik.svg',
         ultOnoSrc: '/assets/combat/quasit_ono_screech.svg',
         alwaysDualOno: true,
@@ -2951,8 +3810,11 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         shader: 'none',
         particles: 'void',
         accentColor: '#a3e635',
-        spriteSrc: '/assets/combat/quasit_vfx_aterrar.webp',
-        impactSrc: '/assets/combat/quasit_vfx_impacto.webp',
+        spriteSrc: p0('spell_anim/skull_smoke_green'),
+        spriteFrames: pf('spell_anim/skull_smoke_green'),
+        impactSrc: p0('sakuga/poison_impact_01'),
+        impactFrames: pf('sakuga/poison_impact_01'),
+        frameFps: 22,
         onoSrc: '/assets/combat/quasit_ono_screech.svg',
         ultOnoSrc: '/assets/combat/quasit_ono_shrik.svg',
         onoGlowColor: 'sickly',
@@ -2970,8 +3832,11 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         shader: 'none',
         particles: 'void',
         accentColor: '#e11d48',
-        spriteSrc: '/assets/combat/howler_vfx_frenesi.webp',
-        impactSrc: '/assets/combat/quasit_vfx_impacto.webp',
+        spriteSrc: p0('weapon_slash/slash1_crimson'),
+        spriteFrames: pf('weapon_slash/slash1_crimson'),
+        impactSrc: p0('blood_fx/blood_hit_05'),
+        impactFrames: pf('blood_fx/blood_hit_05'),
+        frameFps: 24,
         onoSrc: '/assets/combat/howler_ono_kranch.svg',
         ultOnoSrc: '/assets/combat/howler_ono_auuu.svg',
         alwaysDoubleSlash: true,
@@ -2987,8 +3852,11 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         shader: 'none',
         particles: 'void',
         accentColor: '#c026d3',
-        spriteSrc: '/assets/combat/howler_vfx_aullido.webp',
-        impactSrc: '/assets/combat/quasit_vfx_impacto.webp',
+        spriteSrc: p0('music_magic/wave_purple'),
+        spriteFrames: pf('music_magic/wave_purple'),
+        impactSrc: p0('sakuga/dark_impact_02'),
+        impactFrames: pf('sakuga/dark_impact_02'),
+        frameFps: 22,
         onoSrc: '/assets/combat/howler_ono_auuu.svg',
         ultOnoSrc: '/assets/combat/howler_ono_kranch.svg',
         onoGlowColor: 'purple',
@@ -3006,8 +3874,11 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         shader: 'none',
         particles: 'sparks',
         accentColor: '#f59e0b',
-        spriteSrc: '/assets/combat/caballero_vfx_salto.svg',
-        impactSrc: '/assets/combat/caballero_vfx_impacto.webp',
+        spriteSrc: p0('sakuga/rock_impact_02'),
+        spriteFrames: pf('sakuga/rock_impact_02'),
+        impactSrc: p0('expl2/burst_comic'),
+        impactFrames: pf('expl2/burst_comic'),
+        frameFps: 22,
         onoSrc: '/assets/combat/caballero_ono_doom.svg',
         ultOnoSrc: '/assets/combat/caballero_ono_kboom.svg',
         alwaysDualOno: true,
@@ -3022,8 +3893,11 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         shader: 'none',
         particles: 'splinters',
         accentColor: '#94a3b8',
-        spriteSrc: '/assets/combat/caballero_vfx_escudo.svg',
-        impactSrc: '/assets/combat/caballero_vfx_impacto.webp',
+        spriteSrc: p0('sakuga/light_shield_01'),
+        spriteFrames: pf('sakuga/light_shield_01'),
+        impactSrc: p0('metal_impacts/impact_yellow'),
+        impactFrames: pf('metal_impacts/impact_yellow'),
+        frameFps: 22,
         onoSrc: '/assets/combat/caballero_ono_kboom.svg',
         ultOnoSrc: '/assets/combat/caballero_ono_doom.svg',
         onoGlowColor: 'gold',
@@ -3037,8 +3911,11 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
         shader: 'none',
         particles: 'icespear_cyan',
         accentColor: '#38bdf8',
-        spriteSrc: '/assets/combat/caballero_vfx_multiataque.svg',
-        impactSrc: '/assets/combat/caballero_vfx_impacto.webp',
+        spriteSrc: p0('weapon_slash/slash1_blue'),
+        spriteFrames: pf('weapon_slash/slash1_blue'),
+        impactSrc: p0('metal_impacts/impact_yellow'),
+        impactFrames: pf('metal_impacts/impact_yellow'),
+        frameFps: 24,
         onoSrc: '/assets/combat/caballero_ono_zash.svg',
         ultOnoSrc: '/assets/combat/caballero_ono_kboom.svg',
         onoGlowColor: 'cyan',
@@ -3053,10 +3930,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.core_spawn_crawler,
         mode: 'mehetia_crawler_garras',
+        shader: 'none',
         particles: 'void',
         accentColor: '#e879f9',
-        spriteSrc: '/assets/combat/mehetia_vfx_garras_nucleo.svg',
-        impactSrc: '/assets/combat/mehetia_vfx_orbe_psiquico.svg',
+        spriteSrc: p0('sakuga/dark_slash_01'),
+        spriteFrames: pf('sakuga/dark_slash_01'),
+        impactSrc: p0('cosmic_magic/astral_orb'),
+        impactFrames: pf('cosmic_magic/astral_orb'),
+        frameFps: 24,
         onoSrc: '/assets/combat/mehetia_ono_desgarro.svg',
         ultOnoSrc: '/assets/combat/mehetia_ono_psico.svg',
         alwaysDoubleSlash: true,
@@ -3073,10 +3954,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.core_spawn_emissary,
         mode: 'mehetia_crawler_garras',
+        shader: 'none',
         particles: 'blood',
         accentColor: '#d946ef',
-        spriteSrc: '/assets/combat/mehetia_vfx_garras_nucleo.svg',
-        impactSrc: '/assets/combat/mehetia_vfx_orbe_psiquico.svg',
+        spriteSrc: p0('sakuga/dark_slash_01'),
+        spriteFrames: pf('sakuga/dark_slash_01'),
+        impactSrc: p0('cosmic_magic/astral_orb'),
+        impactFrames: pf('cosmic_magic/astral_orb'),
+        frameFps: 24,
         onoSrc: '/assets/combat/mehetia_ono_desgarro.svg',
         ultOnoSrc: '/assets/combat/mehetia_ono_psico.svg',
         alwaysDoubleSlash: true,
@@ -3087,6 +3972,12 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
     return {
       ...ENEMY_VFX_PROFILES.core_spawn_emissary,
       mode: 'mehetia_emissary_orbe',
+      shader: 'none',
+      spriteSrc: p0('cosmic_magic/astral_orb'),
+      spriteFrames: pf('cosmic_magic/astral_orb'),
+      impactSrc: p0('cosmic_magic/astral_nova'),
+      impactFrames: pf('cosmic_magic/astral_nova'),
+      frameFps: 22,
       alwaysDualOno: isUlt,
     };
   }
@@ -3101,10 +3992,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.garl_vinland_boss,
         mode: 'mehetia_garl_terremoto',
+        shader: 'none',
         particles: 'splinters',
         accentColor: '#ef4444',
-        spriteSrc: '/assets/combat/mehetia_vfx_martillo.svg',
-        impactSrc: '/assets/combat/mehetia_vfx_escombros.svg',
+        spriteSrc: p0('sakuga/rock_column_01'),
+        spriteFrames: pf('sakuga/rock_column_01'),
+        impactSrc: p0('sakuga/rock_impact_02'),
+        impactFrames: pf('sakuga/rock_impact_02'),
+        frameFps: 22,
         onoSrc: '/assets/combat/mehetia_ono_bramd.svg',
         ultOnoSrc: '/assets/combat/mehetia_ono_bramd.svg',
         alwaysDualOno: true,
@@ -3121,10 +4016,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.garl_vinland_boss,
         mode: 'mehetia_garl_escudo',
+        shader: 'none',
         particles: 'sparks',
         accentColor: '#94a3b8',
-        spriteSrc: '/assets/combat/mehetia_vfx_escudo_oscuro.svg',
-        impactSrc: '/assets/combat/mehetia_vfx_escombros.svg',
+        spriteSrc: p0('angel_shield/crimson_shield'),
+        spriteFrames: pf('angel_shield/crimson_shield'),
+        impactSrc: p0('metal_impacts/impact_red'),
+        impactFrames: pf('metal_impacts/impact_red'),
+        frameFps: 22,
         onoSrc: '/assets/combat/mehetia_ono_bramd.svg',
         ultOnoSrc: '/assets/combat/mehetia_ono_bramd.svg',
         onoGlowColor: 'crimson',
@@ -3138,6 +4037,12 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
     return {
       ...ENEMY_VFX_PROFILES.dama_astraea_boss,
       mode: 'mehetia_astraea_plegaria',
+      shader: 'none',
+      spriteSrc: p0('light_magic/holy_burst'),
+      spriteFrames: pf('light_magic/holy_burst'),
+      impactSrc: p0('angel_shield/divine_shield'),
+      impactFrames: pf('angel_shield/divine_shield'),
+      frameFps: 22,
       alwaysDualOno: isUlt || skillLower.includes('ira'),
     };
   }
@@ -3147,9 +4052,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.ash_zombie,
         mode: 'punch_slam',
-        shader: 'crimson',
+        shader: 'none',
         particles: 'dust',
         accentColor: '#f97316',
+        spriteSrc: p0('smoke_ninja/smoke_vanish'),
+        spriteFrames: pf('smoke_ninja/smoke_vanish'),
+        impactSrc: p0('expl1/blast_orange'),
+        impactFrames: pf('expl1/blast_orange'),
+        frameFps: 22,
         alwaysDualOno: isUlt,
         onoGlowColor: 'crimson',
         energyGlint: true,
@@ -3163,10 +4073,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.alhoon,
         mode: 'mehetia_crawler_garras',
+        shader: 'none',
         particles: 'void',
         accentColor: '#c084fc',
-        spriteSrc: '/assets/combat/mehetia_vfx_garras_nucleo.svg',
-        impactSrc: '/assets/combat/mehetia_vfx_orbe_psiquico.svg',
+        spriteSrc: p0('sakuga/dark_slash_01'),
+        spriteFrames: pf('sakuga/dark_slash_01'),
+        impactSrc: p0('cosmic_magic/astral_orb'),
+        impactFrames: pf('cosmic_magic/astral_orb'),
+        frameFps: 24,
         onoSrc: '/assets/combat/mehetia_ono_desgarro.svg',
         ultOnoSrc: '/assets/combat/mehetia_ono_psico.svg',
         alwaysDoubleSlash: true,
@@ -3177,6 +4091,12 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
     return {
       ...ENEMY_VFX_PROFILES.alhoon,
       mode: 'mehetia_emissary_orbe',
+      shader: 'none',
+      spriteSrc: p0('arcane_magic/arcane_violet'),
+      spriteFrames: pf('arcane_magic/arcane_violet'),
+      impactSrc: p0('cosmic_magic/astral_nova'),
+      impactFrames: pf('cosmic_magic/astral_nova'),
+      frameFps: 22,
       alwaysDualOno: isUlt || skillLower.includes('explosi') || skillLower.includes('desintegr'),
     };
   }
@@ -3186,10 +4106,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.ostrava_boss,
         mode: 'mehetia_astraea_plegaria',
+        shader: 'none',
         particles: 'sparks',
         accentColor: '#f59e0b',
-        spriteSrc: '/assets/combat/mehetia_vfx_plegaria.svg',
-        impactSrc: '/assets/combat/caballero_vfx_impacto.webp',
+        spriteSrc: p0('wings_magic/wings_gold'),
+        spriteFrames: pf('wings_magic/wings_gold'),
+        impactSrc: p0('angel_shield/gold_shield'),
+        impactFrames: pf('angel_shield/gold_shield'),
+        frameFps: 22,
         onoSrc: '/assets/combat/caballero_ono_doom.svg',
         ultOnoSrc: '/assets/combat/caballero_ono_doom.svg',
         alwaysDualOno: true,
@@ -3201,8 +4125,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.ostrava_boss,
         mode: 'latria_caballero_espada',
+        shader: 'none',
         particles: 'sparks',
         accentColor: '#fbbf24',
+        spriteSrc: p0('weapon_slash/slash1_gold_dust'),
+        spriteFrames: pf('weapon_slash/slash1_gold_dust'),
+        impactSrc: p0('metal_impacts/impact_yellow'),
+        impactFrames: pf('metal_impacts/impact_yellow'),
+        frameFps: 24,
         alwaysDoubleSlash: true,
         alwaysDualOno: true,
         onoGlowColor: 'gold',
@@ -3217,9 +4147,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.ostrava_puppet_boss,
         mode: 'latria_caballero_espada',
-        shader: 'crimson',
+        shader: 'none',
         particles: 'sparks',
         accentColor: '#ef4444',
+        spriteSrc: p0('weapon_slash/slash1_crimson'),
+        spriteFrames: pf('weapon_slash/slash1_crimson'),
+        impactSrc: p0('blood_fx/blood_hit_05'),
+        impactFrames: pf('blood_fx/blood_hit_05'),
+        frameFps: 24,
         alwaysDoubleSlash: true,
         alwaysDualOno: true,
         onoGlowColor: 'crimson',
@@ -3230,9 +4165,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.ostrava_puppet_boss,
         mode: 'latria_caballero_espada',
-        shader: 'crimson',
+        shader: 'none',
         particles: 'sparks',
         accentColor: '#dc2626',
+        spriteSrc: p0('weapon_slash/slash1_crimson'),
+        spriteFrames: pf('weapon_slash/slash1_crimson'),
+        impactSrc: p0('metal_impacts/impact_red'),
+        impactFrames: pf('metal_impacts/impact_red'),
+        frameFps: 24,
         alwaysDoubleSlash: true,
         onoGlowColor: 'crimson',
         energyGlint: true,
@@ -3246,10 +4186,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.berbalang_boletaria,
         mode: 'mehetia_emissary_orbe',
+        shader: 'none',
         particles: 'void',
         accentColor: '#67e8f9',
-        spriteSrc: '/assets/combat/mehetia_vfx_orbe_psiquico.svg',
-        impactSrc: '/assets/combat/mehetia_vfx_garras_nucleo.svg',
+        spriteSrc: p0('arcane_magic/arcane_cyan'),
+        spriteFrames: pf('arcane_magic/arcane_cyan'),
+        impactSrc: p0('sakuga/dark_proj_cyan'),
+        impactFrames: pf('sakuga/dark_proj_cyan'),
+        frameFps: 22,
         alwaysDoubleSlash: true,
         alwaysDualOno: true,
         onoGlowColor: 'cyan',
@@ -3264,8 +4208,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.demonio_hueso_boletaria,
         mode: 'mehetia_crawler_garras',
+        shader: 'none',
         particles: 'acid',
         accentColor: '#a3e635',
+        spriteSrc: p0('sakuga/poison_slash_01'),
+        spriteFrames: pf('sakuga/poison_slash_01'),
+        impactSrc: p0('sakuga/poison_impact_02'),
+        impactFrames: pf('sakuga/poison_impact_02'),
+        frameFps: 24,
         alwaysDoubleSlash: true,
         alwaysDualOno: true,
         onoGlowColor: 'sickly',
@@ -3280,10 +4230,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.viejo_rey_allant_boss,
         mode: 'mehetia_emissary_orbe',
+        shader: 'none',
         particles: 'void',
         accentColor: '#38bdf8',
-        spriteSrc: '/assets/combat/allant_vfx_explosion_alma.svg',
-        impactSrc: '/assets/combat/allant_vfx_explosion_alma.svg',
+        spriteSrc: p0('arcane_magic/arcane_cyan'),
+        spriteFrames: pf('arcane_magic/arcane_cyan'),
+        impactSrc: p0('cryo_pack/ice_nova_burst'),
+        impactFrames: pf('cryo_pack/ice_nova_burst'),
+        frameFps: 24,
         onoSrc: '/assets/combat/allant_ono_alma.svg',
         ultOnoSrc: '/assets/combat/allant_ono_alma.svg',
         alwaysDoubleSlash: true,
@@ -3296,10 +4250,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.viejo_rey_allant_boss,
         mode: 'mehetia_emissary_orbe',
+        shader: 'none',
         particles: 'lifesteal',
         accentColor: '#7dd3fc',
-        spriteSrc: '/assets/combat/allant_vfx_succionador.svg',
-        impactSrc: '/assets/combat/allant_vfx_succionador.svg',
+        spriteSrc: p0('sakuga/dark_aura_01'),
+        spriteFrames: pf('sakuga/dark_aura_01'),
+        impactSrc: p0('sakuga/dark_impact_02'),
+        impactFrames: pf('sakuga/dark_impact_02'),
+        frameFps: 22,
         onoSrc: '/assets/combat/allant_ono_succion.svg',
         ultOnoSrc: '/assets/combat/allant_ono_succion.svg',
         alwaysDoubleSlash: false,
@@ -3312,10 +4270,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.viejo_rey_allant_boss,
         mode: 'latria_caballero_espada',
+        shader: 'none',
         particles: 'sparks',
         accentColor: '#bae6fd',
-        spriteSrc: '/assets/combat/allant_vfx_tajo_sprint.svg',
-        impactSrc: '/assets/combat/allant_vfx_tajo_sprint.svg',
+        spriteSrc: p0('weapon_slash/slash1_blue'),
+        spriteFrames: pf('weapon_slash/slash1_blue'),
+        impactSrc: p0('metal_impacts/impact_yellow'),
+        impactFrames: pf('metal_impacts/impact_yellow'),
+        frameFps: 26,
         onoSrc: '/assets/combat/allant_ono_sprint.svg',
         ultOnoSrc: '/assets/combat/allant_ono_sprint.svg',
         alwaysDoubleSlash: true,
@@ -3327,10 +4289,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.viejo_rey_allant_boss,
         mode: 'mehetia_crawler_garras',
+        shader: 'none',
         particles: 'void',
         accentColor: '#38bdf8',
-        spriteSrc: '/assets/combat/allant_vfx_corte_viento.svg',
-        impactSrc: '/assets/combat/allant_vfx_corte_viento.svg',
+        spriteSrc: p0('sakuga/wind_slash_01'),
+        spriteFrames: pf('sakuga/wind_slash_01'),
+        impactSrc: p0('sakuga/wind_impact_01'),
+        impactFrames: pf('sakuga/wind_impact_01'),
+        frameFps: 24,
         onoSrc: '/assets/combat/allant_ono_viento.svg',
         ultOnoSrc: '/assets/combat/allant_ono_viento.svg',
         alwaysDoubleSlash: true,
@@ -3342,8 +4308,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.viejo_rey_allant_boss,
         mode: 'latria_caballero_espada',
+        shader: 'none',
         particles: 'sparks',
         accentColor: '#7dd3fc',
+        spriteSrc: p0('weapon_slash/slash2_blue'),
+        spriteFrames: pf('weapon_slash/slash2_blue'),
+        impactSrc: p0('sakuga/ice_impact_01'),
+        impactFrames: pf('sakuga/ice_impact_01'),
+        frameFps: 24,
         alwaysDoubleSlash: true,
         onoGlowColor: 'cyan',
         energyGlint: true,
@@ -3361,11 +4333,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.no_muerto,
         mode: 'punch_slam',
-        shader: 'crimson',
+        shader: 'none',
         particles: 'dust',
         accentColor: '#a3e635',
-        spriteSrc: '/assets/combat/no_muerto_vfx_slam.webp',
-        impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+        spriteSrc: p0('sakuga/rock_impact_01'),
+        spriteFrames: pf('sakuga/rock_impact_01'),
+        impactSrc: p0('expl2/shock_puff'),
+        impactFrames: pf('expl2/shock_puff'),
+        frameFps: 22,
         onoSrc: '/assets/combat/guardia_ono_crack.webp',
         ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         alwaysDualOno: isUlt,
@@ -3381,11 +4356,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.perro_asalvajado,
         mode: 'claw_swipe',
-        shader: 'crimson_claw',
+        shader: 'none',
         particles: 'blood',
         accentColor: '#dc2626',
-        spriteSrc: '/assets/combat/perro_asalvajado_vfx_dentellada.webp',
-        impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+        spriteSrc: p0('weapon_slash/slash1_crimson'),
+        spriteFrames: pf('weapon_slash/slash1_crimson'),
+        impactSrc: p0('blood_fx/blood_hit_05'),
+        impactFrames: pf('blood_fx/blood_hit_05'),
+        frameFps: 24,
         onoSrc: '/assets/combat/edacorn_vfx_corte.webp',
         ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
         alwaysDoubleSlash: isUlt,
@@ -3402,10 +4380,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.soldado_no_muerto,
         mode: 'sword_slash',
-        shader: 'crimson',
+        shader: 'none',
         particles: 'sparks',
         accentColor: '#ef4444',
-        spriteSrc: '/assets/combat/soldado_no_muerto_vfx_tajo.webp',
+        spriteSrc: p0('weapon_slash/slash1_crimson'),
+        spriteFrames: pf('weapon_slash/slash1_crimson'),
+        impactSrc: p0('metal_impacts/impact_red'),
+        impactFrames: pf('metal_impacts/impact_red'),
+        frameFps: 24,
         flipImgX: false,
         onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
         ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
@@ -3423,11 +4405,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.armadura_reanimada,
         mode: 'punch_slam',
-        shader: 'steel',
+        shader: 'none',
         particles: 'sparks',
         accentColor: '#22d3ee',
-        spriteSrc: '/assets/combat/armadura_reanimada_vfx_runas.webp',
-        impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+        spriteSrc: p0('arcane_magic/arcane_cyan'),
+        spriteFrames: pf('arcane_magic/arcane_cyan'),
+        impactSrc: p0('metal_impacts/impact_yellow'),
+        impactFrames: pf('metal_impacts/impact_yellow'),
+        frameFps: 22,
         onoSrc: '/assets/combat/guardia_ono_crack.webp',
         ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         alwaysDualOno: isUlt || isSpecial,
@@ -3438,8 +4423,12 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
     return {
       ...ENEMY_VFX_PROFILES.armadura_reanimada,
       mode: 'punch_slam',
-      spriteSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
-      impactSrc: '/assets/combat/raxxar_vfx_impacto.webp',
+      shader: 'none',
+      spriteSrc: p0('sakuga/rock_impact_01'),
+      spriteFrames: pf('sakuga/rock_impact_01'),
+      impactSrc: p0('metal_impacts/impact_yellow'),
+      impactFrames: pf('metal_impacts/impact_yellow'),
+      frameFps: 22,
     };
   }
 
@@ -3458,12 +4447,17 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.gladiador_onirico,
         mode: 'shield_sword_ult',
-        shader: 'gold_slash',
+        shader: 'none',
         particles: 'void',
         accentColor: '#d8b4fe',
-        spriteSrc: '/assets/aistudio/image_ddc0d845.webp',
+        spriteSrc: p0('weapon_slash/slash1_purple'),
+        spriteFrames: pf('weapon_slash/slash1_purple'),
+        secondarySpriteSrc: p0('angel_shield/gold_shield'),
+        secondaryFrames: pf('angel_shield/gold_shield'),
         flipImgX: true,
-        impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+        impactSrc: p0('cosmic_magic/astral_nova'),
+        impactFrames: pf('cosmic_magic/astral_nova'),
+        frameFps: 24,
         onoSrc: '/assets/combat/arlem_vfx_slash_gold.webp',
         ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         alwaysDoubleSlash: true,
@@ -3476,11 +4470,14 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.gladiador_onirico,
         mode: 'shield_bash',
-        shader: 'gold',
+        shader: 'none',
         particles: 'sparks',
         accentColor: '#fbbf24',
-        spriteSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
-        impactSrc: '/assets/combat/enemy_vfx_slam_crush.webp',
+        spriteSrc: p0('angel_shield/gold_shield'),
+        spriteFrames: pf('angel_shield/gold_shield'),
+        impactSrc: p0('metal_impacts/impact_yellow'),
+        impactFrames: pf('metal_impacts/impact_yellow'),
+        frameFps: 22,
         onoSrc: '/assets/combat/guardia_ono_crack.webp',
         onoGlowColor: 'gold',
         energyGlint: true,
@@ -3495,7 +4492,11 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       shader: 'none',
       particles: 'lightning',
       accentColor: '#38bdf8',
-      spriteSrc: '/assets/combat/enemy_vfx_caballero_rayo_hielo.webp',
+      spriteSrc: p0('sakuga/thunder_strike_02'),
+      spriteFrames: pf('sakuga/thunder_strike_02'),
+      impactSrc: p0('sakuga/ice_impact_02'),
+      impactFrames: pf('sakuga/ice_impact_02'),
+      frameFps: 24,
     };
   }
 
@@ -3504,10 +4505,15 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.midas_poseida_boss,
         mode: 'midas_p1_genesis',
-        shader: 'midas_planar_aaa',
+        shader: 'none',
         accentColor: '#c084fc',
-        spriteSrc: '/assets/combat/midas_vfx_planar_genesis.webp',
-        secondarySpriteSrc: '/assets/combat/midas_vfx_chains.webp',
+        spriteSrc: p0('golden_dust/dust_swirl_purple_gold'),
+        spriteFrames: pf('golden_dust/dust_swirl_purple_gold'),
+        secondarySpriteSrc: p0('golden_dust/dust_poof_gold'),
+        secondaryFrames: pf('golden_dust/dust_poof_gold'),
+        impactSrc: p0('golden_dust/dust_grains_gold'),
+        impactFrames: pf('golden_dust/dust_grains_gold'),
+        frameFps: 22,
         onoSrc: '/assets/combat/giovani_vfx_zap.webp',
         ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         alwaysDualOno: true,
@@ -3519,9 +4525,13 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.midas_poseida_boss,
         mode: 'midas_p1_chains',
-        shader: 'midas_planar_aaa',
+        shader: 'none',
         accentColor: '#a855f7',
-        spriteSrc: '/assets/combat/midas_vfx_chains.webp',
+        spriteSrc: p0('golden_dust/dust_poof_gold'),
+        spriteFrames: pf('golden_dust/dust_poof_gold'),
+        impactSrc: p0('golden_dust/dust_swirl_purple_gold'),
+        impactFrames: pf('golden_dust/dust_swirl_purple_gold'),
+        frameFps: 22,
         onoSrc: '/assets/combat/roxanne_vfx_encanto.webp',
         ultOnoSrc: '/assets/combat/giovani_vfx_zap.webp',
         alwaysDualOno: true,
@@ -3537,9 +4547,13 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.midas_poseida_boss_p2,
         mode: 'midas_p2_cataclysm',
-        shader: 'midas_planar_aaa',
+        shader: 'none',
         accentColor: '#c084fc',
-        spriteSrc: '/assets/combat/midas_vfx_colossus_cataclysm.webp',
+        spriteSrc: p0('golden_dust/dust_swirl_purple_gold'),
+        spriteFrames: pf('golden_dust/dust_swirl_purple_gold'),
+        impactSrc: p0('golden_dust/dust_swirl_gold'),
+        impactFrames: pf('golden_dust/dust_swirl_gold'),
+        frameFps: 22,
         onoSrc: '/assets/combat/prometeo_vfx_boom.webp',
         ultOnoSrc: '/assets/combat/giovani_vfx_zap.webp',
         alwaysDualOno: true,
@@ -3551,9 +4565,13 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       return {
         ...ENEMY_VFX_PROFILES.midas_poseida_boss_p2,
         mode: 'midas_p2_crisol',
-        shader: 'midas_planar_aaa',
+        shader: 'none',
         accentColor: '#fbbf24',
-        spriteSrc: '/assets/combat/midas_vfx_crisol_ray.webp',
+        spriteSrc: p0('golden_dust/dust_swirl_gold'),
+        spriteFrames: pf('golden_dust/dust_swirl_gold'),
+        impactSrc: p0('golden_dust/dust_grains_gold'),
+        impactFrames: pf('golden_dust/dust_grains_gold'),
+        frameFps: 22,
         onoSrc: '/assets/combat/giovani_vfx_zap.webp',
         ultOnoSrc: '/assets/combat/roxanne_vfx_encanto.webp',
         alwaysDualOno: true,
@@ -3570,50 +4588,60 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       case 'poison':
         return {
           ...baseP3,
-          shader: 'acid',
+          shader: 'none',
           particles: 'acid',
           accentColor: '#84cc16',
-          impactSrc: '/assets/combat/smurph_vfx_impacto.webp',
+          impactSrc: p0('sakuga/poison_impact_02'),
+          impactFrames: pf('sakuga/poison_impact_02'),
+          frameFps: 22,
           onoSrc: '/assets/combat/edacorn_vfx_slosh.webp',
           onoGlowColor: 'sickly',
         };
       case 'cold':
         return {
           ...baseP3,
-          shader: 'cryo_dragon',
+          shader: 'none',
           particles: 'cryo_blizzard',
           accentColor: '#38bdf8',
-          impactSrc: '/assets/combat/smurph_vfx_impacto.webp',
+          impactSrc: p0('cryo_pack/ice_nova_burst'),
+          impactFrames: pf('cryo_pack/ice_nova_burst'),
+          frameFps: 22,
           onoSrc: '/assets/combat/ragnavaldr_vfx_escarcha.webp',
           onoGlowColor: 'cyan',
         };
       case 'fire':
         return {
           ...baseP3,
-          shader: 'fire',
+          shader: 'none',
           particles: 'fire',
           accentColor: '#f97316',
-          impactSrc: '/assets/combat/smurph_vfx_impacto.webp',
+          impactSrc: p0('expl1/blast_orange'),
+          impactFrames: pf('expl1/blast_orange'),
+          frameFps: 22,
           onoSrc: '/assets/combat/prometeo_vfx_boom.webp',
           onoGlowColor: 'gold',
         };
       case 'lightning':
         return {
           ...baseP3,
-          shader: 'lightning',
+          shader: 'none',
           particles: 'lightning',
           accentColor: '#22d3ee',
-          impactSrc: '/assets/combat/smurph_vfx_impacto.webp',
+          impactSrc: p0('sakuga/thunder_impact_02'),
+          impactFrames: pf('sakuga/thunder_impact_02'),
+          frameFps: 24,
           onoSrc: '/assets/combat/giovani_vfx_zap.webp',
           onoGlowColor: 'cyan',
         };
       case 'psychic':
         return {
           ...baseP3,
-          shader: 'void',
+          shader: 'none',
           particles: 'void',
           accentColor: '#c084fc',
-          impactSrc: '/assets/combat/barled_vfx_feerico.webp',
+          impactSrc: p0('golden_dust/dust_swirl_purple_gold'),
+          impactFrames: pf('golden_dust/dust_swirl_purple_gold'),
+          frameFps: 22,
           onoSrc: '/assets/combat/roxanne_vfx_encanto.webp',
           onoGlowColor: 'purple',
         };
@@ -3621,6 +4649,348 @@ function resolveEnemyProfile(attack: ActiveEnemyAttackVfxState): EnemyVfxProfile
       default:
         return baseP3;
     }
+  }
+
+  if (id === 'oso_lechuza_polar') {
+    if (isUlt || skillLower.includes('rugido') || skillLower.includes('collar')) {
+      return {
+        ...ENEMY_VFX_PROFILES.oso_lechuza_polar,
+        mode: 'warcry_roar',
+        shader: 'none',
+        particles: 'cryo_blizzard',
+        accentColor: '#38bdf8',
+        spriteSrc: p0('cryo_pack/ice_nova_burst'),
+        spriteFrames: pf('cryo_pack/ice_nova_burst'),
+        impactSrc: p0('sakuga/ice_impact_02'),
+        impactFrames: pf('sakuga/ice_impact_02'),
+        frameFps: 24,
+        onoSrc: '/assets/combat/howler_ono_auuu.svg',
+        ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
+        alwaysDualOno: true,
+        onoGlowColor: 'cyan',
+        energyGlint: true,
+      };
+    }
+    if (isSpecial || skillLower.includes('picotazo') || skillLower.includes('ventisca')) {
+      return {
+        ...ENEMY_VFX_PROFILES.oso_lechuza_polar,
+        mode: 'ice_lance',
+        shader: 'none',
+        particles: 'cryo_blizzard',
+        accentColor: '#7dd3fc',
+        spriteSrc: p0('cryo_pack/icicle_shards'),
+        spriteFrames: pf('cryo_pack/icicle_shards'),
+        flipImgX: true,
+        impactSrc: p0('sakuga/ice_impact_02'),
+        impactFrames: pf('sakuga/ice_impact_02'),
+        frameFps: 24,
+        onoSrc: '/assets/combat/ragnavaldr_vfx_escarcha.webp',
+        onoGlowColor: 'cyan',
+        energyGlint: true,
+      };
+    }
+    return ENEMY_VFX_PROFILES.oso_lechuza_polar;
+  }
+
+  if (id === 'lobo_terrible_arcano') {
+    if (isUlt || skillLower.includes('aullido') || skillLower.includes('collar')) {
+      return {
+        ...ENEMY_VFX_PROFILES.lobo_terrible_arcano,
+        mode: 'warcry_roar',
+        shader: 'none',
+        particles: 'cryo_blizzard',
+        accentColor: '#38bdf8',
+        spriteSrc: p0('sakuga/ice_projectile_02'),
+        spriteFrames: pf('sakuga/ice_projectile_02'),
+        impactSrc: p0('cryo_pack/ice_nova_burst'),
+        impactFrames: pf('cryo_pack/ice_nova_burst'),
+        frameFps: 24,
+        onoSrc: '/assets/combat/howler_ono_auuu.svg',
+        ultOnoSrc: '/assets/combat/ragnavaldr_vfx_escarcha.webp',
+        alwaysDualOno: true,
+        onoGlowColor: 'cyan',
+        energyGlint: true,
+      };
+    }
+    if (isSpecial || skillLower.includes('zarpazo') || skillLower.includes('escarcha')) {
+      return {
+        ...ENEMY_VFX_PROFILES.lobo_terrible_arcano,
+        mode: 'claw_swipe',
+        shader: 'none',
+        particles: 'cryo_blizzard',
+        accentColor: '#67e8f9',
+        spriteSrc: p0('sakuga/ice_slash_01'),
+        spriteFrames: pf('sakuga/ice_slash_01'),
+        impactSrc: p0('sakuga/ice_impact_02'),
+        impactFrames: pf('sakuga/ice_impact_02'),
+        frameFps: 24,
+        alwaysDoubleSlash: true,
+        onoSrc: '/assets/combat/edacorn_vfx_corte.webp',
+        onoGlowColor: 'cyan',
+        energyGlint: true,
+      };
+    }
+    return ENEMY_VFX_PROFILES.lobo_terrible_arcano;
+  }
+
+  if (id === 'chaman_avalon') {
+    if (isUlt || skillLower.includes('fisura') || skillLower.includes('isla')) {
+      return {
+        ...ENEMY_VFX_PROFILES.chaman_avalon,
+        mode: 'lightning_slam',
+        shader: 'none',
+        particles: 'cryo_blizzard',
+        accentColor: '#38bdf8',
+        spriteSrc: p0('spell_anim/flash_freeze'),
+        spriteFrames: pf('spell_anim/flash_freeze'),
+        impactSrc: p0('cryo_pack/ice_nova_burst'),
+        impactFrames: pf('cryo_pack/ice_nova_burst'),
+        frameFps: 24,
+        onoSrc: '/assets/combat/ragnavaldr_vfx_escarcha.webp',
+        ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
+        alwaysDualOno: true,
+        onoGlowColor: 'cyan',
+        energyGlint: true,
+      };
+    }
+    if (skillLower.includes('pilar') || skillLower.includes('totem') || skillLower.includes('glacial')) {
+      return {
+        ...ENEMY_VFX_PROFILES.chaman_avalon,
+        mode: 'punch_slam',
+        shader: 'none',
+        particles: 'cryo_blizzard',
+        accentColor: '#7dd3fc',
+        spriteSrc: p0('sakuga/rock_column_01'),
+        spriteFrames: pf('sakuga/rock_column_01'),
+        impactSrc: p0('cryo_pack/icicle_shards'),
+        impactFrames: pf('cryo_pack/icicle_shards'),
+        frameFps: 22,
+        onoSrc: '/assets/combat/guardia_ono_crack.webp',
+        onoGlowColor: 'cyan',
+        energyGlint: true,
+      };
+    }
+    if (skillLower.includes('cráneo') || skillLower.includes('craneo') || skillLower.includes('maldici')) {
+      return {
+        ...ENEMY_VFX_PROFILES.chaman_avalon,
+        mode: 'void_orb',
+        shader: 'none',
+        particles: 'void',
+        accentColor: '#22d3ee',
+        spriteSrc: p0('necrotic_skull/skull_cloud'),
+        spriteFrames: pf('necrotic_skull/skull_cloud'),
+        impactSrc: p0('sakuga/dark_proj_cyan'),
+        impactFrames: pf('sakuga/dark_proj_cyan'),
+        frameFps: 22,
+        onoSrc: '/assets/combat/roxanne_vfx_encanto.webp',
+        onoGlowColor: 'cyan',
+        energyGlint: true,
+      };
+    }
+    if (skillLower.includes('tormenta') || skillLower.includes('bruma') || skillLower.includes('astas')) {
+      return {
+        ...ENEMY_VFX_PROFILES.chaman_avalon,
+        mode: 'air_prison',
+        shader: 'none',
+        particles: 'cryo_blizzard',
+        accentColor: '#67e8f9',
+        spriteSrc: p0('sakuga/wind_vortex_01'),
+        spriteFrames: pf('sakuga/wind_vortex_01'),
+        impactSrc: p0('sakuga/ice_impact_02'),
+        impactFrames: pf('sakuga/ice_impact_02'),
+        frameFps: 24,
+        onoSrc: '/assets/combat/gorgon_ono_shhhhh.webp',
+        onoGlowColor: 'cyan',
+        energyGlint: true,
+      };
+    }
+    if (isSpecial || skillLower.includes('lanza') || skillLower.includes('ritual')) {
+      return {
+        ...ENEMY_VFX_PROFILES.chaman_avalon,
+        mode: 'ice_lance',
+        shader: 'none',
+        particles: 'cryo_blizzard',
+        accentColor: '#38bdf8',
+        spriteSrc: p0('sakuga/ice_projectile_01'),
+        spriteFrames: pf('sakuga/ice_projectile_01'),
+        flipImgX: true,
+        impactSrc: p0('sakuga/thunder_impact_02'),
+        impactFrames: pf('sakuga/thunder_impact_02'),
+        frameFps: 24,
+        onoSrc: '/assets/combat/giovani_vfx_zap.webp',
+        onoGlowColor: 'cyan',
+        energyGlint: true,
+      };
+    }
+    return ENEMY_VFX_PROFILES.chaman_avalon;
+  }
+
+  if (id === 'guinbang_espada') {
+    if (isUlt || skillLower.includes('sentencia') || skillLower.includes('naufragio')) {
+      return {
+        ...ENEMY_VFX_PROFILES.guinbang_espada,
+        mode: 'sword_slash',
+        shader: 'none',
+        particles: 'sparks',
+        accentColor: '#fbbf24',
+        spriteSrc: p0('slash_col/thrust_solar'),
+        spriteFrames: pf('slash_col/thrust_solar'),
+        impactSrc: p0('metal_impacts/impact_yellow'),
+        impactFrames: pf('metal_impacts/impact_yellow'),
+        frameFps: 24,
+        alwaysDoubleSlash: true,
+        alwaysDualOno: true,
+        onoSrc: '/assets/combat/arlem_vfx_slash_gold.webp',
+        ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
+        onoGlowColor: 'gold',
+        energyGlint: true,
+      };
+    }
+    if (isSpecial || skillLower.includes('furia') || skillLower.includes('botín') || skillLower.includes('botin')) {
+      return {
+        ...ENEMY_VFX_PROFILES.guinbang_espada,
+        mode: 'sword_slash',
+        shader: 'none',
+        particles: 'sparks',
+        accentColor: '#f59e0b',
+        spriteSrc: p0('weapon_slash/slash1_gold_dust'),
+        spriteFrames: pf('weapon_slash/slash1_gold_dust'),
+        impactSrc: p0('sparkles_pack/sparkles_gold'),
+        impactFrames: pf('sparkles_pack/sparkles_gold'),
+        frameFps: 24,
+        alwaysDoubleSlash: true,
+        onoSrc: '/assets/combat/edacorn_vfx_slash.webp',
+        onoGlowColor: 'gold',
+        energyGlint: true,
+      };
+    }
+    return ENEMY_VFX_PROFILES.guinbang_espada;
+  }
+
+  if (id === 'guinbang_maza') {
+    if (isUlt || skillLower.includes('aplastamiento') || skillLower.includes('tesoro')) {
+      return {
+        ...ENEMY_VFX_PROFILES.guinbang_maza,
+        mode: 'mace_smash',
+        shader: 'none',
+        particles: 'splinters',
+        accentColor: '#fbbf24',
+        spriteSrc: p0('sakuga/rock_column_01'),
+        spriteFrames: pf('sakuga/rock_column_01'),
+        impactSrc: p0('expl2/burst_comic'),
+        impactFrames: pf('expl2/burst_comic'),
+        frameFps: 22,
+        alwaysDualOno: true,
+        onoSrc: '/assets/combat/guardia_ono_crack.webp',
+        ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
+        onoGlowColor: 'gold',
+        energyGlint: true,
+      };
+    }
+    if (isSpecial || skillLower.includes('quebrantahuesos') || skillLower.includes('bóveda') || skillLower.includes('boveda')) {
+      return {
+        ...ENEMY_VFX_PROFILES.guinbang_maza,
+        mode: 'hammer_slam',
+        shader: 'none',
+        particles: 'sparks',
+        accentColor: '#f59e0b',
+        spriteSrc: p0('sakuga/rock_impact_02'),
+        spriteFrames: pf('sakuga/rock_impact_02'),
+        impactSrc: p0('metal_impacts/impact_orange'),
+        impactFrames: pf('metal_impacts/impact_orange'),
+        frameFps: 22,
+        onoSrc: '/assets/combat/guardia_ono_crack.webp',
+        onoGlowColor: 'gold',
+        energyGlint: true,
+      };
+    }
+    return ENEMY_VFX_PROFILES.guinbang_maza;
+  }
+
+  if (id === 'guinbang_saqueador') {
+    if (isUlt || skillLower.includes('ráfaga') || skillLower.includes('rafaga') || skillLower.includes('saqueador')) {
+      return {
+        ...ENEMY_VFX_PROFILES.guinbang_saqueador,
+        mode: 'dagger_slash',
+        shader: 'none',
+        particles: 'sparks',
+        accentColor: '#fbbf24',
+        spriteSrc: p0('weapon_slash/slash1_gold_dust'),
+        spriteFrames: pf('weapon_slash/slash1_gold_dust'),
+        impactSrc: p0('sparkles_pack/sparkles_amber'),
+        impactFrames: pf('sparkles_pack/sparkles_amber'),
+        frameFps: 26,
+        alwaysDoubleSlash: true,
+        alwaysDualOno: true,
+        onoSrc: '/assets/combat/edacorn_vfx_corte.webp',
+        ultOnoSrc: '/assets/combat/guardia_ono_crack.webp',
+        onoGlowColor: 'gold',
+        energyGlint: true,
+      };
+    }
+    if (isSpecial || skillLower.includes('tasador') || skillLower.includes('codicioso')) {
+      return {
+        ...ENEMY_VFX_PROFILES.guinbang_saqueador,
+        mode: 'dagger_slash',
+        shader: 'none',
+        particles: 'sparks',
+        accentColor: '#f59e0b',
+        spriteSrc: p0('weapon_slash/slash2_classic'),
+        spriteFrames: pf('weapon_slash/slash2_classic'),
+        impactSrc: p0('metal_impacts/impact_yellow'),
+        impactFrames: pf('metal_impacts/impact_yellow'),
+        frameFps: 24,
+        alwaysDoubleSlash: true,
+        onoSrc: '/assets/combat/edacorn_vfx_corte.webp',
+        onoGlowColor: 'gold',
+        energyGlint: true,
+      };
+    }
+    return ENEMY_VFX_PROFILES.guinbang_saqueador;
+  }
+
+  if (id === 'devorador_hierro') {
+    if (isUlt || skillLower.includes('corrosión profunda') || skillLower.includes('corrosion profunda')) {
+      return {
+        ...ENEMY_VFX_PROFILES.devorador_hierro,
+        mode: 'punch_slam',
+        shader: 'none',
+        particles: 'acid',
+        accentColor: '#ea580c',
+        spriteSrc: p0('sakuga/poison_impact_02'),
+        spriteFrames: pf('sakuga/poison_impact_02'),
+        impactSrc: p0('metal_impacts/impact_orange'),
+        impactFrames: pf('metal_impacts/impact_orange'),
+        frameFps: 22,
+        alwaysDualOno: true,
+        onoSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+        ultOnoSrc: '/assets/combat/prometeo_vfx_boom.webp',
+        onoGlowColor: 'gold',
+        energyGlint: true,
+      };
+    }
+    if (isSpecial || skillLower.includes('antenas') || skillLower.includes('corrosiv')) {
+      return {
+        ...ENEMY_VFX_PROFILES.devorador_hierro,
+        mode: 'acid_glob',
+        shader: 'none',
+        particles: 'acid',
+        accentColor: '#f97316',
+        spriteSrc: p0('bubbles_spit/water_bubbles'),
+        spriteFrames: pf('bubbles_spit/water_bubbles'),
+        impactSrc: p0('sakuga/poison_impact_01'),
+        impactFrames: pf('sakuga/poison_impact_01'),
+        frameFps: 22,
+        onoSrc: '/assets/combat/edacorn_vfx_slosh.webp',
+        onoGlowColor: 'sickly',
+        energyGlint: true,
+      };
+    }
+    return ENEMY_VFX_PROFILES.devorador_hierro;
+  }
+
+  if (id === 'maniqui_entrenamiento') {
+    return ENEMY_VFX_PROFILES.maniqui_entrenamiento;
   }
 
   if (id && ENEMY_VFX_PROFILES[id]) {
@@ -3690,97 +5060,97 @@ interface EnemyImpactSpec {
 
 // Clean crescent slashes using the provided sprite directly (1 normally, 2 crossed on Ult)
 const SLASH_SINGLE: readonly EnemySlashSpec[] = [
-  { delayMs: 85, leftPct: 5.5, bottomPct: 31, widthPx: 196, rotateDeg: -14 },
+  { delayMs: 85, leftPct: 4.5, bottomPct: 27, widthPx: 248, rotateDeg: -14 },
 ];
 
 const SLASH_DOUBLE: readonly EnemySlashSpec[] = [
-  { delayMs: 75, leftPct: 5, bottomPct: 35, widthPx: 190, rotateDeg: -22 },
-  { delayMs: 200, leftPct: 7, bottomPct: 26, widthPx: 202, rotateDeg: 16, flipY: true },
+  { delayMs: 75, leftPct: 4, bottomPct: 31, widthPx: 242, rotateDeg: -22 },
+  { delayMs: 200, leftPct: 6, bottomPct: 23, widthPx: 256, rotateDeg: 16, flipY: true },
 ];
 
 // Pointed sonic air thrust for lancers: tip ends right at the hero's center X
 const SPEAR_SINGLE: readonly EnemyProjectileSpec[] = [
-  { delayMs: 80, startOffsetX: 168, startOffsetY: -20, endBottomPct: 36, widthPx: 220, aspect: 0.435, rotateDeg: -5, durationMs: 290 },
+  { delayMs: 80, startOffsetX: 168, startOffsetY: -20, endBottomPct: 36, widthPx: 246, aspect: 0.46, rotateDeg: -5, durationMs: 290 },
 ];
 
 const SPEAR_DOUBLE: readonly EnemyProjectileSpec[] = [
-  { delayMs: 70, startOffsetX: 164, startOffsetY: -24, endBottomPct: 40, widthPx: 214, aspect: 0.435, rotateDeg: -7, durationMs: 275 },
-  { delayMs: 195, startOffsetX: 172, startOffsetY: -16, endBottomPct: 33, widthPx: 224, aspect: 0.435, rotateDeg: -3, durationMs: 275 },
+  { delayMs: 70, startOffsetX: 164, startOffsetY: -24, endBottomPct: 40, widthPx: 240, aspect: 0.46, rotateDeg: -7, durationMs: 275 },
+  { delayMs: 195, startOffsetX: 172, startOffsetY: -16, endBottomPct: 33, widthPx: 252, aspect: 0.46, rotateDeg: -3, durationMs: 275 },
 ];
 
 const SPEAR_TRIPLE: readonly EnemyProjectileSpec[] = [
-  { delayMs: 65, startOffsetX: 166, startOffsetY: -28, endBottomPct: 42, widthPx: 212, aspect: 0.5, rotateDeg: -8, durationMs: 265 },
-  { delayMs: 165, startOffsetX: 174, startOffsetY: -18, endBottomPct: 36, widthPx: 224, aspect: 0.5, rotateDeg: -4, durationMs: 265 },
-  { delayMs: 265, startOffsetX: 168, startOffsetY: -10, endBottomPct: 31, widthPx: 218, aspect: 0.5, rotateDeg: -1, durationMs: 265 },
+  { delayMs: 65, startOffsetX: 166, startOffsetY: -28, endBottomPct: 42, widthPx: 238, aspect: 0.52, rotateDeg: -8, durationMs: 265 },
+  { delayMs: 165, startOffsetX: 174, startOffsetY: -18, endBottomPct: 36, widthPx: 252, aspect: 0.52, rotateDeg: -4, durationMs: 265 },
+  { delayMs: 265, startOffsetX: 168, startOffsetY: -10, endBottomPct: 31, widthPx: 246, aspect: 0.52, rotateDeg: -1, durationMs: 265 },
 ];
 
 // Paired crimson leg-spears for Araknoide Ovíparo: one from upper scythe leg, one from lower scythe leg
 const OVIPARO_DUAL_LEGS: readonly EnemyProjectileSpec[] = [
-  { delayMs: 70, startOffsetX: 156, startOffsetY: -72, endBottomPct: 41, widthPx: 204, aspect: 0.54, rotateDeg: -20, durationMs: 285 },
-  { delayMs: 95, startOffsetX: 132, startOffsetY: -30, endBottomPct: 30, widthPx: 204, aspect: 0.54, rotateDeg: -8, durationMs: 285 },
+  { delayMs: 70, startOffsetX: 156, startOffsetY: -72, endBottomPct: 41, widthPx: 234, aspect: 0.54, rotateDeg: -20, durationMs: 285 },
+  { delayMs: 95, startOffsetX: 132, startOffsetY: -30, endBottomPct: 30, widthPx: 234, aspect: 0.54, rotateDeg: -8, durationMs: 285 },
 ];
 
 const OVIPARO_DUAL_LEGS_ULT: readonly EnemyProjectileSpec[] = [
-  { delayMs: 65, startOffsetX: 156, startOffsetY: -72, endBottomPct: 41, widthPx: 208, aspect: 0.54, rotateDeg: -20, durationMs: 270 },
-  { delayMs: 88, startOffsetX: 132, startOffsetY: -30, endBottomPct: 30, widthPx: 208, aspect: 0.54, rotateDeg: -8, durationMs: 270 },
-  { delayMs: 205, startOffsetX: 160, startOffsetY: -76, endBottomPct: 43, widthPx: 214, aspect: 0.54, rotateDeg: -21, durationMs: 270 },
-  { delayMs: 228, startOffsetX: 136, startOffsetY: -26, endBottomPct: 28, widthPx: 214, aspect: 0.54, rotateDeg: -7, durationMs: 270 },
+  { delayMs: 65, startOffsetX: 156, startOffsetY: -72, endBottomPct: 41, widthPx: 238, aspect: 0.54, rotateDeg: -20, durationMs: 270 },
+  { delayMs: 88, startOffsetX: 132, startOffsetY: -30, endBottomPct: 30, widthPx: 238, aspect: 0.54, rotateDeg: -8, durationMs: 270 },
+  { delayMs: 205, startOffsetX: 160, startOffsetY: -76, endBottomPct: 43, widthPx: 246, aspect: 0.54, rotateDeg: -21, durationMs: 270 },
+  { delayMs: 228, startOffsetX: 136, startOffsetY: -26, endBottomPct: 28, widthPx: 246, aspect: 0.54, rotateDeg: -7, durationMs: 270 },
 ];
 
-// Clean simple arrows / crossbow bolts (no effects): arrowhead tip ends right at the hero's center X
+// Arrows, crossbow bolts, and magic/ranged orbs (multi-frame packs auto-expand height cleanly in renderProjectileWave)
 const BOLT_SINGLE: readonly EnemyProjectileSpec[] = [
-  { delayMs: 80, startOffsetX: 176, startOffsetY: -22, endBottomPct: 37, widthPx: 130, aspect: 0.2, rotateDeg: -6, durationMs: 280 },
+  { delayMs: 80, startOffsetX: 176, startOffsetY: -22, endBottomPct: 37, widthPx: 164, aspect: 0.36, rotateDeg: -6, durationMs: 280 },
 ];
 
 const BOLT_VOLLEY: readonly EnemyProjectileSpec[] = [
-  { delayMs: 70, startOffsetX: 172, startOffsetY: -28, endBottomPct: 42, widthPx: 124, aspect: 0.2, rotateDeg: -8, durationMs: 270 },
-  { delayMs: 160, startOffsetX: 178, startOffsetY: -20, endBottomPct: 37, widthPx: 130, aspect: 0.2, rotateDeg: -5, durationMs: 270 },
-  { delayMs: 250, startOffsetX: 174, startOffsetY: -12, endBottomPct: 32, widthPx: 134, aspect: 0.2, rotateDeg: -3, durationMs: 270 },
+  { delayMs: 70, startOffsetX: 172, startOffsetY: -28, endBottomPct: 42, widthPx: 156, aspect: 0.36, rotateDeg: -8, durationMs: 270 },
+  { delayMs: 160, startOffsetX: 178, startOffsetY: -20, endBottomPct: 37, widthPx: 166, aspect: 0.36, rotateDeg: -5, durationMs: 270 },
+  { delayMs: 250, startOffsetX: 174, startOffsetY: -12, endBottomPct: 32, widthPx: 172, aspect: 0.36, rotateDeg: -3, durationMs: 270 },
 ];
 
 // Bolas de magia pútrida del Bulezau ("como de fuego" verdoso-amarillento con moscas)
 const PUTRID_FIREBALL_SINGLE: readonly EnemyProjectileSpec[] = [
-  { delayMs: 85, startOffsetX: 160, startOffsetY: -24, endBottomPct: 37, widthPx: 184, aspect: 0.42, rotateDeg: -4, durationMs: 300 },
+  { delayMs: 85, startOffsetX: 160, startOffsetY: -24, endBottomPct: 37, widthPx: 204, aspect: 0.56, rotateDeg: -4, durationMs: 300 },
 ];
 
 const PUTRID_FIREBALL_DOUBLE: readonly EnemyProjectileSpec[] = [
-  { delayMs: 75, startOffsetX: 158, startOffsetY: -30, endBottomPct: 42, widthPx: 176, aspect: 0.42, rotateDeg: -7, durationMs: 285 },
-  { delayMs: 205, startOffsetX: 164, startOffsetY: -16, endBottomPct: 33, widthPx: 188, aspect: 0.42, rotateDeg: -2, durationMs: 285 },
+  { delayMs: 75, startOffsetX: 158, startOffsetY: -30, endBottomPct: 42, widthPx: 196, aspect: 0.56, rotateDeg: -7, durationMs: 285 },
+  { delayMs: 205, startOffsetX: 164, startOffsetY: -16, endBottomPct: 33, widthPx: 212, aspect: 0.56, rotateDeg: -2, durationMs: 285 },
 ];
 
 const PUTRID_FIREBALL_TRIPLE: readonly EnemyProjectileSpec[] = [
-  { delayMs: 65, startOffsetX: 156, startOffsetY: -32, endBottomPct: 43, widthPx: 170, aspect: 0.42, rotateDeg: -8, durationMs: 275 },
-  { delayMs: 165, startOffsetX: 164, startOffsetY: -20, endBottomPct: 36, widthPx: 184, aspect: 0.42, rotateDeg: -4, durationMs: 275 },
-  { delayMs: 265, startOffsetX: 160, startOffsetY: -10, endBottomPct: 30, widthPx: 178, aspect: 0.42, rotateDeg: 1, durationMs: 275 },
+  { delayMs: 65, startOffsetX: 156, startOffsetY: -32, endBottomPct: 43, widthPx: 192, aspect: 0.56, rotateDeg: -8, durationMs: 275 },
+  { delayMs: 165, startOffsetX: 164, startOffsetY: -20, endBottomPct: 36, widthPx: 208, aspect: 0.56, rotateDeg: -4, durationMs: 275 },
+  { delayMs: 265, startOffsetX: 160, startOffsetY: -10, endBottomPct: 30, widthPx: 202, aspect: 0.56, rotateDeg: 1, durationMs: 275 },
 ];
 
 // Slingshot pebble arcs
 const STONE_SINGLE: readonly EnemyProjectileSpec[] = [
-  { delayMs: 85, startOffsetX: 184, startOffsetY: -20, endBottomPct: 35, widthPx: 96, aspect: 0.66, rotateDeg: -4, durationMs: 340 },
+  { delayMs: 85, startOffsetX: 184, startOffsetY: -20, endBottomPct: 35, widthPx: 132, aspect: 0.72, rotateDeg: -4, durationMs: 340 },
 ];
 
 const STONE_BARRAGE: readonly EnemyProjectileSpec[] = [
-  { delayMs: 70, startOffsetX: 180, startOffsetY: -26, endBottomPct: 40, widthPx: 88, aspect: 0.66, rotateDeg: -6, durationMs: 310 },
-  { delayMs: 175, startOffsetX: 188, startOffsetY: -14, endBottomPct: 33, widthPx: 96, aspect: 0.66, rotateDeg: 4, durationMs: 310 },
+  { delayMs: 70, startOffsetX: 180, startOffsetY: -26, endBottomPct: 40, widthPx: 122, aspect: 0.72, rotateDeg: -6, durationMs: 310 },
+  { delayMs: 175, startOffsetX: 188, startOffsetY: -14, endBottomPct: 33, widthPx: 132, aspect: 0.72, rotateDeg: 4, durationMs: 310 },
 ];
 
 // Grenade arcs
 const BOMB_SINGLE: readonly EnemyProjectileSpec[] = [
-  { delayMs: 85, startOffsetX: 184, startOffsetY: -24, endBottomPct: 35, widthPx: 104, aspect: 0.68, rotateDeg: -6, durationMs: 370 },
+  { delayMs: 85, startOffsetX: 184, startOffsetY: -24, endBottomPct: 35, widthPx: 142, aspect: 0.76, rotateDeg: -6, durationMs: 370 },
 ];
 
 const BOMB_ULT: readonly EnemyProjectileSpec[] = [
-  { delayMs: 70, startOffsetX: 178, startOffsetY: -28, endBottomPct: 40, widthPx: 100, aspect: 0.68, rotateDeg: -8, durationMs: 340 },
-  { delayMs: 190, startOffsetX: 190, startOffsetY: -18, endBottomPct: 33, widthPx: 110, aspect: 0.68, rotateDeg: 4, durationMs: 340 },
+  { delayMs: 70, startOffsetX: 178, startOffsetY: -28, endBottomPct: 40, widthPx: 136, aspect: 0.76, rotateDeg: -8, durationMs: 340 },
+  { delayMs: 190, startOffsetX: 190, startOffsetY: -18, endBottomPct: 33, widthPx: 150, aspect: 0.76, rotateDeg: 4, durationMs: 340 },
 ];
 
 const BOLTS_NORMAL: readonly EnemyImpactSpec[] = [
-  { delayMs: 105, leftPct: 10.5, bottomPct: 35, sizePx: 226, rotateDeg: 3 },
+  { delayMs: 105, leftPct: 9.5, bottomPct: 32, sizePx: 268, rotateDeg: 3 },
 ];
 
 const BOLTS_ULT: readonly EnemyImpactSpec[] = [
-  { delayMs: 85, leftPct: 10.5, bottomPct: 40, sizePx: 222, rotateDeg: 6 },
-  { delayMs: 210, leftPct: 11, bottomPct: 34, sizePx: 240, rotateDeg: -3 },
+  { delayMs: 85, leftPct: 9.5, bottomPct: 37, sizePx: 264, rotateDeg: 6 },
+  { delayMs: 210, leftPct: 10, bottomPct: 30, sizePx: 286, rotateDeg: -3 },
 ];
 
 export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
@@ -3932,49 +5302,53 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
   const isBugbearMansionVfx =
     profile?.spriteSrc === '/assets/combat/bugbear_vfx_bandeja.webp' ||
     profile?.spriteSrc === '/assets/combat/bugbear_vfx_objetos.webp';
-  const omitGenericImpact =
-    isPureSimpleMode ||
-    isCleanSlashMode ||
-    profile?.mode === 'shaman_lightning' ||
-    profile?.mode === 'mist_breath' ||
-    profile?.mode === 'air_prison' ||
-    profile?.mode === 'bulezau_touch' ||
-    profile?.mode === 'dragon_claw_slam' ||
-    profile?.mode === 'dragon_double_stomp' ||
-    profile?.mode === 'dragon_bite_frost' ||
-    profile?.mode === 'dragon_bite_fire' ||
-    profile?.mode === 'dragon_crater_slam' ||
+  const modeRendersOwnImpact =
     profile?.mode === 'dragon_fireballs' ||
-    profile?.mode === 'dragon_fire_breath' ||
-    profile?.mode === 'dragon_ice_breath' ||
-    profile?.mode === 'dragon_frost_mist_breath' ||
-    profile?.mode === 'ten_piedad_barrido' ||
-    profile?.mode === 'ten_piedad_zarzas' ||
-    profile?.mode === 'ten_piedad_pisoton' ||
-    profile?.mode === 'ten_piedad_escupir' ||
-    profile?.mode === 'latria_groff_engullir' ||
-    profile?.mode === 'latria_sonic_wave' ||
+    profile?.mode === 'dragon_double_stomp' ||
     profile?.mode === 'latria_quasit_emboscada' ||
-    profile?.mode === 'latria_caballero_espada' ||
-    profile?.mode === 'latria_caballero_escudo' ||
-    profile?.mode === 'latria_caballero_multiataque' ||
     profile?.mode === 'latria_caballero_salto' ||
     profile?.mode === 'mehetia_garl_martillo' ||
-    profile?.mode === 'mehetia_garl_escudo' ||
     profile?.mode === 'mehetia_garl_terremoto' ||
-    profile?.mode === 'mehetia_astraea_plegaria' ||
-    profile?.mode === 'mehetia_crawler_garras' ||
     profile?.mode === 'mehetia_emissary_orbe' ||
-    profile?.mode === 'midas_p1_spears' ||
-    profile?.mode === 'midas_p1_chains' ||
-    profile?.mode === 'midas_p1_genesis' ||
-    profile?.mode === 'midas_p2_fist' ||
-    profile?.mode === 'midas_p2_crisol' ||
-    profile?.mode === 'midas_p2_cataclysm' ||
-    profile?.mode === 'midas_p3_planar_shift' ||
-    isDevoradorMode ||
-    isSpiderWebPunchMode ||
-    isBugbearMansionVfx;
+    profile?.mode === 'midas_p3_planar_shift';
+  const hasAnimatedImpact = Boolean(profile?.impactFrames && profile.impactFrames.length > 0);
+  const omitGenericImpact =
+    modeRendersOwnImpact ||
+    (!hasAnimatedImpact &&
+      (isPureSimpleMode ||
+        isCleanSlashMode ||
+        profile?.mode === 'shaman_lightning' ||
+        profile?.mode === 'mist_breath' ||
+        profile?.mode === 'air_prison' ||
+        profile?.mode === 'bulezau_touch' ||
+        profile?.mode === 'dragon_claw_slam' ||
+        profile?.mode === 'dragon_bite_frost' ||
+        profile?.mode === 'dragon_bite_fire' ||
+        profile?.mode === 'dragon_crater_slam' ||
+        profile?.mode === 'dragon_fire_breath' ||
+        profile?.mode === 'dragon_ice_breath' ||
+        profile?.mode === 'dragon_frost_mist_breath' ||
+        profile?.mode === 'ten_piedad_barrido' ||
+        profile?.mode === 'ten_piedad_zarzas' ||
+        profile?.mode === 'ten_piedad_pisoton' ||
+        profile?.mode === 'ten_piedad_escupir' ||
+        profile?.mode === 'latria_groff_engullir' ||
+        profile?.mode === 'latria_sonic_wave' ||
+        profile?.mode === 'latria_caballero_espada' ||
+        profile?.mode === 'latria_caballero_escudo' ||
+        profile?.mode === 'latria_caballero_multiataque' ||
+        profile?.mode === 'mehetia_garl_escudo' ||
+        profile?.mode === 'mehetia_astraea_plegaria' ||
+        profile?.mode === 'mehetia_crawler_garras' ||
+        profile?.mode === 'midas_p1_spears' ||
+        profile?.mode === 'midas_p1_chains' ||
+        profile?.mode === 'midas_p1_genesis' ||
+        profile?.mode === 'midas_p2_fist' ||
+        profile?.mode === 'midas_p2_crisol' ||
+        profile?.mode === 'midas_p2_cataclysm' ||
+        isDevoradorMode ||
+        isSpiderWebPunchMode ||
+        isBugbearMansionVfx));
 
   const isMidasMode = Boolean(profile?.mode?.startsWith('midas_'));
   const heroTarget = useMemo(() => {
@@ -4652,10 +6026,8 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
         profile.mode === 'lifesteal_bite' ||
         isSpiderWebPunchMode
           ? 0
-          : isUlt || isRunicShieldMode || isRoarOrMaceUlt || isHeavySlamOrVoid
-          ? isUlt || isMidasMode
-            ? 3
-            : 2
+          : isUlt || isRunicShieldMode || isRoarOrMaceUlt || isHeavySlamOrVoid || isMidasMode
+          ? 2
           : 1;
 
       const heroFeetY =
@@ -4695,7 +6067,7 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
           ctx.globalAlpha = (1 - p) * (0.78 - r * 0.12);
           ctx.lineWidth = (2.8 - r * 0.4) * (1 - p * 0.4);
           ctx.shadowColor = effectiveAccent;
-          ctx.shadowBlur = 12;
+          ctx.shadowBlur = 6;
           ctx.stroke();
           ctx.restore();
         }
@@ -4718,7 +6090,7 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
           ctx.globalAlpha = Math.sin(p * Math.PI) * 0.72;
           ctx.lineWidth = 2.6 - s * 0.5;
           ctx.shadowColor = '#c084fc';
-          ctx.shadowBlur = 12;
+          ctx.shadowBlur = 6;
           ctx.stroke();
           ctx.restore();
         }
@@ -4747,7 +6119,7 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             : `rgba(52, 211, 153, ${arcAlpha})`;
           ctx.lineWidth = lw;
           ctx.shadowColor = isIceBlueArc ? '#0ea5e9' : '#10b981';
-          ctx.shadowBlur = 12;
+          ctx.shadowBlur = 6;
           ctx.stroke();
           ctx.strokeStyle = isIceBlueArc
             ? `rgba(224, 242, 254, ${arcAlpha * 0.92})`
@@ -4772,7 +6144,7 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
         ctx.strokeStyle = `rgba(56, 189, 248, ${hexAlpha})`;
         ctx.lineWidth = isUlt ? 3.0 : 2.3;
         ctx.shadowColor = '#22d3ee';
-        ctx.shadowBlur = 14;
+        ctx.shadowBlur = 7;
         ctx.stroke();
 
         drawHexagon(heroX + 8, heroY - 6, hexRadius * 0.68, -p * 0.55);
@@ -4807,7 +6179,7 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             ctx.globalAlpha = Math.sin(wp * Math.PI) * 0.85;
             ctx.lineWidth = 3.2 - wp * 1.2;
             ctx.shadowColor = ringCol;
-            ctx.shadowBlur = 14;
+            ctx.shadowBlur = 7;
             ctx.stroke();
             ctx.restore();
           }
@@ -4854,21 +6226,21 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
         ctx.beginPath();
         ctx.moveTo(mx, my);
         ctx.lineTo(targetHeroX, targetHeroY);
-        ctx.strokeStyle = `rgba(56, 189, 248, ${beamAlpha * 0.72})`;
-        ctx.lineWidth = 15 * (0.7 + beamAlpha * 0.5);
+        ctx.strokeStyle = `rgba(56, 189, 248, ${beamAlpha * 0.52})`;
+        ctx.lineWidth = 11 * (0.7 + beamAlpha * 0.45);
         ctx.lineCap = 'round';
         ctx.shadowColor = '#38bdf8';
-        ctx.shadowBlur = 22;
+        ctx.shadowBlur = 9;
         ctx.stroke();
 
         ctx.beginPath();
         ctx.moveTo(mx, my);
         ctx.lineTo(targetHeroX, targetHeroY);
         ctx.strokeStyle = `rgba(240, 249, 255, ${beamAlpha * 0.95})`;
-        ctx.lineWidth = 5.5 * (0.75 + beamAlpha * 0.45);
+        ctx.lineWidth = 4.5 * (0.75 + beamAlpha * 0.4);
         ctx.lineCap = 'round';
         ctx.shadowColor = '#e0f2fe';
-        ctx.shadowBlur = 12;
+        ctx.shadowBlur = 5;
         ctx.stroke();
         ctx.restore();
       }
@@ -4918,31 +6290,31 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
         ctx.beginPath();
         ctx.moveTo(mx, my);
         ctx.lineTo(targetHeroX, targetHeroY);
-        ctx.strokeStyle = `rgba(239, 68, 68, ${beamAlpha * 0.56})`;
-        ctx.lineWidth = 22 * (0.7 + beamAlpha * 0.45);
+        ctx.strokeStyle = `rgba(239, 68, 68, ${beamAlpha * 0.42})`;
+        ctx.lineWidth = 14 * (0.7 + beamAlpha * 0.4);
         ctx.lineCap = 'round';
         ctx.shadowColor = '#f97316';
-        ctx.shadowBlur = 28;
+        ctx.shadowBlur = 11;
         ctx.stroke();
 
         ctx.beginPath();
         ctx.moveTo(mx, my);
         ctx.lineTo(targetHeroX, targetHeroY);
-        ctx.strokeStyle = `rgba(251, 146, 60, ${beamAlpha * 0.78})`;
-        ctx.lineWidth = 11 * (0.72 + beamAlpha * 0.45);
+        ctx.strokeStyle = `rgba(251, 146, 60, ${beamAlpha * 0.65})`;
+        ctx.lineWidth = 8 * (0.72 + beamAlpha * 0.4);
         ctx.lineCap = 'round';
         ctx.shadowColor = '#fbbf24';
-        ctx.shadowBlur = 16;
+        ctx.shadowBlur = 7;
         ctx.stroke();
 
         ctx.beginPath();
         ctx.moveTo(mx, my);
         ctx.lineTo(targetHeroX, targetHeroY);
-        ctx.strokeStyle = `rgba(254, 249, 195, ${beamAlpha * 0.96})`;
-        ctx.lineWidth = 4.5 * (0.75 + beamAlpha * 0.4);
+        ctx.strokeStyle = `rgba(254, 249, 195, ${beamAlpha * 0.95})`;
+        ctx.lineWidth = 3.8 * (0.75 + beamAlpha * 0.35);
         ctx.lineCap = 'round';
         ctx.shadowColor = '#fef08a';
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 5;
         ctx.stroke();
         ctx.restore();
       }
@@ -4956,10 +6328,10 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
         ctx.beginPath();
         ctx.ellipse(slamX, slamY, 28 + cp * 116, 8 + cp * 26, 0, 0, Math.PI * 2);
         ctx.strokeStyle = '#fb923c';
-        ctx.globalAlpha = (1 - cp) * 0.92;
-        ctx.lineWidth = 3.5 * (1 - cp * 0.45);
+        ctx.globalAlpha = (1 - cp) * 0.85;
+        ctx.lineWidth = 3.0 * (1 - cp * 0.45);
         ctx.shadowColor = '#f97316';
-        ctx.shadowBlur = 18;
+        ctx.shadowBlur = 8;
         ctx.stroke();
         ctx.restore();
       }
@@ -4981,7 +6353,7 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             ctx.strokeStyle = s % 2 === 0 ? `rgba(224, 242, 254, ${envAlpha * 0.65})` : `rgba(56, 189, 248, ${envAlpha * 0.55})`;
             ctx.lineWidth = 2.2;
             ctx.shadowColor = '#38bdf8';
-            ctx.shadowBlur = 10;
+            ctx.shadowBlur = 5;
             ctx.stroke();
           }
           ctx.restore();
@@ -5003,12 +6375,12 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
               }
               ctx.lineTo(bx, heroFeetY);
               ctx.strokeStyle = `rgba(34, 211, 238, ${boltAlpha})`;
-              ctx.lineWidth = b === 0 ? 3.4 : 2.2;
+              ctx.lineWidth = b === 0 ? 3.0 : 2.0;
               ctx.shadowColor = '#38bdf8';
-              ctx.shadowBlur = 18;
+              ctx.shadowBlur = 8;
               ctx.stroke();
               ctx.strokeStyle = `rgba(240, 249, 255, ${boltAlpha * 0.95})`;
-              ctx.lineWidth = 1.4;
+              ctx.lineWidth = 1.3;
               ctx.stroke();
               ctx.restore();
             }
@@ -5020,9 +6392,9 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             ctx.beginPath();
             ctx.ellipse(heroX, heroFeetY, 24 + waveP * 82, 7 + waveP * 22, 0, 0, Math.PI * 2);
             ctx.strokeStyle = f % 2 === 0 ? `rgba(249, 115, 22, ${(1 - waveP) * envAlpha * 0.85})` : `rgba(254, 240, 138, ${(1 - waveP) * envAlpha * 0.78})`;
-            ctx.lineWidth = 2.6;
+            ctx.lineWidth = 2.4;
             ctx.shadowColor = '#f97316';
-            ctx.shadowBlur = 14;
+            ctx.shadowBlur = 7;
             ctx.stroke();
           }
           ctx.restore();
@@ -5033,9 +6405,9 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             ctx.beginPath();
             ctx.ellipse(heroX, heroFeetY - p * 44, 30 + Math.sin(p * Math.PI) * 32, 9 + p * 8, 0, 0, Math.PI * 2);
             ctx.strokeStyle = `rgba(132, 204, 22, ${(1 - p) * envAlpha * 0.78})`;
-            ctx.lineWidth = 2.4;
+            ctx.lineWidth = 2.2;
             ctx.shadowColor = '#84cc16';
-            ctx.shadowBlur = 12;
+            ctx.shadowBlur = 6;
             ctx.stroke();
           }
           ctx.restore();
@@ -5047,9 +6419,9 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             ctx.beginPath();
             ctx.arc(heroX, heroY, rad, 0, Math.PI * 2);
             ctx.strokeStyle = q === 0 ? `rgba(192, 132, 252, ${envAlpha * 0.78})` : `rgba(232, 121, 249, ${envAlpha * 0.68})`;
-            ctx.lineWidth = 2.4;
+            ctx.lineWidth = 2.2;
             ctx.shadowColor = '#a855f7';
-            ctx.shadowBlur = 16;
+            ctx.shadowBlur = 7;
             ctx.stroke();
           }
           ctx.restore();
@@ -5084,18 +6456,18 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
 
           ctx.beginPath();
           ctx.arc(0, 0, rx, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(250, 204, 21, ${magicAlpha * 0.82})`;
-          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = `rgba(250, 204, 21, ${magicAlpha * 0.78})`;
+          ctx.lineWidth = 2.2;
           ctx.shadowColor = '#fde047';
-          ctx.shadowBlur = 16;
+          ctx.shadowBlur = 7;
           ctx.stroke();
 
           ctx.beginPath();
           ctx.arc(0, 0, rx * 0.78, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(168, 85, 247, ${magicAlpha * 0.9})`;
-          ctx.lineWidth = 2.0;
+          ctx.strokeStyle = `rgba(168, 85, 247, ${magicAlpha * 0.85})`;
+          ctx.lineWidth = 1.8;
           ctx.shadowColor = '#a855f7';
-          ctx.shadowBlur = 14;
+          ctx.shadowBlur = 6;
           ctx.stroke();
 
           // Hexagrama sagrado interior
@@ -5109,8 +6481,8 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
               else ctx.lineTo(vx, vy);
             }
             ctx.closePath();
-            ctx.strokeStyle = tri === 0 ? `rgba(254, 240, 138, ${magicAlpha * 0.75})` : `rgba(192, 132, 252, ${magicAlpha * 0.75})`;
-            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = tri === 0 ? `rgba(254, 240, 138, ${magicAlpha * 0.72})` : `rgba(192, 132, 252, ${magicAlpha * 0.72})`;
+            ctx.lineWidth = 1.4;
             ctx.stroke();
           }
           ctx.restore();
@@ -5126,28 +6498,28 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
           ctx.beginPath();
           ctx.moveTo(mx, my);
           ctx.lineTo(heroX, heroY);
-          ctx.strokeStyle = `rgba(147, 51, 234, ${bp * 0.62})`;
-          ctx.lineWidth = 24 * (0.72 + bp * 0.42);
+          ctx.strokeStyle = `rgba(147, 51, 234, ${bp * 0.44})`;
+          ctx.lineWidth = 15 * (0.72 + bp * 0.38);
           ctx.shadowColor = '#a855f7';
-          ctx.shadowBlur = 28;
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.moveTo(mx, my);
-          ctx.lineTo(heroX, heroY);
-          ctx.strokeStyle = `rgba(250, 204, 21, ${bp * 0.86})`;
-          ctx.lineWidth = 11 * (0.75 + bp * 0.4);
-          ctx.shadowColor = '#f59e0b';
-          ctx.shadowBlur = 18;
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.moveTo(mx, my);
-          ctx.lineTo(heroX, heroY);
-          ctx.strokeStyle = `rgba(254, 249, 195, ${bp * 0.98})`;
-          ctx.lineWidth = 3.8 * (0.8 + bp * 0.35);
-          ctx.shadowColor = '#fef9c3';
           ctx.shadowBlur = 10;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(mx, my);
+          ctx.lineTo(heroX, heroY);
+          ctx.strokeStyle = `rgba(250, 204, 21, ${bp * 0.74})`;
+          ctx.lineWidth = 8 * (0.75 + bp * 0.35);
+          ctx.shadowColor = '#f59e0b';
+          ctx.shadowBlur = 7;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(mx, my);
+          ctx.lineTo(heroX, heroY);
+          ctx.strokeStyle = `rgba(254, 249, 195, ${bp * 0.96})`;
+          ctx.lineWidth = 3.2 * (0.8 + bp * 0.3);
+          ctx.shadowColor = '#fef9c3';
+          ctx.shadowBlur = 5;
           ctx.stroke();
           ctx.restore();
         }
@@ -5163,14 +6535,14 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
           ctx.save();
           for (let r = 0; r < 6; r++) {
             const ang = r * (Math.PI / 3) + elapsed * 0.0025;
-            const len = 48 + rayP * 44;
+            const len = 46 + rayP * 40;
             ctx.beginPath();
             ctx.moveTo(heroX + Math.cos(ang) * 14, heroY + Math.sin(ang) * 14);
             ctx.lineTo(heroX + Math.cos(ang) * len, heroY + Math.sin(ang) * len);
-            ctx.strokeStyle = r % 2 === 0 ? `rgba(254, 240, 138, ${rayP * 0.72})` : `rgba(192, 132, 252, ${rayP * 0.68})`;
-            ctx.lineWidth = 2.2;
+            ctx.strokeStyle = r % 2 === 0 ? `rgba(254, 240, 138, ${rayP * 0.68})` : `rgba(192, 132, 252, ${rayP * 0.64})`;
+            ctx.lineWidth = 2.0;
             ctx.shadowColor = r % 2 === 0 ? '#facc15' : '#a855f7';
-            ctx.shadowBlur = 14;
+            ctx.shadowBlur = 7;
             ctx.stroke();
           }
           ctx.restore();
@@ -5178,7 +6550,7 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
 
         // Rayos rúnicos dorados y violeta conectando las manos/puños de Midas con el héroe
         if (isHighTierMidas && progress > 0.08 && progress < 0.78) {
-          const arcAlpha = Math.sin(((progress - 0.08) / 0.7) * Math.PI) * 0.88;
+          const arcAlpha = Math.sin(((progress - 0.08) / 0.7) * Math.PI) * 0.84;
           const drawMidasArc = (x1: number, y1: number, x2: number, y2: number, col: string, lw: number) => {
             ctx.save();
             ctx.beginPath();
@@ -5194,7 +6566,7 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             ctx.globalAlpha = arcAlpha;
             ctx.lineWidth = lw;
             ctx.shadowColor = col;
-            ctx.shadowBlur = 16;
+            ctx.shadowBlur = 7;
             ctx.stroke();
             ctx.restore();
           };
@@ -5242,7 +6614,7 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
         ctx.globalAlpha = Math.sin(((progress - 0.12) / 0.5) * Math.PI) * 0.8;
         ctx.lineWidth = 2.2;
         ctx.shadowColor = effectiveAccent;
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 5;
         ctx.stroke();
         ctx.restore();
       }
@@ -5296,7 +6668,7 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
         ctx.strokeStyle = pt.color;
         ctx.fillStyle = pt.color;
         ctx.shadowColor = pt.color;
-        ctx.shadowBlur = 8;
+        ctx.shadowBlur = 4;
 
         if (pt.trail) {
           ctx.beginPath();
@@ -5388,13 +6760,25 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
     list: readonly EnemyProjectileSpec[],
     src: string,
     keyPrefix: string,
-    opts?: { flipImgX?: boolean; arc?: boolean; spin?: boolean }
+    opts?: {
+      flipImgX?: boolean;
+      arc?: boolean;
+      spin?: boolean;
+      frames?: readonly string[];
+      fps?: number;
+      loop?: boolean;
+    }
   ) =>
     triggeredSteps.map((idx) => {
       const p = list[idx];
       if (!p) return null;
       const dur = p.durationMs ?? 290;
-      const heightPx = Math.round(p.widthPx * (p.aspect ?? 0.44));
+      const hasMultiFramePack = Boolean(opts?.frames && opts.frames.length > 0);
+      const effectiveWidthPx = hasMultiFramePack ? Math.max(p.widthPx, 152) : p.widthPx;
+      const effectiveAspect = hasMultiFramePack
+        ? Math.max(p.aspect ?? 0.44, 0.84)
+        : (p.aspect ?? 0.44);
+      const heightPx = Math.round(effectiveWidthPx * effectiveAspect);
       const { w, h } = arenaBox;
 
       // Sale de la punta del arma...
@@ -5421,7 +6805,7 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             {
               left: `${(launchTip.x * 100).toFixed(2)}%`,
               bottom: `${((1 - launchTip.y) * 100).toFixed(2)}%`,
-              width: `${p.widthPx}px`,
+              width: `${effectiveWidthPx}px`,
               height: `${heightPx}px`,
               transformOrigin: 'left center',
               '--dx': `${dx.toFixed(1)}px`,
@@ -5439,17 +6823,19 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
               transformOrigin: 'left center',
             }}
           >
-            <img
+            <EnemyAnimatedSprite
               src={src}
+              frames={opts?.frames}
+              fps={opts?.fps ?? profile.frameFps ?? 22}
+              loop={opts?.loop ?? profile.loopFrames ?? true}
               alt="Ataque Enemigo"
-              referrerPolicy="no-referrer"
               className={`w-full h-full object-contain ${opts?.spin ? 'animate-[enemySpinLob_0.34s_linear_infinite]' : ''}`}
               style={{
                 transform: opts?.flipImgX ? 'scaleX(-1)' : undefined,
                 filter: filterUrl,
               }}
             />
-            {profile.energyGlint && !opts?.spin && (
+            {profile.energyGlint && !opts?.spin && !opts?.frames?.length && (
               <img
                 src={src}
                 alt=""
@@ -5471,7 +6857,10 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
     list: readonly EnemySlashSpec[],
     src: string,
     keyPrefix: string,
-    flipImgX?: boolean
+    flipImgX?: boolean,
+    frames?: readonly string[],
+    fps?: number,
+    loop?: boolean
   ) =>
     triggeredSteps.map((idx) => {
       const s = list[idx];
@@ -5485,7 +6874,7 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             bottom: `${s.bottomPct}%`,
             width: `${s.widthPx}px`,
             height:
-              isMode('sword_slash') || profile.spriteSrc.includes('enemy_vfx_goblin_tajo')
+              !frames?.length && (isMode('sword_slash') || profile.spriteSrc.includes('enemy_vfx_goblin_tajo'))
                 ? `${Math.round(s.widthPx * 0.53)}px`
                 : `${s.widthPx}px`,
             transform: `rotate(${s.rotateDeg}deg) ${s.flipY ? 'scaleY(-1)' : ''}`,
@@ -5497,16 +6886,18 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
               transform: flipImgX ? 'scaleX(-1)' : undefined,
             }}
           >
-            <img
+            <EnemyAnimatedSprite
               src={src}
+              frames={frames}
+              fps={fps ?? profile.frameFps ?? 24}
+              loop={loop ?? profile.loopFrames ?? false}
               alt="Corte Enemigo"
-              referrerPolicy="no-referrer"
               className="w-full h-full object-contain animate-[enemyClawSlashSweep_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]"
               style={{
                 filter: filterUrl,
               }}
             />
-            {profile.energyGlint && (
+            {profile.energyGlint && !frames?.length && (
               <img
                 src={src}
                 alt=""
@@ -5524,7 +6915,14 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
       );
     });
 
-  const renderBoltWave = (list: readonly EnemyImpactSpec[], src: string, keyPrefix: string) =>
+  const renderBoltWave = (
+    list: readonly EnemyImpactSpec[],
+    src: string,
+    keyPrefix: string,
+    frames?: readonly string[],
+    fps?: number,
+    loop?: boolean
+  ) =>
     triggeredSteps.map((idx) => {
       const b = list[idx];
       if (!b) return null;
@@ -5536,15 +6934,17 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             left: `${b.leftPct}%`,
             bottom: `${b.bottomPct}%`,
             width: `${b.sizePx}px`,
-            height: '78px',
+            height: frames && frames.length > 0 ? `${Math.round(b.sizePx * 0.68)}px` : '96px',
             transform: `rotate(${b.rotateDeg}deg)`,
           }}
         >
-          <img
+          <EnemyAnimatedSprite
             src={src}
+            frames={frames}
+            fps={fps ?? profile.frameFps ?? 24}
+            loop={loop ?? profile.loopFrames ?? false}
             alt="Descarga"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-fill origin-center animate-[enemyBoltSnapLeft_0.38s_cubic-bezier(0.16,1,0.3,1)_forwards]"
+            className={`w-full h-full ${frames && frames.length > 0 ? 'object-contain' : 'object-fill'} origin-center animate-[enemyBoltSnapLeft_0.38s_cubic-bezier(0.16,1,0.3,1)_forwards]`}
             style={{ filter: filterUrl }}
           />
         </div>
@@ -5555,92 +6955,66 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
     <>
       <svg className="absolute w-0 h-0 pointer-events-none" aria-hidden="true">
         <defs>
-          <filter id="enemy-vfx-crimson-shader" x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="0" stdDeviation="2.4" floodColor="#ef4444" floodOpacity="0.9" />
+          <filter id="enemy-vfx-crimson-shader" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="0" stdDeviation="1.5" floodColor="#ef4444" floodOpacity="0.7" />
           </filter>
-          <filter id="enemy-vfx-steel-shader" x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="0" stdDeviation="2.4" floodColor="#60a5fa" floodOpacity="0.9" />
+          <filter id="enemy-vfx-steel-shader" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="0" stdDeviation="1.5" floodColor="#60a5fa" floodOpacity="0.7" />
           </filter>
-          <filter id="enemy-vfx-icespear-steel-shader" x="-30%" y="-30%" width="160%" height="160%">
+          <filter id="enemy-vfx-icespear-steel-shader" x="-25%" y="-25%" width="150%" height="150%">
             <feTurbulence type="fractalNoise" baseFrequency="0.025 0.08" numOctaves="2" seed="4" result="steelNoise">
               <animate attributeName="baseFrequency" values="0.02 0.07; 0.045 0.13; 0.02 0.07" dur="0.32s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="SourceGraphic" in2="steelNoise" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="shimmerEdge" />
-            <feDropShadow dx="0" dy="0" stdDeviation="2.8" floodColor="#38bdf8" floodOpacity="0.95" result="cyanGlow" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.1" floodColor="#e0f2fe" floodOpacity="0.9" result="iceRim" />
+            <feDisplacementMap in="SourceGraphic" in2="steelNoise" scale="1.4" xChannelSelector="R" yChannelSelector="G" result="shimmerEdge" />
+            <feDropShadow dx="0" dy="0" stdDeviation="1.8" floodColor="#38bdf8" floodOpacity="0.72" result="cyanGlow" />
             <feMerge>
               <feMergeNode in="cyanGlow" />
-              <feMergeNode in="iceRim" />
               <feMergeNode in="shimmerEdge" />
             </feMerge>
           </filter>
-          <filter id="enemy-vfx-icespear-shield-shader" x="-35%" y="-35%" width="170%" height="170%">
+          <filter id="enemy-vfx-icespear-shield-shader" x="-25%" y="-25%" width="150%" height="150%">
             <feTurbulence type="fractalNoise" baseFrequency="0.03 0.09" numOctaves="2" seed="9" result="runeNoise">
               <animate attributeName="baseFrequency" values="0.024 0.08; 0.052 0.14; 0.024 0.08" dur="0.28s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="SourceGraphic" in2="runeNoise" scale="3.0" xChannelSelector="R" yChannelSelector="G" result="kineticRune" />
-            <feDropShadow dx="0" dy="0" stdDeviation="3.4" floodColor="#22d3ee" floodOpacity="0.96" result="cyanCorona" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.4" floodColor="#fef08a" floodOpacity="0.72" result="goldCore" />
+            <feDisplacementMap in="SourceGraphic" in2="runeNoise" scale="1.6" xChannelSelector="R" yChannelSelector="G" result="kineticRune" />
+            <feDropShadow dx="0" dy="0" stdDeviation="2.0" floodColor="#22d3ee" floodOpacity="0.75" result="cyanCorona" />
             <feMerge>
               <feMergeNode in="cyanCorona" />
-              <feMergeNode in="goldCore" />
               <feMergeNode in="kineticRune" />
             </feMerge>
           </filter>
-          <filter id="enemy-vfx-icespear-fire-shader" x="-30%" y="-30%" width="160%" height="160%">
+          <filter id="enemy-vfx-icespear-fire-shader" x="-25%" y="-25%" width="150%" height="150%">
             <feTurbulence type="turbulence" baseFrequency="0.03 0.09" numOctaves="2" seed="7" result="flameNoise">
               <animate attributeName="baseFrequency" values="0.025 0.08; 0.055 0.14; 0.025 0.08" dur="0.24s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="SourceGraphic" in2="flameNoise" scale="2.8" xChannelSelector="R" yChannelSelector="G" result="flameWarp" />
-            <feDropShadow dx="0" dy="0" stdDeviation="3.2" floodColor="#f97316" floodOpacity="0.96" result="emberGlow" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.3" floodColor="#fde047" floodOpacity="0.88" result="solarRim" />
+            <feDisplacementMap in="SourceGraphic" in2="flameNoise" scale="1.6" xChannelSelector="R" yChannelSelector="G" result="flameWarp" />
+            <feDropShadow dx="0" dy="0" stdDeviation="1.9" floodColor="#f97316" floodOpacity="0.76" result="emberGlow" />
             <feMerge>
               <feMergeNode in="emberGlow" />
-              <feMergeNode in="solarRim" />
               <feMergeNode in="flameWarp" />
             </feMerge>
           </filter>
-          <filter id="enemy-vfx-icespear-crimson-shader" x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="0" stdDeviation="3.2" floodColor="#ef4444" floodOpacity="0.95" result="crimsonGlow" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.4" floodColor="#fbbf24" floodOpacity="0.82" result="goldRim" />
-            <feMerge>
-              <feMergeNode in="crimsonGlow" />
-              <feMergeNode in="goldRim" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
+          <filter id="enemy-vfx-icespear-crimson-shader" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="0" stdDeviation="1.8" floodColor="#ef4444" floodOpacity="0.74" />
           </filter>
-          <filter id="enemy-vfx-icespear-roar-shader" x="-35%" y="-35%" width="170%" height="170%">
+          <filter id="enemy-vfx-icespear-roar-shader" x="-25%" y="-25%" width="150%" height="150%">
             <feTurbulence type="fractalNoise" baseFrequency="0.04 0.1" numOctaves="2" seed="12" result="sonicNoise">
               <animate attributeName="baseFrequency" values="0.03 0.09; 0.068 0.16; 0.03 0.09" dur="0.22s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="SourceGraphic" in2="sonicNoise" scale="4.2" xChannelSelector="R" yChannelSelector="G" result="sonicPulse" />
-            <feDropShadow dx="0" dy="0" stdDeviation="3.4" floodColor="#ef4444" floodOpacity="0.95" result="roarRed" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.6" floodColor="#38bdf8" floodOpacity="0.85" result="roarCyan" />
+            <feDisplacementMap in="SourceGraphic" in2="sonicNoise" scale="2.0" xChannelSelector="R" yChannelSelector="G" result="sonicPulse" />
+            <feDropShadow dx="0" dy="0" stdDeviation="2.0" floodColor="#ef4444" floodOpacity="0.74" result="roarRed" />
             <feMerge>
               <feMergeNode in="roarRed" />
-              <feMergeNode in="roarCyan" />
               <feMergeNode in="sonicPulse" />
             </feMerge>
           </filter>
-          <filter id="enemy-vfx-ono-cyan-shader" x="-25%" y="-25%" width="150%" height="150%">
-            <feDropShadow dx="0" dy="0" stdDeviation="3.0" floodColor="#22d3ee" floodOpacity="0.92" result="cyanGlow" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.2" floodColor="#cffafe" floodOpacity="0.95" result="iceRim" />
-            <feMerge>
-              <feMergeNode in="cyanGlow" />
-              <feMergeNode in="iceRim" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
+          <filter id="enemy-vfx-ono-cyan-shader" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="0" stdDeviation="1.8" floodColor="#22d3ee" floodOpacity="0.76" />
           </filter>
-          <filter id="enemy-vfx-ono-crimson-shader" x="-25%" y="-25%" width="150%" height="150%">
-            <feDropShadow dx="0" dy="0" stdDeviation="3.2" floodColor="#ef4444" floodOpacity="0.95" result="redGlow" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.3" floodColor="#fde047" floodOpacity="0.9" result="goldRim" />
-            <feMerge>
-              <feMergeNode in="redGlow" />
-              <feMergeNode in="goldRim" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
+          <filter id="enemy-vfx-ono-crimson-shader" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="0" stdDeviation="1.8" floodColor="#ef4444" floodOpacity="0.78" />
           </filter>
-          <filter id="enemy-vfx-crimson-ono-tint-shader" x="-25%" y="-25%" width="150%" height="150%">
+          <filter id="enemy-vfx-crimson-ono-tint-shader" x="-20%" y="-20%" width="140%" height="140%">
             <feColorMatrix
               in="SourceGraphic"
               type="matrix"
@@ -5650,72 +7024,52 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                       0    0    0    1 0"
               result="crimsonText"
             />
-            <feDropShadow dx="0" dy="0" stdDeviation="3.2" floodColor="#ef4444" floodOpacity="0.95" result="redGlow" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.2" floodColor="#fda4af" floodOpacity="0.92" result="roseRim" />
+            <feDropShadow dx="0" dy="0" stdDeviation="1.8" floodColor="#ef4444" floodOpacity="0.78" result="redGlow" />
             <feMerge>
               <feMergeNode in="redGlow" />
-              <feMergeNode in="roseRim" />
               <feMergeNode in="crimsonText" />
             </feMerge>
           </filter>
-          <filter id="enemy-vfx-ono-gold-shader" x="-25%" y="-25%" width="150%" height="150%">
-            <feDropShadow dx="0" dy="0" stdDeviation="3.2" floodColor="#f97316" floodOpacity="0.95" result="fireGlow" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.2" floodColor="#fef08a" floodOpacity="0.95" result="lemonRim" />
-            <feMerge>
-              <feMergeNode in="fireGlow" />
-              <feMergeNode in="lemonRim" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
+          <filter id="enemy-vfx-ono-gold-shader" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="0" stdDeviation="1.8" floodColor="#f97316" floodOpacity="0.78" />
           </filter>
-          <filter id="enemy-vfx-ono-purple-shader" x="-25%" y="-25%" width="150%" height="150%">
-            <feDropShadow dx="0" dy="0" stdDeviation="3.2" floodColor="#9333ea" floodOpacity="0.95" result="voidGlow" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.2" floodColor="#f5d0fe" floodOpacity="0.95" result="spectralRim" />
-            <feMerge>
-              <feMergeNode in="voidGlow" />
-              <feMergeNode in="spectralRim" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
+          <filter id="enemy-vfx-ono-purple-shader" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="0" stdDeviation="1.8" floodColor="#9333ea" floodOpacity="0.78" />
           </filter>
-          <filter id="enemy-vfx-crimson-claw-shader" x="-30%" y="-30%" width="160%" height="160%">
+          <filter id="enemy-vfx-crimson-claw-shader" x="-25%" y="-25%" width="150%" height="150%">
             <feTurbulence type="turbulence" baseFrequency="0.03 0.08" numOctaves="2" seed="3" result="clawNoise">
               <animate attributeName="baseFrequency" values="0.025 0.07; 0.05 0.13; 0.025 0.07" dur="0.24s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="SourceGraphic" in2="clawNoise" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="clawWarp" />
-            <feDropShadow dx="0" dy="0" stdDeviation="3.2" floodColor="#ef4444" floodOpacity="0.96" result="bloodGlow" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.2" floodColor="#fda4af" floodOpacity="0.88" result="roseRim" />
+            <feDisplacementMap in="SourceGraphic" in2="clawNoise" scale="1.5" xChannelSelector="R" yChannelSelector="G" result="clawWarp" />
+            <feDropShadow dx="0" dy="0" stdDeviation="1.8" floodColor="#ef4444" floodOpacity="0.74" result="bloodGlow" />
             <feMerge>
               <feMergeNode in="bloodGlow" />
-              <feMergeNode in="roseRim" />
               <feMergeNode in="clawWarp" />
             </feMerge>
           </filter>
-          <filter id="enemy-vfx-frost-cryo-shader" x="-30%" y="-30%" width="160%" height="160%">
+          <filter id="enemy-vfx-frost-cryo-shader" x="-25%" y="-25%" width="150%" height="150%">
             <feTurbulence type="fractalNoise" baseFrequency="0.028 0.08" numOctaves="2" seed="11" result="iceNoise">
               <animate attributeName="baseFrequency" values="0.022 0.07; 0.048 0.12; 0.022 0.07" dur="0.3s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="SourceGraphic" in2="iceNoise" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="iceShimmer" />
-            <feDropShadow dx="0" dy="0" stdDeviation="3.2" floodColor="#38bdf8" floodOpacity="0.96" result="cryoGlow" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.3" floodColor="#e0f2fe" floodOpacity="0.95" result="frostRim" />
+            <feDisplacementMap in="SourceGraphic" in2="iceNoise" scale="1.4" xChannelSelector="R" yChannelSelector="G" result="iceShimmer" />
+            <feDropShadow dx="0" dy="0" stdDeviation="1.9" floodColor="#38bdf8" floodOpacity="0.74" result="cryoGlow" />
             <feMerge>
               <feMergeNode in="cryoGlow" />
-              <feMergeNode in="frostRim" />
               <feMergeNode in="iceShimmer" />
             </feMerge>
           </filter>
-          <filter id="enemy-vfx-cryo-dragon-shader" x="-35%" y="-35%" width="170%" height="170%">
+          <filter id="enemy-vfx-cryo-dragon-shader" x="-25%" y="-25%" width="150%" height="150%">
             <feTurbulence type="fractalNoise" baseFrequency="0.024 0.075" numOctaves="2" seed="42" result="cryoNoise">
               <animate attributeName="baseFrequency" values="0.02 0.065; 0.052 0.135; 0.02 0.065" dur="0.26s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="SourceGraphic" in2="cryoNoise" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="cryoWarp" />
-            <feDropShadow dx="0" dy="0" stdDeviation="4.0" floodColor="#0ea5e9" floodOpacity="0.98" result="glacierAura" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.6" floodColor="#f0f9ff" floodOpacity="0.96" result="iceWhiteCore" />
+            <feDisplacementMap in="SourceGraphic" in2="cryoNoise" scale="1.5" xChannelSelector="R" yChannelSelector="G" result="cryoWarp" />
+            <feDropShadow dx="0" dy="0" stdDeviation="2.2" floodColor="#0ea5e9" floodOpacity="0.78" result="glacierAura" />
             <feMerge>
               <feMergeNode in="glacierAura" />
-              <feMergeNode in="iceWhiteCore" />
               <feMergeNode in="cryoWarp" />
             </feMerge>
           </filter>
-          <filter id="enemy-vfx-cryo-mist-shader" x="-35%" y="-35%" width="170%" height="170%">
+          <filter id="enemy-vfx-cryo-mist-shader" x="-25%" y="-25%" width="150%" height="150%">
             <feColorMatrix
               in="SourceGraphic"
               type="matrix"
@@ -5728,16 +7082,14 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             <feTurbulence type="fractalNoise" baseFrequency="0.02 0.06" numOctaves="2" seed="27" result="mistNoise">
               <animate attributeName="baseFrequency" values="0.018 0.05; 0.04 0.10; 0.018 0.05" dur="0.34s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="glacialMistColor" in2="mistNoise" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="mistWarp" />
-            <feDropShadow dx="0" dy="0" stdDeviation="5.0" floodColor="#7dd3fc" floodOpacity="0.95" result="mistGlow" />
-            <feDropShadow dx="0" dy="0" stdDeviation="2.0" floodColor="#f0f9ff" floodOpacity="0.9" result="mistCore" />
+            <feDisplacementMap in="glacialMistColor" in2="mistNoise" scale="1.8" xChannelSelector="R" yChannelSelector="G" result="mistWarp" />
+            <feDropShadow dx="0" dy="0" stdDeviation="2.4" floodColor="#7dd3fc" floodOpacity="0.74" result="mistGlow" />
             <feMerge>
               <feMergeNode in="mistGlow" />
-              <feMergeNode in="mistCore" />
               <feMergeNode in="mistWarp" />
             </feMerge>
           </filter>
-          <filter id="enemy-vfx-abyssal-spear-shader" x="-30%" y="-30%" width="160%" height="160%">
+          <filter id="enemy-vfx-abyssal-spear-shader" x="-25%" y="-25%" width="150%" height="150%">
             <feColorMatrix
               in="SourceGraphic"
               type="matrix"
@@ -5750,78 +7102,62 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             <feTurbulence type="fractalNoise" baseFrequency="0.03 0.08" numOctaves="2" seed="15" result="abyssNoise">
               <animate attributeName="baseFrequency" values="0.025 0.07; 0.05 0.13; 0.025 0.07" dur="0.26s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="violetShift" in2="abyssNoise" scale="2.5" xChannelSelector="R" yChannelSelector="G" result="abyssWarp" />
-            <feDropShadow dx="0" dy="0" stdDeviation="3.4" floodColor="#9333ea" floodOpacity="0.96" result="voidAura" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.3" floodColor="#f5d0fe" floodOpacity="0.9" result="spectralRim" />
+            <feDisplacementMap in="violetShift" in2="abyssNoise" scale="1.5" xChannelSelector="R" yChannelSelector="G" result="abyssWarp" />
+            <feDropShadow dx="0" dy="0" stdDeviation="1.9" floodColor="#9333ea" floodOpacity="0.74" result="voidAura" />
             <feMerge>
               <feMergeNode in="voidAura" />
-              <feMergeNode in="spectralRim" />
               <feMergeNode in="abyssWarp" />
             </feMerge>
           </filter>
-          <filter id="enemy-vfx-abyssal-void-shader" x="-30%" y="-30%" width="160%" height="160%">
+          <filter id="enemy-vfx-abyssal-void-shader" x="-25%" y="-25%" width="150%" height="150%">
             <feTurbulence type="fractalNoise" baseFrequency="0.028 0.09" numOctaves="2" seed="19" result="voidNoise">
               <animate attributeName="baseFrequency" values="0.022 0.08; 0.052 0.14; 0.022 0.08" dur="0.25s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="SourceGraphic" in2="voidNoise" scale="2.8" xChannelSelector="R" yChannelSelector="G" result="voidWarp" />
-            <feDropShadow dx="0" dy="0" stdDeviation="3.4" floodColor="#a855f7" floodOpacity="0.96" result="violetGlow" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.3" floodColor="#e9d5ff" floodOpacity="0.9" result="voidRim" />
+            <feDisplacementMap in="SourceGraphic" in2="voidNoise" scale="1.6" xChannelSelector="R" yChannelSelector="G" result="voidWarp" />
+            <feDropShadow dx="0" dy="0" stdDeviation="1.9" floodColor="#a855f7" floodOpacity="0.74" result="violetGlow" />
             <feMerge>
               <feMergeNode in="violetGlow" />
-              <feMergeNode in="voidRim" />
               <feMergeNode in="voidWarp" />
             </feMerge>
           </filter>
-          <filter id="enemy-vfx-volt-slam-shader" x="-30%" y="-30%" width="160%" height="160%">
+          <filter id="enemy-vfx-volt-slam-shader" x="-25%" y="-25%" width="150%" height="150%">
             <feTurbulence type="turbulence" baseFrequency="0.032 0.09" numOctaves="2" seed="21" result="voltNoise">
               <animate attributeName="baseFrequency" values="0.024 0.08; 0.055 0.14; 0.024 0.08" dur="0.22s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="SourceGraphic" in2="voltNoise" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="voltWarp" />
-            <feDropShadow dx="0" dy="0" stdDeviation="3.4" floodColor="#38bdf8" floodOpacity="0.96" result="voltCyan" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.3" floodColor="#fef08a" floodOpacity="0.88" result="voltGoldRim" />
+            <feDisplacementMap in="SourceGraphic" in2="voltNoise" scale="1.5" xChannelSelector="R" yChannelSelector="G" result="voltWarp" />
+            <feDropShadow dx="0" dy="0" stdDeviation="1.9" floodColor="#38bdf8" floodOpacity="0.76" result="voltCyan" />
             <feMerge>
               <feMergeNode in="voltCyan" />
-              <feMergeNode in="voltGoldRim" />
               <feMergeNode in="voltWarp" />
             </feMerge>
           </filter>
-          <filter id="enemy-vfx-venom-acid-shader" x="-30%" y="-30%" width="160%" height="160%">
+          <filter id="enemy-vfx-venom-acid-shader" x="-25%" y="-25%" width="150%" height="150%">
             <feTurbulence type="fractalNoise" baseFrequency="0.03 0.08" numOctaves="2" seed="25" result="acidNoise">
               <animate attributeName="baseFrequency" values="0.024 0.07; 0.052 0.13; 0.024 0.07" dur="0.26s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="SourceGraphic" in2="acidNoise" scale="2.8" xChannelSelector="R" yChannelSelector="G" result="acidWarp" />
-            <feDropShadow dx="0" dy="0" stdDeviation="3.2" floodColor="#84cc16" floodOpacity="0.95" result="limeGlow" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.3" floodColor="#c084fc" floodOpacity="0.82" result="miasmaRim" />
+            <feDisplacementMap in="SourceGraphic" in2="acidNoise" scale="1.6" xChannelSelector="R" yChannelSelector="G" result="acidWarp" />
+            <feDropShadow dx="0" dy="0" stdDeviation="1.8" floodColor="#84cc16" floodOpacity="0.72" result="limeGlow" />
             <feMerge>
               <feMergeNode in="limeGlow" />
-              <feMergeNode in="miasmaRim" />
               <feMergeNode in="acidWarp" />
             </feMerge>
           </filter>
-          <filter id="enemy-vfx-bulezau-putrid-shader" x="-30%" y="-30%" width="160%" height="160%">
+          <filter id="enemy-vfx-bulezau-putrid-shader" x="-25%" y="-25%" width="150%" height="150%">
             <feTurbulence type="fractalNoise" baseFrequency="0.026 0.075" numOctaves="2" seed="31" result="rotNoise">
               <animate attributeName="baseFrequency" values="0.02 0.065; 0.048 0.125; 0.02 0.065" dur="0.28s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="SourceGraphic" in2="rotNoise" scale="2.5" xChannelSelector="R" yChannelSelector="G" result="rotWarp" />
-            <feDropShadow dx="0" dy="0" stdDeviation="3.2" floodColor="#84cc16" floodOpacity="0.94" result="sicklyGreen" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.4" floodColor="#fde047" floodOpacity="0.86" result="biliousYellow" />
+            <feDisplacementMap in="SourceGraphic" in2="rotNoise" scale="1.5" xChannelSelector="R" yChannelSelector="G" result="rotWarp" />
+            <feDropShadow dx="0" dy="0" stdDeviation="1.8" floodColor="#84cc16" floodOpacity="0.72" result="sicklyGreen" />
             <feMerge>
               <feMergeNode in="sicklyGreen" />
-              <feMergeNode in="biliousYellow" />
               <feMergeNode in="rotWarp" />
             </feMerge>
           </filter>
-          <filter id="enemy-vfx-ono-sickly-shader" x="-25%" y="-25%" width="150%" height="150%">
-            <feDropShadow dx="0" dy="0" stdDeviation="3.2" floodColor="#84cc16" floodOpacity="0.95" result="sicklyGlow" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.3" floodColor="#fef08a" floodOpacity="0.92" result="bileRim" />
-            <feMerge>
-              <feMergeNode in="sicklyGlow" />
-              <feMergeNode in="bileRim" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
+          <filter id="enemy-vfx-ono-sickly-shader" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="0" stdDeviation="1.8" floodColor="#84cc16" floodOpacity="0.76" />
           </filter>
-          <filter id="enemy-vfx-gold-shader" x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="0" stdDeviation="2.4" floodColor="#fbbf24" floodOpacity="0.92" />
+          <filter id="enemy-vfx-gold-shader" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="0" stdDeviation="1.5" floodColor="#fbbf24" floodOpacity="0.72" />
           </filter>
           <filter id="enemy-vfx-gold-slash-shader" x="-10%" y="-10%" width="120%" height="120%">
             <feColorMatrix
@@ -5833,36 +7169,36 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                       0    0    0    1 0"
             />
           </filter>
-          <filter id="enemy-vfx-goblin-shader" x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="0" stdDeviation="2.2" floodColor="#84cc16" floodOpacity="0.9" />
+          <filter id="enemy-vfx-goblin-shader" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="0" stdDeviation="1.4" floodColor="#84cc16" floodOpacity="0.7" />
           </filter>
-          <filter id="enemy-vfx-shaman-lightning-shader" x="-25%" y="-25%" width="150%" height="150%">
+          <filter id="enemy-vfx-shaman-lightning-shader" x="-20%" y="-20%" width="140%" height="140%">
             <feTurbulence type="fractalNoise" baseFrequency="0.025 0.07" numOctaves="2" seed="6" result="noise">
               <animate attributeName="baseFrequency" values="0.02 0.06; 0.045 0.11; 0.02 0.06" dur="0.28s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G" result="warped" />
-            <feDropShadow dx="0" dy="0" stdDeviation="2.6" floodColor="#34d399" floodOpacity="0.72" result="emeraldGlow" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="warped" />
+            <feDropShadow dx="0" dy="0" stdDeviation="1.6" floodColor="#34d399" floodOpacity="0.6" result="emeraldGlow" />
             <feMerge>
               <feMergeNode in="emeraldGlow" />
               <feMergeNode in="warped" />
             </feMerge>
           </filter>
-          <filter id="enemy-vfx-fire-shader" x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="0" stdDeviation="2.6" floodColor="#f97316" floodOpacity="0.94" />
+          <filter id="enemy-vfx-fire-shader" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="0" stdDeviation="1.6" floodColor="#f97316" floodOpacity="0.72" />
           </filter>
-          <filter id="enemy-vfx-frost-shader" x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="0" stdDeviation="2.6" floodColor="#38bdf8" floodOpacity="0.94" />
+          <filter id="enemy-vfx-frost-shader" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="0" stdDeviation="1.6" floodColor="#38bdf8" floodOpacity="0.72" />
           </filter>
-          <filter id="enemy-vfx-acid-shader" x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="0" stdDeviation="2.4" floodColor="#84cc16" floodOpacity="0.92" />
+          <filter id="enemy-vfx-acid-shader" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="0" stdDeviation="1.5" floodColor="#84cc16" floodOpacity="0.72" />
           </filter>
-          <filter id="enemy-vfx-void-shader" x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="0" stdDeviation="2.6" floodColor="#a855f7" floodOpacity="0.94" />
+          <filter id="enemy-vfx-void-shader" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="0" stdDeviation="1.6" floodColor="#a855f7" floodOpacity="0.72" />
           </filter>
-          <filter id="enemy-vfx-lightning-shader" x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="0" stdDeviation="2.8" floodColor="#22d3ee" floodOpacity="0.95" />
+          <filter id="enemy-vfx-lightning-shader" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="0" stdDeviation="1.7" floodColor="#22d3ee" floodOpacity="0.74" />
           </filter>
-          <filter id="enemy-vfx-emerald-flame-shader" x="-35%" y="-35%" width="170%" height="170%">
+          <filter id="enemy-vfx-emerald-flame-shader" x="-25%" y="-25%" width="150%" height="150%">
             <feColorMatrix
               in="SourceGraphic"
               type="matrix"
@@ -5875,16 +7211,14 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             <feTurbulence type="fractalNoise" baseFrequency="0.026 0.07" numOctaves="2" seed="44" result="emeraldNoise">
               <animate attributeName="baseFrequency" values="0.022 0.06; 0.048 0.12; 0.022 0.06" dur="0.28s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="emeraldTint" in2="emeraldNoise" scale="3" xChannelSelector="R" yChannelSelector="G" result="emeraldWarp" />
-            <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="#22c55e" floodOpacity="0.95" result="emeraldGlow" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.6" floodColor="#bef264" floodOpacity="0.9" result="emeraldCore" />
+            <feDisplacementMap in="emeraldTint" in2="emeraldNoise" scale="1.7" xChannelSelector="R" yChannelSelector="G" result="emeraldWarp" />
+            <feDropShadow dx="0" dy="0" stdDeviation="2.1" floodColor="#22c55e" floodOpacity="0.74" result="emeraldGlow" />
             <feMerge>
               <feMergeNode in="emeraldGlow" />
-              <feMergeNode in="emeraldCore" />
               <feMergeNode in="emeraldWarp" />
             </feMerge>
           </filter>
-          <filter id="enemy-vfx-arana-fire-shader" x="-35%" y="-35%" width="170%" height="170%">
+          <filter id="enemy-vfx-arana-fire-shader" x="-25%" y="-25%" width="150%" height="150%">
             <feColorMatrix
               in="SourceGraphic"
               type="matrix"
@@ -5897,16 +7231,14 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             <feTurbulence type="turbulence" baseFrequency="0.026 0.08" numOctaves="2" seed="17" result="flameNoise">
               <animate attributeName="baseFrequency" values="0.022 0.07; 0.052 0.14; 0.022 0.07" dur="0.24s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="flameTint" in2="flameNoise" scale="3.0" xChannelSelector="R" yChannelSelector="G" result="flameWarp" />
-            <feDropShadow dx="0" dy="0" stdDeviation="4.0" floodColor="#f97316" floodOpacity="0.98" result="emberAura" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.6" floodColor="#fef08a" floodOpacity="0.92" result="solarCore" />
+            <feDisplacementMap in="flameTint" in2="flameNoise" scale="1.7" xChannelSelector="R" yChannelSelector="G" result="flameWarp" />
+            <feDropShadow dx="0" dy="0" stdDeviation="2.1" floodColor="#f97316" floodOpacity="0.76" result="emberAura" />
             <feMerge>
               <feMergeNode in="emberAura" />
-              <feMergeNode in="solarCore" />
               <feMergeNode in="flameWarp" />
             </feMerge>
           </filter>
-          <filter id="enemy-vfx-spider-web-shader" x="-30%" y="-30%" width="160%" height="160%">
+          <filter id="enemy-vfx-spider-web-shader" x="-20%" y="-20%" width="140%" height="140%">
             <feColorMatrix
               in="SourceGraphic"
               type="matrix"
@@ -5916,52 +7248,42 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                       0    0    0    1 0"
               result="webSilver"
             />
-            <feDropShadow dx="0" dy="0" stdDeviation="2.8" floodColor="#f5f5f4" floodOpacity="0.92" result="webGlow" />
+            <feDropShadow dx="0" dy="0" stdDeviation="1.6" floodColor="#f5f5f4" floodOpacity="0.72" result="webGlow" />
             <feMerge>
               <feMergeNode in="webGlow" />
               <feMergeNode in="webSilver" />
             </feMerge>
           </filter>
-          <filter id="enemy-vfx-bramble-thorn-shader" x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="0" stdDeviation="2.8" floodColor="#84cc16" floodOpacity="0.82" result="thornAura" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.2" floodColor="#d9f99d" floodOpacity="0.72" result="sporeRim" />
-            <feMerge>
-              <feMergeNode in="thornAura" />
-              <feMergeNode in="sporeRim" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
+          <filter id="enemy-vfx-bramble-thorn-shader" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="0" stdDeviation="1.6" floodColor="#84cc16" floodOpacity="0.65" />
           </filter>
-          <filter id="enemy-vfx-midas-gold-purple-shader" x="-35%" y="-35%" width="170%" height="170%">
+          <filter id="enemy-vfx-midas-gold-purple-shader" x="-25%" y="-25%" width="150%" height="150%">
             <feTurbulence type="fractalNoise" baseFrequency="0.024 0.07" numOctaves="2" seed="37" result="midasNoise">
               <animate attributeName="baseFrequency" values="0.02 0.06; 0.042 0.11; 0.02 0.06" dur="0.3s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="SourceGraphic" in2="midasNoise" scale="1.7" xChannelSelector="R" yChannelSelector="G" result="midasRipple" />
+            <feDisplacementMap in="SourceGraphic" in2="midasNoise" scale="1.2" xChannelSelector="R" yChannelSelector="G" result="midasRipple" />
             <feComponentTransfer in="midasRipple" result="goldLuster">
-              <feFuncR type="linear" slope="1.08" intercept="0.02" />
-              <feFuncG type="linear" slope="1.05" intercept="0.01" />
-              <feFuncB type="linear" slope="1.04" />
+              <feFuncR type="linear" slope="1.06" intercept="0.01" />
+              <feFuncG type="linear" slope="1.04" intercept="0.01" />
+              <feFuncB type="linear" slope="1.03" />
             </feComponentTransfer>
-            <feDropShadow dx="0" dy="0" stdDeviation="4.4" floodColor="#a855f7" floodOpacity="0.96" result="purpleChains" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.9" floodColor="#fde047" floodOpacity="0.95" result="goldCore" />
+            <feDropShadow dx="0" dy="0" stdDeviation="2.2" floodColor="#a855f7" floodOpacity="0.74" result="purpleChains" />
+            <feDropShadow dx="0" dy="0" stdDeviation="1.1" floodColor="#fde047" floodOpacity="0.72" result="goldCore" />
             <feMerge>
               <feMergeNode in="purpleChains" />
               <feMergeNode in="goldCore" />
               <feMergeNode in="goldLuster" />
             </feMerge>
           </filter>
-          <filter id="enemy-vfx-midas-planar-shader" x="-40%" y="-40%" width="180%" height="180%">
+          <filter id="enemy-vfx-midas-planar-shader" x="-25%" y="-25%" width="150%" height="150%">
             <feTurbulence type="turbulence" baseFrequency="0.028 0.085" numOctaves="2" seed="53" result="planarNoise">
               <animate attributeName="baseFrequency" values="0.022 0.075; 0.05 0.135; 0.022 0.075" dur="0.24s" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="SourceGraphic" in2="planarNoise" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="planarWarp" />
-            <feDropShadow dx="-2.4" dy="0" stdDeviation="3.2" floodColor="#c084fc" floodOpacity="0.92" result="prismLeft" />
-            <feDropShadow dx="2.4" dy="0" stdDeviation="2.6" floodColor="#facc15" floodOpacity="0.92" result="prismRight" />
-            <feDropShadow dx="0" dy="0" stdDeviation="5.2" floodColor="#9333ea" floodOpacity="0.96" result="voidBloom" />
-            <feDropShadow dx="0" dy="0" stdDeviation="1.8" floodColor="#fef9c3" floodOpacity="0.96" result="solarBloom" />
+            <feDisplacementMap in="SourceGraphic" in2="planarNoise" scale="1.4" xChannelSelector="R" yChannelSelector="G" result="planarWarp" />
+            <feDropShadow dx="0" dy="0" stdDeviation="2.4" floodColor="#9333ea" floodOpacity="0.76" result="voidBloom" />
+            <feDropShadow dx="0" dy="0" stdDeviation="1.1" floodColor="#fde047" floodOpacity="0.75" result="solarBloom" />
             <feMerge>
               <feMergeNode in="voidBloom" />
-              <feMergeNode in="prismLeft" />
-              <feMergeNode in="prismRight" />
               <feMergeNode in="solarBloom" />
               <feMergeNode in="planarWarp" />
             </feMerge>
@@ -5989,7 +7311,10 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             isUlt || profile.alwaysDoubleSlash ? SLASH_DOUBLE : SLASH_SINGLE,
             profile.spriteSrc,
             'slash',
-            profile.flipImgX
+            profile.flipImgX,
+            profile.spriteFrames,
+            profile.frameFps,
+            profile.loopFrames
           )}
 
         {/* HACHAS (con arco descendente) */}
@@ -5997,12 +7322,14 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
           triggeredSteps.map((idx) => (
             <div
               key={`axe-${vfxKey}-${idx}`}
-              className="absolute left-[5.5%] bottom-[19%] w-[172px] h-[172px] pointer-events-none z-20 flex items-center justify-center"
+              className="absolute left-[4%] bottom-[16%] w-[228px] h-[228px] pointer-events-none z-20 flex items-center justify-center"
             >
-              <img
+              <EnemyAnimatedSprite
                 src={profile.spriteSrc}
+                frames={profile.spriteFrames}
+                fps={profile.frameFps ?? 24}
+                loop={profile.loopFrames ?? false}
                 alt="Hachazo"
-                referrerPolicy="no-referrer"
                 className="w-full h-full object-contain animate-[enemyOverheadSwingLeft_0.42s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                 style={{ filter: filterUrl }}
               />
@@ -6012,16 +7339,18 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
         {/* MAZAS, GARROTES Y APLASTAMIENTO SÍSMICO */}
         {(isMode('club_smash') || isMode('hammer_slam')) &&
           triggeredSteps.map((idx) => {
-            const swing = profile.swingFromWeapon ? getSwingStartOffset(5, 18, 172) : null;
+            const swing = profile.swingFromWeapon ? getSwingStartOffset(3.5, 15, 228) : null;
             return (
               <div
                 key={`club-${vfxKey}-${idx}`}
-                className="absolute left-[5%] bottom-[18%] w-[172px] h-[172px] pointer-events-none z-20 flex items-center justify-center"
+                className="absolute left-[3.5%] bottom-[15%] w-[228px] h-[228px] pointer-events-none z-20 flex items-center justify-center"
               >
-                <img
+                <EnemyAnimatedSprite
                   src={profile.spriteSrc}
+                  frames={profile.spriteFrames}
+                  fps={profile.frameFps ?? 22}
+                  loop={profile.loopFrames ?? false}
                   alt="Golpe Contundente"
-                  referrerPolicy="no-referrer"
                   className={`w-full h-full object-contain ${
                     swing
                       ? 'animate-[enemySwingFromWeapon_0.46s_cubic-bezier(0.16,1,0.3,1)_forwards]'
@@ -6041,12 +7370,12 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             );
           })}
 
-        {/* APLASTAMIENTO SÍSMICO / GOLPE DE PUÑO (Titán Melenudo / Orco Caudillo / Araknoide Musculoso estilo Magordito) */}
+        {/* APLASTAMIENTO SÍSMICO / GOLPE DE PUÑO */}
         {isMode('punch_slam') &&
           triggeredSteps.map((idx) => {
-            const punchLeft = isSpiderWebPunchMode ? (isUlt ? 5.5 : 6) : 3.5;
-            const punchBottom = isSpiderWebPunchMode ? (isUlt ? 22 : 23) : 16;
-            const punchSize = isSpiderWebPunchMode ? (isUlt ? 156 : 138) : 196;
+            const punchLeft = isSpiderWebPunchMode ? (isUlt ? 4 : 4.5) : 2.5;
+            const punchBottom = isSpiderWebPunchMode ? (isUlt ? 19 : 20) : 13;
+            const punchSize = isSpiderWebPunchMode ? (isUlt ? 198 : 178) : 238;
             const swing = profile.swingFromWeapon
               ? getSwingStartOffset(punchLeft, punchBottom, punchSize)
               : null;
@@ -6056,16 +7385,18 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                 className={`absolute pointer-events-none z-20 flex items-center justify-center ${
                   isSpiderWebPunchMode
                     ? isUlt
-                      ? 'left-[5.5%] bottom-[22%] w-[156px] h-[156px]'
-                      : 'left-[6%] bottom-[23%] w-[138px] h-[138px]'
-                    : 'left-[3.5%] bottom-[16%] w-[196px] h-[196px]'
+                      ? 'left-[4%] bottom-[19%] w-[198px] h-[198px]'
+                      : 'left-[4.5%] bottom-[20%] w-[178px] h-[178px]'
+                    : 'left-[2.5%] bottom-[13%] w-[238px] h-[238px]'
                 }`}
               >
                 <div className="relative w-full h-full overflow-visible">
-                  <img
+                  <EnemyAnimatedSprite
                     src={profile.spriteSrc}
+                    frames={profile.spriteFrames}
+                    fps={profile.frameFps ?? 22}
+                    loop={profile.loopFrames ?? false}
                     alt="Impacto de Puño"
-                    referrerPolicy="no-referrer"
                     className={`w-full h-full object-contain ${
                       swing
                         ? 'animate-[enemySwingFromWeapon_0.46s_cubic-bezier(0.16,1,0.3,1)_forwards]'
@@ -6081,19 +7412,19 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                         : { filter: filterUrl }
                     }
                   />
-                {profile.energyGlint && (
-                  <img
-                    src={profile.spriteSrc}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-contain pointer-events-none"
-                    style={{
-                      ...GLINT_MASK_STYLE,
-                      animation:
-                        'enemySlamBurstPop 0.46s cubic-bezier(0.16,1,0.3,1) forwards, enemyEnergySweep 0.38s ease-out forwards',
-                    }}
-                  />
-                )}
+                  {profile.energyGlint && !profile.spriteFrames?.length && (
+                    <img
+                      src={profile.spriteSrc}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="absolute inset-0 w-full h-full object-contain pointer-events-none"
+                      style={{
+                        ...GLINT_MASK_STYLE,
+                        animation:
+                          'enemySlamBurstPop 0.46s cubic-bezier(0.16,1,0.3,1) forwards, enemyEnergySweep 0.38s ease-out forwards',
+                      }}
+                    />
+                  )}
                 </div>
               </div>
             );
@@ -6104,29 +7435,33 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
           triggeredSteps.map((idx) => (
             <div
               key={`mace-${vfxKey}-${idx}`}
-              className="absolute left-[3.5%] bottom-[16%] w-[198px] h-[198px] pointer-events-none z-20 flex items-center justify-center"
+              className="absolute left-[2.5%] bottom-[13%] w-[240px] h-[240px] pointer-events-none z-20 flex items-center justify-center"
             >
-              <img
+              <EnemyAnimatedSprite
                 src={profile.spriteSrc}
+                frames={profile.spriteFrames}
+                fps={profile.frameFps ?? 22}
+                loop={profile.loopFrames ?? false}
                 alt="Maza Rompe-Huesos"
-                referrerPolicy="no-referrer"
                 className="w-full h-full object-contain animate-[enemyMaceSmashLeft_0.46s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                 style={{ filter: filterUrl }}
               />
             </div>
           ))}
 
-        {/* RUGIDO DE LA GUARNICIÓN (Onda sónica del Sargento) */}
+        {/* RUGIDO DE LA GUARNICIÓN / ONDA SÓNICA */}
         {isMode('warcry_roar') &&
           triggeredSteps.map((idx) => (
             <div
               key={`roar-${vfxKey}-${idx}`}
-              className="absolute left-[6%] bottom-[21%] w-[188px] h-[188px] pointer-events-none z-20 flex items-center justify-center"
+              className="absolute left-[4.5%] bottom-[18%] w-[236px] h-[236px] pointer-events-none z-20 flex items-center justify-center"
             >
-              <img
+              <EnemyAnimatedSprite
                 src={profile.spriteSrc}
-                alt="Rugido de la Guarnición"
-                referrerPolicy="no-referrer"
+                frames={profile.spriteFrames}
+                fps={profile.frameFps ?? 24}
+                loop={profile.loopFrames ?? false}
+                alt="Rugido"
                 className="w-full h-full object-contain animate-[enemyWarcryWaveLeft_0.48s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                 style={{ filter: filterUrl }}
               />
@@ -6137,24 +7472,28 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
         {isMode('mace_judgment_ult') && (
           <>
             {triggeredSteps.includes(0) && (
-              <div className="absolute left-[6.5%] bottom-[21%] w-[184px] h-[184px] pointer-events-none z-20 flex items-center justify-center">
-                <img
-                  src={profile.secondarySpriteSrc ?? '/assets/combat/guardia_vfx_rugido_onda.webp'}
+              <div className="absolute left-[5%] bottom-[18%] w-[230px] h-[230px] pointer-events-none z-20 flex items-center justify-center">
+                <EnemyAnimatedSprite
+                  src={profile.secondarySpriteSrc ?? p0('music_magic/wave_fire')}
+                  frames={profile.secondaryFrames ?? pf('music_magic/wave_fire')}
+                  fps={profile.frameFps ?? 22}
+                  loop={false}
                   alt="Onda de Juicio"
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-contain animate-[enemyWarcryWaveLeft_0.44s_cubic-bezier(0.16,1,0.3,1)_forwards]"
-                  style={{ filter: 'url(#enemy-vfx-icespear-roar-shader)' }}
+                  style={{ filter: filterUrl }}
                 />
               </div>
             )}
             {triggeredSteps.includes(1) && (() => {
-              const swing = profile.swingFromWeapon ? getSwingStartOffset(3, 15, 212) : null;
+              const swing = profile.swingFromWeapon ? getSwingStartOffset(2, 12, 258) : null;
               return (
-                <div className="absolute left-[3%] bottom-[15%] w-[212px] h-[212px] pointer-events-none z-[21] flex items-center justify-center">
-                  <img
+                <div className="absolute left-[2%] bottom-[12%] w-[258px] h-[258px] pointer-events-none z-[21] flex items-center justify-center">
+                  <EnemyAnimatedSprite
                     src={profile.spriteSrc}
+                    frames={profile.spriteFrames}
+                    fps={profile.frameFps ?? 22}
+                    loop={profile.loopFrames ?? false}
                     alt="Juicio Marcial"
-                    referrerPolicy="no-referrer"
                     className={`w-full h-full object-contain ${
                       swing
                         ? 'animate-[enemySwingFromWeapon_0.48s_cubic-bezier(0.16,1,0.3,1)_forwards]'
@@ -6163,11 +7502,11 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                     style={
                       swing
                         ? ({
-                            filter: 'url(#enemy-vfx-icespear-crimson-shader)',
+                            filter: filterUrl,
                             '--swing-x': `${swing.x}px`,
                             '--swing-y': `${swing.y}px`,
                           } as React.CSSProperties)
-                        : { filter: 'url(#enemy-vfx-icespear-crimson-shader)' }
+                        : { filter: filterUrl }
                     }
                   />
                 </div>
@@ -6181,12 +7520,14 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
           triggeredSteps.map((idx) => (
             <div
               key={`shield-bash-${vfxKey}-${idx}`}
-              className="absolute left-[4.5%] bottom-[19%] w-[184px] h-[184px] pointer-events-none z-20 flex items-center justify-center"
+              className="absolute left-[3.5%] bottom-[16%] w-[230px] h-[230px] pointer-events-none z-20 flex items-center justify-center"
             >
-              <img
+              <EnemyAnimatedSprite
                 src={profile.spriteSrc}
+                frames={profile.spriteFrames}
+                fps={profile.frameFps ?? 22}
+                loop={profile.loopFrames ?? false}
                 alt="Embestida de Escudo"
-                referrerPolicy="no-referrer"
                 className="w-full h-full object-contain animate-[enemyShieldBashLeft_0.44s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                 style={{ filter: filterUrl }}
               />
@@ -6197,13 +7538,15 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
         {isMode('shield_sword_ult') && (
           <>
             {triggeredSteps.includes(0) && (
-              <div className="absolute left-[5%] bottom-[19%] w-[182px] h-[182px] pointer-events-none z-20 flex items-center justify-center">
-                <img
-                  src={profile.secondarySpriteSrc ?? '/assets/combat/guardia_vfx_escudo_embestida.webp'}
+              <div className="absolute left-[4%] bottom-[16%] w-[228px] h-[228px] pointer-events-none z-20 flex items-center justify-center">
+                <EnemyAnimatedSprite
+                  src={profile.secondarySpriteSrc ?? p0('angel_shield/divine_shield')}
+                  frames={profile.secondaryFrames ?? pf('angel_shield/divine_shield')}
+                  fps={profile.frameFps ?? 22}
+                  loop={false}
                   alt="Muro de Escudo"
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-contain animate-[enemyShieldBashLeft_0.42s_cubic-bezier(0.16,1,0.3,1)_forwards]"
-                  style={{ filter: 'url(#enemy-vfx-icespear-shield-shader)' }}
+                  style={{ filter: filterUrl }}
                 />
               </div>
             )}
@@ -6215,38 +7558,42 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                   style={{
                     left: `${s.leftPct}%`,
                     bottom: `${s.bottomPct}%`,
-                    width: `${s.widthPx + 14}px`,
-                    height: `${s.widthPx + 14}px`,
+                    width: `${s.widthPx + 20}px`,
+                    height: `${s.widthPx + 20}px`,
                     transform: `rotate(${s.rotateDeg}deg) ${s.flipY ? 'scaleY(-1)' : ''}`,
                   }}
                 >
                   <div className="relative w-full h-full overflow-visible">
-                    <img
+                    <EnemyAnimatedSprite
                       src={profile.spriteSrc}
+                      frames={profile.spriteFrames}
+                      fps={profile.frameFps ?? 24}
+                      loop={profile.loopFrames ?? false}
                       alt="Tajo de Acero"
-                      referrerPolicy="no-referrer"
                       className="w-full h-full object-contain animate-[enemyClawSlashSweep_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]"
-                      style={{ filter: 'url(#enemy-vfx-icespear-steel-shader)' }}
+                      style={{ filter: filterUrl }}
                     />
-                    <img
-                      src={profile.spriteSrc}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      className="absolute inset-0 w-full h-full object-contain pointer-events-none"
-                      style={{
-                        mixBlendMode: 'screen',
-                        WebkitMaskImage:
-                          'linear-gradient(105deg, transparent 0%, rgba(0,0,0,0.95) 35%, rgba(0,0,0,1) 52%, transparent 78%)',
-                        maskImage:
-                          'linear-gradient(105deg, transparent 0%, rgba(0,0,0,0.95) 35%, rgba(0,0,0,1) 52%, transparent 78%)',
-                        WebkitMaskSize: '230% 100%',
-                        maskSize: '230% 100%',
-                        WebkitMaskRepeat: 'no-repeat',
-                        maskRepeat: 'no-repeat',
-                        animation:
-                          'enemyClawSlashSweep 0.4s cubic-bezier(0.16,1,0.3,1) forwards, enemyEnergySweep 0.36s ease-out forwards',
-                      }}
-                    />
+                    {!profile.spriteFrames?.length && (
+                      <img
+                        src={profile.spriteSrc}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        className="absolute inset-0 w-full h-full object-contain pointer-events-none"
+                        style={{
+                          mixBlendMode: 'screen',
+                          WebkitMaskImage:
+                            'linear-gradient(105deg, transparent 0%, rgba(0,0,0,0.95) 35%, rgba(0,0,0,1) 52%, transparent 78%)',
+                          maskImage:
+                            'linear-gradient(105deg, transparent 0%, rgba(0,0,0,0.95) 35%, rgba(0,0,0,1) 52%, transparent 78%)',
+                          WebkitMaskSize: '230% 100%',
+                          maskSize: '230% 100%',
+                          WebkitMaskRepeat: 'no-repeat',
+                          maskRepeat: 'no-repeat',
+                          animation:
+                            'enemyClawSlashSweep 0.4s cubic-bezier(0.16,1,0.3,1) forwards, enemyEnergySweep 0.36s ease-out forwards',
+                        }}
+                      />
+                    )}
                   </div>
                 </div>
               ) : null
@@ -6264,21 +7611,36 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
               : SPEAR_SINGLE,
             profile.spriteSrc,
             'spear',
-            { flipImgX: false }
+            {
+              flipImgX: profile.flipImgX ?? false,
+              frames: profile.spriteFrames,
+              fps: profile.frameFps,
+              loop: profile.loopFrames,
+            }
           )}
         {isMode('spear_vanguard_ult') &&
           renderProjectileWave(
             isUlt ? SPEAR_TRIPLE : SPEAR_DOUBLE,
             profile.spriteSrc,
             'spear-ult',
-            { flipImgX: false }
+            {
+              flipImgX: profile.flipImgX ?? false,
+              frames: profile.spriteFrames,
+              fps: profile.frameFps,
+              loop: profile.loopFrames,
+            }
           )}
         {isMode('oviparo_dual_spears') &&
           renderProjectileWave(
             isUlt ? OVIPARO_DUAL_LEGS_ULT : OVIPARO_DUAL_LEGS,
             profile.spriteSrc,
             'oviparo-legs',
-            { flipImgX: false }
+            {
+              flipImgX: profile.flipImgX ?? false,
+              frames: profile.spriteFrames,
+              fps: profile.frameFps,
+              loop: profile.loopFrames,
+            }
           )}
 
         {/* BALLESTEROS Y TIRADORES: FLECHAS / VIROTES SIMPLES SIN EFECTOS (+ onomatopeya) */}
@@ -6287,7 +7649,12 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             isUlt ? BOLT_VOLLEY : BOLT_SINGLE,
             profile.spriteSrc,
             'bolt',
-            { flipImgX: false }
+            {
+              flipImgX: profile.flipImgX ?? false,
+              frames: profile.spriteFrames,
+              fps: profile.frameFps,
+              loop: profile.loopFrames,
+            }
           )}
 
         {/* TIRACHINAS / HONDA (Goblin Honda: una piedra con estela + ¡CRACK!) */}
@@ -6296,7 +7663,12 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             STONE_SINGLE,
             profile.spriteSrc,
             'stone',
-            { arc: true }
+            {
+              arc: true,
+              frames: profile.spriteFrames,
+              fps: profile.frameFps,
+              loop: profile.loopFrames,
+            }
           )}
 
         {/* GRANADA ALQUÍMICA (Hobgoblin Fase 2) */}
@@ -6305,18 +7677,26 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             isUlt ? BOMB_ULT : BOMB_SINGLE,
             profile.spriteSrc,
             'bomb',
-            { arc: true, spin: true }
+            {
+              arc: true,
+              spin: true,
+              frames: profile.spriteFrames,
+              fps: profile.frameFps,
+              loop: profile.loopFrames,
+            }
           )}
 
         {/* TRABUCO (Hobgoblin Fase 3) */}
         {isMode('blunderbuss_shot') && (
           <>
             {triggeredSteps.includes(0) && (
-              <div className="absolute right-[21%] bottom-[35%] w-[104px] h-[104px] pointer-events-none z-[22] flex items-center justify-center">
-                <img
-                  src="/assets/combat/kairon_vfx_muzzle.webp"
+              <div className="absolute right-[21%] bottom-[34%] w-[144px] h-[144px] pointer-events-none z-[22] flex items-center justify-center">
+                <EnemyAnimatedSprite
+                  src={profile.secondarySpriteSrc ?? p0('muzzle_fx/gun_muzzle_fire')}
+                  frames={profile.secondaryFrames ?? pf('muzzle_fx/gun_muzzle_fire')}
+                  fps={24}
+                  loop={false}
                   alt="Fogonazo"
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-contain animate-[enemyMuzzlePop_0.32s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                   style={{ transform: 'scaleX(-1)', filter: filterUrl }}
                 />
@@ -6324,9 +7704,14 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             )}
             {renderProjectileWave(
               isUlt ? BOLT_VOLLEY : BOLT_SINGLE,
-              isUlt ? '/assets/combat/prometeo_vfx_fire_bolt.webp' : profile.spriteSrc,
+              isUlt ? p0('fx70/bolt_amber') : profile.spriteSrc,
               'trabuco',
-              { flipImgX: true }
+              {
+                flipImgX: true,
+                frames: isUlt ? pf('fx70/bolt_amber') : profile.spriteFrames,
+                fps: profile.frameFps ?? 24,
+                loop: true,
+              }
             )}
           </>
         )}
@@ -6342,7 +7727,12 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             isUlt || isSpecial ? BOLT_VOLLEY.slice(0, isUlt ? 3 : 2) : BOLT_SINGLE,
             profile.spriteSrc,
             'proj',
-            { flipImgX: profile.flipImgX }
+            {
+              flipImgX: profile.flipImgX,
+              frames: profile.spriteFrames,
+              fps: profile.frameFps,
+              loop: profile.loopFrames,
+            }
           )}
 
         {/* MORDISCO ARAKNOIDE VORAZ / BERSERKER / ANCESTRAL */}
@@ -6350,17 +7740,19 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
           triggeredSteps.map((idx) => (
             <div
               key={`bite-${vfxKey}-${idx}`}
-              className="absolute left-[4.8%] bottom-[18.5%] w-[184px] h-[184px] pointer-events-none z-20 flex items-center justify-center"
+              className="absolute left-[3.5%] bottom-[16%] w-[234px] h-[234px] pointer-events-none z-20 flex items-center justify-center"
             >
               <div className="relative w-full h-full overflow-visible">
-                <img
+                <EnemyAnimatedSprite
                   src={profile.spriteSrc}
+                  frames={profile.spriteFrames}
+                  fps={profile.frameFps ?? 24}
+                  loop={profile.loopFrames ?? false}
                   alt="Mordisco"
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-contain animate-[enemyFangClamp_0.44s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                   style={{ filter: filterUrl }}
                 />
-                {profile.energyGlint && (
+                {profile.energyGlint && !profile.spriteFrames?.length && (
                   <img
                     src={profile.spriteSrc}
                     alt=""
@@ -6382,12 +7774,14 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
           triggeredSteps.map((idx) => (
             <div
               key={`devorador-mordisco-${vfxKey}-${idx}`}
-              className="absolute left-[3.6%] bottom-[19%] w-[204px] h-[186px] pointer-events-none z-[23] flex items-center justify-center"
+              className="absolute left-[2.5%] bottom-[16%] w-[246px] h-[224px] pointer-events-none z-[23] flex items-center justify-center"
             >
-              <img
+              <EnemyAnimatedSprite
                 src={profile.spriteSrc}
+                frames={profile.spriteFrames}
+                fps={profile.frameFps ?? 24}
+                loop={profile.loopFrames ?? false}
                 alt="Mordisco del Devorador"
-                referrerPolicy="no-referrer"
                 className="w-full h-full object-contain animate-[enemyPokemonBiteClamp_0.48s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                 style={{ filter: filterUrl }}
               />
@@ -6401,24 +7795,26 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
               key={`zanc-${vfxKey}-${idx}`}
               className="absolute pointer-events-none z-20 flex items-center justify-center"
               style={{
-                left: `${4.5 + idx * 3.5}%`,
-                bottom: `${21 + idx * 4}%`,
-                width: '198px',
-                height: '126px',
+                left: `${3.5 + idx * 3.5}%`,
+                bottom: `${18 + idx * 4}%`,
+                width: '242px',
+                height: '186px',
               }}
             >
               <div
                 className="relative w-full h-full overflow-visible"
                 style={{ transform: 'rotate(-54deg)' }}
               >
-                <img
+                <EnemyAnimatedSprite
                   src={profile.spriteSrc}
+                  frames={profile.spriteFrames}
+                  fps={profile.frameFps ?? 24}
+                  loop={profile.loopFrames ?? false}
                   alt="Empalamiento"
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-contain animate-[enemyCeilingPlunge_0.42s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                   style={{ filter: filterUrl }}
                 />
-                {profile.energyGlint && (
+                {profile.energyGlint && !profile.spriteFrames?.length && (
                   <img
                     src={profile.spriteSrc}
                     alt=""
@@ -6437,40 +7833,49 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
 
         {/* RAYOS (Medusa y Titán Melenudo) */}
         {(isMode('lightning_bolt') || isMode('lightning_slam')) &&
-          renderBoltWave(isUlt ? BOLTS_ULT : BOLTS_NORMAL, profile.spriteSrc, 'bolt')}
+          renderBoltWave(
+            isUlt ? BOLTS_ULT : BOLTS_NORMAL,
+            profile.spriteSrc,
+            'bolt',
+            profile.spriteFrames,
+            profile.frameFps,
+            profile.loopFrames
+          )}
 
-        {/* RAYO DEL GOBLIN CHAMÁN (estilo Magordito pero más delgado y sin almas) */}
+        {/* RAYO DEL GOBLIN CHAMÁN */}
         {isMode('shaman_lightning') &&
           triggeredSteps.map((idx) => (
             <div
               key={`shaman-rayo-${vfxKey}-${idx}`}
               style={{ left: 'calc(6.5% + 74.5px)', bottom: 'calc(5% + 2px)' }}
               className={`absolute -translate-x-1/2 flex items-end justify-center pointer-events-none z-20 ${
-                isUlt ? 'w-[144px] h-[332px]' : 'w-[124px] h-[296px]'
+                isUlt ? 'w-[196px] h-[366px]' : 'w-[172px] h-[336px]'
               }`}
             >
               <div
                 className={`absolute bottom-[6px] rounded-full border-2 animate-[enemyShamanRayoGroundRing_0.95s_ease-out_forwards] ${
                   effectiveAccent === '#38bdf8' || effectiveParticles === 'lightning'
                     ? isUlt
-                      ? 'w-[152px] h-[38px] border-[#bae6fd] bg-[#0ea5e9]/20 shadow-[0_0_22px_#38bdf8]'
-                      : 'w-[130px] h-[32px] border-[#7dd3fc] bg-[#0ea5e9]/16 shadow-[0_0_18px_#38bdf8]'
+                      ? 'w-[190px] h-[46px] border-[#bae6fd] bg-[#0ea5e9]/20 shadow-[0_0_22px_#38bdf8]'
+                      : 'w-[166px] h-[40px] border-[#7dd3fc] bg-[#0ea5e9]/16 shadow-[0_0_18px_#38bdf8]'
                     : isUlt
-                    ? 'w-[152px] h-[38px] border-[#a7f3d0] bg-[#10b981]/18 shadow-[0_0_22px_#34d399]'
-                    : 'w-[130px] h-[32px] border-[#6ee7b7] bg-[#10b981]/14 shadow-[0_0_18px_#34d399]'
+                    ? 'w-[190px] h-[46px] border-[#a7f3d0] bg-[#10b981]/18 shadow-[0_0_22px_#34d399]'
+                    : 'w-[166px] h-[40px] border-[#6ee7b7] bg-[#10b981]/14 shadow-[0_0_18px_#34d399]'
                 }`}
               />
-              <img
+              <EnemyAnimatedSprite
                 src={profile.spriteSrc}
-                alt={effectiveAccent === '#38bdf8' ? 'Rayo Azul Helado del Caballero' : 'Rayo del Chamán'}
-                referrerPolicy="no-referrer"
+                frames={profile.spriteFrames}
+                fps={profile.frameFps ?? 24}
+                loop={profile.loopFrames ?? false}
+                alt={effectiveAccent === '#38bdf8' ? 'Rayo Azul Helado' : 'Rayo del Chamán'}
                 className="relative z-10 w-full h-full object-contain animate-[enemyShamanRayoStrike_0.96s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                 style={{ filter: filterUrl }}
               />
             </div>
           ))}
 
-        {/* ALIENTO DE NIEBLA PETRIFICANTE DEL GORGON (Nace en su boca y envuelve al héroe sin cortarse) */}
+        {/* ALIENTO DE NIEBLA PETRIFICANTE DEL GORGON */}
         {isMode('mist_breath') &&
           triggeredSteps.map((idx) => {
             const mouthPxX = launchMouth.x * arenaBox.w;
@@ -6493,14 +7898,16 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                   className="relative w-full h-full overflow-visible"
                   style={{ transformOrigin: 'right center' }}
                 >
-                  <img
+                  <EnemyAnimatedSprite
                     src={profile.spriteSrc}
+                    frames={profile.spriteFrames}
+                    fps={profile.frameFps ?? 22}
+                    loop={profile.loopFrames ?? true}
                     alt="Niebla Petrificante"
-                    referrerPolicy="no-referrer"
                     className="w-full h-full object-contain animate-[enemyMistBreathFromMouth_0.66s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                     style={{ transformOrigin: 'right center', filter: filterUrl }}
                   />
-                  {profile.energyGlint && (
+                  {profile.energyGlint && !profile.spriteFrames?.length && (
                     <img
                       src={profile.spriteSrc}
                       alt=""
@@ -6519,22 +7926,24 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             );
           })}
 
-        {/* PRISIÓN DE TORBELLINO DEL ELEMENTAL DE AIRE (envuelve e inmoviliza al héroe) */}
+        {/* PRISIÓN DE TORBELLINO DEL ELEMENTAL DE AIRE / CHAMÁN DE ÁVALON */}
         {isMode('air_prison') &&
           triggeredSteps.map((idx) => (
             <div
               key={`air-prison-${vfxKey}-${idx}`}
-              className="absolute left-[4%] bottom-[13%] w-[184px] h-[232px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
+              className="absolute left-[3%] bottom-[11%] w-[234px] h-[268px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
             >
               <div className="relative w-full h-full overflow-visible">
-                <img
+                <EnemyAnimatedSprite
                   src={profile.spriteSrc}
+                  frames={profile.spriteFrames}
+                  fps={profile.frameFps ?? 24}
+                  loop={profile.loopFrames ?? true}
                   alt="Prisión de Vórtice"
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-contain animate-[enemyAirPrisonWrap_0.72s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                   style={{ filter: filterUrl }}
                 />
-                {profile.energyGlint && (
+                {profile.energyGlint && !profile.spriteFrames?.length && (
                   <img
                     src={profile.spriteSrc}
                     alt=""
@@ -6551,7 +7960,7 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             </div>
           ))}
 
-        {/* TOQUE DE PUTREFACCIÓN DEL BULEZAU (humo verdoso-amarillento con moscas saliendo de su mano extendida) */}
+        {/* TOQUE DE PUTREFACCIÓN DEL BULEZAU */}
         {isMode('bulezau_touch') &&
           triggeredSteps.map((idx) => {
             const handPxX = launchTip.x * arenaBox.w;
@@ -6574,14 +7983,16 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                   className="relative w-full h-full overflow-visible"
                   style={{ transformOrigin: 'right center' }}
                 >
-                  <img
+                  <EnemyAnimatedSprite
                     src={profile.spriteSrc}
+                    frames={profile.spriteFrames}
+                    fps={profile.frameFps ?? 22}
+                    loop={profile.loopFrames ?? true}
                     alt="Toque de Putrefacción"
-                    referrerPolicy="no-referrer"
                     className="w-full h-full object-contain animate-[enemyBulezauSmokeFromHand_0.68s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                     style={{ transformOrigin: 'right center', filter: filterUrl }}
                   />
-                  {profile.energyGlint && (
+                  {profile.energyGlint && !profile.spriteFrames?.length && (
                     <img
                       src={profile.spriteSrc}
                       alt=""
@@ -6600,7 +8011,7 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             );
           })}
 
-        {/* BOLAS DE FUEGO PÚTRIDO DEL BULEZAU (magia verde enfermiza y amarillenta con moscas) */}
+        {/* BOLAS DE FUEGO PÚTRIDO DEL BULEZAU */}
         {isMode('bulezau_fireball') &&
           renderProjectileWave(
             isUlt
@@ -6610,15 +8021,20 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
               : PUTRID_FIREBALL_SINGLE,
             profile.spriteSrc,
             'bulezau-fireball',
-            { flipImgX: false }
+            {
+              flipImgX: profile.flipImgX ?? false,
+              frames: profile.spriteFrames,
+              fps: profile.frameFps,
+              loop: profile.loopFrames,
+            }
           )}
 
         {/* CRYOVAIN / IGNIVRAX: ZARPAZO (sale desde la garra real hacia el héroe cuando swingFromWeapon=true) */}
         {isMode('dragon_claw_slam') &&
           triggeredSteps.map((idx) => {
-            const clawLeft = isSmallHeroScale ? 0.5 : 1.5;
-            const clawBottom = isSmallHeroScale ? 1.5 : 11;
-            const clawSize = isSmallHeroScale ? 184 : 252;
+            const clawLeft = isSmallHeroScale ? 0 : 1;
+            const clawBottom = isSmallHeroScale ? 1 : 9;
+            const clawSize = isSmallHeroScale ? 216 : 284;
             const swing = profile.swingFromWeapon
               ? getSwingStartOffset(clawLeft, clawBottom, clawSize)
               : null;
@@ -6627,15 +8043,17 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                 key={`dragon-claw-${vfxKey}-${idx}`}
                 className={`absolute pointer-events-none z-[24] flex items-center justify-center overflow-visible ${
                   isSmallHeroScale
-                    ? 'left-[0.5%] bottom-[1.5%] w-[184px] h-[184px]'
-                    : 'left-[1.5%] bottom-[11%] w-[252px] h-[252px]'
+                    ? 'left-[0%] bottom-[1%] w-[216px] h-[216px]'
+                    : 'left-[1%] bottom-[9%] w-[284px] h-[284px]'
                 }`}
               >
                 <div className="relative w-full h-full overflow-visible">
-                  <img
+                  <EnemyAnimatedSprite
                     src={profile.spriteSrc}
+                    frames={profile.spriteFrames}
+                    fps={profile.frameFps ?? 24}
+                    loop={profile.loopFrames ?? false}
                     alt="Zarpazo"
-                    referrerPolicy="no-referrer"
                     className={`w-full h-full object-contain ${
                       swing
                         ? 'animate-[enemyClawOriginSweep_0.48s_cubic-bezier(0.16,1,0.3,1)_forwards]'
@@ -6651,7 +8069,7 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                         : { filter: filterUrl }
                     }
                   />
-                  {profile.energyGlint && (
+                  {profile.energyGlint && !profile.spriteFrames?.length && (
                     <img
                       src={profile.spriteSrc}
                       alt=""
@@ -6706,8 +8124,8 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
               const dx = endX - startX;
               const dy = endY - startY;
               const flightAngle = (Math.atan2(dy, dx) * 180) / Math.PI - 180;
-              const widthPx = idx === 1 ? 196 : 176;
-              const heightPx = Math.round(widthPx * 0.56);
+              const widthPx = idx === 1 ? 228 : 206;
+              const heightPx = Math.round(widthPx * 0.72);
               return (
                 <div
                   key={`ignivrax-fireball-${vfxKey}-${idx}`}
@@ -6731,14 +8149,16 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                       transformOrigin: '22% 50%',
                     }}
                   >
-                    <img
+                    <EnemyAnimatedSprite
                       src={profile.spriteSrc}
+                      frames={profile.spriteFrames}
+                      fps={profile.frameFps ?? 24}
+                      loop={profile.loopFrames ?? true}
                       alt="Bola de Fuego"
-                      referrerPolicy="no-referrer"
                       className="w-full h-full object-contain"
                       style={{ filter: filterUrl }}
                     />
-                    {profile.energyGlint && (
+                    {profile.energyGlint && !profile.spriteFrames?.length && (
                       <img
                         src={profile.spriteSrc}
                         alt=""
@@ -6757,13 +8177,15 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             {triggeredImpact && (
               <div
                 className={`absolute pointer-events-none z-[25] flex items-center justify-center ${
-                  isSmallHeroScale ? 'left-[1%] bottom-[2%] w-[132px] h-[132px]' : 'left-[5%] bottom-[16%] w-[176px] h-[176px]'
+                  isSmallHeroScale ? 'left-[0.5%] bottom-[1%] w-[172px] h-[172px]' : 'left-[4%] bottom-[14%] w-[220px] h-[220px]'
                 }`}
               >
-                <img
+                <EnemyAnimatedSprite
                   src={activeImpactSrc}
+                  frames={profile.impactFrames}
+                  fps={profile.frameFps ?? 24}
+                  loop={false}
                   alt="Explosión Ígnea"
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-contain animate-[enemySlamBurstPop_0.44s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                   style={{ filter: filterUrl }}
                 />
@@ -6777,16 +8199,18 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
           <>
             {triggeredSteps.includes(0) && (
               <div
-                className="absolute w-[276px] h-[240px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
+                className="absolute w-[304px] h-[266px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
                 style={{
-                  left: `calc(${(launchTip.x * 100).toFixed(2)}% - 138px)`,
-                  top: `calc(${(launchTip.y * 100).toFixed(2)}% - 156px)`,
+                  left: `calc(${(launchTip.x * 100).toFixed(2)}% - 152px)`,
+                  top: `calc(${(launchTip.y * 100).toFixed(2)}% - 170px)`,
                 }}
               >
-                <img
+                <EnemyAnimatedSprite
                   src={profile.spriteSrc}
+                  frames={profile.spriteFrames}
+                  fps={profile.frameFps ?? 22}
+                  loop={false}
                   alt="Cráter Sísmico"
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-contain animate-[enemySlamBurstPop_0.6s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                   style={{ filter: filterUrl }}
                 />
@@ -6796,14 +8220,16 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
               <div
                 className={`absolute pointer-events-none z-[25] flex items-center justify-center overflow-visible ${
                   isSmallHeroScale
-                    ? 'left-[-1%] bottom-[0.5%] w-[184px] h-[156px]'
-                    : 'left-[2%] bottom-[6%] w-[238px] h-[200px]'
+                    ? 'left-[-1%] bottom-[0.5%] w-[212px] h-[180px]'
+                    : 'left-[2%] bottom-[5%] w-[264px] h-[224px]'
                 }`}
               >
-                <img
-                  src={profile.spriteSrc}
+                <EnemyAnimatedSprite
+                  src={profile.impactSrc || profile.spriteSrc}
+                  frames={profile.impactFrames ?? profile.spriteFrames}
+                  fps={profile.frameFps ?? 22}
+                  loop={false}
                   alt="Onda Volcánica"
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-contain animate-[enemySlamBurstPop_0.54s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                   style={{ filter: filterUrl }}
                 />
@@ -6819,16 +8245,18 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
               key={`cryovain-stomp-${vfxKey}-${idx}`}
               style={{
                 left: idx === 0 ? '2%' : '7%',
-                bottom: idx === 0 ? '4%' : '6%',
+                bottom: idx === 0 ? '3%' : '5%',
                 transform: idx === 1 ? 'scaleX(-1)' : undefined,
               }}
-              className="absolute w-[238px] h-[210px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
+              className="absolute w-[266px] h-[236px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
             >
               <div className="relative w-full h-full overflow-visible">
-                <img
+                <EnemyAnimatedSprite
                   src={idx === 0 ? profile.spriteSrc : profile.impactSrc || profile.spriteSrc}
+                  frames={idx === 0 ? profile.spriteFrames : profile.impactFrames ?? profile.spriteFrames}
+                  fps={profile.frameFps ?? 22}
+                  loop={false}
                   alt="Pisotón Sísmico Glacial"
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-contain animate-[enemyCryovainClawSlash_0.44s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                   style={{ filter: filterUrl }}
                 />
@@ -6841,17 +8269,19 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
           triggeredSteps.map((idx) => (
             <div
               key={`cryovain-bite-${vfxKey}-${idx}`}
-              className="absolute left-[1%] bottom-[12%] w-[260px] h-[248px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
+              className="absolute left-[0.5%] bottom-[10%] w-[286px] h-[272px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
             >
               <div className="relative w-full h-full overflow-visible">
-                <img
+                <EnemyAnimatedSprite
                   src={profile.spriteSrc}
+                  frames={profile.spriteFrames}
+                  fps={profile.frameFps ?? 24}
+                  loop={profile.loopFrames ?? false}
                   alt="Mordisco Desgarrador"
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-contain animate-[enemyCryovainBiteSnap_0.54s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                   style={{ filter: filterUrl }}
                 />
-                {profile.energyGlint && (
+                {profile.energyGlint && !profile.spriteFrames?.length && (
                   <img
                     src={profile.spriteSrc}
                     alt=""
@@ -6875,19 +8305,21 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
               key={`ignivrax-bite-${vfxKey}-${idx}`}
               className={`absolute pointer-events-none z-[24] flex items-center justify-center overflow-visible ${
                 isSmallHeroScale
-                  ? 'left-[0%] bottom-[0.5%] w-[184px] h-[184px]'
-                  : 'left-[1%] bottom-[12%] w-[256px] h-[244px]'
+                  ? 'left-[0%] bottom-[0.5%] w-[214px] h-[214px]'
+                  : 'left-[0.5%] bottom-[10%] w-[282px] h-[270px]'
               }`}
             >
               <div className="relative w-full h-full overflow-visible">
-                <img
+                <EnemyAnimatedSprite
                   src={profile.spriteSrc}
+                  frames={profile.spriteFrames}
+                  fps={profile.frameFps ?? 24}
+                  loop={profile.loopFrames ?? false}
                   alt="Mordisco Incandescente"
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-contain animate-[enemyDragonBiteChomp_0.54s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                   style={{ filter: filterUrl }}
                 />
-                {profile.energyGlint && (
+                {profile.energyGlint && !profile.spriteFrames?.length && (
                   <img
                     src={profile.spriteSrc}
                     alt=""
@@ -6973,17 +8405,19 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                         'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.82) 10%, black 20%, black 80%, rgba(0,0,0,0.82) 90%, transparent 100%)',
                     }}
                   >
-                    <img
+                    <EnemyAnimatedSprite
                       src={profile.spriteSrc}
+                      frames={profile.spriteFrames}
+                      fps={profile.frameFps ?? 24}
+                      loop={profile.loopFrames ?? true}
                       alt={isFireBreath ? 'Aliento de Fuego Infernal' : 'Aliento de Hielo Concentrado'}
-                      referrerPolicy="no-referrer"
                       className="w-full h-full object-fill"
                       style={{
                         transform: isFireBreath ? undefined : 'scaleX(-1)',
                         filter: filterUrl,
                       }}
                     />
-                    {profile.energyGlint && (
+                    {profile.energyGlint && !profile.spriteFrames?.length && (
                       <img
                         src={profile.spriteSrc}
                         alt=""
@@ -7008,8 +8442,8 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
           <div
             className={`absolute pointer-events-none z-[25] flex items-center justify-center overflow-visible ${
               isSmallHeroScale
-                ? 'left-[0.5%] bottom-[2%] w-[144px] h-[144px]'
-                : 'left-[1%] bottom-[13%] w-[196px] h-[196px]'
+                ? 'left-[0.5%] bottom-[1.5%] w-[178px] h-[178px]'
+                : 'left-[1%] bottom-[11%] w-[228px] h-[228px]'
             }`}
           >
             <div
@@ -7051,14 +8485,16 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                   }}
                 >
                   <div className="relative w-full h-full overflow-visible" style={{ transformOrigin: 'right center' }}>
-                    <img
+                    <EnemyAnimatedSprite
                       src={profile.spriteSrc}
+                      frames={profile.spriteFrames}
+                      fps={profile.frameFps ?? 22}
+                      loop={profile.loopFrames ?? true}
                       alt="Aliento de Niebla Gélida"
-                      referrerPolicy="no-referrer"
                       className="w-full h-full object-contain animate-[enemyCryovainMistSweep_1.08s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                       style={{ transformOrigin: 'right center', filter: filterUrl }}
                     />
-                    {profile.energyGlint && (
+                    {profile.energyGlint && !profile.spriteFrames?.length && (
                       <img
                         src={profile.spriteSrc}
                         alt=""
@@ -7079,8 +8515,8 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                   style={{
                     background:
                       profile.shader === 'arana_fire'
-                        ? 'radial-gradient(ellipse at 50% 62%, rgba(254,215,170,0.52) 0%, rgba(251,146,60,0.34) 48%, rgba(234,88,12,0.18) 82%, transparent 100%)'
-                        : 'radial-gradient(ellipse at 50% 62%, rgba(224,242,254,0.52) 0%, rgba(125,211,252,0.34) 48%, rgba(14,165,233,0.16) 82%, transparent 100%)',
+                        ? 'radial-gradient(ellipse at 50% 62%, rgba(254,215,170,0.24) 0%, rgba(251,146,60,0.14) 48%, rgba(234,88,12,0.06) 82%, transparent 100%)'
+                        : 'radial-gradient(ellipse at 50% 62%, rgba(224,242,254,0.24) 0%, rgba(125,211,252,0.14) 48%, rgba(14,165,233,0.06) 82%, transparent 100%)',
                   }}
                 />
               </React.Fragment>
@@ -7092,20 +8528,14 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
           triggeredSteps.map((idx) => (
             <div
               key={`ten-piedad-barrido-${vfxKey}-${idx}`}
-              className="absolute left-[1%] bottom-[4%] w-[245px] h-[126px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
+              className="absolute left-[0.5%] bottom-[3%] w-[288px] h-[164px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
             >
-              <div
-                className="absolute inset-x-0 bottom-2 h-8 rounded-full animate-[enemyShieldBashLeft_0.48s_cubic-bezier(0.16,1,0.3,1)_forwards]"
-                style={{
-                  background:
-                    'linear-gradient(90deg, rgba(220,38,38,0.82) 0%, rgba(163,230,53,0.65) 45%, transparent 100%)',
-                  filter: 'blur(4px)',
-                }}
-              />
-              <img
-                src="/assets/combat/enemy_vfx_devorador_slash.webp"
+              <EnemyAnimatedSprite
+                src={profile.spriteSrc}
+                frames={profile.spriteFrames}
+                fps={profile.frameFps ?? 24}
+                loop={profile.loopFrames ?? false}
                 alt="Barrido de Ten Piedad"
-                referrerPolicy="no-referrer"
                 className="w-full h-full object-contain animate-[enemyShieldBashLeft_0.48s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                 style={{ filter: filterUrl }}
               />
@@ -7116,21 +8546,23 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
         {isMode('ten_piedad_zarzas') &&
           triggeredSteps.map((idx) => {
             const spots = [
-              { left: '34%', bottom: '4%', size: 138 },
-              { left: '22%', bottom: '3.5%', size: 150 },
-              { left: '10%', bottom: '3%', size: 162 },
+              { left: '32%', bottom: '3.5%', size: 178 },
+              { left: '20%', bottom: '3%', size: 194 },
+              { left: '8%', bottom: '2.5%', size: 210 },
             ];
             const spot = spots[idx % spots.length];
             return (
               <div
                 key={`ten-piedad-zarza-ring-${vfxKey}-${idx}`}
-                style={{ left: spot.left, bottom: spot.bottom, width: spot.size, height: Math.round(spot.size * 0.86) }}
+                style={{ left: spot.left, bottom: spot.bottom, width: spot.size, height: Math.round(spot.size * 0.88) }}
                 className="absolute pointer-events-none z-[24] flex items-end justify-center overflow-visible"
               >
-                <img
-                  src="/assets/combat/ten_piedad_vfx_zarza_suelo.webp"
+                <EnemyAnimatedSprite
+                  src={profile.spriteSrc}
+                  frames={profile.spriteFrames}
+                  fps={profile.frameFps ?? 22}
+                  loop={false}
                   alt="Zarza"
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-contain animate-[enemySlamBurstPop_0.62s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                   style={{ filter: filterUrl }}
                 />
@@ -7144,16 +8576,18 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             <div
               key={`ten-piedad-pisoton-${vfxKey}-${idx}`}
               style={{
-                left: idx === 0 ? '2.5%' : '9%',
-                bottom: idx === 0 ? '3%' : '5%',
+                left: idx === 0 ? '2%' : '8%',
+                bottom: idx === 0 ? '2.5%' : '4.5%',
                 transform: idx === 1 ? 'scaleX(-1)' : undefined,
               }}
-              className="absolute w-[166px] h-[146px] pointer-events-none z-[24] flex items-end justify-center overflow-visible"
+              className="absolute w-[210px] h-[186px] pointer-events-none z-[24] flex items-end justify-center overflow-visible"
             >
-              <img
-                src="/assets/combat/ten_piedad_vfx_zarza_suelo.webp"
+              <EnemyAnimatedSprite
+                src={profile.spriteSrc}
+                frames={profile.spriteFrames}
+                fps={profile.frameFps ?? 22}
+                loop={false}
                 alt="Pisotón de Zarzas"
-                referrerPolicy="no-referrer"
                 className="w-full h-full object-contain animate-[enemySlamBurstPop_0.58s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                 style={{ filter: filterUrl }}
               />
@@ -7176,15 +8610,17 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
               <React.Fragment key={`ten-piedad-escupir-volley-${vfxKey}-${idx}`}>
                 <div
                   style={{
-                    left: `${Math.round(startX - 42)}px`,
-                    top: `${Math.round(startY - 28)}px`,
+                    left: `${Math.round(startX - 57)}px`,
+                    top: `${Math.round(startY - 39)}px`,
                   }}
-                  className="absolute w-[84px] h-[56px] pointer-events-none z-[23] flex items-center justify-center overflow-visible"
+                  className="absolute w-[114px] h-[78px] pointer-events-none z-[23] flex items-center justify-center overflow-visible"
                 >
-                  <img
-                    src="/assets/combat/ten_piedad_vfx_escupir.webp"
+                  <EnemyAnimatedSprite
+                    src={profile.spriteSrc}
+                    frames={profile.spriteFrames}
+                    fps={profile.frameFps ?? 24}
+                    loop={false}
                     alt=""
-                    referrerPolicy="no-referrer"
                     className="w-full h-full object-contain animate-[enemyMuzzlePop_0.34s_ease-out_forwards]"
                     style={{ filter: filterUrl }}
                   />
@@ -7195,8 +8631,8 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                     {
                       left: `${(launchMouth.x * 100).toFixed(2)}%`,
                       bottom: `${((1 - launchMouth.y) * 100).toFixed(2)}%`,
-                      width: '138px',
-                      height: '64px',
+                      width: '178px',
+                      height: '94px',
                       transformOrigin: 'left center',
                       '--dx': `${dx.toFixed(1)}px`,
                       '--dy': `${dy.toFixed(1)}px`,
@@ -7204,10 +8640,12 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                     } as React.CSSProperties
                   }
                 >
-                  <img
-                    src="/assets/combat/ten_piedad_vfx_escupir.webp"
+                  <EnemyAnimatedSprite
+                    src={profile.spriteSrc}
+                    frames={profile.spriteFrames}
+                    fps={profile.frameFps ?? 24}
+                    loop={profile.loopFrames ?? true}
                     alt="Escupir Zarzas"
-                    referrerPolicy="no-referrer"
                     className="w-full h-full object-contain"
                     style={{
                       transform: `rotate(${flightAngle.toFixed(2)}deg)`,
@@ -7230,14 +8668,16 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                 bottom: `${Math.max(1, heroTarget.bottomPct - 1.5).toFixed(1)}%`,
                 transform: idx === 1 ? 'scaleX(-1)' : undefined,
               }}
-              className="absolute w-[186px] h-[168px] pointer-events-none z-[24] flex items-end justify-center overflow-visible"
+              className="absolute w-[228px] h-[206px] pointer-events-none z-[24] flex items-end justify-center overflow-visible"
             >
-              <img
+              <EnemyAnimatedSprite
                 src={profile.spriteSrc}
+                frames={profile.spriteFrames}
+                fps={profile.frameFps ?? 22}
+                loop={false}
                 alt="Engullir del Pantano"
-                referrerPolicy="no-referrer"
                 className="w-full h-full object-contain animate-[enemySlamBurstPop_0.58s_cubic-bezier(0.16,1,0.3,1)_forwards]"
-                style={{ filter: 'drop-shadow(0 0 14px rgba(132,204,22,0.75))' }}
+                style={{ filter: 'drop-shadow(0 0 7px rgba(132,204,22,0.65))' }}
               />
             </div>
           ))}
@@ -7261,8 +8701,8 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                   {
                     left: `${(launchMouth.x * 100).toFixed(2)}%`,
                     bottom: `${((1 - launchMouth.y) * 100).toFixed(2)}%`,
-                    width: idx === 0 ? '148px' : '172px',
-                    height: idx === 0 ? '148px' : '172px',
+                    width: idx === 0 ? '186px' : '214px',
+                    height: idx === 0 ? '186px' : '214px',
                     transformOrigin: 'center center',
                     '--dx': `${dx.toFixed(1)}px`,
                     '--dy': `${dy.toFixed(1)}px`,
@@ -7270,14 +8710,16 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                   } as React.CSSProperties
                 }
               >
-                <img
+                <EnemyAnimatedSprite
                   src={profile.spriteSrc}
+                  frames={profile.spriteFrames}
+                  fps={profile.frameFps ?? 24}
+                  loop={profile.loopFrames ?? true}
                   alt="Onda Sónica de Latria"
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-contain"
                   style={{
                     transform: `translate(-50%, 50%) rotate(${flightAngle.toFixed(1)}deg)`,
-                    filter: `drop-shadow(0 0 14px ${profile.accentColor})`,
+                    filter: `drop-shadow(0 0 7px ${profile.accentColor})`,
                   }}
                 />
               </div>
@@ -7294,14 +8736,16 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                 top: `${(heroTarget.y * 100).toFixed(1)}%`,
                 transform: `translate(-50%, -50%) rotate(${idx === 0 ? -8 : 12}deg) scale(${idx === 0 ? 1 : 1.14})`,
               }}
-              className="absolute w-[184px] h-[184px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
+              className="absolute w-[228px] h-[228px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
             >
-              <img
+              <EnemyAnimatedSprite
                 src={idx === 0 ? profile.spriteSrc : profile.impactSrc || profile.spriteSrc}
+                frames={idx === 0 ? profile.spriteFrames : profile.impactFrames ?? profile.spriteFrames}
+                fps={profile.frameFps ?? 24}
+                loop={false}
                 alt="Emboscada Invisible"
-                referrerPolicy="no-referrer"
                 className="w-full h-full object-contain animate-[enemySlamBurstPop_0.48s_cubic-bezier(0.16,1,0.3,1)_forwards]"
-                style={{ filter: 'drop-shadow(0 0 16px rgba(74,222,128,0.85))' }}
+                style={{ filter: 'drop-shadow(0 0 8px rgba(74,222,128,0.68))' }}
               />
             </div>
           ))}
@@ -7315,14 +8759,16 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                 left: `${Math.max(1, heroTarget.feetXPct - 14).toFixed(1)}%`,
                 bottom: `${Math.max(1, heroTarget.bottomPct - 2).toFixed(1)}%`,
               }}
-              className="absolute w-[235px] h-[235px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
+              className="absolute w-[266px] h-[266px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
             >
-              <img
+              <EnemyAnimatedSprite
                 src={profile.spriteSrc}
+                frames={profile.spriteFrames}
+                fps={profile.frameFps ?? 24}
+                loop={profile.loopFrames ?? false}
                 alt="Espada Larga Colosal"
-                referrerPolicy="no-referrer"
                 className="w-full h-full object-contain animate-[enemyShieldBashLeft_0.46s_cubic-bezier(0.16,1,0.3,1)_forwards]"
-                style={{ filter: 'drop-shadow(0 0 18px rgba(96,165,250,0.9))' }}
+                style={{ filter: 'drop-shadow(0 0 8px rgba(96,165,250,0.72))' }}
               />
             </div>
           ))}
@@ -7336,14 +8782,16 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                 left: `${Math.max(0, heroTarget.feetXPct - 16).toFixed(1)}%`,
                 bottom: `${Math.max(1, heroTarget.bottomPct - 2).toFixed(1)}%`,
               }}
-              className="absolute w-[245px] h-[245px] pointer-events-none z-[24] flex items-end justify-center overflow-visible"
+              className="absolute w-[274px] h-[274px] pointer-events-none z-[24] flex items-end justify-center overflow-visible"
             >
-              <img
+              <EnemyAnimatedSprite
                 src={profile.spriteSrc}
+                frames={profile.spriteFrames}
+                fps={profile.frameFps ?? 24}
+                loop={profile.loopFrames ?? false}
                 alt="Golpe de Escudo"
-                referrerPolicy="no-referrer"
                 className="w-full h-full object-contain animate-[enemyShieldBashLeft_0.48s_cubic-bezier(0.16,1,0.3,1)_forwards]"
-                style={{ filter: 'drop-shadow(0 0 18px rgba(148,163,184,0.9))' }}
+                style={{ filter: 'drop-shadow(0 0 8px rgba(148,163,184,0.72))' }}
               />
             </div>
           ))}
@@ -7358,14 +8806,16 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                 top: `${(heroTarget.y * 100).toFixed(1)}%`,
                 transform: 'translate(-50%, -50%)',
               }}
-              className="absolute w-[220px] h-[220px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
+              className="absolute w-[256px] h-[256px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
             >
-              <img
+              <EnemyAnimatedSprite
                 src={profile.spriteSrc}
+                frames={profile.spriteFrames}
+                fps={profile.frameFps ?? 24}
+                loop={profile.loopFrames ?? false}
                 alt="Multiataque de Acero"
-                referrerPolicy="no-referrer"
                 className="w-full h-full object-contain animate-[enemySlamBurstPop_0.42s_cubic-bezier(0.16,1,0.3,1)_forwards]"
-                style={{ filter: 'drop-shadow(0 0 18px rgba(56,189,248,0.92))' }}
+                style={{ filter: 'drop-shadow(0 0 8px rgba(56,189,248,0.72))' }}
               />
             </div>
           ))}
@@ -7379,14 +8829,16 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                 left: `${Math.max(0, heroTarget.feetXPct - 18 + idx * 3).toFixed(1)}%`,
                 bottom: `${Math.max(0.5, heroTarget.bottomPct - 3).toFixed(1)}%`,
               }}
-              className="absolute w-[256px] h-[240px] pointer-events-none z-[24] flex items-end justify-center overflow-visible"
+              className="absolute w-[284px] h-[268px] pointer-events-none z-[24] flex items-end justify-center overflow-visible"
             >
-              <img
+              <EnemyAnimatedSprite
                 src={idx === 0 ? profile.spriteSrc : profile.impactSrc || profile.spriteSrc}
+                frames={idx === 0 ? profile.spriteFrames : profile.impactFrames ?? profile.spriteFrames}
+                fps={profile.frameFps ?? 22}
+                loop={false}
                 alt="Salto Aplastante"
-                referrerPolicy="no-referrer"
                 className="w-full h-full object-contain animate-[enemySlamBurstPop_0.58s_cubic-bezier(0.16,1,0.3,1)_forwards]"
-                style={{ filter: 'drop-shadow(0 0 22px rgba(245,158,11,0.92))' }}
+                style={{ filter: 'drop-shadow(0 0 9px rgba(245,158,11,0.74))' }}
               />
             </div>
           ))}
@@ -7404,19 +8856,21 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                 bottom: idx === 0 ? `${Math.max(0.5, heroTarget.bottomPct - 3).toFixed(1)}%` : `${Math.max(8, heroTarget.bottomPct + 4).toFixed(1)}%`,
               }}
               className={`absolute pointer-events-none z-[24] flex items-end justify-center overflow-visible ${
-                idx === 0 ? 'w-[260px] h-[250px]' : 'w-[245px] h-[245px]'
+                idx === 0 ? 'w-[286px] h-[276px]' : 'w-[270px] h-[270px]'
               }`}
             >
-              <img
+              <EnemyAnimatedSprite
                 src={idx === 0 ? profile.spriteSrc : profile.impactSrc || profile.spriteSrc}
+                frames={idx === 0 ? profile.spriteFrames : profile.impactFrames ?? profile.spriteFrames}
+                fps={profile.frameFps ?? 22}
+                loop={false}
                 alt={idx === 0 ? 'Martillazo de Bramd' : 'Derrumbe de Escombros'}
-                referrerPolicy="no-referrer"
                 className="w-full h-full object-contain animate-[enemySlamBurstPop_0.58s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                 style={{
                   filter:
                     idx === 0
-                      ? 'drop-shadow(0 0 22px rgba(220,38,38,0.92))'
-                      : 'drop-shadow(0 0 18px rgba(153,27,27,0.9))',
+                      ? 'drop-shadow(0 0 9px rgba(220,38,38,0.74))'
+                      : 'drop-shadow(0 0 8px rgba(153,27,27,0.7))',
                 }}
               />
             </div>
@@ -7431,14 +8885,16 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                 left: `${Math.max(1, heroTarget.feetXPct - 14).toFixed(1)}%`,
                 bottom: `${Math.max(1, heroTarget.bottomPct - 2).toFixed(1)}%`,
               }}
-              className="absolute w-[240px] h-[240px] pointer-events-none z-[24] flex items-end justify-center overflow-visible"
+              className="absolute w-[268px] h-[268px] pointer-events-none z-[24] flex items-end justify-center overflow-visible"
             >
-              <img
+              <EnemyAnimatedSprite
                 src={profile.spriteSrc}
+                frames={profile.spriteFrames}
+                fps={profile.frameFps ?? 24}
+                loop={profile.loopFrames ?? false}
                 alt="Escudo de Plata Oscura"
-                referrerPolicy="no-referrer"
                 className="w-full h-full object-contain animate-[enemyShieldBashLeft_0.48s_cubic-bezier(0.16,1,0.3,1)_forwards]"
-                style={{ filter: 'drop-shadow(0 0 20px rgba(148,163,184,0.9))' }}
+                style={{ filter: 'drop-shadow(0 0 9px rgba(148,163,184,0.72))' }}
               />
             </div>
           ))}
@@ -7453,14 +8909,16 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                 top: `${(heroTarget.y * 100).toFixed(1)}%`,
                 transform: 'translate(-50%, -50%)',
               }}
-              className="absolute w-[250px] h-[250px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
+              className="absolute w-[278px] h-[278px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
             >
-              <img
+              <EnemyAnimatedSprite
                 src={profile.spriteSrc}
+                frames={profile.spriteFrames}
+                fps={profile.frameFps ?? 22}
+                loop={false}
                 alt="Ira Divina de Astraea"
-                referrerPolicy="no-referrer"
                 className="w-full h-full object-contain animate-[enemySlamBurstPop_0.54s_cubic-bezier(0.16,1,0.3,1)_forwards]"
-                style={{ filter: 'drop-shadow(0 0 24px rgba(245,158,11,0.92))' }}
+                style={{ filter: 'drop-shadow(0 0 10px rgba(245,158,11,0.74))' }}
               />
             </div>
           ))}
@@ -7475,14 +8933,16 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                 top: `${(heroTarget.y * 100 + (idx === 1 ? -3 : 2)).toFixed(1)}%`,
                 transform: `translate(-50%, -50%) ${idx === 1 ? 'scaleX(-1) rotate(12deg)' : ''}`,
               }}
-              className="absolute w-[225px] h-[225px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
+              className="absolute w-[258px] h-[258px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
             >
-              <img
+              <EnemyAnimatedSprite
                 src={profile.spriteSrc}
+                frames={profile.spriteFrames}
+                fps={profile.frameFps ?? 24}
+                loop={profile.loopFrames ?? false}
                 alt="Garras del Núcleo"
-                referrerPolicy="no-referrer"
                 className="w-full h-full object-contain animate-[enemySlamBurstPop_0.44s_cubic-bezier(0.16,1,0.3,1)_forwards]"
-                style={{ filter: 'drop-shadow(0 0 18px rgba(232,121,249,0.92))' }}
+                style={{ filter: 'drop-shadow(0 0 8px rgba(232,121,249,0.72))' }}
               />
             </div>
           ))}
@@ -7497,14 +8957,16 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                 top: `${(heroTarget.y * 100).toFixed(1)}%`,
                 transform: 'translate(-50%, -50%)',
               }}
-              className="absolute w-[250px] h-[250px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
+              className="absolute w-[278px] h-[278px] pointer-events-none z-[24] flex items-center justify-center overflow-visible"
             >
-              <img
+              <EnemyAnimatedSprite
                 src={idx === 0 ? profile.spriteSrc : profile.impactSrc || profile.spriteSrc}
+                frames={idx === 0 ? profile.spriteFrames : profile.impactFrames ?? profile.spriteFrames}
+                fps={profile.frameFps ?? 22}
+                loop={false}
                 alt="Orbe Psíquico del Emisario"
-                referrerPolicy="no-referrer"
                 className="w-full h-full object-contain animate-[enemySlamBurstPop_0.52s_cubic-bezier(0.16,1,0.3,1)_forwards]"
-                style={{ filter: 'drop-shadow(0 0 22px rgba(192,38,211,0.95))' }}
+                style={{ filter: 'drop-shadow(0 0 9px rgba(192,38,211,0.74))' }}
               />
             </div>
           ))}
@@ -7531,8 +8993,8 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                     width: '56px',
                     height: '56px',
                     background:
-                      'radial-gradient(circle, rgba(254,249,195,0.98) 0%, rgba(250,204,21,0.82) 34%, rgba(168,85,247,0.72) 58%, transparent 82%)',
-                    boxShadow: '0 0 28px rgba(250,204,21,0.9), 0 0 42px rgba(168,85,247,0.75)',
+                      'radial-gradient(circle, rgba(254,249,195,0.88) 0%, rgba(250,204,21,0.58) 34%, rgba(168,85,247,0.45) 58%, transparent 82%)',
+                    boxShadow: '0 0 14px rgba(250,204,21,0.65), 0 0 20px rgba(168,85,247,0.45)',
                     mixBlendMode: 'screen',
                   }}
                 />
@@ -7541,9 +9003,9 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                   style={
                     {
                       left: `${Math.round(startX)}px`,
-                      top: `${Math.round(startY - 36)}px`,
-                      width: '188px',
-                      height: '72px',
+                      top: `${Math.round(startY - 48)}px`,
+                      width: '216px',
+                      height: '96px',
                       transformOrigin: 'left center',
                       '--dx': `${dx.toFixed(1)}px`,
                       '--dy': `${dy.toFixed(1)}px`,
@@ -7559,35 +9021,28 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                       transformOrigin: 'left center',
                     }}
                   >
-                    <img
+                    <EnemyAnimatedSprite
                       src={profile.spriteSrc}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      className="absolute inset-0 w-full h-full object-contain pointer-events-none"
-                      style={{
-                        mixBlendMode: 'screen',
-                        filter: 'blur(5px) brightness(1.55) saturate(1.4)',
-                        opacity: 0.72,
-                      }}
-                    />
-                    <img
-                      src={profile.spriteSrc}
+                      frames={profile.spriteFrames}
+                      fps={profile.frameFps ?? 22}
+                      loop={profile.loopFrames ?? true}
                       alt="Lanzas de Oro Corrupto"
-                      referrerPolicy="no-referrer"
                       className="relative w-full h-full object-contain"
                       style={{ filter: filterUrl }}
                     />
-                    <img
-                      src={profile.spriteSrc}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      className="absolute inset-0 w-full h-full object-contain pointer-events-none"
-                      style={{
-                        ...GLINT_MASK_STYLE,
-                        filter: 'brightness(1.5) contrast(1.15)',
-                        animation: 'enemyEnergySweep 0.32s ease-out forwards',
-                      }}
-                    />
+                    {!profile.spriteFrames?.length && (
+                      <img
+                        src={profile.spriteSrc}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        className="absolute inset-0 w-full h-full object-contain pointer-events-none"
+                        style={{
+                          ...GLINT_MASK_STYLE,
+                          filter: 'brightness(1.5) contrast(1.15)',
+                          animation: 'enemyEnergySweep 0.32s ease-out forwards',
+                        }}
+                      />
+                    )}
                   </div>
                 </div>
                 {triggeredImpact && idx === 0 && (
@@ -7630,35 +9085,28 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                     transformOrigin: 'top right',
                   }}
                 >
-                  <img
+                  <EnemyAnimatedSprite
                     src={profile.spriteSrc}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-contain pointer-events-none"
-                    style={{
-                      mixBlendMode: 'screen',
-                      filter: 'blur(6px) brightness(1.48) saturate(1.35)',
-                      opacity: 0.72,
-                    }}
-                  />
-                  <img
-                    src={profile.spriteSrc}
+                    frames={profile.spriteFrames}
+                    fps={profile.frameFps ?? 22}
+                    loop={profile.loopFrames ?? false}
                     alt="Cadenas del Semiplano"
-                    referrerPolicy="no-referrer"
                     className="relative w-full h-full object-contain"
                     style={{ filter: filterUrl }}
                   />
-                  <img
-                    src={profile.spriteSrc}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-contain pointer-events-none"
-                    style={{
-                      ...GLINT_MASK_STYLE,
-                      filter: 'brightness(1.5)',
-                      animation: 'enemyEnergySweep 0.5s ease-out forwards',
-                    }}
-                  />
+                  {!profile.spriteFrames?.length && (
+                    <img
+                      src={profile.spriteSrc}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="absolute inset-0 w-full h-full object-contain pointer-events-none"
+                      style={{
+                        ...GLINT_MASK_STYLE,
+                        filter: 'brightness(1.5)',
+                        animation: 'enemyEnergySweep 0.5s ease-out forwards',
+                      }}
+                    />
+                  )}
                 </div>
                 <div
                   className="absolute pointer-events-none z-[25] rounded-full animate-[enemySlamBurstPop_0.56s_cubic-bezier(0.16,1,0.3,1)_forwards]"
@@ -7668,8 +9116,8 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                     width: '128px',
                     height: '128px',
                     background:
-                      'radial-gradient(circle, rgba(254,249,195,0.92) 0%, rgba(250,204,21,0.65) 36%, rgba(168,85,247,0.72) 60%, transparent 78%)',
-                    boxShadow: '0 0 32px rgba(168,85,247,0.85)',
+                      'radial-gradient(circle, rgba(254,249,195,0.82) 0%, rgba(250,204,21,0.48) 36%, rgba(168,85,247,0.48) 60%, transparent 78%)',
+                    boxShadow: '0 0 16px rgba(168,85,247,0.55)',
                     mixBlendMode: 'screen',
                   }}
                 />
@@ -7691,7 +9139,7 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                   className="absolute inset-0 pointer-events-none z-[22] animate-[enemyCryovainFieldSurge_0.86s_ease-out_forwards]"
                   style={{
                     background:
-                      'radial-gradient(circle at 26% 58%, rgba(250,204,21,0.38) 0%, rgba(168,85,247,0.42) 44%, transparent 82%)',
+                      'radial-gradient(circle at 26% 58%, rgba(250,204,21,0.2) 0%, rgba(168,85,247,0.22) 44%, transparent 82%)',
                   }}
                 />
                 <div
@@ -7702,8 +9150,8 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                     width: '88px',
                     height: '88px',
                     background:
-                      'radial-gradient(circle, rgba(254,249,195,0.98) 0%, rgba(250,204,21,0.78) 38%, rgba(168,85,247,0.72) 64%, transparent 86%)',
-                    boxShadow: '0 0 34px rgba(168,85,247,0.85)',
+                      'radial-gradient(circle, rgba(254,249,195,0.88) 0%, rgba(250,204,21,0.58) 38%, rgba(168,85,247,0.48) 64%, transparent 86%)',
+                    boxShadow: '0 0 18px rgba(168,85,247,0.55)',
                     mixBlendMode: 'screen',
                   }}
                 />
@@ -7712,39 +9160,32 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                   style={{
                     left: `${Math.round(heroX)}px`,
                     top: `${Math.round(heroY)}px`,
-                    width: '238px',
-                    height: '228px',
+                    width: '274px',
+                    height: '262px',
                   }}
                 >
-                  <img
+                  <EnemyAnimatedSprite
                     src={profile.spriteSrc}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-contain pointer-events-none"
-                    style={{
-                      mixBlendMode: 'screen',
-                      filter: 'blur(7px) brightness(1.55) saturate(1.4)',
-                      opacity: 0.78,
-                    }}
-                  />
-                  <img
-                    src={profile.spriteSrc}
+                    frames={profile.spriteFrames}
+                    fps={profile.frameFps ?? 22}
+                    loop={profile.loopFrames ?? false}
                     alt="Génesis del Plano Usurpado"
-                    referrerPolicy="no-referrer"
                     className="relative w-full h-full object-contain"
                     style={{ filter: filterUrl }}
                   />
-                  <img
-                    src={profile.spriteSrc}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-contain pointer-events-none"
-                    style={{
-                      ...GLINT_MASK_STYLE,
-                      filter: 'brightness(1.55)',
-                      animation: 'enemyEnergySweep 0.56s ease-out forwards',
-                    }}
-                  />
+                  {!profile.spriteFrames?.length && (
+                    <img
+                      src={profile.spriteSrc}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="absolute inset-0 w-full h-full object-contain pointer-events-none"
+                      style={{
+                        ...GLINT_MASK_STYLE,
+                        filter: 'brightness(1.55)',
+                        animation: 'enemyEnergySweep 0.56s ease-out forwards',
+                      }}
+                    />
+                  )}
                 </div>
               </React.Fragment>
             );
@@ -7763,40 +9204,33 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                   style={{
                     left: `${Math.round(heroX)}px`,
                     top: `${Math.round(heroY)}px`,
-                    width: '216px',
-                    height: '220px',
+                    width: '252px',
+                    height: '256px',
                     transformOrigin: 'center bottom',
                   }}
                 >
-                  <img
+                  <EnemyAnimatedSprite
                     src={profile.spriteSrc}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-contain pointer-events-none"
-                    style={{
-                      mixBlendMode: 'screen',
-                      filter: 'blur(6px) brightness(1.45) saturate(1.35)',
-                      opacity: 0.7,
-                    }}
-                  />
-                  <img
-                    src={profile.spriteSrc}
+                    frames={profile.spriteFrames}
+                    fps={profile.frameFps ?? 22}
+                    loop={profile.loopFrames ?? false}
                     alt="Puño de Coloso Áureo"
-                    referrerPolicy="no-referrer"
                     className="relative w-full h-full object-contain"
                     style={{ filter: filterUrl }}
                   />
-                  <img
-                    src={profile.spriteSrc}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-contain pointer-events-none"
-                    style={{
-                      ...GLINT_MASK_STYLE,
-                      filter: 'brightness(1.5)',
-                      animation: 'enemyEnergySweep 0.48s ease-out forwards',
-                    }}
-                  />
+                  {!profile.spriteFrames?.length && (
+                    <img
+                      src={profile.spriteSrc}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="absolute inset-0 w-full h-full object-contain pointer-events-none"
+                      style={{
+                        ...GLINT_MASK_STYLE,
+                        filter: 'brightness(1.5)',
+                        animation: 'enemyEnergySweep 0.48s ease-out forwards',
+                      }}
+                    />
+                  )}
                 </div>
                 {triggeredImpact && (
                   <div
@@ -7808,8 +9242,8 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                       height: '48px',
                       transform: 'translateX(-50%)',
                       background:
-                        'radial-gradient(ellipse, rgba(254,249,195,0.94) 0%, rgba(250,204,21,0.75) 38%, rgba(168,85,247,0.7) 64%, transparent 82%)',
-                      boxShadow: '0 0 28px rgba(250,204,21,0.85)',
+                        'radial-gradient(ellipse, rgba(254,249,195,0.84) 0%, rgba(250,204,21,0.55) 38%, rgba(168,85,247,0.48) 64%, transparent 82%)',
+                      boxShadow: '0 0 14px rgba(250,204,21,0.55)',
                       mixBlendMode: 'screen',
                     }}
                   />
@@ -7842,8 +9276,8 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                     width: '60px',
                     height: '60px',
                     background:
-                      'radial-gradient(circle, rgba(254,249,195,0.98) 0%, rgba(250,204,21,0.92) 40%, rgba(168,85,247,0.65) 70%, transparent 90%)',
-                    boxShadow: '0 0 34px rgba(250,204,21,0.96), 0 0 50px rgba(168,85,247,0.8)',
+                      'radial-gradient(circle, rgba(254,249,195,0.88) 0%, rgba(250,204,21,0.65) 40%, rgba(168,85,247,0.45) 70%, transparent 90%)',
+                    boxShadow: '0 0 16px rgba(250,204,21,0.65), 0 0 24px rgba(168,85,247,0.48)',
                     mixBlendMode: 'screen',
                   }}
                 />
@@ -7862,35 +9296,28 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                     className="relative w-full h-full overflow-visible animate-[midasCrisolBeam_0.78s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                     style={{ transformOrigin: 'right center' }}
                   >
-                    <img
+                    <EnemyAnimatedSprite
                       src={profile.spriteSrc}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      className="absolute inset-0 w-full h-full object-fill pointer-events-none"
-                      style={{
-                        mixBlendMode: 'screen',
-                        filter: 'blur(7px) brightness(1.6) saturate(1.4)',
-                        opacity: 0.78,
-                      }}
-                    />
-                    <img
-                      src={profile.spriteSrc}
+                      frames={profile.spriteFrames}
+                      fps={profile.frameFps ?? 22}
+                      loop={profile.loopFrames ?? true}
                       alt="Juicio del Crisol Planar"
-                      referrerPolicy="no-referrer"
                       className="relative w-full h-full object-fill"
                       style={{ filter: filterUrl }}
                     />
-                    <img
-                      src={profile.spriteSrc}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      className="absolute inset-0 w-full h-full object-fill pointer-events-none"
-                      style={{
-                        ...GLINT_MASK_STYLE,
-                        filter: 'brightness(1.55)',
-                        animation: 'enemyEnergySweep 0.56s ease-out forwards',
-                      }}
-                    />
+                    {!profile.spriteFrames?.length && (
+                      <img
+                        src={profile.spriteSrc}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        className="absolute inset-0 w-full h-full object-fill pointer-events-none"
+                        style={{
+                          ...GLINT_MASK_STYLE,
+                          filter: 'brightness(1.55)',
+                          animation: 'enemyEnergySweep 0.56s ease-out forwards',
+                        }}
+                      />
+                    )}
                   </div>
                 </div>
                 {triggeredImpact && (
@@ -7902,8 +9329,8 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                       width: '120px',
                       height: '120px',
                       background:
-                        'radial-gradient(circle, rgba(254,249,195,0.96) 0%, rgba(250,204,21,0.75) 38%, rgba(168,85,247,0.72) 64%, transparent 80%)',
-                      boxShadow: '0 0 32px rgba(250,204,21,0.9)',
+                        'radial-gradient(circle, rgba(254,249,195,0.85) 0%, rgba(250,204,21,0.52) 38%, rgba(168,85,247,0.48) 64%, transparent 80%)',
+                      boxShadow: '0 0 16px rgba(250,204,21,0.6)',
                       mixBlendMode: 'screen',
                     }}
                   />
@@ -7920,7 +9347,7 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                 className="absolute inset-0 pointer-events-none z-[22] animate-[enemyCryovainFieldSurge_0.9s_ease-out_forwards]"
                 style={{
                   background:
-                    'radial-gradient(circle at 20% 70%, rgba(250,204,21,0.42) 0%, rgba(168,85,247,0.4) 48%, transparent 86%)',
+                    'radial-gradient(circle at 20% 70%, rgba(250,204,21,0.22) 0%, rgba(168,85,247,0.2) 48%, transparent 86%)',
                 }}
               />
               <div
@@ -7928,40 +9355,33 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                 style={{
                   left: `${heroTarget.feetXPct.toFixed(2)}%`,
                   bottom: `${Math.max(1, heroTarget.bottomPct - 3.5).toFixed(2)}%`,
-                  width: '210px',
-                  height: '272px',
+                  width: '248px',
+                  height: '304px',
                   transformOrigin: 'bottom center',
                 }}
               >
-                <img
+                <EnemyAnimatedSprite
                   src={profile.spriteSrc}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  className="absolute inset-0 w-full h-full object-contain pointer-events-none"
-                  style={{
-                    mixBlendMode: 'screen',
-                    filter: 'blur(8px) brightness(1.58) saturate(1.4)',
-                    opacity: 0.78,
-                  }}
-                />
-                <img
-                  src={profile.spriteSrc}
+                  frames={profile.spriteFrames}
+                  fps={profile.frameFps ?? 22}
+                  loop={profile.loopFrames ?? false}
                   alt="Cataclismo de la Diosa de Oro"
-                  referrerPolicy="no-referrer"
                   className="relative w-full h-full object-contain"
                   style={{ filter: filterUrl }}
                 />
-                <img
-                  src={profile.spriteSrc}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  className="absolute inset-0 w-full h-full object-contain pointer-events-none"
-                  style={{
-                    ...GLINT_MASK_STYLE,
-                    filter: 'brightness(1.55)',
-                    animation: 'enemyEnergySweep 0.6s ease-out forwards',
-                  }}
-                />
+                {!profile.spriteFrames?.length && (
+                  <img
+                    src={profile.spriteSrc}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    className="absolute inset-0 w-full h-full object-contain pointer-events-none"
+                    style={{
+                      ...GLINT_MASK_STYLE,
+                      filter: 'brightness(1.55)',
+                      animation: 'enemyEnergySweep 0.6s ease-out forwards',
+                    }}
+                  />
+                )}
               </div>
             </React.Fragment>
           ))}
@@ -7975,28 +9395,28 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
             const planeDmg = activeAttack?.dndDamageType || 'radiant';
             const surgeBg =
               planeDmg === 'poison'
-                ? 'radial-gradient(ellipse at 25% 78%, rgba(132,204,22,0.42) 0%, rgba(101,163,13,0.28) 46%, rgba(15,23,42,0.18) 82%, transparent 100%)'
+                ? 'radial-gradient(ellipse at 25% 78%, rgba(132,204,22,0.22) 0%, rgba(101,163,13,0.14) 46%, rgba(15,23,42,0.08) 82%, transparent 100%)'
                 : planeDmg === 'cold'
-                ? 'linear-gradient(205deg, rgba(224,242,254,0.34) 0%, rgba(56,189,248,0.36) 44%, rgba(14,165,233,0.24) 76%, transparent 100%)'
+                ? 'linear-gradient(205deg, rgba(224,242,254,0.18) 0%, rgba(56,189,248,0.2) 44%, rgba(14,165,233,0.1) 76%, transparent 100%)'
                 : planeDmg === 'fire'
-                ? 'radial-gradient(ellipse at 26% 78%, rgba(251,146,60,0.44) 0%, rgba(239,68,68,0.34) 48%, rgba(124,45,18,0.2) 82%, transparent 100%)'
+                ? 'radial-gradient(ellipse at 26% 78%, rgba(251,146,60,0.24) 0%, rgba(239,68,68,0.16) 48%, rgba(124,45,18,0.08) 82%, transparent 100%)'
                 : planeDmg === 'lightning'
-                ? 'radial-gradient(circle at 22% 28%, rgba(224,242,254,0.42) 0%, rgba(34,211,238,0.34) 46%, rgba(14,116,144,0.2) 80%, transparent 100%)'
+                ? 'radial-gradient(circle at 22% 28%, rgba(224,242,254,0.22) 0%, rgba(34,211,238,0.18) 46%, rgba(14,116,144,0.08) 80%, transparent 100%)'
                 : planeDmg === 'psychic'
-                ? 'radial-gradient(circle at 50% 50%, rgba(232,121,249,0.28) 0%, rgba(168,85,247,0.38) 54%, rgba(88,28,135,0.24) 88%, transparent 100%)'
-                : 'radial-gradient(circle at 24% 38%, rgba(254,249,195,0.42) 0%, rgba(250,204,21,0.36) 48%, rgba(217,119,6,0.18) 82%, transparent 100%)';
+                ? 'radial-gradient(circle at 50% 50%, rgba(232,121,249,0.16) 0%, rgba(168,85,247,0.2) 54%, rgba(88,28,135,0.1) 88%, transparent 100%)'
+                : 'radial-gradient(circle at 24% 38%, rgba(254,249,195,0.22) 0%, rgba(250,204,21,0.18) 48%, rgba(217,119,6,0.08) 82%, transparent 100%)';
             const burstBg =
               planeDmg === 'poison'
-                ? 'radial-gradient(circle, rgba(217,249,157,0.92) 0%, rgba(132,204,22,0.72) 40%, rgba(77,124,15,0.5) 68%, transparent 84%)'
+                ? 'radial-gradient(circle, rgba(217,249,157,0.78) 0%, rgba(132,204,22,0.5) 40%, rgba(77,124,15,0.3) 68%, transparent 84%)'
                 : planeDmg === 'cold'
-                ? 'radial-gradient(circle, rgba(240,249,255,0.94) 0%, rgba(125,211,252,0.76) 40%, rgba(14,165,233,0.54) 68%, transparent 84%)'
+                ? 'radial-gradient(circle, rgba(240,249,255,0.8) 0%, rgba(125,211,252,0.54) 40%, rgba(14,165,233,0.32) 68%, transparent 84%)'
                 : planeDmg === 'fire'
-                ? 'radial-gradient(circle, rgba(254,240,138,0.95) 0%, rgba(249,115,22,0.78) 40%, rgba(220,38,38,0.56) 68%, transparent 84%)'
+                ? 'radial-gradient(circle, rgba(254,240,138,0.8) 0%, rgba(249,115,22,0.54) 40%, rgba(220,38,38,0.34) 68%, transparent 84%)'
                 : planeDmg === 'lightning'
-                ? 'radial-gradient(circle, rgba(240,249,255,0.96) 0%, rgba(34,211,238,0.78) 40%, rgba(2,132,199,0.54) 68%, transparent 84%)'
+                ? 'radial-gradient(circle, rgba(240,249,255,0.82) 0%, rgba(34,211,238,0.54) 40%, rgba(2,132,199,0.32) 68%, transparent 84%)'
                 : planeDmg === 'psychic'
-                ? 'radial-gradient(circle, rgba(250,232,255,0.94) 0%, rgba(192,132,252,0.76) 40%, rgba(147,51,234,0.54) 68%, transparent 84%)'
-                : 'radial-gradient(circle, rgba(254,249,195,0.94) 0%, rgba(250,204,21,0.74) 40%, rgba(217,119,6,0.52) 68%, transparent 84%)';
+                ? 'radial-gradient(circle, rgba(250,232,255,0.8) 0%, rgba(192,132,252,0.54) 40%, rgba(147,51,234,0.32) 68%, transparent 84%)'
+                : 'radial-gradient(circle, rgba(254,249,195,0.8) 0%, rgba(250,204,21,0.52) 40%, rgba(217,119,6,0.3) 68%, transparent 84%)';
             return (
               <React.Fragment key={`midas-p3-planar-${vfxKey}-${idx}`}>
                 <div
@@ -8007,20 +9427,22 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
                   <div
                     className="absolute pointer-events-none z-[25] flex items-center justify-center animate-[enemySlamBurstPop_0.46s_cubic-bezier(0.16,1,0.3,1)_forwards]"
                     style={{
-                      left: `${Math.round(endX - 66)}px`,
-                      top: `${Math.round(endY - 66)}px`,
-                      width: '132px',
-                      height: '132px',
+                      left: `${Math.round(endX - 88)}px`,
+                      top: `${Math.round(endY - 88)}px`,
+                      width: '176px',
+                      height: '176px',
                       borderRadius: '9999px',
                       background: burstBg,
                       mixBlendMode: 'screen',
                     }}
                   >
                     {activeImpactSrc && (
-                      <img
+                      <EnemyAnimatedSprite
                         src={activeImpactSrc}
+                        frames={profile.impactFrames}
+                        fps={profile.frameFps ?? 22}
+                        loop={false}
                         alt="Choque Ambiental del Semiplano"
-                        referrerPolicy="no-referrer"
                         className="w-[88%] h-[88%] object-contain"
                         style={{ filter: filterUrl }}
                       />
@@ -8036,40 +9458,42 @@ export const EnemyAttackVfxOverlay: React.FC<EnemyAttackVfxOverlayProps> = ({
           <div
             className={`absolute pointer-events-none z-[22] flex items-center justify-center ${
               isSmallHeroScale
-                ? 'left-[3%] bottom-[4%]'
+                ? 'left-[2%] bottom-[2%]'
                 : isMediumHeroScale
-                ? 'left-[4%] bottom-[10%]'
-                : 'left-[5.5%] bottom-[18%]'
+                ? 'left-[3%] bottom-[8%]'
+                : 'left-[4%] bottom-[15%]'
             }`}
             style={{
               width: isUlt
                 ? isSmallHeroScale
-                  ? '122px'
+                  ? '176px'
                   : isMediumHeroScale
-                  ? '142px'
-                  : '164px'
+                  ? '202px'
+                  : '228px'
                 : isSmallHeroScale
-                ? '106px'
+                ? '152px'
                 : isMediumHeroScale
-                ? '124px'
-                : '142px',
+                ? '176px'
+                : '198px',
               height: isUlt
                 ? isSmallHeroScale
-                  ? '122px'
+                  ? '176px'
                   : isMediumHeroScale
-                  ? '142px'
-                  : '164px'
+                  ? '202px'
+                  : '228px'
                 : isSmallHeroScale
-                ? '106px'
+                ? '152px'
                 : isMediumHeroScale
-                ? '124px'
-                : '142px',
+                ? '176px'
+                : '198px',
             }}
           >
-            <img
+            <EnemyAnimatedSprite
               src={activeImpactSrc}
+              frames={profile.impactFrames}
+              fps={profile.frameFps ?? 22}
+              loop={false}
               alt="Impacto"
-              referrerPolicy="no-referrer"
               className="w-full h-full object-contain animate-[enemySlamBurstPop_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]"
               style={{ filter: filterUrl }}
             />

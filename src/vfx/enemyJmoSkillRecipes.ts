@@ -380,9 +380,9 @@ export function buildEnemyJmoSkillBundle(
       addHeroOno(onoSrc, Math.round((t + flightSec) * 1000), i, 74);
 
       if (isMidas) {
-        cfxr.push({ prefabId: 'sky_rays', x: targetFeetX, y: targetFeetY, scale: 0.52 * hFit, delaySec: t });
-        cfxr.push({ prefabId: 'shiny_treasure', x: tx, y: ty, scale: 0.52 * hFit, delaySec: t + 0.05 });
-        cfxr.push({ prefabId: 'wave_explosion_purple', x: targetFeetX, y: targetFeetY, scale: 0.54 * hFit, delaySec: t + 0.08 });
+        cfxr.push({ prefabId: 'smoke_poof', x: targetFeetX, y: targetFeetY, scale: 0.50 * hFit, hueShiftDeg: 34, delaySec: t });
+        cfxr.push({ prefabId: 'sparks_exp_double', x: tx, y: ty, scale: 0.48 * hFit, hueShiftDeg: 18, delaySec: t + 0.04 });
+        cfxr.push({ prefabId: 'wave_explosion_purple', x: targetFeetX, y: targetFeetY, scale: 0.52 * hFit, delaySec: t + 0.08 });
       } else {
         cfxr.push({
           prefabId: isIce ? 'iceball_b_trail' : isFire ? 'fireball_b_trail_nosmoke' : 'laser_blue_trail',
@@ -401,7 +401,8 @@ export function buildEnemyJmoSkillBundle(
     } else if (isFire) {
       cfxr.push({ prefabId: 'fire_explosion_b', x: tx, y: ty, scale: 0.56 * hFit, delaySec: 0.34 });
     } else if (isMidas) {
-      cfxr.push({ prefabId: 'hit_light_fireworks', x: tx, y: ty, scale: 0.58 * hFit, delaySec: 0.32 });
+      cfxr.push({ prefabId: 'smoke_poof', x: tx, y: targetFeetY, scale: 0.58 * hFit, hueShiftDeg: 34, delaySec: 0.28 });
+      cfxr.push({ prefabId: 'magic_exp_purple_blue', x: tx, y: ty, scale: 0.54 * hFit, delaySec: 0.32 });
     } else {
       cfxr.push({ prefabId: 'smoke_poof', x: tx, y: targetFeetY, scale: 0.54 * hFit, delaySec: 0.28 });
     }
